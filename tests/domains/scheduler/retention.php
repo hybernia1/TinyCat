@@ -351,13 +351,17 @@ $file('storage/maintenance.json', 60, '{}');
 $assert(Cleanup::run(500)['changed'] === 0, 'Recovery maintenance excludes build cleanup.');
 unlink($root . '/storage/maintenance.json');
 for ($i = 0; $i < 12; $i++) { $file('assets/build/stale.' . str_pad((string) $i, 24, '0', STR_PAD_LEFT) . '.css'); }
-for ($i = 0; $i < 30; $i++) {
+// One-entry directory shares must cover the whole inventory, independently of
+// filesystem ordering, which may place protected entries before retired files.
+$scanPasses = 4 * (iterator_count(new FilesystemIterator($root . '/assets/build', FilesystemIterator::SKIP_DOTS))
+    + iterator_count(new FilesystemIterator($root . '/App/Core/Support/compiled', FilesystemIterator::SKIP_DOTS)));
+for ($i = 0; $i < $scanPasses; $i++) {
     touch($root . '/assets/build/manifest.json');
     $build = Cleanup::run(4);
     $assert($build['changed'] <= 4, 'Resumable build scans obey their shared batch budget.');
-    if (!$build['has_more']) { break; }
+    if ((glob($root . '/assets/build/stale.*.css') ?: []) === []) { break; }
 }
-$assert(!is_file($root . '/assets/build/stale.' . str_repeat('0', 24) . '.css'), 'Small batches eventually visit retired outputs.');
+$assert((glob($root . '/assets/build/stale.*.css') ?: []) === [], 'Small batches eventually visit every retired output regardless of directory ordering.');
 $assert(\TinyCat\Core\Tasks\Tasks::context('cleanup', ['mode' => 'admin'])['options']['cleanup_batch'] === 5000, 'Manual cleanup defaults to 5000.');
 $assert(\TinyCat\Core\Tasks\Tasks::context('cleanup', ['mode' => 'http'])['options']['cleanup_batch'] === 500, 'Scheduled cleanup retains its default batch.');
 $assert(\TinyCat\Core\Tasks\Tasks::context('cleanup', ['mode' => 'admin', 'options' => ['cleanup_batch' => 500]])['options']['cleanup_batch'] === 500, 'Explicit manual options take precedence.');
