@@ -60,7 +60,7 @@ try {
     });
     echo "PASS MySQL current journal preservation and retirement ({$journalChecks} checks).\n";
     $database->exec('CREATE TABLE user_profile_links (id INT UNSIGNED NOT NULL PRIMARY KEY) ENGINE=InnoDB');
-    $removeProfileLinks = require __DIR__ . '/../../../migrations/20260809_001_remove_user_profile_links.php';
+    $removeProfileLinks = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260809_001_remove_user_profile_links.php';
 
     if (!is_callable($removeProfileLinks)) {
         throw new RuntimeException('The profile links removal migration is not callable.');
@@ -71,7 +71,7 @@ try {
         throw new RuntimeException('The profile links removal migration did not drop its table.');
     }
     $database->exec('CREATE TABLE content (id BIGINT UNSIGNED NOT NULL PRIMARY KEY, created_at DATETIME NOT NULL) ENGINE=InnoDB');
-    $removeContentCreatedAt = require __DIR__ . '/../../../migrations/20260809_002_remove_content_created_at.php';
+    $removeContentCreatedAt = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260809_002_remove_content_created_at.php';
 
     if (!is_callable($removeContentCreatedAt)) {
         throw new RuntimeException('The content timestamp removal migration is not callable.');
@@ -82,7 +82,7 @@ try {
         throw new RuntimeException('The content timestamp removal migration did not drop its column.');
     }
     $database->exec('CREATE TABLE links (id BIGINT UNSIGNED NOT NULL PRIMARY KEY, embed_url VARCHAR(2048) NULL) ENGINE=InnoDB');
-    $removeLinkEmbedUrl = require __DIR__ . '/../../../migrations/20260809_003_remove_link_embed_url.php';
+    $removeLinkEmbedUrl = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260809_003_remove_link_embed_url.php';
 
     if (!is_callable($removeLinkEmbedUrl)) {
         throw new RuntimeException('The link embed URL removal migration is not callable.');
@@ -93,14 +93,14 @@ try {
         throw new RuntimeException('The link embed URL removal migration did not drop its column.');
     }
     $database->exec("ALTER TABLE links ADD COLUMN provider VARCHAR(40) NOT NULL DEFAULT 'web', ADD COLUMN link_type VARCHAR(20) NOT NULL DEFAULT 'link'");
-    $addAudio = require __DIR__ . '/../../../migrations/20261031_001_link_audio.php';
+    $addAudio = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261031_001_link_audio.php';
     $addAudio($database);
     $addAudio($database);
     if ((int) $database->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'links' AND COLUMN_NAME = 'audio_url' AND IS_NULLABLE = 'YES' AND CHARACTER_MAXIMUM_LENGTH = 2048")->fetchColumn() !== 1) {
         throw new RuntimeException('Audio migration must add one nullable playback URL and support repeat execution.');
     }
     $database->exec("INSERT INTO links (id, provider, link_type) VALUES (1, 'web', 'link'), (2, 'youtube', 'video')");
-    $normalizeLinks = require __DIR__ . '/../../../migrations/20261027_001_link_taxonomy.php';
+    $normalizeLinks = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261027_001_link_taxonomy.php';
     $normalizeLinks($database);
     $normalizeLinks($database);
     $defaults = array_column($database->query('SHOW COLUMNS FROM links')->fetchAll(PDO::FETCH_ASSOC), 'Default', 'Field');
@@ -149,7 +149,7 @@ try {
         ) ENGINE=InnoDB'
     );
     $database->exec("INSERT INTO email_templates (template_key, enabled) VALUES ('welcome', 0)");
-    $moveEmailTemplateStates = require __DIR__ . '/../../../migrations/20260809_004_move_email_template_states_to_settings.php';
+    $moveEmailTemplateStates = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260809_004_move_email_template_states_to_settings.php';
 
     if (!is_callable($moveEmailTemplateStates)) {
         throw new RuntimeException('The email template settings migration is not callable.');
@@ -178,7 +178,7 @@ try {
     ] as [$key, $value]) {
         $legacySmtp->execute([$key, 'email', $value, 'string']);
     }
-    $moveSmtpSettings = require __DIR__ . '/../../../migrations/20260809_005_move_smtp_settings_to_json.php';
+    $moveSmtpSettings = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260809_005_move_smtp_settings_to_json.php';
 
     if (!is_callable($moveSmtpSettings)) {
         throw new RuntimeException('The SMTP settings migration is not callable.');
@@ -205,7 +205,7 @@ try {
             KEY user_followers_follower_index (follower_id, user_id)
         ) ENGINE=InnoDB'
     );
-    $optimizeFollowerIndex = require __DIR__ . '/../../../migrations/20260809_006_optimize_user_followers_recent_index.php';
+    $optimizeFollowerIndex = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260809_006_optimize_user_followers_recent_index.php';
 
     if (!is_callable($optimizeFollowerIndex)) {
         throw new RuntimeException('The follower index migration is not callable.');
@@ -230,7 +230,7 @@ try {
             last_seen_at DATETIME NULL
         ) ENGINE=InnoDB'
     );
-    $removeUserActivityTimestamps = require __DIR__ . '/../../../migrations/20260810_002_remove_user_activity_timestamps.php';
+    $removeUserActivityTimestamps = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20260810_002_remove_user_activity_timestamps.php';
 
     if (!is_callable($removeUserActivityTimestamps)) {
         throw new RuntimeException('The user activity timestamp removal migration is not callable.');

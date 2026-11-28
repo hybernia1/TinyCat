@@ -2,6 +2,30 @@
 declare(strict_types=1);
 
 return static function (string $root, string $temporary, string $version, string $keyPath, string $secretKey, string $publicKey, string $socialOutput): void {
+    $worker = $root . '/tests/fixtures/releases/product-channel.php';
+    // Raising the floor to CURRENT must remain testable before a release decision.
+    // Build a genuine future candidate only in this disposable source copy.
+    if ($version === \TinyCat\Support\Version::MINIMUM_UPDATE) {
+        $candidate = $temporary . '/channel-candidate';
+        $copy = static function (string $source, string $target) use (&$copy): void {
+            if (is_file($source)) { if (!is_dir(dirname($target))) { mkdir(dirname($target), 0700, true); } copy($source, $target); return; }
+            if (!is_dir($source)) { return; }
+            if (!is_dir($target)) { mkdir($target, 0700, true); }
+            foreach (scandir($source) ?: [] as $name) { if ($name !== '.' && $name !== '..' && !is_link($source . '/' . $name)) { $copy($source . '/' . $name, $target . '/' . $name); } }
+        };
+        foreach (['App', 'Public', 'assets', 'docs', 'lang', 'migrations', 'tools', 'index.php', 'scheduled-tasks.php', '.htaccess', 'LICENSE', 'README.md'] as $relative) { $copy($root . '/' . $relative, $candidate . '/' . $relative); }
+        $parts = explode('.', $version); $parts[2] = (string) ((int) $parts[2] + 1); $future = implode('.', $parts);
+        $path = $candidate . '/App/Core/Support/Version.php';
+        file_put_contents($path, str_replace("CURRENT = '" . $version . "'", "CURRENT = '" . $future . "'", (string) file_get_contents($path)));
+        $root = $candidate; $version = $future;
+        $socialOutput = $temporary . '/channel-social';
+        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/release/build-update.php')
+            . ' --assembly=platform --both --allow-dirty --version=' . escapeshellarg($version)
+            . ' --output=' . escapeshellarg($socialOutput) . ' --key=' . escapeshellarg($keyPath);
+        exec($command . ' 2>&1', $candidateLog, $candidateExit);
+        if ($candidateExit !== 0) { throw new RuntimeException('Future channel candidate build failed: ' . implode(' ', $candidateLog)); }
+        $socialOutput .= '/update';
+    }
     $coreOutput = $temporary . '/core';
     $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/release/build-update.php')
         . ' --assembly=core --both --allow-dirty --version=' . escapeshellarg($version)
@@ -32,7 +56,6 @@ return static function (string $root, string $temporary, string $version, string
     $installedVersion = (string) $core['minimum_version'];
     if (!version_compare($installedVersion, $version, '<')) { throw new RuntimeException('The product-channel fixture requires a supported older runtime.'); }
     file_put_contents($runtime, str_replace("CURRENT = '" . $version . "'", "CURRENT = '" . $installedVersion . "'", (string) file_get_contents($runtime)));
-    $worker = $root . '/tests/fixtures/releases/product-channel.php';
     $run = static function (array $input, bool $success = true) use ($temporary, $installed, $publicKey, $worker): string {
         $file = $temporary . '/channel-input.json';
         file_put_contents($file, json_encode($input + ['root' => $installed, 'public_key' => base64_encode($publicKey)], JSON_THROW_ON_ERROR));

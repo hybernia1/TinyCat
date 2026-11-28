@@ -205,7 +205,6 @@ final class Module implements
         self::registerBots($api);
         self::registerSite($api);
         self::registerSearch($api);
-        self::registerLegacyAdmin();
     }
 
     /** @param list<string> $candidates
@@ -262,27 +261,6 @@ final class Module implements
                 Definitions::navigation('social.moderation-reports'),
             ],
         ];
-    }
-
-    /** Bookmarked admin pages retain only the owner's supported list parameters. */
-    private static function registerLegacyAdmin(): void
-    {
-        foreach ([
-            '/admin/bots' => 'social.bot-creation',
-            '/admin/bots/accounts' => 'social.bot-creation',
-            '/admin/bots/list' => 'social.bot-sources',
-            '/admin/bots/queue' => 'social.bot-queue',
-            '/admin/moderation' => 'social.moderation-reports',
-            '/admin/moderation/reports' => 'social.moderation-reports',
-        ] as $old => $definition) {
-            Router::route('GET', $old, static function () use ($old, $definition): never {
-                \TinyCat\Core\Identity\Access::require_admin();
-                $query = array_intersect_key(\TinyCat\Http\Request::current()->query(), array_flip(['bot', 'q', 'enabled', 'status', 'reason', 'publication', 'media', 'sort', 'direction', 'page', 'per_page', 'source', 'cursor_at', 'cursor_id']));
-                if ($old === '/admin/bots' && max(0, (int) ($query['bot'] ?? 0)) > 0) { $definition = 'social.bot-sources'; }
-                Web::redirect(Definitions::route($definition) . ($query !== [] ? '?' . http_build_query($query) : ''));
-            });
-        }
-        Router::route('GET', '/admin/bots/{id:[0-9]+}', static fn (string $id) => Bots\Pages::detail((int) $id));
     }
 
     private static function registerBots(Api $api): void

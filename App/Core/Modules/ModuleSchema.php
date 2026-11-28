@@ -18,7 +18,7 @@ final readonly class ModuleSchema
      * @param list<SchemaMigration> $migrations
      * @param bool $repairOnInstall Repeat the idempotent installer after explicit synchronization.
      * @param bool $gateRoutes Require this stream to be ready before module JSON handlers run. */
-    public function __construct(public int $version, public array $tables, callable $install, public array $migrations = [], public ?SchemaMigration $baseline = null, public ?SchemaMigration $legacy = null, public bool $repairOnInstall = false, public bool $gateRoutes = true)
+    public function __construct(public int $version, public array $tables, callable $install, public array $migrations = [], public ?SchemaMigration $baseline = null, public bool $repairOnInstall = false, public bool $gateRoutes = true)
     {
         if ($version < 1 || $tables === [] || count($tables) !== count(array_unique($tables))) { throw new \InvalidArgumentException('Invalid module schema version or tables.'); }
         foreach ($tables as $table) {
@@ -36,8 +36,7 @@ final readonly class ModuleSchema
         }
         if (count($migrations) !== $version) { throw new \InvalidArgumentException('Module migration history must reach the current schema version.'); }
         if ($baseline !== null && $baseline->version !== $version) { throw new \InvalidArgumentException('Fresh schema must match the current schema version.'); }
-        if ($legacy !== null && $legacy->version !== $version) { throw new \InvalidArgumentException('Legacy conversion must match the current schema version.'); }
-        if (($baseline !== null && $baseline->file === null) || ($legacy !== null && $legacy->file === null) || ($minimum > 0 && ($baseline === null || $legacy !== null))) { throw new \InvalidArgumentException('Archived history requires an executable fresh baseline without legacy adoption.'); }
+        if (($baseline !== null && $baseline->file === null) || ($minimum > 0 && $baseline === null)) { throw new \InvalidArgumentException('Archived history requires an executable fresh baseline.'); }
         $this->minimumVersion = $minimum;
         $this->install = Closure::fromCallable($install);
     }

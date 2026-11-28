@@ -28,7 +28,7 @@ try {
     $database->exec("UPDATE bot_sources SET name = CASE id WHEN 1 THEN 'Feed A' ELSE 'Feed B' END");
     $database->exec("INSERT INTO bot_sources (id, bot_user_id, name) VALUES (3, 1, 'Empty feed')");
     $database->exec("INSERT INTO social_posts (author_id,body,published_at) VALUES (1,'Legacy queue','2099-01-01 12:00:00')");
-    $migrate = require $root . '/migrations/20261029_003_feed_publication_queue.php';
+    $migrate = require $root . '/tests/fixtures/migrations/migrations/20261029_003_feed_publication_queue.php';
     $database->exec('RENAME TABLE social_posts TO content');
     $migrate($database); $migrate($database);
     $database->exec('RENAME TABLE content TO social_posts');

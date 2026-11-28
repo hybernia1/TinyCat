@@ -45,9 +45,9 @@ final class Distribution
                 $migrations[] = ['version' => $migration->version, 'id' => $migration->id, 'file' => $path, 'checksum' => ModuleSchemas::checksum($file)];
             }
             $records[$id] = ['version' => $schema->version, 'tables' => $schema->tables, 'migrations' => $migrations];
-            foreach (['fresh' => $schema->baseline, 'legacy' => $schema->legacy] as $operation => $source) {
+            foreach (['fresh' => $schema->baseline] as $operation => $source) {
                 if ($source === null) { continue; }
-                if ($source->file === null) { throw new \RuntimeException('A fresh or legacy operation requires executable source.'); }
+                if ($source->file === null) { throw new \RuntimeException('A fresh operation requires executable source.'); }
                 $file = realpath($source->file); $base = realpath($root);
                 if ($file === false || $base === false || !ModuleAutoload::inside($file, $base)) { throw new \RuntimeException('Fresh schema must belong to the distribution.'); }
                 $records[$id][$operation] = ['version' => $source->version, 'id' => $source->id, 'file' => str_replace('\\', '/', substr($file, strlen($base) + 1)), 'checksum' => ModuleSchemas::checksum($file)];
@@ -128,9 +128,10 @@ final class Distribution
                 }
                 $migrations[] = new SchemaMigration($migration['version'], $migration['id'], $migration['file'], $migration['checksum']);
             }
+            if (array_key_exists('legacy', $schema)) { throw new \RuntimeException('Historical schema adoption is no longer supported.'); }
             $tables = self::strings($schema['tables']);
             $operations = [];
-            foreach (['fresh', 'legacy'] as $operation) {
+            foreach (['fresh'] as $operation) {
                 if (!isset($schema[$operation])) { continue; }
                 $fresh = $schema[$operation];
                 if (!is_array($fresh) || !is_int($fresh['version'] ?? null) || !is_string($fresh['id'] ?? null) || !is_string($fresh['file'] ?? null) || !is_string($fresh['checksum'] ?? null)
@@ -140,7 +141,7 @@ final class Distribution
                 if (!str_starts_with($fresh['file'], $prefix)) { throw new \RuntimeException('Fresh schema belongs to another owner.'); }
                 $operations[$operation] = new SchemaMigration($fresh['version'], $fresh['id'], $fresh['file']);
             }
-            new ModuleSchema($schema['version'], $tables, static function (\PDO $pdo): void {}, $migrations, $operations['fresh'] ?? null, $operations['legacy'] ?? null);
+            new ModuleSchema($schema['version'], $tables, static function (\PDO $pdo): void {}, $migrations, $operations['fresh'] ?? null);
         }
         if (array_diff(array_keys($data['schemaOwners']), array_keys($data['schemas'])) !== []) { throw new \RuntimeException('Unknown schema ownership entry.'); }
         self::$validated = $snapshot;
@@ -197,7 +198,7 @@ final class Distribution
         if (array_diff($framework, $plan['framework']) !== [] || array_diff($plan['framework'], $framework) !== []) { throw new \RuntimeException('Packaged framework metadata is incomplete.'); }
         foreach ($plan['schemas'] as $id => $schema) {
             $definition = $modules->catalog->get($plan['schemaOwners'][$id]);
-            foreach ([...$schema['migrations'], ...(isset($schema['fresh']) ? [$schema['fresh']] : []), ...(isset($schema['legacy']) ? [$schema['legacy']] : [])] as $migration) {
+            foreach ([...$schema['migrations'], ...(isset($schema['fresh']) ? [$schema['fresh']] : [])] as $migration) {
                 if ($migration['file'] === null) { continue; }
                 $file = realpath($root . '/' . $migration['file']);
                 $directory = $definition->resources['migrations'] ?? null;
@@ -255,22 +256,27 @@ final class Distribution
                 $migrations[] = new SchemaMigration($item['version'], $item['id'], $file, $item['checksum']);
             }
             $operations = [];
-            foreach (['fresh', 'legacy'] as $operation) {
+            foreach (['fresh'] as $operation) {
                 if (!isset($record[$operation])) { continue; }
                 $item = $record[$operation]; $file = $root . '/' . $item['file'];
                 if (!is_file($file) && $packageRoot !== null && isset(PackageRegistry::read($packageRoot)[$owner])) { $file = $packageRoot . '/' . $item['file']; }
                 if (!is_file($file) || !hash_equals($item['checksum'], ModuleSchemas::checksum($file))) { throw new \RuntimeException('Fresh schema integrity mismatch: ' . $id); }
                 $operations[$operation] = new SchemaMigration($item['version'], $item['id'], $file, $item['checksum']);
             }
-            $schemas[$id] = new ModuleSchema($record['version'], $record['tables'], static function (\PDO $pdo): void { throw new \LogicException('Use migration synchronization for signed plans.'); }, $migrations, $operations['fresh'] ?? null, $operations['legacy'] ?? null);
+            $schemas[$id] = new ModuleSchema($record['version'], $record['tables'], static function (\PDO $pdo): void { throw new \LogicException('Use migration synchronization for signed plans.'); }, $migrations, $operations['fresh'] ?? null);
         }
         return $schemas;
     }
 
-    /** @param array<string, mixed> $plan */
-    public static function includes(string $relative, array $plan): bool
+    /** Without a source inventory this checks ownership, including retired deletion paths.
+     * @param array<string, mixed> $plan
+     * @param array{directories: list<string>, files: array<string, true>}|null $migrationSources */
+    public static function includes(string $relative, array $plan, ?array $migrationSources = null): bool
     {
         if ($relative === PackageRegistry::FILE) { return false; }
+        foreach ($migrationSources['directories'] ?? [] as $directory) {
+            if (str_starts_with($relative, $directory)) { return isset($migrationSources['files'][$relative]); }
+        }
         $roots = [];
         foreach ($plan['selection'] as $binding) { $roots[] = str_ends_with($binding, '.json') ? dirname(str_replace('\\', '/', $binding)) . '/' : 'App/Modules/' . explode('\\', $binding)[1] . '/'; }
         if (str_starts_with($relative, 'App/Modules/')) { return array_any($roots, static fn (string $root): bool => str_starts_with($relative, $root)); }
@@ -280,6 +286,27 @@ final class Distribution
         }
         if (str_starts_with($relative, 'migrations/')) { return false; }
         return true;
+    }
+
+    /** The owner inventory bounds resources; the signed schema selects executable files.
+     * @param array<string, mixed> $plan
+     * @return array{directories: list<string>, files: array<string, true>} */
+    public static function migrationSources(array $plan, string $root): array
+    {
+        $catalog = Loader::fromSelection($root, $plan['selection'])->catalog;
+        $base = str_replace('\\', '/', realpath($root) ?: throw new \RuntimeException('Missing distribution root.')) . '/';
+        $directories = []; $files = [];
+        foreach ($catalog->resources('migrations') as $directory) {
+            $directory = str_replace('\\', '/', $directory) . '/';
+            if (!str_starts_with($directory, $base)) { throw new \RuntimeException('Migration resource escapes its distribution.'); }
+            $directories[] = substr($directory, strlen($base));
+        }
+        foreach ($plan['schemas'] as $schema) {
+            foreach ([...$schema['migrations'], ...(isset($schema['fresh']) ? [$schema['fresh']] : [])] as $source) {
+                if ($source['file'] !== null) { $files[$source['file']] = true; }
+            }
+        }
+        return ['directories' => array_values(array_unique($directories)), 'files' => $files];
     }
 
     /** @param array<string, mixed>|null $plan */

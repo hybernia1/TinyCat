@@ -42,8 +42,7 @@ například `$api->get('/notes/records', ...)` registruje `/api/notes/records`.
 Namespace se ověřuje, nepřidává se podruhé ani se neodvozuje z názvu PHP třídy.
 
 Úzký seznam `legacyReadRoutes` může deklarovat přesné GET/HEAD route patterns
-pro doložené staré odkazy. Admin vstupy sdílí owner redirect a povolené query
-parametry. Výslovně deklarované publikované API odkazy mohou použít tentýž
+pro doložené staré odkazy. Výslovně deklarované publikované API odkazy mohou použít tentýž
 `Api::get` handler, oprávnění, readiness i public-web scope jako kanonická cesta;
 mutation API přes ně neprocházejí. Výjimky musí mít důvod a plán odstranění.
 Rezervované Core kořeny nelze tímto seznamem obejít.
@@ -166,3 +165,19 @@ Komentáře zachovávají vlastní pravidla URL a autorizovanou historii
 Editor účtu definuje výhradně `Core/Identity/Views::accountEditorId()` a
 `accountEditorUrl()`; modul předává ID účtu a volitelný fokus autorizovanému
 JSON resource. Formuláře a modalový lifecycle se neduplikují.
+
+### Současný kontrakt schémat a záložek
+
+Stav schématu se odvozuje pouze ze souvislých záznamů migračního journalu.
+`ModuleSchemas::state()` vrací jen `version`, případně null bez historie.
+`ModuleSchema` podporuje aktuální fresh baseline a neměnnou migrační historii
+včetně archivních prefixů a checkpoint ochran. Historické adopční callbacky
+a operace `legacy` v balíčku schématu se odmítají. Existující nespravované tabulky
+se neadoptují. Nasazení vyžaduje dokončený přechod původních zdrojů 9.0.5;
+každá zbylá tabulka `module_installations` blokuje změnu schématu.
+
+Social již neregistruje stará přesměrování `/admin/bots` a `/admin/moderation`
+ani nepřepisuje staré modalové fragmenty a historii. Používej kanonické odkazy
+`/admin/social/...`. Jeho `legacyReadRoutes` obsahuje pouze dvě trvalé GET adresy
+resolverů odkazů příspěvků a komentářů pod `/api/statuses/.../links/...`, které
+jsou uložené v obsahu a feedech. Obecná registrace přesných čtecích adres zůstává.

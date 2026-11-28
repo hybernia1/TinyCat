@@ -107,7 +107,7 @@ final class Task
             throw new \UnexpectedValueException('Invalid cleanup checkpoint.');
         }
         $lastRun = $history !== null ? (int) ($history['checkpoint']['last_completed_start'] ?? 0)
-            : max(0, (int) \TinyCat\Core\Settings\Store::setting('cron.cleanup_last_run', 0));
+            : 0;
 
         if (!$force && $lastRun > $now - $interval) {
             return [
@@ -121,7 +121,7 @@ final class Task
 
         $results = [];
         if ($fullRun) {
-            $nextTask = $history !== null ? (string) $history['checkpoint']['next_task'] : (string) \TinyCat\Core\Settings\Store::setting('cron.cleanup_next_task', \TinyCat\Core\Modules\Registrations::current()->initialMaintenance());
+            $nextTask = $history !== null ? (string) $history['checkpoint']['next_task'] : \TinyCat\Core\Modules\Registrations::current()->initialMaintenance();
             $offset = array_search($nextTask, $tasks, true);
             if (is_int($offset)) { $tasks = [...array_slice($tasks, $offset), ...array_slice($tasks, 0, $offset)]; }
         }

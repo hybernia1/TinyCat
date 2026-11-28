@@ -305,32 +305,14 @@ try {
         $assert($standalone['schemaOwners'][$stream] === 'tinycat.social', 'Social owns the unchanged historical stream: ' . $stream);
     }
     $assert($standalone['schemaOwners']['tinycat.status'] === 'tinycat.social', 'Publishing owns shared interactions under the unchanged historical stream');
+    $migrationSources = TinyCat\Core\Modules\Distribution::migrationSources($plan, $root);
+    foreach ($migrationSources['directories'] as $directory) {
+        $assert(!TinyCat\Core\Modules\Distribution::includes($directory . 'historical-fixture.php', $plan, $migrationSources), 'Unreferenced migration sources are excluded through their declared owner resource');
+    }
     foreach ($plan['schemas'] as $stream => $schema) {
         $assert(isset($schema['fresh']) && is_file($root . '/' . $schema['fresh']['file']) && !isset($schema['legacy']), 'Each archived built-in owner has an independent fresh baseline: ' . $stream);
+        $assert(TinyCat\Core\Modules\Distribution::includes($schema['fresh']['file'], $plan, $migrationSources), 'Declared fresh source remains distributable');
         foreach ($schema['migrations'] as $migration) {
-            $readIndexes = ['tinycat.accounts.read-indexes' => 'App/Core/Identity/migrations/read-indexes.php', 'tinycat.notifications.read-indexes' => 'App/Core/Notifications/migrations/read-indexes.php'];
-            if (isset($readIndexes[$migration['id']])) {
-                $assert($migration['file'] === $readIndexes[$migration['id']] && $migration['version'] === 3 && hash_equals($migration['checksum'], \TinyCat\Database\ModuleSchemas::checksum($root . '/' . $migration['file'])), 'New read indexes remain executable and authenticated after the archived prefix: ' . $migration['id']);
-                continue;
-            }
-            if ($migration['id'] === 'tinycat.accounts.avatar-version') {
-                $assert($migration['file'] === 'App/Core/Identity/migrations/avatar-version.php' && $migration['version'] === 2 && hash_equals($migration['checksum'], \TinyCat\Database\ModuleSchemas::checksum($root . '/' . $migration['file'])), 'The new avatar migration remains executable and authenticated after the archived prefix');
-                continue;
-            }
-            if ($migration['id'] === 'tinycat.accounts.initials-avatar') {
-                $assert($migration['file'] === 'App/Core/Identity/migrations/initials-avatar.php' && $migration['version'] === 4 && hash_equals($migration['checksum'], \TinyCat\Database\ModuleSchemas::checksum($root . '/' . $migration['file'])), 'The initials migration remains executable and authenticated after the archived prefix');
-                continue;
-            }
-            $executable = [
-                'tinycat.publishing.posts-only' => [5, 'App/Modules/Social/migrations/publishing/005_posts_only.php'],
-                'tinycat.moderation.social-reports' => [2, 'App/Modules/Social/migrations/moderation/002_social_reports.php'],
-                'tinycat.core.assets.build' => [6, 'App/Core/Tasks/migrations/asset-build.php'],
-            ];
-            if (isset($executable[$migration['id']])) {
-                [$sequence, $file] = $executable[$migration['id']];
-                $assert($migration['file'] === $file && $migration['version'] === $sequence && hash_equals($migration['checksum'], \TinyCat\Database\ModuleSchemas::checksum($root . '/' . $file)), 'New migrations remain executable and authenticated after their historical prefix: ' . $migration['id']);
-                continue;
-            }
             $assert($migration['file'] === null && preg_match('/^[a-f0-9]{64}$/D', $migration['checksum']) === 1, 'Built-in history keeps its immutable ID, sequence and checksum without executable PHP: ' . $migration['id']);
         }
     }

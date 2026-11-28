@@ -11,17 +11,20 @@ $copy = static function (string $from, string $to) use (&$copy): void {
     foreach (scandir($from) ?: [] as $entry) { if ($entry !== '.' && $entry !== '..') { $copy($from . '/' . $entry, $to . '/' . $entry); } }
 };
 $copy($source . '/App', $root . '/App');
+$copy($source . '/tests/fixtures/migrations', $root . '/tests/fixtures/migrations');
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
 use TinyCat\Core\Identity\{Avatar, Avatars, Schema};
 use TinyCat\Database\{Connection, ModuleSchemas};
 use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
+require_once $source . '/tests/support/historical-schemas.php';
+$published = tinycat_test_historical_schema(Schema::schema(), $root . '/tests/fixtures/migrations');
 $checks = 0;
 $assert = static function (bool $ok, string $message) use (&$checks): void { $checks++; if (!$ok) { throw new RuntimeException($message); } };
-$oldSchema = new ModuleSchema(1, ['users', 'password_reset_tokens'], require $root . '/App/Core/Identity/migrations/fresh-v1.php', [new SchemaMigration(1, 'tinycat.accounts.initial', null, '5cb72aa5ac46c2fa23649f3778c6db11f4b84ce54821bfef1c9a4b4ca1358911')], new SchemaMigration(1, 'tinycat.accounts.fresh-v1', $root . '/App/Core/Identity/migrations/fresh-v1.php'));
+$oldSchema = new ModuleSchema(1, ['users', 'password_reset_tokens'], require $root . '/tests/fixtures/migrations/App/Core/Identity/migrations/fresh-v1.php', [new SchemaMigration(1, 'tinycat.accounts.initial', null, '5cb72aa5ac46c2fa23649f3778c6db11f4b84ce54821bfef1c9a4b4ca1358911')], new SchemaMigration(1, 'tinycat.accounts.fresh-v1', $root . '/tests/fixtures/migrations/App/Core/Identity/migrations/fresh-v1.php'));
 $db = \tinycat_test_database($root . '/avatars.database.json');
 Connection::set($db); ModuleSchemas::install($db, ['tinycat.accounts' => $oldSchema]);
 $db->exec("INSERT INTO users (id, username, avatar_exists) VALUES (1, 'legacy', 1)");
-ModuleSchemas::upgrade($db, ['tinycat.accounts' => Schema::schema()]); ModuleSchemas::upgrade($db, ['tinycat.accounts' => Schema::schema()]);
+ModuleSchemas::upgrade($db, ['tinycat.accounts' => $published]); ModuleSchemas::upgrade($db, ['tinycat.accounts' => $published]);
 $assert((int) ModuleSchemas::state($db, 'tinycat.accounts')['version'] === 4 && Connection::find('users', ['id' => 1])['avatar_version'] === null, 'Managed upgrade is repeatable and preserves legacy uploads');
 mkdir($root . '/uploads/avatars', 0700, true); $legacy = $root . '/uploads/avatars/1.webp'; file_put_contents($legacy, 'legacy');
 $assert(str_starts_with(Avatars::user_avatar_url(Connection::find('users', ['id' => 1])), '/uploads/avatars/1.webp?'), 'Legacy database references keep their public path');
@@ -81,14 +84,14 @@ if (is_file($configFile) && in_array('mysql', PDO::getAvailableDrivers(), true))
         $mysql->exec("INSERT INTO users (id, username, avatar_exists, bio) VALUES (1, 'legacy', 1, 'retained')");
         $snapshot = $root . '/mysql-snapshot'; mkdir($snapshot, 0700);
         \TinyCat\Database\Snapshots::write($mysql, $snapshot);
-        ModuleSchemas::upgrade($mysql, ['tinycat.accounts' => Schema::schema()]);
-        ModuleSchemas::upgrade($mysql, ['tinycat.accounts' => Schema::schema()]);
+        ModuleSchemas::upgrade($mysql, ['tinycat.accounts' => $published]);
+        ModuleSchemas::upgrade($mysql, ['tinycat.accounts' => $published]);
         $row = $mysql->query('SELECT avatar_version, bio FROM users WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
         $assert($row['avatar_version'] === null && $row['bio'] === 'retained', 'MySQL upgrade preserves the complete legacy account');
         \TinyCat\Database\Snapshots::restore($mysql, $snapshot);
         $columns = array_column($mysql->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_ASSOC), 'Field');
         $assert(!in_array('avatar_version', $columns, true) && (int) ModuleSchemas::state($mysql, 'tinycat.accounts')['version'] === 1, 'Snapshot rollback restores both MySQL schema and migration journal');
-        ModuleSchemas::upgrade($mysql, ['tinycat.accounts' => Schema::schema()]);
+        ModuleSchemas::upgrade($mysql, ['tinycat.accounts' => $published]);
         $assert((int) ModuleSchemas::state($mysql, 'tinycat.accounts')['version'] === 4, 'Upgrade can be repeated after a real rollback with current PHP classes already loaded');
         // A real competing worker prepares its immutable bytes before waiting for users row lock.
         Connection::set($mysql); file_put_contents($legacy, 'legacy current image');
@@ -143,9 +146,9 @@ if (is_file($configFile) && in_array('mysql', PDO::getAvailableDrivers(), true))
     } finally { $mysql = null; $server->exec('DROP DATABASE IF EXISTS ' . $name); }
 } else { echo "SKIP avatar MySQL migration/rollback: configured pdo_mysql unavailable.\n"; }
 // Explicit published-v3 appearance data and custom versions survive exact rollback.
-$v3File = $root . '/App/Core/Identity/migrations/fresh-v3.php';
+$v3File = $root . '/tests/fixtures/migrations/App/Core/Identity/migrations/fresh-v3.php';
 $v3 = new ModuleSchema(3, ['users', 'password_reset_tokens'], require $v3File,
-    array_values(array_filter(Schema::schema()->migrations, static fn (SchemaMigration $migration): bool => $migration->version <= 3)),
+    array_values(array_filter($published->migrations, static fn (SchemaMigration $migration): bool => $migration->version <= 3)),
     new SchemaMigration(3, 'tinycat.accounts.fresh-v3', $v3File));
 $previous = \tinycat_test_database();
 ModuleSchemas::install($previous, ['tinycat.accounts' => $v3]);
@@ -154,7 +157,7 @@ $original = $previous->query('SELECT * FROM users WHERE id=9')->fetch(PDO::FETCH
 $custom = $root . '/uploads/avatars/9-' . str_repeat('c', 32) . '.webp'; file_put_contents($custom, 'retained custom bytes');
 $snapshot = $root . '/v3-snapshot'; mkdir($snapshot, 0700);
 \TinyCat\Database\Snapshots::write($previous, $snapshot);
-ModuleSchemas::upgrade($previous, ['tinycat.accounts' => Schema::schema()]);
+ModuleSchemas::upgrade($previous, ['tinycat.accounts' => $published]);
 $retained = $previous->query('SELECT * FROM users WHERE id=9')->fetch(PDO::FETCH_ASSOC);
 $expected = $original; unset($expected['avatar_appearance']);
 $assert($retained === $expected && file_get_contents($custom) === 'retained custom bytes', 'Version3?4 drops only appearance and preserves exact custom metadata and bytes');

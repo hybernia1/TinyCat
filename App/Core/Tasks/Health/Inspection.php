@@ -39,7 +39,7 @@ final class Inspection
     {
         $day = Dates::dateTime(null, 'Y-m-d');
         $checkpoint = History::lastCheckpoint('site-health');
-        $completedDay = $checkpoint !== null ? ($checkpoint['checkpoint']['completed_day'] ?? '') : \TinyCat\Core\Settings\Store::setting('health.last_completed_day', '');
+        $completedDay = $checkpoint !== null ? ($checkpoint['checkpoint']['completed_day'] ?? '') : '';
         if ($checkpoint !== null && (!is_string($completedDay) || preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $completedDay, $parts) !== 1
             || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]))) { throw new \UnexpectedValueException('Invalid health checkpoint.'); }
         if (($context['mode'] ?? '') !== 'admin' && $completedDay === $day) { return Tasks::result('not_due'); }

@@ -197,8 +197,9 @@ switch ($mode) {
         file_put_contents($selection, '<?php return [];');
         require dirname(__DIR__, 2) . '/support/mysql.php';
         $database = tinycat_test_database();
-        $next = TinyCat\Core\Tasks\Schema::schema();
-        $fresh = $root . '/App/Core/Tasks/migrations/fresh-v5.php';
+        require dirname(__DIR__, 2) . '/support/historical-schemas.php';
+        $next = tinycat_test_historical_schema(TinyCat\Core\Tasks\Schema::schema(), $root . '/tests/fixtures/migrations');
+        $fresh = $root . '/tests/fixtures/migrations/App/Core/Tasks/migrations/fresh-v5.php';
         $previous = new TinyCat\Core\Modules\ModuleSchema(5, ['scheduler_runs'], static function (PDO $pdo) use ($fresh): void { (require $fresh)($pdo); }, array_slice($next->migrations, 0, 5), new TinyCat\Core\Modules\SchemaMigration(5, 'tinycat.core.tasks.fresh-v5', $fresh));
         TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.support' => $previous]);
         $database->exec("INSERT INTO scheduler_runs(task, mode, status, started_at, options_json) VALUES ('retained', 'cli', 'completed', NOW(), '{}')");

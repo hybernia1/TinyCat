@@ -5,6 +5,6 @@ namespace TinyCat\Support;
 
 final class Version
 {
-    public const string MINIMUM_UPDATE = '8.0.14';
-    public const string CURRENT = '9.0.5';
+    public const string MINIMUM_UPDATE = '9.0.5';
+    public const string CURRENT = '9.0.6';
 }

@@ -182,11 +182,18 @@ vydání. Historické pole verze může být celý název migrace, například
 Update testuj i s touto historií a původními PHP třídami již načtenými v updateru;
 čerstvá instalace stejné verze není náhradou tohoto scénáře.
 
-Současné zdroje 9.x přijímají pouze dokončenou 8.0.14 a novější. Instalace
-6.0.10–8.0.13 nejprve převádí podepsaný reader bridge 8.0.14, který přijímá nová
+Současné vývojové zdroje přijímají pouze dokončenou 9.0.5 a novější bez tabulky
+`module_installations`. Samotné číslo 9.0.5 nedokládá dokončený přechod: updater
+mohl držet starší PHP třídy v paměti. Zbylou tabulku nejprve řeš explicitním
+lifecycle původních zdrojů 9.0.5 s databázovým snapshotem; nekonzistentní stav
+obnov, neadoptuj jej a tabulku nemaž ručně. Současný runtime zbytek odmítá
+před změnou schématu a přechod již neprovádí. Čerstvá instalace retirement
+záznam nepotřebuje. Starší weby nejprve projdou neměnným podepsaným řetězcem
+až na 9.0.5. Instalace 6.0.10–8.0.13 nejprve převádí reader bridge 8.0.14, který přijímá nová
 HTTP metadata modulů před jejich vynucením. Starší podporované weby nejprve
 převádí neměnný podepsaný release 6.0.10 přes jeho podporované předchůdce.
-Zachovej a ověř oba kroky řetězce. Před updatem z 6.0.10 obnov privátní rescue launcher
+Historické kroky zachovej; aktuální přímý update ověřuj z dokončené 9.0.5.
+Před historickým updatem z 6.0.10 obnov privátní rescue launcher
 příkazem `php App/Console.php rescue` a ověř jeho `help`; starší launchery ve
 storage mohou stále načítat odstraněné `App/autoload.php`. Publikovaný updater
 tuto podmínku nevynucuje. Externí skripty načítají přímo core runtime loader.

@@ -71,7 +71,8 @@ foreach (['all', 'unknown'] as $task) {
 }
 [$status, $execution] = $request('GET', '/api/scheduler/triggers/cleanup?task=feeds&options[cleanup_batch]=1', null, '', $basic + ['X-Test-Scheduler-Lock' => '0']);
 $assert($status === 200 && $execution['data']['selected_task'] === 'cleanup' && $execution['data']['tasks']['cleanup']['status'] === 'already_running', 'Web-cron uses shared execution locks and selects the task from its fixed URL.');
-$systemDb->exec("REPLACE INTO settings (setting_key,setting_value,setting_type,setting_group) VALUES ('cron.cleanup_last_run','" . time() . "','int','cron')");
+$checkpoint = json_encode(['checkpoint' => ['next_task' => 'temporary_files', 'last_completed_start' => time()]], JSON_THROW_ON_ERROR);
+$systemDb->prepare("INSERT INTO scheduler_runs (task, mode, status, started_at, options_json, summary_json) VALUES ('cleanup', 'cli', 'completed', NOW(), '{}', ?)")->execute([$checkpoint]);
 foreach (['' => 500, '?cleanup_batch=500' => 500, '?cleanup_batch=1000' => 1000, '?cleanup_batch=2500' => 2500, '?cleanup_batch=5000' => 5000, '?cleanup_batch=99999' => 1000, '?batch=5000' => 5000, '?batch=2500' => 2500] as $query => $expectedBatch) {
     [$status, $execution] = $request('GET', '/api/scheduler/triggers/cleanup' . $query, null, '', $basic);
     $storedOptions = json_decode((string) $systemDb->query("SELECT options_json FROM scheduler_runs WHERE task='cleanup' ORDER BY id DESC LIMIT 1")->fetchColumn(), true);
@@ -97,7 +98,7 @@ foreach (['cleanup?batch=abc', 'feeds?batch[]=50', 'feeds?batch=1.5', 'cleanup?b
 $assert($status === 200 && $body === '' && (int) $systemDb->query('SELECT COUNT(*) FROM scheduler_runs')->fetchColumn() === $beforeInvalid, 'Batch parameters do not make HEAD probes execute tasks.');
 [$status, $execution] = $request('GET', '/api/scheduler/triggers/feeds?cleanup_batch=invalid', null, '', $basic + ['X-Test-Scheduler-Lock' => '0']);
 $assert($status === 200 && $execution['data']['tasks']['feeds']['status'] === 'already_running', 'Cleanup batch does not change other trigger options.');
-$systemDb->exec("DELETE FROM settings WHERE setting_key='cron.cleanup_last_run'");
+
 [$status] = $request('GET', '/api/scheduler/triggers/cleanup', null, '', $basic + ['Sec-Fetch-Site' => 'cross-site']);
 $assert($status === 403, 'Cross-site browser requests cannot trigger a web-cron.');
 [$status] = $request('POST', '/api/scheduler/triggers/cleanup', [], '', $basic);

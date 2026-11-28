@@ -58,12 +58,14 @@ final class PackageRegistry
         $definition = Definition::fromManifest($root . '/' . $selection[$id]);
         $plan = Distribution::describe($root, 'tinycat.package', $selection, []);
         $schemas = array_filter($plan['schemas'], static fn (string $stream): bool => $plan['schemaOwners'][$stream] === $id, ARRAY_FILTER_USE_KEY);
+        $migrationSources = Distribution::migrationSources($plan, $root);
         $files = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($definition->root, \FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file->isLink()) { throw new \RuntimeException('Local modules cannot contain symbolic links.'); }
             if (!$file->isFile()) { continue; }
             $path = str_replace('\\', '/', substr($file->getPathname(), strlen($definition->root) + 1));
             if ($path === 'package.json') { continue; }
+            if (!Distribution::includes('App/Modules/' . basename($definition->root) . '/' . $path, $plan, $migrationSources)) { continue; }
             ModulePackage::path($path);
             $files[$path] = hash_file('sha256', $file->getPathname());
         }

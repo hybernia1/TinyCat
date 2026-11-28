@@ -73,7 +73,7 @@ try {
     }
 
     $unsupportedOutput = [];
-    exec($command . ' --minimum-version=6.0.3 2>&1', $unsupportedOutput, $unsupportedExit);
+    exec($command . ' --minimum-version=8.0.14 2>&1', $unsupportedOutput, $unsupportedExit);
     if ($unsupportedExit === 0 || !str_contains(implode(' ', $unsupportedOutput), 'Minimum update version must be between')) {
         throw new RuntimeException('Package builder must reject unsupported update baselines.');
     }
@@ -173,6 +173,14 @@ try {
         $failures[] = 'Fresh installation artifact unexpectedly declares update deletions.';
     }
 
+    $migrationSources = \TinyCat\Core\Modules\Distribution::migrationSources($manifest['distribution'], $root);
+    foreach ($migrationSources['files'] as $path => $_) {
+        if (!isset($manifest['files'][$path])) { $failures[] = 'Missing declared executable/fresh source: ' . $path; }
+    }
+    foreach ($manifest['files'] as $path => $_) {
+        if (str_starts_with($path, 'tests/') || !\TinyCat\Core\Modules\Distribution::includes($path, $manifest['distribution'], $migrationSources)) { $failures[] = 'Undeclared historical/test source: ' . $path; }
+    }
+
     $legacyCacheLoader = isset($manifest['files']['App/Support/Cache.php']);
     $needsLegacyCacheLoader = !in_array('--fresh-install', $argv, true) && version_compare($manifest['minimum_version'], '6.0.0-dev.1', '<');
     if ($legacyCacheLoader !== $needsLegacyCacheLoader) {
@@ -231,7 +239,7 @@ try {
     }
     if (in_array($manifest['distribution']['format'], [3, 4], true)) {
         foreach ($manifest['distribution']['schemas'] as $schema) {
-            foreach ([...$schema['migrations'], ...(isset($schema['fresh']) ? [$schema['fresh']] : []), ...(isset($schema['legacy']) ? [$schema['legacy']] : [])] as $migration) {
+            foreach ([...$schema['migrations'], ...(isset($schema['fresh']) ? [$schema['fresh']] : [])] as $migration) {
                 if ($migration['file'] === null) {
                     if ($manifest['distribution']['format'] !== 4 || preg_match('/^[a-f0-9]{64}$/D', $migration['checksum']) !== 1) { $failures[] = 'Archived history requires format 4 and its original checksum.'; }
                     continue;

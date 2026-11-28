@@ -1,4 +1,3 @@
-import "../legacy-modal-links.js";
 // @component-owned: structure is declared in owner catalogs.
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/component-renderer.js";

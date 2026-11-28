@@ -8,7 +8,7 @@ require_once __DIR__ . '/../support/cache-isolation.php';
 $workspaceRoot = dirname(__DIR__, 2);
 $options = getopt('', ['root::']);
 $requestedRoot = trim((string) ($options['root'] ?? $workspaceRoot));
-$migrationRoot = is_dir($requestedRoot . '/migrations') ? $requestedRoot : $workspaceRoot;
+$migrationRoot = $workspaceRoot;
 $root = realpath($requestedRoot);
 // Fresh-install artifacts omit historical migrations; keep those checks as harness fixtures.
 $configPath = $workspaceRoot . '/config.php';
@@ -221,7 +221,7 @@ try {
         ), 'COLUMN_NAME');
         $assert($recentIndex() === ['created_at', 'id'], 'Fresh installs index the latest comments in display order.');
         \TinyCat\Database\Connection::exec('ALTER TABLE social_comments DROP INDEX content_comments_recent_index');
-        $indexRecentComments = require $migrationRoot . '/migrations/20261026_001_recent_comments_index.php';
+        $indexRecentComments = require $migrationRoot . '/tests/fixtures/migrations/migrations/20261026_001_recent_comments_index.php';
         $database->exec('ALTER TABLE social_comments RENAME TO content_comments');
         $indexRecentComments(\TinyCat\Database\Connection::get());
         $indexRecentComments(\TinyCat\Database\Connection::get());
@@ -235,7 +235,7 @@ try {
     ), 'COLUMN_NAME');
     $assert($searchIndex() === ['status', 'username', 'id'], 'Fresh installs index active-user search and ordering.');
     \TinyCat\Database\Connection::exec('ALTER TABLE users DROP INDEX users_status_username_index');
-    $indexUserSearch = require $migrationRoot . '/migrations/20261026_002_user_search_index.php';
+    $indexUserSearch = require $migrationRoot . '/tests/fixtures/migrations/migrations/20261026_002_user_search_index.php';
     $indexUserSearch(\TinyCat\Database\Connection::get());
     $indexUserSearch(\TinyCat\Database\Connection::get());
     $assert($searchIndex() === ['status', 'username', 'id'], 'User-search migration is repeatable on existing installations.');

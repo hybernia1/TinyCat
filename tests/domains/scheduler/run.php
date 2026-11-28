@@ -171,7 +171,7 @@ try {
     \TinyCat\Database\Connection::insert('notifications', ['read_at' => \TinyCat\Support\Dates::dateDb('-1 day')]);
     \TinyCat\Database\Connection::insert('notifications', ['read_at' => null]);
 
-    $schedulerMigration = require __DIR__ . '/../../../migrations/20261026_003_scheduler_runs.php';
+    $schedulerMigration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php';
     $schedulerMigration($database);
     $schedulerMigration($database);
     foreach (['-31 days', '-1 day'] as $age) {
@@ -186,7 +186,7 @@ try {
     $database->exec('CREATE TABLE bot_sources (id BIGINT PRIMARY KEY, bot_user_id BIGINT, feed_hash VARCHAR(64))');
     $database->exec('CREATE TABLE bot_source_runs (id BIGINT AUTO_INCREMENT PRIMARY KEY, source_id BIGINT, status VARCHAR(24), started_at DATETIME)');
     $database->exec('CREATE TABLE bot_feed_history (bot_user_id BIGINT, feed_hash VARCHAR(64), created_at DATETIME)');
-    $botMigration = require __DIR__ . '/../../../migrations/20261026_004_bot_scheduler_runs.php';
+    $botMigration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_004_bot_scheduler_runs.php';
     $botMigration($database); $botMigration($database);
     $database->exec("INSERT INTO bot_sources VALUES (1, 1, 'active')");
     for ($index = 0; $index < 55; $index++) {

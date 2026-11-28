@@ -94,7 +94,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
                 if (!isset($package['files'][$relative])) { throw new \RuntimeException('Module provider file is missing.'); }
             }
             foreach ($package['schemas'] as $schema) {
-                foreach ([...($schema['migrations'] ?? []), ...(isset($schema['fresh']) ? [$schema['fresh']] : []), ...(isset($schema['legacy']) ? [$schema['legacy']] : [])] as $migration) {
+                foreach ([...($schema['migrations'] ?? []), ...(isset($schema['fresh']) ? [$schema['fresh']] : [])] as $migration) {
                     if ($migration['file'] === null) { continue; }
                     $prefix = 'App/Modules/' . $package['directory'] . '/';
                     if (!is_string($migration['file'] ?? null) || !str_starts_with($migration['file'], $prefix)) { throw new \RuntimeException('Module migration escapes its owner.'); }

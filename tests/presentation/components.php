@@ -75,7 +75,7 @@ $protectedRow = \TinyCat\Core\Ui\Components::render('users/admin-row', ['user' =
 $assert(!str_contains($protectedRow, '/activation'), 'The protected administrator has no deactivation action.');
 $filter = \TinyCat\Core\Ui\Components::render('users/filter-form', ['roles' => array_keys($roles), 'statuses' => array_keys($statuses), 'filters' => ['role' => 'user', 'status' => 'ban'], 'pagination' => ['per_page' => 25]]);
 $assert(str_contains($filter, 'value="user" selected') && str_contains($filter, 'value="ban" selected'), 'Shared administrative filters preserve both selected options.');
-$list = \TinyCat\Core\Ui\Components::render('users/list', \TinyCat\Core\Identity\Resource::listing(['items' => array_map(\TinyCat\Core\Identity\Resource::legacyUser(...), [$admin, $member]), 'roles' => $roles, 'statuses' => $statuses], []));
+$list = \TinyCat\Core\Ui\Components::render('users/list', \TinyCat\Core\Identity\Resource::listing(['items' => array_map(\TinyCat\Core\Identity\Resource::user(...), [$admin, $member]), 'roles' => $roles, 'statuses' => $statuses], []));
 $assert(!preg_match('/<form[^>]*action="\/api\/users\/1(?:\?|"|&)[^>]*data-confirm=/', $list), 'The protected administrator has no deletion action.');
 $assert($hasAction($list, '/api/users/2') && str_contains($list, 'name="_method" value="DELETE"'), 'Other account deletion addresses its own resource.');
 

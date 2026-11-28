@@ -61,7 +61,7 @@ final class Api
                 if ($exception->getMessage() !== 'super_admin_protected') { throw $exception; }
                 Response::error(\TinyCat\Support\Localization::t('users.messages.super_admin_protected'), 409, 'super_admin_protected');
             }
-            return Result::from(['item' => Resource::legacyUser(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])] + Result::activationNotice($active, '@' . $user['username']));
+            return Result::from(['item' => Resource::user(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])] + Result::activationNotice($active, '@' . $user['username']));
         }, 'admin');
         $api->get('/users/{id:[0-9]+}/management', static fn (Request $r, array $p): array => self::editable(self::target((int) $p['id'])), 'user');
         $api->patch('/users/{id:[0-9]+}', static function (Request $r, array $p): Result {
@@ -199,7 +199,7 @@ final class Api
     private static function adminCreate(): array
     {
         $id = Actions::adminUserCreate();
-        return ['item' => Resource::legacyUser(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.created'), 'code' => 'user_created'];
+        return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.created'), 'code' => 'user_created'];
     }
 
     /**
@@ -212,7 +212,7 @@ final class Api
         if (!\TinyCat\Core\Identity\Roles::managedByCoreAdmin((string) ($target['role'] ?? ''))) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
         try { Actions::adminUserUpdate($target); }
         catch (\InvalidArgumentException $e) { Response::error($e->getMessage(), 422, 'avatar_invalid'); }
-        return ['item' => Resource::legacyUser(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.saved'), 'code' => 'user_saved'];
+        return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.saved'), 'code' => 'user_saved'];
     }
 
     /**

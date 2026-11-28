@@ -179,7 +179,7 @@ PHP;
         $assert((int) $upgrade->query('SELECT COUNT(*) FROM pilot_notes')->fetchColumn() === 1, 'Repeated upgrade does not replay data changes');
         $upgrade->exec("UPDATE migrations SET checksum = '" . str_repeat('0', 64) . "' WHERE sequence = 1");
         $reject(static fn () => ModuleSchemas::upgrade($upgrade, ['demo.notes' => $schema]), 'Changed applied migration checksum');
-        $assert(ModuleSchemas::state($upgrade, 'demo.notes')['status'] === 'ready', 'Checksum rejection happens before changing installation state');
+        $assert(ModuleSchemas::state($upgrade, 'demo.notes') === ['version' => 2], 'Checksum rejection happens before changing installation state');
         $restore = $upgrade->prepare('UPDATE migrations SET checksum = ? WHERE sequence = 1'); $restore->execute([ModuleSchemas::checksum($schema->migrations[0]->file)]);
         $reject(static fn () => ModuleSchemas::upgrade($upgrade, ['demo.notes' => $initial]), 'Schema downgrade');
         $reject(static fn () => ModuleSchemas::install($fresh, ['demo.one' => $schema, 'demo.two' => $schema]), 'Duplicate schema table owners');

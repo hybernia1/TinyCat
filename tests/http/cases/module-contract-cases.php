@@ -17,22 +17,13 @@ foreach (['/api/social/statuses', '/api/social/pages', '/api/social/bots/account
 }
 [$status] = $request('GET', '/api/users', null, 'admin', ['X-Test-Without-Social' => '1']);
 $assert($status === 200, 'Core account API remains available without Social');
-foreach ([
-    '/admin/bots/accounts' => '/admin/social/bots/accounts',
-    '/admin/bots/list' => '/admin/social/bots/sources',
-    '/admin/bots/queue' => '/admin/social/bots/queue',
-    '/admin/moderation/reports' => '/admin/social/moderation/reports',
-] as $old => $canonical) {
-    file_get_contents('http://' . $address . $old . '?q=retained&sort=name&untrusted=drop', false, stream_context_create(['http' => ['header' => "X-Test-Role: admin\r\nAccept: text/html", 'ignore_errors' => true, 'follow_location' => 0]]));
+foreach (['/admin/bots', '/admin/bots/accounts', '/admin/bots/list', '/admin/bots/queue', '/admin/bots/7', '/admin/moderation', '/admin/moderation/reports'] as $old) {
+    file_get_contents('http://' . $address . $old, false, stream_context_create(['http' => ['header' => "X-Test-Role: admin\r\nAccept: text/html", 'ignore_errors' => true, 'follow_location' => 0]]));
     $headers = http_get_last_response_headers() ?? [];
-    $location = implode('', array_filter($headers, static fn (string $header): bool => str_starts_with($header, 'Location:')));
-    $assert(str_contains($headers[0], '302') && str_contains($location, $canonical . '?q=retained&sort=name') && !str_contains($location, 'untrusted'), 'Owner redirects preserve allowed list state only: ' . $old);
+    $assert(preg_match('/\s404\s/', (string) ($headers[0] ?? '')) === 1, 'Retired Social admin bookmarks no longer redirect: ' . $old);
 }
 foreach ([
     '/admin/social' => '/admin/social/bots/accounts',
-    '/admin/bots' => '/admin/social/bots/accounts',
-    '/admin/bots?bot=3' => '/admin/social/bots/sources?bot=3',
-    '/admin/moderation' => '/admin/social/moderation/reports',
 ] as $entry => $destination) {
     file_get_contents('http://' . $address . $entry, false, stream_context_create(['http' => ['header' => "X-Test-Role: admin\r\nAccept: text/html", 'ignore_errors' => true, 'follow_location' => 0]]));
     $headers = http_get_last_response_headers() ?? [];

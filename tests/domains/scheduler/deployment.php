@@ -40,7 +40,7 @@ try {
     ], true) . ';');
     $database = \tinycat_test_database($root . '/fixture.database.json');
     define('TINYCAT', true);
-    $migration = require $source . '/migrations/20261026_003_scheduler_runs.php'; $migration($database);
+    $migration = require $source . '/tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php'; $migration($database);
     $run('prepare');
     $count = static fn (): int => (int) $database->query('SELECT COUNT(*) FROM scheduler_runs')->fetchColumn();
     $lock = fopen($root . '/storage/updates/update.lock', 'c+');

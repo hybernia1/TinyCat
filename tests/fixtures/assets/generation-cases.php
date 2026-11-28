@@ -14,6 +14,7 @@ $copy = static function (string $source, string $target) use (&$copy): void {
     } else { copy($source, $target); }
 };
 foreach (['App', 'assets'] as $directory) { $copy($sourceRoot . '/' . $directory, $fixture . '/' . $directory); }
+$copy($sourceRoot . '/tests/fixtures/migrations', $fixture . '/tests/fixtures/migrations');
 $invoke = static function (string $mode) use ($fixture): void {
     $command = [PHP_BINARY];
     if ($mode === 'no-ctype') { array_push($command, '-d', 'disable_functions=ctype_alpha,ctype_digit,ctype_space,ctype_alnum'); }

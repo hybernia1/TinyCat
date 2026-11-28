@@ -213,7 +213,7 @@ final class Actions
         $unfiltered = array_filter(array_intersect_key($filters, array_flip(['q', 'role', 'status', 'updated_from', 'updated_to'])), static fn (mixed $value): bool => $value !== '') === [];
         $page = \TinyCat\Core\Identity\Actions::tc_admin_users_page($filters, $unfiltered ? $stats['total'] : null);
         $primaryId = Administration::primaryId();
-        $users = array_map(static fn (array $user): array => Resource::legacyUser($user, $primaryId), $page['items']);
+        $users = array_map(static fn (array $user): array => Resource::user($user, $primaryId), $page['items']);
         $payload = [
             'items' => $users,
             'pagination' => $page['pagination'],
@@ -226,7 +226,7 @@ final class Actions
         if ($id !== null) {
             $payload['id'] = $id;
             $item = \TinyCat\Core\Identity\ReadModel::tc_admin_user_by_id($id) ?? [];
-            $payload['item'] = \TinyCat\Core\Identity\Resource::legacyUser($item, $primaryId);
+            $payload['item'] = \TinyCat\Core\Identity\Resource::user($item, $primaryId);
         }
 
         return $payload;

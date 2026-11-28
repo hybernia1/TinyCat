@@ -1439,6 +1439,7 @@
         "application.badge_label",
         "application.description",
         "application.name",
+        "application.rows",
         "application.tone",
         "application.value",
         "assets.name",
@@ -14454,7 +14455,6 @@
     {
       "source": "App/Modules/Social/assets/bots/controller.js",
       "imports": [
-        "App/Modules/Social/assets/legacy-modal-links.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/list-navigation.js",
         "App/Core/Ui/assets/runtime/dates.js",
@@ -14671,15 +14671,8 @@
       "standalone": true
     },
     {
-      "source": "App/Modules/Social/assets/legacy-modal-links.js",
-      "imports": [],
-      "entries": [],
-      "standalone": false
-    },
-    {
       "source": "App/Modules/Social/assets/moderation/controller.js",
       "imports": [
-        "App/Modules/Social/assets/legacy-modal-links.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dates.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
@@ -14805,7 +14798,6 @@
     {
       "source": "App/Modules/Social/assets/status/controller.js",
       "imports": [
-        "App/Modules/Social/assets/legacy-modal-links.js",
         "App/Modules/Social/assets/content/comments.js",
         "App/Modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/content-updates.js",
@@ -14949,7 +14941,6 @@
     {
       "source": "App/Modules/Social/assets/users/controller.js",
       "imports": [
-        "App/Modules/Social/assets/legacy-modal-links.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
         "App/Core/Ui/assets/component-builders.js"

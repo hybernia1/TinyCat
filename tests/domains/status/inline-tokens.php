@@ -77,7 +77,7 @@ foreach ([1 => '1', 2 => '1980s', 3 => '2026', 4 => '3d', 5 => 'gothic-1'] as $i
     $database->prepare('INSERT INTO terms VALUES (?, ?)')->execute([$id, $name]);
     $database->prepare('INSERT INTO content_tags VALUES (10, ?)')->execute([$id]);
 }
-$migration = require __DIR__ . '/../../../migrations/20261101_002_numeric_tags.php';
+$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261101_002_numeric_tags.php';
 $migration($database);
 $migration($database);
 $assert($database->query('SELECT name FROM terms ORDER BY id')->fetchAll(PDO::FETCH_COLUMN) === ['1980s', '3d', 'gothic-1'], 'Migration preserves mixed tags and is repeatable');

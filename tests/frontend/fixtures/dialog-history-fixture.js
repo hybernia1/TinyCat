@@ -84,12 +84,12 @@
     await wait(() => !!document.body.dataset.dialogError, 'A non-modal fragment target is rejected');
     check(!modal() && !location.hash && !document.getElementById('opener').hasAttribute('data-open') && requests.length === 0, 'A crafted fragment cannot turn an arbitrary page element into a dialog');
     delete document.body.dataset.dialogError;
-  } else if (mode === 'legacy') {
+  } else if (mode === 'explicit-base') {
     const list = base + '&list=1';
     await T.dialog.openResource('bot-detail-modal', '/api/social/bots/accounts/7?panel=detail', {baseUrl:list});
-    check(T.navigation.pageUrl() === list, 'A legacy entry point identifies its already-rendered list as the modal background');
-    history.back(); await wait(() => !modal() && location.pathname + location.search === list, 'A legacy modal closes to its canonical list');
-    check(restores === 0, 'Legacy modal close does not reload the existing list');
+    check(T.navigation.pageUrl() === list, 'An explicit entry point identifies its already-rendered list as the modal background');
+    history.back(); await wait(() => !modal() && location.pathname + location.search === list, 'An explicit-base modal closes to its canonical list');
+    check(restores === 0, 'Explicit-base modal close does not reload the existing list');
   } else if (mode === 'invalid') {
     check(!modal() && requests.length === 0, 'Malformed modal fragments never trigger resource requests');
   } else if (mode === 'anchor') {
@@ -99,16 +99,6 @@
     history.back(); await wait(() => !modal() && location.href === original, 'Closing restores the original page anchor');
   } else if (mode.startsWith('deep')) {
     await wait(() => modal() && tab('history').getAttribute('aria-selected') === 'true', 'A direct URL opens its remote modal and selected tab');
-    if (mode === 'deep-legacy-state') {
-      if (!sessionStorage.getItem('legacy-modal-state')) {
-        const saved=history.state;
-        saved.tinycatModal.stack[0].url='/api/bots/accounts/7?panel=detail';
-        saved.tinycatModal.stack[0].id='bot-detail-modal';
-        history.replaceState(saved,'',location.pathname+location.search+'#modal=bots/accounts/7&panel=detail&tab=history');
-        sessionStorage.setItem('legacy-modal-state','true');location.reload();return;
-      }
-      check(modal().id === 'bot-detail-modal' && modal().dataset.modalUrl === '/api/social/bots/accounts/7?panel=detail', 'Old serialized modal history upgrades its resource and preserves explicit logical IDs');
-    }
     if (mode === 'deep-filtered') {
       const resource = new URL(requests[0], location.href);
       check(resource.searchParams.get('source') === '12' && resource.searchParams.get('publication') === 'published' && resource.searchParams.get('q') === 'RSS fixture', 'Canonical bot detail fragments preserve resource filters without hidden markers');

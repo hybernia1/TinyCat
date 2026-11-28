@@ -77,7 +77,7 @@ $assert($backlog['status'] === 'has_more' && $backlog['has_more'] && $backlog['c
 $database->exec('DROP TRIGGER lose_feed_claim');
 $database->exec('DELETE FROM bot_sources WHERE id = 2');
 
-$migration = require __DIR__ . '/../../../migrations/20261026_003_scheduler_runs.php';
+$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php';
 $migration($database);
 $lockResult = 1;
 $releases = 0;
@@ -179,7 +179,7 @@ $id = \TinyCat\Core\Tasks\History::start('feeds', ['mode' => 'cli']);
 $assert($database->query('SELECT error FROM scheduler_runs WHERE id = ' . $id)->fetchColumn() === 'Feed history cleanup failed.', 'Feed cleanup errors remain available in the scheduled run detail.');
 
 
-$migrate = require __DIR__ . '/../../../migrations/20261026_004_bot_scheduler_runs.php';
+$migrate = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_004_bot_scheduler_runs.php';
 $migrate($database); $migrate($database);
 $database->exec('ALTER TABLE bot_sources ADD COLUMN name TEXT');
 $database->exec("UPDATE bot_sources SET name = 'Fixture feed', next_run_at = NULL WHERE id = 1");
@@ -233,7 +233,8 @@ $busy = \TinyCat\Core\Tasks\Runner::run('cleanup', $runner, []);
 $lockResult = 1;
 $assert(array_keys($canonical) === array_keys($notDue) && array_keys($busy) === array_keys($notDue), 'Failure, not-due and busy results use the same execution envelope.');
 $assert($notDue['count'] === 0 && $notDue['changed'] === 0 && $busy['skipped'], 'Non-executed work reports zero processed and changed items.');
-(new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, ['cron.cleanup_last_run' => time()]);
+$checkpointId = \TinyCat\Core\Tasks\History::start('cleanup', []);
+\TinyCat\Core\Tasks\History::checkpoint($checkpointId, ['checkpoint' => ['next_task' => 'fixture_part', 'last_completed_start' => time()]]);
 $deferred = \TinyCat\Core\Tasks\Runner::run('cleanup', \TinyCat\Core\Tasks\Tasks::definitions()['cleanup']['runner'], ['mode' => 'http', 'options' => ['cleanup_batch' => 7]]);
 $deferredRecord = $database->query('SELECT * FROM scheduler_runs ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
 $assert($deferred['status'] === 'not_due' && $deferred['count'] === 0 && $deferred['changed'] === 0 && $deferred['summary']['tasks'] === [], 'The real cleanup adapter normalizes a not-due run without executing maintenance.');
@@ -355,7 +356,7 @@ $maintenance = new \TinyCat\Core\Modules\MaintenanceTask('fixture_part', static 
 try {
     \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(tasks: [\TinyCat\Core\Tasks\Cleanup\Task::scheduledTask()], maintenance: [$maintenance])]));
     // Seed old legacy settings: the first full run must retire their authority.
-    (new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, ['cron.cleanup_last_run' => 0, 'cron.cleanup_next_task' => 'fixture_part']);
+    (new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, ['cron.cleanup_last_run' => time() + 86400, 'cron.cleanup_next_task' => 'obsolete']);
     $database->exec("DELETE FROM scheduler_runs WHERE task = 'cleanup'");
     $database->exec("CREATE TRIGGER reject_cleanup_finish BEFORE UPDATE ON scheduler_runs FOR EACH ROW BEGIN IF NEW.task = 'cleanup' AND NEW.status = 'completed' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fixture finish failure'; END IF; END");
     $completionFailure = \TinyCat\Core\Tasks\Execution::run('cleanup');

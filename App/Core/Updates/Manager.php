@@ -1003,7 +1003,7 @@ class Manager extends Package
             $transition = \TinyCat\Core\Modules\Deployment::transition(\TinyCat\Support\Paths::basePath(), $manifest['distribution']);
             $effective = \TinyCat\Core\Modules\PackageRegistry::extend(\TinyCat\Support\Paths::basePath(), $manifest['distribution']);
             $schemas = \TinyCat\Core\Modules\Distribution::schemas($effective, $stageRoot, $transition['installed'], \TinyCat\Support\Paths::basePath());
-            $modulePending = $schemas !== [] && \TinyCat\Database\ModuleSchemas::pending(\TinyCat\Database\Connection::get(), $schemas);
+            $modulePending = \TinyCat\Database\ModuleSchemas::pending(\TinyCat\Database\Connection::get(), $schemas);
         }
         $pending = [];
         $files = (array) ($manifest['files'] ?? []);

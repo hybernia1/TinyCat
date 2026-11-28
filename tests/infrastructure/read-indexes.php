@@ -11,6 +11,7 @@ require $root . '/App/Core/Runtime/autoload.php';
 use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
 use TinyCat\Database\ModuleSchemas;
 
+require_once __DIR__ . '/../support/historical-schemas.php';
 $checks = 0;
 $assert = static function (bool $condition, string $message) use (&$checks): void { $checks++; if (!$condition) { throw new RuntimeException($message); } };
 $assertIndexes = static function (PDO $db) use ($assert): void {
@@ -27,10 +28,11 @@ $assertIndexes = static function (PDO $db) use ($assert): void {
 };
 $exercise = static function (PDO $db) use ($root, $assert, $assertIndexes): void {
     $schemas = ['tinycat.accounts' => \TinyCat\Core\Identity\Schema::schema(), 'tinycat.notifications' => \TinyCat\Core\Notifications\Schema::schema()];
+    $schemas = array_map(static fn (ModuleSchema $schema): ModuleSchema => tinycat_test_historical_schema($schema, $root . '/tests/fixtures/migrations'), $schemas);
     $old = [];
     foreach ($schemas as $id => $schema) {
         $owner = $id === 'tinycat.accounts' ? 'Identity' : 'Notifications';
-        $file = $root . '/App/Core/' . $owner . '/migrations/fresh-v2.php';
+        $file = $root . '/tests/fixtures/migrations/App/Core/' . $owner . '/migrations/fresh-v2.php';
         $old[$id] = new ModuleSchema(2, $schema->tables, require $file, array_values(array_filter($schema->migrations, static fn (SchemaMigration $migration): bool => $migration->version <= 2)), new SchemaMigration(2, $id . '.fresh-v2', $file));
     }
     ModuleSchemas::synchronize($db, $old);

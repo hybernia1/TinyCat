@@ -42,7 +42,7 @@ try {
         if ($database->inTransaction()) { $database->rollBack(); }
         throw $error;
     }
-    $migration = require __DIR__ . '/../../../migrations/20261101_002_numeric_tags.php';
+    $migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261101_002_numeric_tags.php';
     $migration($database);
     $migration($database);
     $assert((int) $database->query('SELECT COUNT(*) FROM terms')->fetchColumn() === 500, 'Migration removes numeric terms across page boundaries and is repeatable');

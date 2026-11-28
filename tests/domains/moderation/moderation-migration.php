@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../support/mysql.php';
 require_once __DIR__ . '/../../support/cache-isolation.php';
 define('TINYCAT', true);
 $root = dirname(__DIR__, 3);
-$migrate = require $root . '/migrations/20261101_001_content_status.php';
+$migrate = require $root . '/tests/fixtures/migrations/migrations/20261101_001_content_status.php';
 $checks = 0;
 $assert = static function (bool $condition, string $message) use (&$checks): void {
     $checks++;
@@ -70,14 +70,14 @@ $database = tinycat_test_database();
 $database->exec('CREATE TABLE users (id INT UNSIGNED PRIMARY KEY)');
 $database->exec('INSERT INTO users VALUES (1), (2)');
 foreach (['publishing/fresh-v4.php', 'moderation/fresh-v1.php'] as $file) {
-    $install = require $root . '/App/Modules/Social/migrations/' . $file;
+    $install = require $root . '/tests/fixtures/migrations/App/Modules/Social/migrations/' . $file;
     $install($database);
 }
 $database->exec("INSERT INTO social_posts (id, body, author_id, published_at) VALUES (7, 'Preserved post', 1, '2026-01-01')");
 $database->exec("INSERT INTO content_reports (id, content_id, reporter_id, reason, note, status, reviewed_by, action_note) VALUES (9, 7, 2, 'spam', 'Evidence', 'resolved', 1, 'Decision')");
 $reports = $database->query('SELECT * FROM content_reports')->fetchAll(PDO::FETCH_ASSOC);
-$postsOnly = require $root . '/App/Modules/Social/migrations/publishing/005_posts_only.php';
-$renameReports = require $root . '/App/Modules/Social/migrations/moderation/002_social_reports.php';
+$postsOnly = require $root . '/tests/fixtures/migrations/App/Modules/Social/migrations/publishing/005_posts_only.php';
+$renameReports = require $root . '/tests/fixtures/migrations/App/Modules/Social/migrations/moderation/002_social_reports.php';
 $database->exec("INSERT INTO social_posts (id, kind, body, author_id, published_at) VALUES (8, 'unexpected', 'Reject migration', 1, '2026-01-01')");
 $rejected = false;
 try { $postsOnly($database); } catch (RuntimeException) { $rejected = true; }

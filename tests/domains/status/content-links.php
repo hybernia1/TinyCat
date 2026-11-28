@@ -36,7 +36,7 @@ $insert->execute([1, 1, $raw, '2000-01-01']); $insert->execute([2, 1, $raw, '299
 $db->prepare('INSERT INTO social_comments (id, content_id, parent_id, user_id, body) VALUES (10, 1, NULL, 1, ?), (11, 1, NULL, 2, ?), (12, 1, 11, 1, ?)')->execute([$raw, $raw, $raw]);
 $db->exec('ALTER TABLE social_posts ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT \'published\'');
 \TinyCat\Database\Connection::set($db);
-$redirectMigration = require __DIR__ . '/../../../migrations/20261102_001_compact_content_redirects.php';
+$redirectMigration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261102_001_compact_content_redirects.php';
 $db->exec('ALTER TABLE social_posts RENAME TO content');
 $redirectMigration($db);
 $db->exec('ALTER TABLE content RENAME TO social_posts');

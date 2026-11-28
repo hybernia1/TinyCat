@@ -32,7 +32,7 @@ $http = null;
 try {
     mkdir($workspace, 0700);
     $candidate = $workspace . '/source';
-    foreach (['App', 'assets', 'tools', 'migrations'] as $directory) { $copy($source . '/' . $directory, $candidate . '/' . $directory); }
+    foreach (['App', 'assets', 'tools'] as $directory) { $copy($source . '/' . $directory, $candidate . '/' . $directory); }
     foreach (['index.php', 'scheduled-tasks.php', '.htaccess', 'README.md', 'LICENSE'] as $file) { $copy($source . '/' . $file, $candidate . '/' . $file); }
     foreach (['App/Core/Support/compiled', 'assets/build'] as $generated) {
         $path = $candidate . '/' . $generated;
@@ -53,6 +53,7 @@ try {
         if ($version >= 2) { file_put_contents($root . '/migrations/2.php', '<?php return static function (PDO $pdo): void { $pdo->exec(\'ALTER TABLE ' . $table . ' ADD COLUMN revision INTEGER NOT NULL DEFAULT 2\'); };'); }
         if ($version >= 3) { file_put_contents($root . '/migrations/3.php', '<?php return static function (PDO $pdo): void { $pdo->exec(\'ALTER TABLE ' . $table . ' ADD COLUMN revision_three INTEGER NOT NULL DEFAULT 3\'); };'); }
         if ($version >= 4) { file_put_contents($root . '/migrations/4.php', '<?php return static function (PDO $pdo): void { $pdo->exec(\'CREATE TABLE failed_migration (id INTEGER)\'); throw new RuntimeException(\'Injected migration failure\'); };'); }
+        file_put_contents($root . '/migrations/historical-fixture.php', '<?php throw new RuntimeException("Unreferenced source must not ship");');
         $relative = 'App/Modules/' . ucfirst($short) . '/assets/';
         file_put_contents($root . '/assets/module.json', json_encode([['routes' => ['public'], 'entries' => [$relative . 'index.js'], 'styles' => [$relative . 'style.css'], 'components' => [], 'translations' => [$table . '.title']]], JSON_THROW_ON_ERROR));
         file_put_contents($root . '/assets/index.js', 'window.lifecycle' . ucfirst($short) . 'Loaded = true;');
@@ -111,6 +112,7 @@ try {
         if ($original === null) { unlink($path); } else { file_put_contents($path, $original); }
     }
     $pdo = \tinycat_test_database($root . '/database.database.json');
+    $assert(!is_file($root . '/App/Modules/Notes/migrations/historical-fixture.php') && !is_file($root . '/App/Modules/Reports/migrations/historical-fixture.php'), 'Signed product excludes unreferenced migration fixtures from selected owners');
     $assert(count($pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 7, 'Fresh signed fixture product creates exactly its declared tables: ' . implode(', ', $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN)));
     $assert(password_verify('Module-Regression-42', (string) $pdo->query('SELECT password FROM users')->fetchColumn()), 'CLI uses the shared account password writer');
 
@@ -122,15 +124,13 @@ try {
     $assert($exit !== 0 && !is_file($root . '/storage/maintenance.json'), 'A failed legacy schema operation is refused before deployment admission');
     $pdo->exec("UPDATE module_installations SET status='ready' WHERE module_id='tinycat.accounts'");
     [$exit, $text, $error] = $console(['upgrade']);
-    $assert($exit === 0, 'Explicit upgrade retires duplicate legacy state through the deployment lifecycle: ' . $text . $error);
-    $retirement = json_decode($text, true);
-    $assert(is_file($root . '/storage/updates/backups/' . $retirement['backup'] . '/database.sql'), 'Retirement alone creates a database snapshot before dropping the old table');
-    $assert(!$pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='module_installations'")->fetchColumn(), 'Completed retirement leaves no replacement state table');
-    [$exit, $text, $error] = $console(['rollback', $retirement['backup']]);
-    $assert($exit === 0 && (int) $pdo->query('SELECT COUNT(*) FROM module_installations')->fetchColumn() > 0, 'Rollback restores the retired table from the real snapshot: ' . $text . $error);
-    $assert($pdo->query('SELECT * FROM migrations ORDER BY kind, stream, migration')->fetchAll(PDO::FETCH_ASSOC) === $schemaHistory, 'Retirement rollback restores exact migration history');
+    $assert($exit !== 0 && str_contains($text . $error, '9.0.5') && !is_file($root . '/storage/maintenance.json'), 'Even consistent duplicate state requires completing original 9.0.5 before admission');
+    $assert($pdo->query('SELECT * FROM migrations ORDER BY kind, stream, migration')->fetchAll(PDO::FETCH_ASSOC) === $schemaHistory, 'Rejected prerequisite preserves the exact journal');
+    $assert((int) $pdo->query('SELECT COUNT(*) FROM module_installations')->fetchColumn() > 0, 'Rejected prerequisite preserves old state');
+    // Isolated fixture models retirement already completed by original 9.0.5.
+    $pdo->exec('DROP TABLE module_installations');
     [$exit, $text, $error] = $console(['upgrade']);
-    $assert($exit === 0, 'Retirement can be applied again after rollback: ' . $text . $error);
+    $assert($exit === 0, 'Completed retirement admits deployment: ' . $text . $error);
 
     $assert($pdo->query("SELECT setting_value FROM settings WHERE setting_key = 'site.public_enabled'")->fetchColumn() === '0', 'Fresh signed products keep public presentation disabled until explicitly enabled');
     $publicSetup = 'define("TINYCAT", true); require ' . var_export($root . '/App/Core/Runtime/autoload.php', true) . '; \\TinyCat\\Core\\Settings\\Store::setSetting("site.public_enabled", true, "bool", "site");';

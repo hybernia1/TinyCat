@@ -77,6 +77,7 @@ $db->exec("DELETE FROM scheduler_runs WHERE task = 'feeds' AND status = 'interru
 $assert($schedulerCheck()['metrics']['feeds'] === 'stale', 'A recent skipped invocation cannot refresh the age of real work.');
 $db->exec("DELETE FROM scheduler_runs WHERE task = 'feeds'");
 $db->exec("DELETE FROM bot_sources");
+\TinyCat\Core\Settings\Store::setSetting('health.last_completed_day', \TinyCat\Support\Dates::dateTime(null, 'Y-m-d'), 'string', 'health');
 $result = Execution::run('site-health');
 $task = $result['tasks']['site-health'];
 $assert($result['ok'] && $task['status'] === 'completed' && $task['summary']['health']['status'] === 'ok', 'The real check runs through scheduler execution, locks and history.');
@@ -150,7 +151,7 @@ $assert((int) $db->query('SELECT COUNT(*) FROM notifications')->fetchColumn() ==
 $assert(Execution::run('site-health')['tasks']['site-health']['status'] === 'not_due', 'Scheduled retry after a finalization failure does not repeat committed notifications.');
 $committedDetail = \TinyCat\Core\Tasks\Administration::runDetail((int) $db->query("SELECT MAX(id) FROM scheduler_runs WHERE task = 'site-health' AND status = 'failed'")->fetchColumn());
 $assert($committedDetail['status'] === 'failed' && $committedDetail['details'][0]['status']['code'] === 'ok', 'The detail distinguishes completed domain work from failed history finalization.');
-$assert((int) $db->query("SELECT COUNT(*) FROM settings WHERE setting_key = 'health.last_completed_day'")->fetchColumn() === 0, 'Health execution never writes its former operational setting.');
+$assert((int) $db->query("SELECT COUNT(*) FROM settings WHERE setting_key = 'health.last_completed_day'")->fetchColumn() === 1, 'Health execution leaves the ignored former operational setting untouched.');
 // Failed checkpoint writes roll back notices and never fall back to old settings.
 $db->exec("CREATE TRIGGER reject_health_checkpoint BEFORE UPDATE ON scheduler_runs FOR EACH ROW BEGIN IF NEW.task = 'site-health' AND NEW.status = 'running' AND JSON_EXTRACT(NEW.summary_json, '$.checkpoint') IS NOT NULL THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected checkpoint failure'; END IF; END");
 $noticesBeforeCheckpointFailure = (int) $db->query('SELECT COUNT(*) FROM notifications')->fetchColumn();

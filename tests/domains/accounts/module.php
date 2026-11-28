@@ -208,7 +208,7 @@ try {
     $legacy->exec('CREATE TABLE notifications (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, notification_key VARCHAR(190), read_at TEXT, created_at DATETIME, updated_at DATETIME)');
     $legacy->exec("INSERT INTO notifications VALUES (77, 'legacy:key', '2026-01-01', '2025-12-01', '2026-01-01')");
     $before = $legacy->query('SELECT * FROM notifications')->fetch();
-    $upgrade = require $sourceRoot . '/migrations/20261112_001_notification_payload.php';
+    $upgrade = require $sourceRoot . '/tests/fixtures/migrations/migrations/20261112_001_notification_payload.php';
     $upgrade($legacy); $upgrade($legacy);
     $after = $legacy->query('SELECT * FROM notifications')->fetch();
     unset($after['payload_json']);

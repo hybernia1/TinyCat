@@ -35,14 +35,13 @@ nezapisuje se podruhé do `module_installations`. Průběh, selhání a obnova
 instalace či aktualizace patří společnému updater journalu a jeho záloze.
 HTTP pouze čte historii a ověřuje připravenost tabulek; nic nemigruje.
 
-Stará tabulka se odstraňuje novou migrací pouze při explicitním deploymentu,
-po ověření shody všech jejích řádků s historií. I samotné odstranění
-je pending změna vyžadující databázovou zálohu. Neúspěšný starý stav
-nebo nesoulad se odmítne před změnami. Publikovaný updater může mít původní
-PHP třídy již v paměti; pak tabulku ponechá a odstraní ji až následující
-explicitní operace nového kódu (`php App/Console.php upgrade`). Rollback
-obnovuje i tuto tabulku ze snapshotu. Historická ID streamů nejsou aktivační
-moduly: framework je povinný a Social vlastní svých pět historických streamů.
+Před změnou schématu nesmí existovat tabulka `module_installations`. Samotná
+verze 9.0.5 nestačí: její updater mohl držet starší PHP třídy v paměti. Přechod
+nejprve dokonči explicitním lifecycle původních zdrojů 9.0.5 s databázovým
+snapshotem; nekonzistentní stav nejprve obnov. Současné zdroje zbylou tabulku
+odmítnou bez změny dat. Publikovaná retirement migrace i journal zůstávají
+neměnné; čerstvá databáze její záznam nepotřebuje. Historická ID streamů
+nadále vlastní framework a Social, nejsou to aktivační moduly.
 Jiné historické tabulky nejsou automaticky určené k odstranění.
 
 Social zachovává místní sloupec
@@ -80,9 +79,10 @@ i nainstalované vypnuté vlastníky.
 
 ## Archivace migrační historie
 
-Současný zdrojový baseline vyžaduje dokončenou 8.0.14; instalace 6.0.10–8.0.13
-nejprve převede podepsaný reader bridge 8.0.14. Neměnný release 6.0.8
-zavedl čtení archivní historie a ponechal publikované soubory pro updater 6.0.7.
+Současný zdrojový baseline vyžaduje dokončenou 9.0.5 a výše uvedený dokončený
+přechod. Starší instalace nejprve projdou neměnným podepsaným řetězcem vydání.
+Neměnný release 6.0.8 zavedl čtení archivní historie a ponechal publikované
+soubory pro updater 6.0.7.
 Navazující zdroje archivují všech 24 dosavadních vestavěných migrací ve formátu 4;
 každý vlastník má samostatný aktuální fresh snapshot. Původní migrační PHP,
 vedlejší historické DDL a datové převodníky již nejsou v runtime ani balíčku.
@@ -119,8 +119,8 @@ spuštění ani změnu původních checksumů.
 
 Následující popis zachycuje historický převod v neměnných vydáních. Současné
 zdroje tyto datové adaptéry ani Blog neobsahují; nepřidávej je zpět kvůli novému
-modulu. Pro přímý upgrade na 9.x platí dokončená 8.0.14 a
-[aktuální provozní návod](../operations/updates.md#upgrading-to-900).
+modulu. Současné vývojové zdroje vyžadují dokončenou 9.0.5 podle
+[aktuálního provozního návodu](../operations/updates.md#supported-update-baseline).
 
 Descriptor formátu 3 zachovává seznam povinného frameworku bez Publishingu.
 Schéma vlastníka deklaruje neměnnou historii, případně podepsaný `fresh` soubor

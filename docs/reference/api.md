@@ -172,9 +172,10 @@ The detail shows completed diagnostic work separately from the execution status.
 This does not promise atomic delivery of arbitrary external effects.
 
 The old `cron.cleanup_last_run`, `cron.cleanup_next_task` and
-`health.last_completed_day` settings are read only while their task has no new
-checkpoint. Once present, the checkpoint is authoritative even if later runs
-fail or skip. Old settings are left untouched; `cron.token` stays configuration.
+`health.last_completed_day` settings no longer affect scheduling. The checkpoint is the only progress
+source even if later runs fail or skip. Without a checkpoint cleanup is due
+from the registered initial task and health has no completed day. Old settings
+are left untouched; `cron.token` stays configuration.
 No schema migration is needed. Thirty-day retention preserves each task's latest
 checkpoint plus its latest `completed` and `has_more` records (at most three
 protected old state rows, possibly overlapping), including inactive owners.

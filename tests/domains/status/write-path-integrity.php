@@ -688,7 +688,7 @@ try {
 }
 
 $database->exec("INSERT INTO social_links (id, normalized_url, url_hash, provider, link_type) VALUES (9001, 'https://unknown.example', 'taxonomy-unknown', 'web', 'link'), (9002, 'https://youtube.com/watch?v=abc123', 'taxonomy-video', 'youtube', 'video')");
-$normalizeLinks = require $root . '/migrations/20261027_001_link_taxonomy.php';
+$normalizeLinks = require $root . '/tests/fixtures/migrations/migrations/20261027_001_link_taxonomy.php';
 $database->exec('ALTER TABLE social_links RENAME TO links');
 $normalizeLinks($database);
 $normalizeLinks($database);

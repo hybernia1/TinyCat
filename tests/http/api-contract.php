@@ -47,14 +47,14 @@ foreach ([
 define('TINYCAT', true);
 $database->exec('CREATE FULLTEXT INDEX content_body_fulltext ON social_posts(body)');
 $database->exec('CREATE FULLTEXT INDEX links_search_fulltext ON social_links(normalized_url,title,description)');
-$redirectMigration = require $root . '/migrations/20261102_001_compact_content_redirects.php';
+$redirectMigration = require $root . '/tests/fixtures/migrations/migrations/20261102_001_compact_content_redirects.php';
 $database->exec('ALTER TABLE social_posts RENAME TO content');
 $redirectMigration($database);
 $database->exec('ALTER TABLE content RENAME TO social_posts');
 $database->exec('ALTER TABLE content_redirects RENAME TO social_post_redirects');
-$schedulerMigration = require $root . '/migrations/20261026_003_scheduler_runs.php';
+$schedulerMigration = require $root . '/tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php';
 $schedulerMigration($database);
-$botSchedulerMigration = require $root . '/migrations/20261026_004_bot_scheduler_runs.php';
+$botSchedulerMigration = require $root . '/tests/fixtures/migrations/migrations/20261026_004_bot_scheduler_runs.php';
 $botSchedulerMigration($database);
 $password = password_hash('Example-password-42', PASSWORD_DEFAULT);
 $database->prepare('UPDATE users SET password = ?, locale = ?, email = ? WHERE id = 2')->execute([$password, 'en', 'member@example.test']);

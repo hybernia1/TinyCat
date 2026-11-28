@@ -1,5 +1,48 @@
 # TinyCat updates
 
+## Upgrading to 9.0.6
+
+Requires completed **9.0.5**, PHP 8.4 and the retirement prerequisite in
+[Supported update baseline](#supported-update-baseline). Ship matching Core and
+Social packages, including the independent Social module ZIP. No new database
+migration is introduced. Published migration identities and checksums are preserved.
+Social admin redirects under `/admin/bots` and `/admin/moderation`, and the owner
+adapter for old modal fragments/history, are removed. Old bookmarks must be
+replaced with canonical `/admin/social/...` links and `modal=social/...` fragments;
+this explicitly ends the previously documented 9.x bookmark compatibility window.
+The two published GET post/comment link resolvers under `/api/statuses/.../links/...`,
+public post redirects and stored www link hashes remain supported.
+Task progress now comes exclusively from scheduler history; without a checkpoint,
+cleanup starts from the registered initial task and health runs for the current day.
+
+
+### Migration checkpoint
+
+This release archives the seven remaining built-in deltas at the
+completed **9.0.5** checkpoint. Each owner retains its original stream, migration
+IDs, sequences and LF-normalized checksums. Existing journal records, timestamps
+and global history remain untouched. Fresh installations use ten current,
+self-contained owner baselines and record the same covered history. Identity
+and Notifications use new `fresh-current` sources; their published baseline
+bytes are preserved as test fixtures.
+
+An independently installed Social package must also have completed its own
+9.0.5 schemas before updating to the archived package, even when inactive or
+running on current core. Older Social schemas first need the matching immutable
+9.0.5 Social package and its standard lifecycle. The owner checkpoint rejects
+older history before mutation; existing tables do not authorize adoption.
+Third-party modules retain their own declared checkpoint and executable deltas.
+
+Historical global migrations, retired fresh schemas/deltas and the published
+9.0.5 retirement source now live in the development
+[migration fixtures](../../tests/fixtures/migrations/README.md). Packages contain
+only owner-declared executable/fresh migration sources. These fixtures do not
+replace original signed recovery releases. In particular, complete retirement
+of `module_installations` using the original 9.0.5 lifecycle and snapshot before
+deploying current sources; never run the archived retirement PHP directly.
+See the [authoring procedure](../development/module-authoring.md#udržování-migrační-historie)
+for subsequent delta/fresh changes and periodic checkpoint archival.
+
 ## Upgrading to 9.0.5
 
 Requires completed **8.0.14** or newer and PHP 8.4. Ship matching Core and
@@ -571,7 +614,12 @@ See [the archival contract](../development/domain-storage.md#archivace-migračn�
 The only physical journal is `migrations`. Existing IDs, stream names, checksums,
 sequences, opaque version labels and application times are preserved. Historical
 version values may be migration names up to 190 characters rather than SemVer.
-`module_installations` retains current schema state separately.
+Current schema versions are derived from the contiguous schema history in
+`migrations`; there is no separate schema-state table. Historical installations
+used `module_installations`. If it remains after updating to 9.0.5, complete the
+explicit lifecycle in a new process using the original signed 9.0.5 sources and
+the standard database snapshot/recovery path before installing current sources.
+Do not remove the table manually; see [the 9.0.5 transition](#upgrading-to-905).
 
 The 6.0.7 core task schema step 5 removes the `module_migrations` compatibility
 view and its SQLite trigger. This view served an already-loaded pre-6.0.6 writer;
@@ -1693,11 +1741,20 @@ new top-level managed file requires a prior updater bridge release. Removed runt
 listed by target version in `tools/release/update-deletions.json`; this prevents legacy
 PHP files from surviving an overlay update.
 
-Release tools use **8.0.14** as the minimum direct update source for 9.x, defined
-by `TinyCat\Support\Version::MINIMUM_UPDATE`. The signed 8.0.14 bridge retains
-6.0.10 as its floor, preserving the older-site chain. Production rehearsals must
-verify both bridge steps, protected files, loaded updater classes, migration
-checksums and rollback. Before a bridge tag is published, the standard rehearsal
+Release tools use **9.0.5** as the minimum direct update
+source, defined by `TinyCat\Support\Version::MINIMUM_UPDATE`. CURRENT remains
+9.0.6 for this release. Version alone does not
+prove schema retirement: before deployment, verify that `module_installations`
+is absent. If it remains, restore interrupted operations first, then use the
+original signed 9.0.5 sources and explicit upgrade lifecycle with its database
+snapshot to validate every row against the migration journal and retire it.
+Do not drop the table manually or adopt inconsistent data. Current sources
+refuse any remaining table before schema mutation and no longer implement
+retirement or historical owner-schema adoption. Fresh installations need no
+retirement journal entry. The published retirement migration and checksums
+remain immutable. Older installations use the published bridge chain through
+9.0.5 first. Production rehearsals must verify protected files, loaded updater
+classes, migration checksums and rollback. Before a bridge tag is published, the standard rehearsal
 runner can use its exact candidate commit through `--baseline-ref`. Older releases
 and upgrade instructions remain available in Git history. Historical performance
 comparisons against 2.0.25 are benchmarks, not supported upgrade paths.

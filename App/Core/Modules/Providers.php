@@ -89,7 +89,7 @@ final class Providers
                 foreach ($streams as $stream => $schema) {
                 if (preg_match('/^[a-z][a-z0-9.-]+$/D', $stream) !== 1) { throw new \InvalidArgumentException('Invalid schema stream ID.'); }
                 if (isset($schemas[$stream])) { throw new \InvalidArgumentException('Duplicate schema stream: ' . $stream); }
-                foreach ([...$schema->migrations, ...($schema->baseline !== null ? [$schema->baseline] : []), ...($schema->legacy !== null ? [$schema->legacy] : [])] as $migration) {
+                foreach ([...$schema->migrations, ...($schema->baseline !== null ? [$schema->baseline] : [])] as $migration) {
                     if ($migration->file !== null) {
                         $file = realpath($migration->file);
                         $root = $definition->resources['migrations'] ?? null;

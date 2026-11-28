@@ -15,11 +15,11 @@ final class ModuleSchemas
      * @param array<string, ModuleSchema> $schemas */
     public static function pending(PDO $pdo, array $schemas): bool
     {
-        self::validate($schemas); $pending = self::legacyState($pdo);
+        self::requireCurrentStorage($pdo); self::validate($schemas); $pending = false;
         foreach ($schemas as $id => $schema) {
             $state = self::state($pdo, $id);
             if ($state === null) {
-                foreach ($schema->tables as $table) { if ($schema->legacy === null && Schema::exists($pdo, $table)) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $table); } }
+                foreach ($schema->tables as $table) { if (Schema::exists($pdo, $table)) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $table); } }
                 $pending = true; continue;
             }
             $version = (int) $state['version'];
@@ -36,25 +36,16 @@ final class ModuleSchemas
      * @param array<string, ModuleSchema> $schemas */
     public static function synchronize(PDO $pdo, array $schemas): void
     {
+        self::requireCurrentStorage($pdo);
         if ($schemas === []) { return; }
         self::validate($schemas);
-        $legacy = self::legacyState($pdo);
         foreach ($schemas as $id => $schema) {
             if (self::state($pdo, $id) !== null) { self::upgrade($pdo, [$id => $schema]); continue; }
-            if ($schema->legacy !== null && self::convertLegacy($pdo, $id, $schema)) { continue; }
             $fresh = new ModuleSchema($schema->version, $schema->tables, static function (PDO $database) use ($schema): void {
                 if ($schema->baseline !== null) { self::applyFile($database, $schema->baseline); }
                 else { foreach ($schema->migrations as $migration) { self::applyFile($database, $migration); } }
             }, $schema->migrations, $schema->baseline);
             self::install($pdo, [$id => $fresh]);
-        }
-        // Only an explicit, backed-up deployment retires the old duplicate state.
-        // A running published updater may still hold the old implementation;
-        // in that case retirement waits for the next deployment with new code.
-        if ($legacy) {
-            $migration = new SchemaMigration(1, 'tinycat.schema-state-retirement', __DIR__ . '/migrations/schema-state-retirement.php');
-            self::applyFile($pdo, $migration);
-            Migrations::record($pdo, 'global', 'tinycat', $migration->id, null, \TinyCat\Support\Version::CURRENT, self::migrationChecksum($migration));
         }
     }
 
@@ -66,22 +57,6 @@ final class ModuleSchemas
         if (!$apply instanceof \Closure) { throw new RuntimeException('Module migration must return a closure.'); }
         $apply($pdo);
         if (!hash_equals($checksum, self::checksum($migration->file))) { throw new RuntimeException('Module migration changed during execution.'); }
-    }
-
-    /** Only explicit, verified deployment callbacks may adopt historical domain storage. */
-    private static function convertLegacy(PDO $pdo, string $id, ModuleSchema $schema): bool
-    {
-        $migration = $schema->legacy ?? throw new RuntimeException('Missing legacy conversion.');
-        $file = $migration->file ?? throw new RuntimeException('Legacy conversion requires executable source.');
-        $checksum = self::migrationChecksum($migration); $apply = require $file;
-        if (!$apply instanceof \Closure) { throw new RuntimeException('Legacy conversion must return a closure.'); }
-        $converted = $apply($pdo);
-        if (!is_bool($converted) || !hash_equals($checksum, self::checksum($file))) { throw new RuntimeException('Invalid legacy conversion result or changed source.'); }
-        if (!$converted) { return false; }
-        foreach ($schema->tables as $table) { if (!Schema::exists($pdo, $table)) { throw new RuntimeException('Legacy conversion did not create the declared table: ' . $table); } }
-        Migrations::prepare($pdo);
-        foreach ($schema->migrations as $history) { self::record($pdo, $id, $history); }
-        return true;
     }
 
     /** @param array<string, ModuleSchema> $schemas */
@@ -108,6 +83,7 @@ final class ModuleSchemas
     /** @param array<string, ModuleSchema> $schemas */
     public static function install(PDO $pdo, array $schemas): void
     {
+        self::requireCurrentStorage($pdo);
         if ($schemas === []) { return; }
         self::connection($pdo);
         self::validate($schemas);
@@ -132,6 +108,7 @@ final class ModuleSchemas
     /** @param array<string, ModuleSchema> $schemas */
     public static function upgrade(PDO $pdo, array $schemas): void
     {
+        self::requireCurrentStorage($pdo);
         if ($schemas === []) { return; }
         self::connection($pdo);
         self::validate($schemas);
@@ -173,7 +150,7 @@ final class ModuleSchemas
         if ($version < $schema->minimumVersion) { throw new RuntimeException('Module ' . $id . ' requires completed schema version ' . $schema->minimumVersion . '; apply the checkpoint release first.'); }
     }
 
-    /** @return array<string, mixed>|null */
+    /** @return array{version: int}|null */
     public static function state(PDO $pdo, string $id): ?array
     {
         $rows = Migrations::history($pdo, 'schema', $id);
@@ -181,21 +158,13 @@ final class ModuleSchemas
         $positions = array_map(static fn (array $row): int => (int) $row['sequence'], $rows);
         sort($positions);
         if ($positions !== range(1, count($positions))) { throw new RuntimeException('Schema migration history is incomplete: ' . $id); }
-        // Compatibility return shape for existing callers; no stored status/version.
-        return ['version' => count($rows), 'status' => 'ready'];
+        return ['version' => count($rows)];
     }
 
-    /** Validate the retired state before any explicit mutation, never during HTTP boot. */
-    private static function legacyState(PDO $pdo): bool
+    /** Fail before mutation if the required 9.0.5 retirement has not completed. */
+    private static function requireCurrentStorage(PDO $pdo): void
     {
-        if (!Schema::exists($pdo, 'module_installations')) { return false; }
-        $query = $pdo->query('SELECT module_id, version, status FROM module_installations');
-        if ($query === false) { throw new RuntimeException('Cannot read legacy schema state.'); }
-        foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $state = self::state($pdo, (string) $row['module_id']);
-            if ($row['status'] !== 'ready' || $state === null || (int) $row['version'] !== $state['version']) { throw new RuntimeException('Restore the interrupted legacy schema deployment before continuing: ' . $row['module_id']); }
-        }
-        return true;
+        if (Schema::exists($pdo, 'module_installations')) { throw new RuntimeException('Incomplete 9.0.5 schema retirement: module_installations still exists. Restore interrupted deployments, then complete the explicit schema lifecycle using original 9.0.5 sources and its database snapshot before updating.'); }
     }
 
     /** @param array<string, ModuleSchema> $schemas */
@@ -213,7 +182,7 @@ final class ModuleSchemas
                 $ids[$migration->id] = true;
                 self::migrationChecksum($migration);
             }
-            foreach ([$schema->baseline, $schema->legacy] as $operation) { if ($operation !== null) { self::migrationChecksum($operation); } }
+            foreach ([$schema->baseline] as $operation) { if ($operation !== null) { self::migrationChecksum($operation); } }
         }
     }
 

@@ -108,7 +108,7 @@ final class Resource
     }
     /** @param array<mixed> $user
      * @return array<mixed> */
-    public static function legacyUser(array $user, ?int $primaryId = null): array
+    public static function user(array $user, ?int $primaryId = null): array
     {
         if ($user === []) {
             return [];

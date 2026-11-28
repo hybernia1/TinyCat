@@ -63,6 +63,38 @@ Převod používá ICU, případně iconv, a podporuje vlastní oddělovač.
 Stabilní identitu, skládání URL a pravidla přesměrování vlastní modul.
 Uložené identifikátory se při změnách konzumentů nepřepočítávají.
 
+## Udržování migrační historie
+
+Vlastník drží jedno aktuální samostatné fresh schéma a pouze delty od svého
+nejstaršího podporovaného schématu. `ModuleSchema::migrations` zůstává jediným
+zdrojem ID, pořadí a checksumů pro runtime i podepsaný descriptor. Krátké historie
+zapisuj přehledně po záznamech; další metadata loader není potřeba.
+
+Při nové změně přidej nový souvislý `SchemaMigration` s novým ID a executable
+souborem a vytvoř odpovídající nové fresh schéma s aktuální verzí. Publikované
+PHP soubory včetně fresh baseline ani jejich checksumy neupravuj. Nová baseline
+nesmí vyžadovat historickou deltu; případné společné DDL zahrň do nového zdroje.
+Starou baseline potřebnou pro regresi přesuň beze změny bajtů do
+[`tests/fixtures/migrations`](../../tests/fixtures/migrations/README.md), aktualizuj
+volající i explicitní kopírování do disposable source roots.
+
+Při posunu podporovaného checkpointu pravidelně archivuj dokončený souvislý
+prefix: zachovej ID, sequence a původní LF checksum, nastav pouze `file: null`.
+`minimumVersion` se odvozuje z prefixu každého vlastníka; verze core ani existence
+tabulek nenahrazuje dokončené schéma externího či vypnutého modulu. Ověř fresh,
+upgrade z checkpointu, odmítnutí starší/neúplné/poškozené historie a snapshot
+rollback. Journal se nemaže ani nepřepisuje. Archivace vyžaduje již vydaný
+checkpoint-aware updater; aktuální distribuční format 4 a module format 2 jej
+podporují.
+
+Produktový builder i `PackageRegistry::capture` používají
+`Distribution::migrationSources` nad týmž katalogem vlastníků. Z deklarované
+`resources.migrations` složky distribuují pouze executable/fresh zdroje
+odkazované descriptorem. Neodkazované historické PHP do balíčku nepatří.
+Závislosti spustitelného schématu musí být samostatné runtime služby mimo tuto
+resource složku, nebo součást jeho samostatného zdroje. Při release doplň skutečně
+odstraněné runtime cesty do nové deletion položky; staré položky neměň.
+
 ## 1. Adresář a manifest
 
 Následující `Notes` je minimální informační modul bez databáze. Je to ukázka,

@@ -25,12 +25,14 @@ $replacement = <<<'PHP'
 PHP;
 file_put_contents($addon . '/src/Module.php', substr($source, 0, $start) . str_replace('@@CHECKSUM@@', $oldChecksum, $replacement) . substr($source, $end));
 file_put_contents($addon . '/migrations/fresh-v2.php', str_replace('ticks INTEGER NOT NULL DEFAULT 0)', 'ticks INTEGER NOT NULL DEFAULT 0, revision INTEGER NOT NULL DEFAULT 2)', $oldSource));
+// Keep an unreferenced historical source on disk: packaging must select the descriptor.
+file_put_contents($addon . '/migrations/retired-fixture.php', '<?php throw new RuntimeException("Must never ship");');
 unlink($addon . '/migrations/1.php');
 $archiveZip = $workspace . '/module-archive/fixture.addon-2.1.0.zip';
 [$exit, $text, $error] = $run([PHP_BINARY, $candidate . '/tools/release/build-module.php', '--module=App/Modules/Addon', '--version=2.1.0', '--minimum-core=' . $versions[1], '--output=' . $workspace . '/module-archive'], $candidate);
 $assert($exit === 0, 'Build a module with retired executable history: ' . $text . $error);
 $zip = new ZipArchive(); $zip->open($archiveZip); $metadata = json_decode($zip->getFromName('package.json'), true);
-$assert($metadata['format'] === 2 && $metadata['schemas']['fixture.addon']['migrations'][0]['file'] === null && $zip->locateName('migrations/1.php') === false, 'Archive ZIP contains history metadata and fresh schema without retired PHP');
+$assert($metadata['format'] === 2 && $metadata['schemas']['fixture.addon']['migrations'][0]['file'] === null && $zip->locateName('migrations/1.php') === false && $zip->locateName('migrations/retired-fixture.php') === false && $zip->locateName('migrations/2.php') !== false && $zip->locateName('migrations/fresh-v2.php') !== false, 'Archive ZIP contains history metadata and fresh schema without retired PHP');
 $zip->close();
 $beforeHistory = $pdo->query("SELECT * FROM migrations WHERE stream='fixture.addon' ORDER BY sequence")->fetchAll(PDO::FETCH_ASSOC);
 foreach (['checksum', 'checkpoint'] as $attack) {

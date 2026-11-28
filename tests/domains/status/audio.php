@@ -53,7 +53,7 @@ $link = Links::status_link_prepare_metadata(LinkParser::fromRaw('https://93.184.
 $assert($link['audio_url'] === $media && $link['link_type'] === 'audio', 'Feed source audio reaches prepared links without artwork.');
 $db = \tinycat_test_database();
 $db->exec('CREATE TABLE social_links (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, normalized_url TEXT, url_hash CHAR(64), provider VARCHAR(200), link_type VARCHAR(200), title TEXT, description TEXT, image_url TEXT, video_id VARCHAR(200), created_at DATETIME, updated_at DATETIME)');
-$migration = require __DIR__ . '/../../../migrations/20261031_001_link_audio.php';
+$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261031_001_link_audio.php';
 $db->exec('ALTER TABLE social_links RENAME TO links');
 $migration($db);
 $migration($db);

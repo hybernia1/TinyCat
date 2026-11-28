@@ -102,12 +102,13 @@ $includedDocumentation = ['docs/reference/api.md', 'docs/operations/updates.md',
 if ($freshInstall) {
     $allowedRoots = array_values(array_diff($allowedRoots, ['migrations']));
 }
+$migrationSources = \TinyCat\Core\Modules\Distribution::migrationSources($distribution, $root);
 $files = [];
 
 foreach ($rootFiles as $file) {
     $path = $root . DIRECTORY_SEPARATOR . $file;
 
-    if (is_file($path) && \TinyCat\Core\Modules\Distribution::includes($file, $distribution)) {
+    if (is_file($path) && \TinyCat\Core\Modules\Distribution::includes($file, $distribution, $migrationSources)) {
         $files[$file] = $path;
     }
 }
@@ -129,7 +130,7 @@ foreach ($allowedRoots as $directory) {
         }
 
         $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($root) + 1));
-        if (!\TinyCat\Core\Modules\Distribution::includes($relative, $distribution)) { continue; }
+        if (!\TinyCat\Core\Modules\Distribution::includes($relative, $distribution, $migrationSources)) { continue; }
         if (str_starts_with($relative, 'assets/build/') || str_starts_with($relative, 'App/Core/Support/compiled/')) { continue; }
 
         if (preg_match('/^[A-Za-z0-9._\/-]+$/', $relative) !== 1) {
@@ -145,6 +146,9 @@ foreach ($allowedRoots as $directory) {
     }
 }
 
+foreach ($migrationSources['files'] as $path => $_) {
+    if (!isset($files[$path])) { throw new RuntimeException('Declared schema source is missing from the package: ' . $path); }
+}
 ksort($files, SORT_STRING);
 $hashes = [];
 $normalizedContents = [];

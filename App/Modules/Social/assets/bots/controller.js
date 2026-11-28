@@ -1,4 +1,3 @@
-import "../legacy-modal-links.js";
 import "../../../../Core/Ui/assets/content-updates.js";
 import "../../../../Core/Ui/assets/list-navigation.js";
 import "../../../../Core/Ui/assets/runtime/dates.js";

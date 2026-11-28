@@ -68,7 +68,7 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     $db->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED PRIMARY KEY,content_id BIGINT UNSIGNED,author_id INT UNSIGNED NOT NULL)');
     $db->exec('CREATE INDEX content_redirects_target_index ON social_post_redirects (content_id)');
     $db->exec('INSERT INTO social_post_redirects VALUES (99,2,1)');
-    $migration = require __DIR__ . '/../../../migrations/20261102_001_compact_content_redirects.php';
+    $migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261102_001_compact_content_redirects.php';
     $db->exec('ALTER TABLE social_posts RENAME TO content');
     $db->exec('ALTER TABLE social_post_redirects RENAME TO content_redirects');
     $migration($db); $migration($db);

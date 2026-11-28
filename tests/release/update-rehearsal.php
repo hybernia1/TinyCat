@@ -28,48 +28,7 @@ $sourceVersion = \TinyCat\Support\Version::CURRENT;
 // Exercise the pending release's deletions without changing the checkout version.
 $candidateParts = explode('.', version_compare($sourceVersion, $baselineVersion, '>') ? $sourceVersion : $baselineVersion);
 $candidateVersion = implode('.', [(int) $candidateParts[0], (int) $candidateParts[1], (int) $candidateParts[2] + 1]);
-$retiredContracts = [
-    'App/Core/Modules/ProvidesInstallation.php',
-    'App/Core/Modules/FeatureGroup.php',
-    'App/Core/Modules/FeatureSelection.php',
-    'App/Core/Modules/ProvidesSchema.php',
-    'App/Core/Modules/ProvidesManagedSchema.php',
-    'App/Core/Modules/ProvidesManagedSchemas.php',
-    'App/Core/Modules/StorageModule.php',
-    'App/Core/Text/Policies.php',
-    'App/Core/Text/TextPolicy.php',
-];
-if (version_compare($baselineVersion, '8.0.14', '>=')) {
-    // The reader bridge already removed the older contracts. Exercise the
-    // files actually retired between that published baseline and 9.0.0.
-    $retiredContracts = version_compare($baselineVersion, '9.0.0', '<') ? [
-        'App/Core/Ui/assets/dashboard-stats.js',
-        'App/Core/Notifications/assets/styles/notification-badge-mobile.css',
-    ] : [];
-}
-if ($baselineVersion === '8.0.5') {
-    $retiredContracts = [...$retiredContracts,
-        'App/Core/Feeds/FeedEntry.php',
-        'App/Core/Feeds/FeedPipeline.php',
-        'App/Core/Feeds/FeedSourceStore.php',
-        'App/Core/Feeds/FeedTarget.php',
-        'App/Core/Feeds/Rss.php',
-        'App/Core/Feeds/SourceUrl.php',
-        'App/Core/Feeds/WordPressFeed.php',
-        'App/Core/Files/RemoteImageCache.php',
-        'App/Core/Links/Outbound.php',
-        'App/Core/Links/Presentation.php',
-        'App/Core/Links/Providers.php',
-        'App/Core/Text/Hashtags.php',
-        'App/Core/Text/PostText.php',
-        'App/Core/Text/Revisions.php',
-        'App/Core/Text/Segments.php',
-        'App/Core/Identity/Locale.php',
-        'App/Core/Identity/Readiness.php',
-        'App/Core/Identity/GeneratedAvatar.php',
-        'App/Core/Identity/avatar-options.json',
-    ];
-}
+$retiredContracts = [];
 $failures = [];
 $managedRoots = ['App', 'Extensions', 'Public', 'assets', 'docs', 'lang', 'migrations'];
 $managedRootFiles = ['index.php', 'scheduled-tasks.php', '.htaccess', 'LICENSE', 'README.md'];
@@ -237,6 +196,14 @@ try {
     $copyTree($root . '/tools/quality/translation-catalogs.php', $candidateRoot . '/tools/quality/translation-catalogs.php');
     $copyTree($root . '/tools/quality/client-translations.php', $candidateRoot . '/tools/quality/client-translations.php');
     $copyTree($root . '/tools/release/update-deletions.json', $candidateRoot . '/tools/release/update-deletions.json');
+    // Rehearse the exact archival cleanup before a coordinator chooses a release.
+    // Only the disposable future candidate gets this entry; the real manifest stays immutable.
+    $deletionPath = $candidateRoot . '/tools/release/update-deletions.json';
+    $deletions = json_decode((string) file_get_contents($deletionPath), true, 512, JSON_THROW_ON_ERROR);
+    $archived = json_decode((string) file_get_contents($root . '/tests/fixtures/migrations/checksums.json'), true, 512, JSON_THROW_ON_ERROR);
+    $fixtureDeletes = array_values(array_filter(array_keys($archived), static fn (string $path): bool => !is_file($root . '/' . $path)));
+    $deletions[$candidateVersion] = array_values(array_unique([...($deletions[$candidateVersion] ?? []), ...$fixtureDeletes]));
+    file_put_contents($deletionPath, json_encode($deletions, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
     $versionPath = $candidateRoot . '/App/Core/Support/Version.php';
     file_put_contents($versionPath, str_replace("CURRENT = '{$sourceVersion}'", "CURRENT = '{$candidateVersion}'", (string) file_get_contents($versionPath)));
     $core = (string) file_get_contents($candidateRoot . '/App/Core/Support/Version.php');
@@ -316,7 +283,7 @@ PHP);
     foreach (['Policies.php', 'TextPolicy.php'] as $retiredPolicy) {
         $relative = 'App/Modules/Social/src/Posts/' . $retiredPolicy;
         $ownsSocial = isset($manifest['files']['App/Modules/Social/src/Module.php']);
-        $needsCleanup = $ownsSocial && version_compare($baselineVersion, '8.0.6', '<');
+        $needsCleanup = false;
         $assert(in_array($relative, $manifest['delete'], true) === $needsCleanup, 'Social policy cleanup follows the package owner and supported baseline: ' . $relative);
     }
     $rescue = \TinyCat\Tests\prepareReleaseRescue($installRoot, $run);
