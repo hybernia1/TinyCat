@@ -34,6 +34,15 @@ try {
     $candidate = $workspace . '/source';
     foreach (['App', 'assets', 'tools'] as $directory) { $copy($source . '/' . $directory, $candidate . '/' . $directory); }
     foreach (['index.php', 'scheduled-tasks.php', '.htaccess', 'README.md', 'LICENSE'] as $file) { $copy($source . '/' . $file, $candidate . '/' . $file); }
+    // This fixture exercises deployment state, not the complete translation
+    // matrix. Keep two real locales; translation/package groups cover all twelve.
+    $resolvedCandidate = realpath($candidate); $resolvedWorkspace = realpath($workspace);
+    if ($resolvedCandidate === false || $resolvedWorkspace === false || $resolvedCandidate !== $resolvedWorkspace . DIRECTORY_SEPARATOR . 'source') { throw new RuntimeException('Unsafe lifecycle fixture source.'); }
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($resolvedCandidate . '/App', FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file->isFile() && $file->getExtension() === 'json' && in_array(basename($file->getPath()), ['lang', 'emails'], true)
+            && !in_array($file->getFilename(), ['en.json', 'cs.json'], true)) { unlink($file->getPathname()); }
+    }
+    $assert(array_map(basename(...), glob($candidate . '/App/Core/Support/lang/*.json') ?: []) === ['cs.json', 'en.json'], 'Lifecycle fixture retains source and alternate locales.');
     foreach (['App/Core/Support/compiled', 'assets/build'] as $generated) {
         $path = $candidate . '/' . $generated;
         $resolvedGenerated = realpath($path); $resolvedWorkspace = realpath($workspace);
@@ -80,6 +89,9 @@ try {
         $zip = new ZipArchive();
         $assert($zip->open($directory . '/' . $manifest['package']) === true, 'Open the existing signed ' . $kind . ' ZIP for helper verification.');
         try {
+            $inventory = json_decode((string) $zip->getFromName('assets/build/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+            $locales = array_keys($inventory['clients']['/']['catalogs'] ?? []); sort($locales);
+            $assert($locales === ['cs', 'en'], 'Each signed lifecycle generation serves both fixture locales.');
             $bytes = $zip->getFromName($helper);
             $assert(is_string($bytes) && hash_equals($manifest['files'][$helper], hash('sha256', $bytes)), 'Signed ' . $kind . ' ZIP contains the helper bytes declared by its manifest.');
         } finally { $zip->close(); }

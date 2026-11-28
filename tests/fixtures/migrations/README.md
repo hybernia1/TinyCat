@@ -6,9 +6,10 @@ the migration-journal regression verifies them. Never reformat these PHP files.
 
 `App/` contains retired executable deltas and historical fresh baselines.
 `migrations/` contains the 32 historical global migrations formerly at the
-repository root. Domain regressions load the required fixtures explicitly.
-Disposable source roots that need old schemas copy this fixture tree explicitly;
-runtime and package builders never load it.
+repository root. Current domain regressions no longer execute those historical
+global conversions. The supported-checkpoint regression uses the historical
+sources to compare completed 9.0.5 with current fresh schemas and original
+journal identities; runtime and package builders never load this tree.
 
 Some historical globals reference their original installation root or files
 that were retired earlier. They are evidence, not a standalone upgrade engine.

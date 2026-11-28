@@ -11,7 +11,19 @@ use TinyCat\Support\Localization;
 use TinyCat\Support\TranslationSources;
 
 define('TINYCAT', true);
-$root = dirname(__DIR__, 2);
+require_once __DIR__ . '/../../tools/support/workspace.php';
+$sourceRoot = dirname(__DIR__, 2);
+$root = \TinyCat\Tools\Workspace::directory('tests/module-resources-' . bin2hex(random_bytes(8)));
+$copy = static function (string $source, string $target) use (&$copy): void {
+    if (is_dir($source)) {
+        if (!is_dir($target)) { mkdir($target, 0700, true); }
+        foreach (new DirectoryIterator($source) as $entry) {
+            if ($entry->isDot() || $entry->isLink() || in_array($entry->getFilename(), ['compiled', 'build'], true)) { continue; }
+            $copy($entry->getPathname(), $target . '/' . $entry->getFilename());
+        }
+    } else { copy($source, $target); }
+};
+foreach (['App', 'assets', 'tools'] as $directory) { $copy($sourceRoot . '/' . $directory, $root . '/' . $directory); }
 require $root . '/App/Core/Runtime/autoload.php';
 $compile = require $root . '/tools/assets/compile-assets.php';
 $checks = 0;

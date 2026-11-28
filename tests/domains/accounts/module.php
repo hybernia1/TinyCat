@@ -204,16 +204,6 @@ try {
     $assert(\TinyCat\Core\Notifications\Inbox::open($notice['id'], 1) === '/notifications', 'Inactive subject owner falls back safely');
     \TinyCat\Core\Modules\Registrations::configure($savedRegistries);
 
-    $legacy = \tinycat_test_database();
-    $legacy->exec('CREATE TABLE notifications (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, notification_key VARCHAR(190), read_at TEXT, created_at DATETIME, updated_at DATETIME)');
-    $legacy->exec("INSERT INTO notifications VALUES (77, 'legacy:key', '2026-01-01', '2025-12-01', '2026-01-01')");
-    $before = $legacy->query('SELECT * FROM notifications')->fetch();
-    $upgrade = require $sourceRoot . '/tests/fixtures/migrations/migrations/20261112_001_notification_payload.php';
-    $upgrade($legacy); $upgrade($legacy);
-    $after = $legacy->query('SELECT * FROM notifications')->fetch();
-    unset($after['payload_json']);
-    $assert($after === $before, 'Inbox migration is idempotent and preserves IDs, keys, read state and timestamps');
-
     [$status] = $request('/api/users/1', 'DELETE', [], 'admin'); $assert($status === 409, 'Primary administrator remains protected');
     [$status] = $request('/api/users/2', 'DELETE', [], 'admin'); $assert($status === 200, 'Selected account lifecycle supports deletion without social tables');
     $assert((int) TinyCat\Database\Connection::value('SELECT COUNT(*) FROM password_reset_tokens WHERE user_id = 2') === 0, 'Recovery records follow account deletion');

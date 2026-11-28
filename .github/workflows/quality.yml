@@ -6,6 +6,18 @@ on:
   schedule:
     - cron: '23 5 * * 1'
   workflow_dispatch:
+    inputs:
+      test_groups:
+        description: 'Targeted PHP group IDs, comma-separated; empty runs the full preflight'
+        required: false
+        default: ''
+        type: string
+      jobs:
+        description: 'Maximum concurrent audited groups; ancestor and child processes count toward four slots'
+        required: false
+        default: '3'
+        type: choice
+        options: ['1', '2', '3']
 
 permissions:
   contents: read
@@ -110,8 +122,19 @@ jobs:
       - name: Configure disposable MySQL tests
         run: cp tests/fixtures/config.ci.php config.php
 
-      - name: Run release preflight
-        run: composer preflight
+      - name: Verify bounded test scheduling
+        run: php tests/tools/parallel-runner.php
+
+      - name: Run source verification
+        env:
+          TINYCAT_TEST_GROUPS: ${{ inputs.test_groups }}
+          TINYCAT_TEST_JOBS: ${{ inputs.jobs || '3' }}
+        run: |
+          if [ -n "$TINYCAT_TEST_GROUPS" ]; then
+            composer preflight -- "--tests=$TINYCAT_TEST_GROUPS" "--jobs=$TINYCAT_TEST_JOBS"
+          else
+            composer preflight -- "--jobs=$TINYCAT_TEST_JOBS"
+          fi
 
       - name: Upload measured preflight reports
         if: always()

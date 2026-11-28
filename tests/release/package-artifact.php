@@ -181,10 +181,8 @@ try {
         if (str_starts_with($path, 'tests/') || !\TinyCat\Core\Modules\Distribution::includes($path, $manifest['distribution'], $migrationSources)) { $failures[] = 'Undeclared historical/test source: ' . $path; }
     }
 
-    $legacyCacheLoader = isset($manifest['files']['App/Support/Cache.php']);
-    $needsLegacyCacheLoader = !in_array('--fresh-install', $argv, true) && version_compare($manifest['minimum_version'], '6.0.0-dev.1', '<');
-    if ($legacyCacheLoader !== $needsLegacyCacheLoader) {
-        $failures[] = 'The legacy cache loader belongs only to updates supporting pre-6 installations.';
+    if (isset($manifest['files']['App/Support/Cache.php'])) {
+        $failures[] = 'Current packages must not contain the retired cache loader.';
     }
 
     if (!in_array('--fresh-install', $argv, true)) {

@@ -20,6 +20,25 @@ testů a CI zůstávají platné.
 
 ## Běžné kontroly a assety
 
+Pro izolovanou opravu lze spojit všechny levné zdrojové kontroly s vybranými
+PHP skupinami v existujícím runneru:
+
+```sh
+composer preflight -- --tests=tests/domains/status/link-parser.php
+```
+
+ID vybírej podle dopadu z `php tests/run.php --list`; seznam lze oddělit čárkami.
+Volba `--tests` se předává hlavnímu runneru jako jeho existující `--only`.
+Výstup i report označují cílený rozsah; nejde o celý preflight. Prázdný nebo
+neplatný výběr selže. Bez této volby zůstává rozsah preflightu úplný.
+Ruční GitHub workflow **Quality gates** nabízí stejný vstup `test_groups`;
+prázdný vstup a automatické push/PR/plánované běhy zachovávají celý preflight.
+Volba `--jobs=1|2|3` nastavuje mez souběhu prověřených PHP skupin (výchozí 3).
+Runner zároveň odečítá rodiče a rezervuje deklarované vnořené workery do
+limitu čtyř procesů; neprověřené skupiny běží výhradně. Ruční CI nabízí vstup
+`jobs`. Podrobnosti a přímá procesní regrese jsou v
+[testovacím návodu](../tests/README.md).
+
 | Účel | Vstup |
 | --- | --- |
 | PHP syntaxe | `php tools/quality/php-lint.php` |

@@ -38,24 +38,19 @@ foreach ([
     'CREATE TABLE bot_sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, bot_user_id INT UNSIGNED NOT NULL, name TEXT NOT NULL, feed_url TEXT NOT NULL, feed_hash VARCHAR(254) UNIQUE NOT NULL, interval_minutes INTEGER DEFAULT 60, publication_interval_minutes INTEGER DEFAULT 30, post_template TEXT NOT NULL, enabled INTEGER DEFAULT 1, last_checked_at DATETIME, last_imported_at TEXT, next_run_at DATETIME, last_error TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)',
     'CREATE TABLE bot_source_posts (content_id INT UNSIGNED PRIMARY KEY, source_id INT UNSIGNED NOT NULL)',
     'CREATE TABLE bot_feed_history (bot_user_id INT UNSIGNED, feed_hash CHAR(64), item_hash CHAR(64), created_at DATETIME, PRIMARY KEY (bot_user_id, feed_hash, item_hash))',
-    'CREATE TABLE bot_source_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)',
+    'CREATE TABLE bot_source_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id BIGINT NULL, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT, INDEX bot_source_runs_scheduler_index (scheduler_run_id, id))',
     'CREATE TABLE settings (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, setting_key VARCHAR(254) UNIQUE NOT NULL, setting_value TEXT, setting_type TEXT, setting_group TEXT, autoload INTEGER DEFAULT 1)',
     "INSERT INTO users (id, username, role, status) VALUES (1, 'admin', 'admin', 'active'), (2, 'member', 'user', 'active'), (3, 'feedbot', 'bot', 'active')",
 ] as $sql) {
     $database->exec($sql);
 }
 define('TINYCAT', true);
+require_once $root . '/App/Core/Runtime/autoload.php';
 $database->exec('CREATE FULLTEXT INDEX content_body_fulltext ON social_posts(body)');
 $database->exec('CREATE FULLTEXT INDEX links_search_fulltext ON social_links(normalized_url,title,description)');
-$redirectMigration = require $root . '/tests/fixtures/migrations/migrations/20261102_001_compact_content_redirects.php';
-$database->exec('ALTER TABLE social_posts RENAME TO content');
-$redirectMigration($database);
-$database->exec('ALTER TABLE content RENAME TO social_posts');
-$database->exec('ALTER TABLE content_redirects RENAME TO social_post_redirects');
-$schedulerMigration = require $root . '/tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php';
+$database->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, content_id BIGINT UNSIGNED NOT NULL, INDEX content_redirects_target_index (content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE)');
+$schedulerMigration = require $root . '/App/Core/Tasks/migrations/fresh-v6.php';
 $schedulerMigration($database);
-$botSchedulerMigration = require $root . '/tests/fixtures/migrations/migrations/20261026_004_bot_scheduler_runs.php';
-$botSchedulerMigration($database);
 $password = password_hash('Example-password-42', PASSWORD_DEFAULT);
 $database->prepare('UPDATE users SET password = ?, locale = ?, email = ? WHERE id = 2')->execute([$password, 'en', 'member@example.test']);
 $database->exec("INSERT INTO social_posts (id, author_id, body, published_at) VALUES (10, 1, 'Hello @2 #test <img onerror=alert(1)>', '2026-01-01 12:00:00'), (11, 2, 'Member post', '2026-01-02 12:00:00')");

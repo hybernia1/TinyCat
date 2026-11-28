@@ -5,6 +5,17 @@ const {execFileSync,spawn} = require('node:child_process');
 const browser = [process.env.TINYCAT_TEST_CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean).find(file => fs.existsSync(file));
 if (!browser) { console.log('SKIP native form validation: set TINYCAT_TEST_CHROME'); process.exit(0); }
 const root = path.resolve(__dirname, '../..'), php = process.env.TINYCAT_TEST_PHP || 'php';
+const clientFixture = path.join(root,'tests/presentation/fixtures/client-assets-fixture.php');
+let preparedBuild;
+const bundles = new Map();
+function compiledBundle(route, locale) {
+  const key = route + ':' + locale;
+  if (!bundles.has(key)) {
+    if (!preparedBuild) preparedBuild = execFileSync(php, [clientFixture,'--build'], {maxBuffer:64*1024*1024});
+    bundles.set(key, JSON.parse(execFileSync(php, [clientFixture,route,locale,'--compiled-min','--prepared'], {input:preparedBuild,encoding:'utf8',maxBuffer:8e6})));
+  }
+  return bundles.get(key);
+}
 const assets = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/asset-graph-fixture.php'),'--validation'], {encoding:'utf8',maxBuffer:8e6}));
 const templates = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/component-parity.php'),'--templates'], {encoding:'utf8',maxBuffer:8e6}));
 Object.assign(templates, JSON.parse(require('node:child_process').execFileSync(process.env.TINYCAT_TEST_PHP || 'php', [path.resolve(__dirname,'../presentation/fixtures/component-parity.php'), '--settings-templates'], {encoding:'utf8',maxBuffer:8e6})));
@@ -16,16 +27,16 @@ const adminDefinitions = JSON.parse(execFileSync(php, [path.join(root,'tests/pre
 const moduleSettings = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/asset-graph-fixture.php'),'--module-settings'], {encoding:'utf8',maxBuffer:8e6}));
 const socialConstraints = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/component-parity.php'),'--social-constraints'], {encoding:'utf8'}));
 const inputConstraints = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/component-parity.php'),'--constraints'], {encoding:'utf8',maxBuffer:8e6}));
-const healthBundle = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/client-assets-fixture.php'),'/admin/cron','en','--compiled-min'], {encoding:'utf8',maxBuffer:8e6}));
+const healthBundle = compiledBundle('/admin/cron','en');
 const healthAction = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/asset-graph-fixture.php'),'--health-action'], {encoding:'utf8'}));
 const healthSource = healthBundle.assets.map(asset => asset.source).join('\n');
-const healthCsBundle = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/client-assets-fixture.php'),'/admin/cron','cs','--compiled-min'], {encoding:'utf8',maxBuffer:8e6}));
+const healthCsBundle = compiledBundle('/admin/cron','cs');
 const healthCs = healthCsBundle.assets.map(asset => asset.source).join('\n');
 const schedulerMarkup = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/asset-graph-fixture.php'),'--scheduler-help'], {encoding:'utf8',maxBuffer:8e6}));
-const schedulerSource = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/client-assets-fixture.php'),'/admin/cron','en','--compiled-min'], {encoding:'utf8',maxBuffer:8e6})).assets.map(asset => asset.source).join('\n');
-const publicBundle = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/client-assets-fixture.php'),'/author/2','en','--compiled-min'], {encoding:'utf8',maxBuffer:8e6}));
+const schedulerSource = healthSource;
+const publicBundle = compiledBundle('/author/2','en');
 const publicSource = publicBundle.assets.map(asset => asset.source).join('\n');
-const queueBundle = JSON.parse(execFileSync(php, [path.join(root,'tests/presentation/fixtures/client-assets-fixture.php'),'/admin/social/bots/queue','en','--compiled-min'], {encoding:'utf8',maxBuffer:8e6}));
+const queueBundle = compiledBundle('/admin/social/bots/queue','en');
 const queueSource = queueBundle.assets.map(asset => asset.source).join('\n');
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(),'tinycat-form-validation-'));
 let server;

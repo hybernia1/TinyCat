@@ -8,9 +8,7 @@ require_once __DIR__ . '/../support/cache-isolation.php';
 $workspaceRoot = dirname(__DIR__, 2);
 $options = getopt('', ['root::']);
 $requestedRoot = trim((string) ($options['root'] ?? $workspaceRoot));
-$migrationRoot = $workspaceRoot;
 $root = realpath($requestedRoot);
-// Fresh-install artifacts omit historical migrations; keep those checks as harness fixtures.
 $configPath = $workspaceRoot . '/config.php';
 
 if (!is_string($root)
@@ -110,7 +108,6 @@ try {
             return array_values($columns);
         };
         $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Fresh installation creates the covering tag archive index.');
-        // Historical migrations run before domain adoption in the update rehearsal.
         // Fresh-schema repair must use the owner of the current relation table.
         $tagIndexMigration = \TinyCat\Social\Posts\Schema::ensureTagIndex(...);
         $tagIndexMigration($database);
@@ -220,13 +217,6 @@ try {
             "SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='social_comments' AND INDEX_NAME='content_comments_recent_index' ORDER BY SEQ_IN_INDEX"
         ), 'COLUMN_NAME');
         $assert($recentIndex() === ['created_at', 'id'], 'Fresh installs index the latest comments in display order.');
-        \TinyCat\Database\Connection::exec('ALTER TABLE social_comments DROP INDEX content_comments_recent_index');
-        $indexRecentComments = require $migrationRoot . '/tests/fixtures/migrations/migrations/20261026_001_recent_comments_index.php';
-        $database->exec('ALTER TABLE social_comments RENAME TO content_comments');
-        $indexRecentComments(\TinyCat\Database\Connection::get());
-        $indexRecentComments(\TinyCat\Database\Connection::get());
-        $database->exec('ALTER TABLE content_comments RENAME TO social_comments');
-        $assert($recentIndex() === ['created_at', 'id'], 'Recent-comments migration is repeatable on existing installations.');
 
     }
 
@@ -234,12 +224,6 @@ try {
         "SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND INDEX_NAME='users_status_username_index' ORDER BY SEQ_IN_INDEX"
     ), 'COLUMN_NAME');
     $assert($searchIndex() === ['status', 'username', 'id'], 'Fresh installs index active-user search and ordering.');
-    \TinyCat\Database\Connection::exec('ALTER TABLE users DROP INDEX users_status_username_index');
-    $indexUserSearch = require $migrationRoot . '/tests/fixtures/migrations/migrations/20261026_002_user_search_index.php';
-    $indexUserSearch(\TinyCat\Database\Connection::get());
-    $indexUserSearch(\TinyCat\Database\Connection::get());
-    $assert($searchIndex() === ['status', 'username', 'id'], 'User-search migration is repeatable on existing installations.');
-
     if ($hasSocial) {
         $botId = (int) \TinyCat\Database\Connection::insert('users', [
             'username' => 'preserved_feedbot',

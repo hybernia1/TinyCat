@@ -25,7 +25,7 @@ $tests = [
     'Failure boundaries and recovery' => 'tests/infrastructure/failures.php',
     'Shared infrastructure' => 'tests/infrastructure/run.php',
     'Unified migration journal' => 'tests/infrastructure/migrations.php',
-    'Core account and inbox read-index migrations' => 'tests/infrastructure/read-indexes.php',
+    'Current account and inbox read indexes' => 'tests/infrastructure/read-indexes.php',
     'Admin list sorting' => 'tests/presentation/admin-sorting.php',
     'Standalone RSS presentation' => 'tests/presentation/rss.php',
     'Standalone oEmbed presentation' => 'tests/presentation/oembed.php',
@@ -41,14 +41,13 @@ $tests = [
     'Concurrent Social status writes' => 'tests/domains/status/write-concurrency.php',
     'Write-path integrity' => 'tests/domains/status/write-path-integrity.php',
     'Shared post text and historical cleanup' => 'tests/domains/status/post-text.php',
-    'Moderation status migration' => 'tests/domains/moderation/moderation-migration.php',
+    'Current post status and report storage' => 'tests/domains/moderation/schema.php',
     'Runtime URL and raster hardening' => 'tests/domains/security/runtime-hardening.php',
     'Browser language detection' => 'tests/domains/users/language-detection.php',
     'Translation catalogs' => 'tests/presentation/localization.php',
     'Source translation contracts' => 'tests/presentation/translation-catalogs.php',
     'Compiled translation delivery' => 'tests/presentation/compiled-translations.php',
     'Inline tokens and numeric tags' => 'tests/domains/status/inline-tokens.php',
-    'MySQL numeric tag migration' => 'tests/domains/status/numeric-tags-mysql.php',
     'Relaxed usernames' => 'tests/domains/users/usernames.php',
     'Account lifecycle ownership' => 'tests/domains/users/account-lifecycle.php',
     'Standalone account identity' => 'tests/domains/accounts/identity.php',
@@ -73,6 +72,7 @@ $tests = [
     'Hot-read query budgets' => 'tests/performance/hot-read-query-budgets.php',
     'SQL execution profiler' => 'tests/tools/performance-profiler.php',
     'Cache' => 'tests/infrastructure/cache/run.php',
+    'Atomic MySQL settings writes' => 'tests/infrastructure/settings-writes.php',
     'Settings pre-DB and transaction cache boundaries' => 'tests/infrastructure/cache/settings-boot.php',
     'Concurrent warm settings readers' => 'tests/infrastructure/cache/settings-readers.php',
     'Settings read-fill invalidation race' => 'tests/infrastructure/cache/settings-consistency.php',
@@ -89,11 +89,9 @@ $tests = [
     'Bot publication queue' => 'tests/domains/bots/queue.php',
     'Per-feed publication queues' => 'tests/domains/bots/feed-queue.php',
     'Bot duplicate housekeeping' => 'tests/domains/bots/duplicate-cleanup.php',
-    'Bot publication migration' => 'tests/domains/bots/publication-migration.php',
     'Updater' => 'tests/release/updater/run.php',
     'Database snapshot and restoration' => 'tests/release/database-snapshots.php',
     'Signed product module lifecycle' => 'tests/release/module-lifecycle.php',
-    'MySQL migration registry' => 'tests/release/updater/mysql-registry.php',
     'Scheduled file cleanup' => 'tests/domains/scheduler/files.php',
     'Task deployment admission' => 'tests/domains/scheduler/deployment.php',
     'Cleanup retention and bounded scans' => 'tests/domains/scheduler/retention.php',
@@ -120,34 +118,32 @@ $manualTests = [
     'Archived 2.0.25 report integrity (manual)' => 'tests/performance/performance-baseline.php',
 ];
 $allTests = [...$tests, ...$manualTests];
-$passed = 0;
 
 $allItems = array_flip($allTests);
 if (\TinyCatTests\Execution::listing()) { foreach ($allItems as $id => $label) { echo $id . ' ' . $label . "\n"; } exit(0); }
+$concurrency = \TinyCatTests\Execution::jobs();
+foreach (array_slice($_SERVER['argv'] ?? [], 1) as $argument) {
+    if ($argument !== '--list' && !str_starts_with($argument, '--only=') && !str_starts_with($argument, '--jobs=')) { throw new InvalidArgumentException('Unknown test runner option: ' . $argument); }
+}
 $explicit = array_any($_SERVER['argv'] ?? [], static fn (string $argument): bool => str_starts_with($argument, '--only='));
 $items = $explicit ? \TinyCatTests\Execution::select($allItems) : array_flip($tests);
+$parallel = require __DIR__ . '/support/parallel-groups.php';
+foreach ($parallel as $id => $processes) {
+    if (!isset($allItems[$id]) || !is_int($processes) || $processes < 1 || $processes > 3) { throw new InvalidArgumentException('Invalid audited parallel group: ' . $id); }
+}
 \TinyCatTests\Execution::plan($allItems, array_keys($items));
 
 // Prepare once before readers run; no HTTP fixture may compile on demand.
 $buildExit = \TinyCatTests\Execution::run('tests/setup-assets', 'Source test asset build', [PHP_BINARY, $root . '/tools/assets/compile-assets.php', '--publish']);
 if ($buildExit !== 0) { exit($buildExit > 0 ? $buildExit : 1); }
 
+$jobs = [];
 foreach ($allTests as $label => $relative) {
     if (!isset($items[$relative])) { continue; }
-    echo "\n=== {$label} ===\n";
-    $command = [PHP_BINARY, $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative)];
-    // Each group owns its fixture cache; its HTTP workers still inherit it.
-    $parentCache = getenv('TINYCAT_CACHE_DIRECTORY');
-    putenv('TINYCAT_CACHE_DIRECTORY');
-    try { $exitCode = \TinyCatTests\Execution::run($relative, $label, $command); }
-    finally { putenv($parentCache === false ? 'TINYCAT_CACHE_DIRECTORY' : 'TINYCAT_CACHE_DIRECTORY=' . $parentCache); }
-
-    if ($exitCode !== 0) {
-        fwrite(STDERR, "\nFAIL test suite stopped at: {$label}\n");
-        exit($exitCode > 0 ? $exitCode : 1);
-    }
-
-    $passed++;
+    $jobs[$relative] = ['label' => $label, 'command' => [PHP_BINARY, $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative)]];
+    if (isset($parallel[$relative])) { $jobs[$relative]['processes'] = $parallel[$relative]; }
 }
+$exitCode = \TinyCatTests\Execution::batch($jobs, $concurrency);
+if ($exitCode !== 0) { fwrite(STDERR, "\nFAIL test suite; running fixtures drained, queued groups not started.\n"); exit($exitCode > 0 ? $exitCode : 1); }
 
-echo "\nPASS TinyCat monolith test suite ({$passed} groups)\n";
+echo "\nPASS TinyCat monolith test suite (" . count($jobs) . " groups)\n";

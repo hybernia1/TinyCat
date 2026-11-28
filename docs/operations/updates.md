@@ -1806,6 +1806,41 @@ A release that introduces a new managed top-level directory needs a bridge
 release first. The bridge updates the updater allowlist without shipping files
 inside the new directory. Only the following release may populate that directory.
 
+### Source verification for a small hotfix
+
+Choose source checks from the complete diff against the last verified release.
+A new version number does not turn an isolated bug fix into a change to the
+deployment engine. Record the baseline, affected behavior and consumers, selected
+test IDs and reports for the exact final sources. Check related fixtures and
+configuration as well as production files; a small diff alone is not evidence
+of a limited impact.
+
+For an isolated fix, the canonical preflight can run all inexpensive source
+checks with selected regression groups, for example:
+
+```sh
+composer preflight -- --tests=tests/domains/status/link-parser.php
+```
+
+This is targeted verification, not a full preflight. The manual **Quality gates**
+workflow accepts the same comma-separated IDs in `test_groups`; an empty input
+and automatic push/PR/scheduled runs still execute the full suite. An agent may
+use a successful targeted run for a release only with the recorded impact review
+and regressions for every affected consumer. A change to security, schema or
+deployment code requires the relevant thorough regressions, not automatically
+every unrelated suite. A complete source preflight is exceptional: use it for
+a broad assembly change or intertwined changes whose integration impact cannot
+be covered by a bounded selection after examining contracts and callers, under
+the [verification rules](../../AGENTS.md#rozsah-ověření-podle-dopadu).
+
+Always build and verify the exact signed artifacts being published, including
+their inventories, hashes, signatures, extracted-install checks and required
+supported update/rollback rehearsals. These artifact checks are separate from
+the source suite's synthetic package/lifecycle tests. Do not repeat a successful
+source run solely for a tag or rebuild unrelated source rehearsals when the
+selected scope does not require them. Reports must state their actual scope;
+an earlier release's green CI does not verify changed source bytes.
+
 ### Product update channels
 
 Every installation selects its update assets using the `product` and `artifact`

@@ -267,7 +267,7 @@ $assert(!is_file($root . '/storage/updates/downloads/.tinycat-download-single'),
 // The scheduler records the successor before a task starts, not after it completes.
 $database->exec('CREATE TABLE settings (setting_key VARCHAR(190) PRIMARY KEY, setting_value TEXT, setting_type TEXT, setting_group TEXT, autoload INTEGER)');
 \TinyCat\Core\Settings\Store::reset();
-$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php'; $migration($database);
+$migration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v6.php'; $migration($database);
 $progressId = \TinyCat\Core\Tasks\History::start('cleanup', []);
 \TinyCat\Core\Tasks\History::checkpoint($progressId, ['checkpoint' => ['next_task' => 'orphan_avatar_files', 'last_completed_start' => 0]]);
 $insert->execute([date('Y-m-d H:i:s', time() - 90000)]);

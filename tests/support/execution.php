@@ -60,6 +60,68 @@ final class Execution
 
     public static function listing(): bool { return in_array('--list', $_SERVER['argv'] ?? [], true); }
 
+    /** Maximum concurrent groups; the runner and declared child workers still count toward four processes. */
+    public static function jobs(): int
+    {
+        $jobs = 3; $seen = false;
+        foreach (array_slice($_SERVER['argv'] ?? [], 1) as $argument) {
+            if ($argument !== '--jobs' && !str_starts_with($argument, '--jobs=')) { continue; }
+            if ($seen || preg_match('/^--jobs=([1-3])$/D', $argument, $match) !== 1) { throw new \InvalidArgumentException('Use --jobs=1, --jobs=2 or --jobs=3 once; workers and the runner share a four-process limit.'); }
+            $seen = true; $jobs = (int) $match[1];
+        }
+        return $jobs;
+    }
+
+    /** @param array<string, array{label: string, command: list<string>, processes?: int}> $jobs */
+    public static function batch(array $jobs, int $concurrency): int
+    {
+        if ($concurrency < 1 || $concurrency > 3) { throw new \InvalidArgumentException('Invalid test concurrency.'); }
+        $capacity = 3 - self::depth();
+        if ($capacity < 1) { throw new \RuntimeException('No child-process slots remain; run the existing test runner directly.'); }
+        $running = []; $failure = 0;
+        echo 'Test scheduling: up to ' . min($concurrency, $capacity) . ' concurrent groups, ' . $capacity . " child-process slots; undeclared groups run exclusively.\n";
+        try {
+            while ($jobs !== [] || $running !== []) {
+                if ($failure === 0) {
+                    foreach ($jobs as $id => $definition) {
+                        $cost = $definition['processes'] ?? null;
+                        if ($cost !== null && ($cost < 1 || $cost > 3)) { throw new \InvalidArgumentException('Invalid process reservation: ' . $id); }
+                        if ($cost !== null && $cost > $capacity) { throw new \RuntimeException('Insufficient child-process slots for ' . $id . '; run the existing test runner directly.'); }
+                        if ($cost === null || $concurrency === 1) {
+                            if ($running !== []) { continue; }
+                            unset($jobs[$id]);
+                            echo "\n=== {$definition['label']} (exclusive) ===\n";
+                            $failure = self::run($id, $definition['label'], $definition['command'], true);
+                            break;
+                        }
+                        $used = array_sum(array_column($running, 'processes'));
+                        if (count($running) >= $concurrency || $used + $cost > $capacity) { continue; }
+                        unset($jobs[$id]);
+                        echo 'START ' . $id . ' (' . $cost . " process slots)\n";
+                        $running[$id] = self::start($id, $definition['label'], $definition['command'], true, $cost);
+                    }
+                }
+                foreach ($running as $id => &$job) {
+                    $exit = self::poll($job, false);
+                    if ($exit === null) { continue; }
+                    if ($failure === 0 && $exit !== 0) { $failure = $exit; }
+                    unset($running[$id]);
+                }
+                unset($job);
+                if ($failure !== 0 && $running === []) { break; }
+                if ($running !== []) { usleep(50000); }
+            }
+        } finally {
+            // Do not kill an in-flight fixture: its shutdown owns database/file cleanup.
+            while ($running !== []) {
+                foreach ($running as $id => &$job) { if (self::poll($job, false) !== null) { unset($running[$id]); } }
+                unset($job);
+                if ($running !== []) { usleep(50000); }
+            }
+        }
+        return $failure;
+    }
+
     /** Time a phase inside an existing test without changing its outcome or process isolation.
      * @template T
      * @param callable(): T $operation
@@ -77,26 +139,44 @@ final class Execution
     }
 
     /** @param string|list<string> $command */
-    public static function run(string $id, string $label, string|array $command): int
+    public static function run(string $id, string $label, string|array $command, bool $isolatedCache = false): int
+    {
+        $job = self::start($id, $label, $command, $isolatedCache);
+        do {
+            $exit = self::poll($job, true);
+            if ($exit === null) { usleep(50000); }
+        } while ($exit === null);
+        return $exit;
+    }
+
+    /** @param string|list<string> $command @return array<string, mixed> */
+    private static function start(string $id, string $label, string|array $command, bool $isolatedCache, ?int $processes = null): array
     {
         self::initialize();
         $parent = self::parent(); $start = hrtime(true); $log = self::$directory . '/' . hash('sha256', ($parent ?? '') . ':' . $id) . '.log';
         $displayCommand = is_array($command) ? implode(' ', array_map(escapeshellarg(...), $command)) : $command;
-        self::event(['type' => 'started', 'id' => $id, 'parent' => $parent, 'command' => $displayCommand, 'started_at' => gmdate(DATE_ATOM)]);
-        $environment = array_merge(getenv(), ['TINYCAT_TEST_PARENT' => $id]);
+        self::event(['type' => 'started', 'id' => $id, 'parent' => $parent, 'command' => $displayCommand, 'started_at' => gmdate(DATE_ATOM), 'process_slots' => $processes]);
+        $environment = array_merge(getenv(), ['TINYCAT_TEST_PARENT' => $id, 'TINYCAT_TEST_PROCESS_DEPTH' => (string) (self::depth() + 1)]);
+        if ($isolatedCache) { unset($environment['TINYCAT_CACHE_DIRECTORY'], $environment['TINYCAT_RUNTIME_ASSET_DIRECTORY']); }
         $process = proc_open($command, [0 => STDIN, 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']], $pipes, null, $environment);
+        return ['id' => $id, 'label' => $label, 'parent' => $parent, 'start' => $start, 'log' => $log,
+            'process' => $process, 'reader' => is_resource($process) ? fopen($log, 'rb') : false, 'processes' => $processes];
+    }
+
+    /** @param array<string, mixed> $job */
+    private static function poll(array &$job, bool $stream): ?int
+    {
+        ['id' => $id, 'label' => $label, 'parent' => $parent, 'start' => $start, 'log' => $log, 'process' => $process, 'reader' => $reader] = $job;
         $exit = 1;
         if (is_resource($process)) {
-            $reader = fopen($log, 'rb');
-            do {
-                if (is_resource($reader)) { $chunk = stream_get_contents($reader); if (is_string($chunk) && $chunk !== '') { echo $chunk; } }
-                $status = proc_get_status($process);
-                if ($status['running']) { usleep(50000); }
-            } while ($status['running']);
-            if (is_resource($reader)) { echo stream_get_contents($reader); fclose($reader); }
+            if ($stream && is_resource($reader)) { echo stream_get_contents($reader); }
+            $status = proc_get_status($process);
+            if ($status['running']) { return null; }
+            if (is_resource($reader)) { if ($stream) { echo stream_get_contents($reader); } fclose($reader); }
             $closed = proc_close($process); $exit = $status['exitcode'] >= 0 ? $status['exitcode'] : $closed;
         }
         $source = is_file($log) ? (string) file_get_contents($log) : '';
+        if (!$stream) { echo "\n=== {$label} ===\n" . $source; }
         preg_match_all('/^SKIP[^\r\n]*/m', $source, $matches);
         $skip = array_values(array_unique($matches[0]));
         $state = $exit !== 0 ? 'failed' : ($skip !== [] && preg_match('/^(?:PASS|\[OK\])/m', $source) !== 1 ? 'skipped' : 'passed');
@@ -105,6 +185,14 @@ final class Execution
             'seconds' => $seconds, 'exit_code' => $exit, 'skips' => $skip, 'finished_at' => gmdate(DATE_ATOM), 'log' => basename($log)]);
         printf("MEASURE %s %.3fs %s\n", $state, $seconds, $id);
         return $exit;
+    }
+
+    private static function depth(): int
+    {
+        $depth = getenv('TINYCAT_TEST_PROCESS_DEPTH');
+        if ($depth === false) { return 0; }
+        if (preg_match('/^[0-9]+$/D', $depth) !== 1) { throw new \InvalidArgumentException('Invalid inherited process depth.'); }
+        return (int) $depth;
     }
 
     public static function finish(): void

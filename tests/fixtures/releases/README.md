@@ -14,5 +14,6 @@ to construct a temporary signed bridge. Configuration, signing keys, storage,
 uploads, development dependencies, tests and generated assets are excluded.
 
 The compatibility bridge is retired now that the supported update baseline is
-6.0.4. This archive is retained as historical evidence; current rehearsals use
-the published `v6.0.4` tag directly and do not build bridge packages.
+completed 9.0.5 (production deployments are on 9.0.6). This archive is retained
+as historical evidence; current rehearsals use supported published tags directly
+and do not build bridge packages.

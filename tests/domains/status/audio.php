@@ -52,16 +52,11 @@ $link = Links::status_link_prepare_metadata(LinkParser::fromRaw('https://93.184.
     ['url_hash'=>'', 'title'=>'Episode', 'description'=>'Summary', 'image_urls'=>[], 'audio_url'=>$media]);
 $assert($link['audio_url'] === $media && $link['link_type'] === 'audio', 'Feed source audio reaches prepared links without artwork.');
 $db = \tinycat_test_database();
-$db->exec('CREATE TABLE social_links (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, normalized_url TEXT, url_hash CHAR(64), provider VARCHAR(200), link_type VARCHAR(200), title TEXT, description TEXT, image_url TEXT, video_id VARCHAR(200), created_at DATETIME, updated_at DATETIME)');
-$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261031_001_link_audio.php';
-$db->exec('ALTER TABLE social_links RENAME TO links');
-$migration($db);
-$migration($db);
-$db->exec('ALTER TABLE links RENAME TO social_links');
+$db->exec('CREATE TABLE social_links (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, normalized_url TEXT, url_hash CHAR(64), provider VARCHAR(200), link_type VARCHAR(200), title TEXT, description TEXT, image_url TEXT, audio_url VARCHAR(2048) NULL, video_id VARCHAR(200), created_at DATETIME, updated_at DATETIME)');
 \TinyCat\Database\Connection::set($db);
 $linkId = Links::status_link_upsert($link);
 $stored = Links::status_link_find_by_hash($link['url_hash']);
-$assert($linkId > 0 && $stored['audio_url'] === $media && $stored['link_type'] === 'audio', 'Audio metadata survives storage and an idempotent migration.');
+$assert($linkId > 0 && $stored['audio_url'] === $media && $stored['link_type'] === 'audio', 'Audio metadata survives current link storage.');
 $cached = Links::status_link_apply_cached_metadata([], $stored, true);
 $assert($cached['audio_url'] === $media, 'Cached metadata retains playback URLs.');
 $resource = \TinyCat\Social\Posts\TextResource::link($stored);

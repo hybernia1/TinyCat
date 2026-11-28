@@ -687,14 +687,6 @@ try {
     if ($database->inTransaction()) { $database->rollBack(); }
 }
 
-$database->exec("INSERT INTO social_links (id, normalized_url, url_hash, provider, link_type) VALUES (9001, 'https://unknown.example', 'taxonomy-unknown', 'web', 'link'), (9002, 'https://youtube.com/watch?v=abc123', 'taxonomy-video', 'youtube', 'video')");
-$normalizeLinks = require $root . '/tests/fixtures/migrations/migrations/20261027_001_link_taxonomy.php';
-$database->exec('ALTER TABLE social_links RENAME TO links');
-$normalizeLinks($database);
-$normalizeLinks($database);
-$database->exec('ALTER TABLE links RENAME TO social_links');
-$assert($value('SELECT provider FROM social_links WHERE id = 9001') === '' && $value('SELECT link_type FROM social_links WHERE id = 9001') === 'web', 'Classification migration normalizes legacy unknown links and is repeatable.');
-$assert($value('SELECT provider FROM social_links WHERE id = 9002') === 'youtube' && $value('SELECT link_type FROM social_links WHERE id = 9002') === 'video', 'Classification migration preserves recognized providers, content types and row IDs.');
 $wpLinkId = \TinyCat\Social\Posts\Links::status_link_upsert(['normalized_url' => 'https://wp.example/article', 'url_hash' => hash('sha256', 'wp-taxonomy'), 'provider' => 'wordpress', 'link_type' => 'web', 'title' => 'Article']);
 $assert($value('SELECT provider FROM social_links WHERE id = ' . $wpLinkId) === 'wordpress' && $value('SELECT link_type FROM social_links WHERE id = ' . $wpLinkId) === 'web', 'Recognized WordPress social_links persist their platform separately from social_posts type.');
 

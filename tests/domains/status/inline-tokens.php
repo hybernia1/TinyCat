@@ -72,14 +72,4 @@ $assert(count($parts['text_segments']) === 1 && count($parts['tag_segments']) > 
 $bodyHtml = TinyCat\Core\Ui\Components::render('status/body', ['item' => $parts]);
 $assert(str_contains($bodyHtml, 'class="status-tags" translate="no"') && str_contains($bodyHtml, '<summary class="badge">'), 'Tags opt out of translation and the disclosure uses a badge');
 $assert(TinyCat\Social\Posts\InlinePresentation::splitTags(TinyCat\Social\Posts\InlinePresentation::text('#one sentence'))['tag_segments'] === [], 'Inline tags remain inside prose');
-$database->exec('CREATE TABLE terms (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, name TEXT); CREATE TABLE content_tags (content_id INT UNSIGNED, term_id INT UNSIGNED)');
-foreach ([1 => '1', 2 => '1980s', 3 => '2026', 4 => '3d', 5 => 'gothic-1'] as $id => $name) {
-    $database->prepare('INSERT INTO terms VALUES (?, ?)')->execute([$id, $name]);
-    $database->prepare('INSERT INTO content_tags VALUES (10, ?)')->execute([$id]);
-}
-$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261101_002_numeric_tags.php';
-$migration($database);
-$migration($database);
-$assert($database->query('SELECT name FROM terms ORDER BY id')->fetchAll(PDO::FETCH_COLUMN) === ['1980s', '3d', 'gothic-1'], 'Migration preserves mixed tags and is repeatable');
-$assert(array_map('intval', $database->query('SELECT term_id FROM content_tags ORDER BY term_id')->fetchAll(PDO::FETCH_COLUMN)) === [2, 4, 5], 'Migration removes only numeric tag relationships');
-echo "PASS inline mentions, numeric tags, protected URLs and migration ({$checks} checks)\n";
+echo "PASS inline mentions, numeric tags, protected URLs ({$checks} checks)\n";

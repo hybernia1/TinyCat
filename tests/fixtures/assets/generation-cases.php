@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Isolated build tree; the reader bridge uses its own disposable MySQL database.
+// Isolated current build tree.
 $fixture = \TinyCat\Tools\Workspace::directory('tests/asset-generation-' . bin2hex(random_bytes(6)));
 $sourceRoot = dirname(__DIR__, 3);
 $copy = static function (string $source, string $target) use (&$copy): void {
@@ -14,7 +14,6 @@ $copy = static function (string $source, string $target) use (&$copy): void {
     } else { copy($source, $target); }
 };
 foreach (['App', 'assets'] as $directory) { $copy($sourceRoot . '/' . $directory, $fixture . '/' . $directory); }
-$copy($sourceRoot . '/tests/fixtures/migrations', $fixture . '/tests/fixtures/migrations');
 $invoke = static function (string $mode) use ($fixture): void {
     $command = [PHP_BINARY];
     if ($mode === 'no-ctype') { array_push($command, '-d', 'disable_functions=ctype_alpha,ctype_digit,ctype_space,ctype_alnum'); }
@@ -30,5 +29,4 @@ $invoke('no-ctype');
 $invoke('missing-module');
 foreach (['release', 'missing-client-scope', 'old-version', 'legacy', 'mismatch', 'missing-script', 'missing-asset-entry', 'missing-style', 'missing-variant', 'missing-deferred-script', 'missing-deferred-style', 'missing-component', 'missing-catalog', 'corrupt-index', 'packages', 'nested-snapshot', 'metadata-components-late-locale', 'client-late-locale', 'components-late-client', 'catalog-late-components', 'error-document', 'missing-dependency', 'missing-font', 'invalid-client-url', 'canonical-paths'] as $mode) { $invoke($mode); }
 $invoke('rebuild');
-$invoke('legacy-updater');
 echo 'Generation fixture: ' . $fixture . "\n";

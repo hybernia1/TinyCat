@@ -79,7 +79,7 @@ try {
     \TinyCat\Core\Settings\Store::setSetting('app.url', '', 'string', 'site');
     $configure(['app' => ['url' => 'http://' . $address]]);
     $assert(HttpCheck::run()['metrics']['http_status'] === 200, 'Clearing the administrator override falls back to the file configuration.');
-    $migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php';
+    $migration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v6.php';
     $migration($db);
     $runId = \TinyCat\Core\Tasks\History::start('site-health', ['mode' => 'cli']);
     \TinyCat\Core\Tasks\History::finish($runId, \TinyCat\Core\Tasks\Tasks::result('completed', details: ['health' => $report]), 5);

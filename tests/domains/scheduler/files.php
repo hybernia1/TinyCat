@@ -77,7 +77,7 @@ $assert($backlog['status'] === 'has_more' && $backlog['has_more'] && $backlog['c
 $database->exec('DROP TRIGGER lose_feed_claim');
 $database->exec('DELETE FROM bot_sources WHERE id = 2');
 
-$migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_003_scheduler_runs.php';
+$migration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v6.php';
 $migration($database);
 $lockResult = 1;
 $releases = 0;
@@ -179,8 +179,6 @@ $id = \TinyCat\Core\Tasks\History::start('feeds', ['mode' => 'cli']);
 $assert($database->query('SELECT error FROM scheduler_runs WHERE id = ' . $id)->fetchColumn() === 'Feed history cleanup failed.', 'Feed cleanup errors remain available in the scheduled run detail.');
 
 
-$migrate = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261026_004_bot_scheduler_runs.php';
-$migrate($database); $migrate($database);
 $database->exec('ALTER TABLE bot_sources ADD COLUMN name TEXT');
 $database->exec("UPDATE bot_sources SET name = 'Fixture feed', next_run_at = NULL WHERE id = 1");
 $database->exec("INSERT INTO bot_source_runs (source_id, status, started_at) VALUES (1, 'running', '2026-01-01 00:00:00')");

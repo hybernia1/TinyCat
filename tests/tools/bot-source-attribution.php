@@ -48,7 +48,7 @@ try {
     $assert(array_column($steam,'content_id') === [16,17] && array_column($steam,'source_id') === [6,7], 'Steam group path rules distinguish feeds without matching URL queries or partial slugs.');
     $aliases = $db->query((string) file_get_contents($directory . '09_apokalypsa_aliases_to_review.sql'))->fetchAll();
     $assert($aliases === [], 'Production-specific alias proposals are disabled for other database names.');
-    $migrate = require $root . '/tests/fixtures/migrations/migrations/20261029_003_feed_publication_queue.php'; $db->exec('RENAME TABLE social_posts TO content'); $migrate($db); $db->exec('RENAME TABLE content TO social_posts');
+    $db->exec('CREATE TABLE bot_source_posts (content_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, source_id BIGINT UNSIGNED NOT NULL, INDEX bot_source_posts_source_index (source_id, content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE, FOREIGN KEY (source_id) REFERENCES bot_sources(id) ON DELETE CASCADE)');
     $db->exec('INSERT INTO bot_source_posts VALUES (1,2)');
     $statement = $db->query((string) file_get_contents($directory . '90_apply_unique_dry_run.sql'));
     $inserted = null;

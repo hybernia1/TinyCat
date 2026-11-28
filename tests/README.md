@@ -18,8 +18,8 @@ včetně ochrany čerstvých souborů. `tests/domains/users/public-profile-cache
 ověřuje, že cache pořadí uchovává jen ID a počty; bio, jméno, avatar, stav a role
 se načítají z aktuálních účtových dat.
 
-`tests/domains/accounts/avatar-storage.php` pokrývá managed upgrade avatarů
-v1→v2, fallback původních souborů, rychlé unikátní verze, rollback a tvrdé
+`tests/domains/accounts/avatar-storage.php` pokrývá současné ukládání avatarů,
+fallback původních souborů, rychlé unikátní verze, rollback a tvrdé
 ukončení před i po commitu včetně opakovaného orphan cleanupu. Připravený scénář
 spouštěj cíleně přes hlavní runner; jeho registrace sama nedokládá průchod.
 
@@ -53,9 +53,57 @@ config.php` a `php tests/release/installation-api.php`. Nepřepisuj tím provozn
 ani osobní konfiguraci. Lokální Windows průchod nedokládá POSIX garance.
 
 Příkazy spouštěj z kořene repozitáře. `composer test` spouští explicitních
-104 skupin přes [hlavní runner](run.php), včetně 40 frontendových scénářů.
+101 skupin přes [hlavní runner](run.php), včetně 40 frontendových scénářů.
 `composer preflight` navíc přidává metadata, dependency audit, styl, lint,
 PHPStan, překlady a repository security.
+
+Hlavní runner nyní plánuje prověřené PHP skupiny souběžně. Výchozí
+`--jobs=3` je horní mez počtu skupin, nikoli povolení spustit tři skupiny
+s libovolným počtem workerů. Runner rezervuje proces pro sebe, započítává
+zděděné rodičovské runnery a každá prověřená skupina deklaruje svůj proces
+i nejvyšší počet souběžných potomků v
+[seznamu souběžných skupin](support/parallel-groups.php). Přímý hlavní runner
+má tři sloty pro skupiny a jejich workery; pod preflightem zbývají dva.
+Například skupina se dvěma procesy může přímo běžet vedle jedné jednoprocesové.
+
+Skupiny bez prověřené deklarace běží výhradně bez ostatních skupin. Platí to
+zatím pro frontendový runner, instalační API, podepsaný lifecycle a update
+rehearsal; jejich vnitřní scénáře se nemění. Test resources pracuje s vlastní
+kopií zdrojů v `.work/`, takže jeho testovací manifesty nemění společný checkout.
+Pořadí spuštění nezávislých skupin se může změnit; jejich sdílená příprava
+assetů vždy doběhne před startem skupin.
+
+```sh
+php tests/run.php --jobs=3 --only=tests/quality/module-resources.php,tests/presentation/compiled-translations.php,tests/release/package-artifact.php
+php tests/run.php --jobs=1 --only=tests/infrastructure/read-indexes.php,tests/infrastructure/settings-writes.php
+composer preflight -- --jobs=3 --tests=tests/infrastructure/read-indexes.php,tests/infrastructure/settings-writes.php
+```
+
+`--jobs=1` zachovává postupné spouštění pro diagnostiku. Neplatná hodnota selže
+před buildem. Deklarace, která se nevejde do rozpočtu rodičů, selže bez startu
+workeru; spusť příslušný existující runner přímo. Po zjištěné chybě se
+nespouští další skupiny; již běžící fixture
+doběhnou včetně úklidu databází a cache. Každá skupina má vlastní log a zachovaný
+stav PASS/FAIL/SKIP. Souběžné logy se vypisují po dokončení celé skupiny,
+nepromíchávají se po jednotlivých řádcích. Report ponechává neprovedené skupiny
+jako `not-run`; souběžné časy skupin se nepřičítají k času rodiče.
+
+[Procesní regrese runneru](tools/parallel-runner.php) spouštěj přímo:
+`php tests/tools/parallel-runner.php`. Řadič, driver a dva skutečné workery
+využijí všechny čtyři procesní sloty; další rodičovský runner by tento rozsah
+zúžil. Regrese ověřují překrytí bariérou mezi workery, rezervace slotů,
+výhradní skupiny, zděděný rozpočet, oddělení cache, doběhnutí po chybě a reporty.
+Záporné případy mají vlastní reporty; společný výsledek je v jejich
+`.work/tests/parallel-runner-*/results.json`. Stejnou regresi spouští quality CI
+samostatným krokem před zdrojovým ověřením.
+
+Souběžný výběr všech 24 prověřených skupin 28. 11. 2026 prošel za 197,8 s
+včetně úvodního asset buildu. Součet samostatných časů sourozeneckých skupin
+v témže běhu je 254,1 s; jejich překrytí se proto nesmí vydávat za 254,1 s
+celkového času. Jde o měření souběžného výběru, nikoli kontrolovaný sériový
+benchmark ani nové měření celého preflightu. Report je v
+`.work/tests/runs/20261128-223837-37a6c0d46b/report.json`; přeskok se týkal
+nepodporovaného vytvoření symlinku ve Windows.
 
 Pro výběr kontrol, pořadí cílených běhů, závěrečný preflight a postup po
 selhání platí [postup testování během práce](../AGENTS.md#postup-testování-během-práce).
@@ -77,6 +125,12 @@ Cílený běh používá `--only=ID1,ID2`, například
 `php tests/frontend/run.php --only=embed.cjs`. Zúžený běh není plný preflight.
 Stejný výpis a výběr poskytuje `php tools/preflight.php --list` a
 `php tools/preflight.php --only=preflight/phpstan-level-8`.
+`composer preflight -- --tests=tests/domains/status/link-parser.php` spustí
+všechny levné zdrojové kontroly a pouze vybrané PHP skupiny. Je to cílené
+ověření s explicitně neprovedenými skupinami v reportu, nikoli celý preflight.
+Stejný výběr nabízí ruční quality CI přes vstup `test_groups`; bez výběru
+zůstává celý průchod. Pro izolovaný hotfix lze cílený rozsah použít jako
+zdrojové ověření vydání podle [pravidel dopadu](../AGENTS.md#rozsah-ověření-podle-dopadu).
 Výchozí rozsah je úplný release průchod aktuálního runtime a podporovaných
 aktualizací. Výpis navíc označuje ruční kontrolu archivního reportu:
 `php tests/run.php --only=tests/performance/performance-baseline.php`.
@@ -90,6 +144,17 @@ neměnný build jen uvnitř jednoho běhu; každý scénář má vlastní VM. Up
 artefakt ověřuje determinismus proti nezávislému kombinovanému buildu,
 fresh artefakt dál používá dva buildy. [Naměřené výsledky a omezení](../docs/audits/test-optimization-and-local-cleanup-2026-11-12.md).
 
+Nativní validace formulářů připravuje minifikované klientské bundly z jediného
+neměnného buildu pro celý scénář. Každá kombinace routy a jazyka má vlastní
+PHP čtení; opakovaný anglický scheduler používá již načtený bundle. Všech
+24 případů dál běží v samostatných profilech skutečného Chrome.
+Jednotlivé lokální běhy 28. 11. 2026 naměřily 101,2 s před sdílením buildu
+a 52,4 s po něm. Reporty jsou v `.work/tests/runs/20261128-213804-3a3d50f38d/`
+a `.work/tests/runs/20261128-222219-5903810434/`. Nejde o opakovaný benchmark
+ani o záruku stejné úspory v CI. Ukázkový cílený preflight s jednou regresí
+parseru odkazů trval 23,8 s; report je v
+`.work/tests/runs/20261128-222149-fd0254e9e1/`.
+
 Dotyková popover matice zachovává 21 variant ve třech šířkách a dvou površích
 (126 kombinací). Používá tři browserové kontexty podle viewportu. Každý scénář
 načte nový dokument, který resetuje JavaScript a event listenery; před fixture
@@ -101,8 +166,17 @@ Lifecycle modulů sestavuje u čtyř hlavních verzí pouze využité varianty:
 první install a tři update ZIPy. Nevyrábí jejich čtyři nepoužité protějšky.
 Samostatné balíčkové testy dál ověřují determinismus a `--both`; lifecycle
 zachovává instalaci, aktivaci, chybné balíčky, cached provider, rollback i přerušení.
-MySQL fixture numerických tagů připravuje stejných 502 záznamů dvěma prepared
-statements v jedné transakci. Samotná migrace a její transakční scénáře se nemění.
+Izolovaný lifecycle produkt obsahuje dva skutečné jazyky (`en` a `cs`) a u
+každé podepsané generace kontroluje jejich klientské katalogy. Jeho updaterové
+scénáře tak opakovaně negenerují celou překladovou matici; kompletní zdrojové
+katalogy a reálné balíčkové testy dál ověřují všech dvanáct jazyků. Ořez se
+týká pouze pracovní kopie fixture, nikoli zdrojů nebo vydávaných artefaktů.
+Jednotlivé lokální běhy 28. 11. 2026 naměřily pro tuto skupinu 573,8 s před
+zmenšením jazykové fixture a 283,2 s po něm. Původní lifecycle scénáře zůstaly;
+přibylo ověření dvou katalogů v každé podepsané generaci. Reporty jsou v
+`.work/tests/runs/20261128-213804-3a3d50f38d/` a
+`.work/tests/runs/20261128-224754-76c13d3e5e/`. Nejde o opakovaný benchmark;
+úplný preflight nebyl kvůli této změně znovu spuštěn.
 
 Tyto změny přípravy testů zatím nemají nové měření doby běhu. Dosavadní reporty
 ze 17. 11. 2026 ukazují 228 s pro lifecycle, 196 s pro frontend (z toho 90 s
@@ -266,25 +340,33 @@ se samostatně a nevystavuje produkční routy. Vyžaduje GD/WebP a cURL.
 Development outputs use ignored `.work/`, separated from application `storage/`.
 See [filesystem storage](../docs/development/storage.md#development-outputs).
 
-`tests/infrastructure/read-indexes.php` verifies the account/inbox version 2→3
-read-index migrations on the existing local MySQL service, including
-partial DDL, repeated upgrade and data preservation. Published baselines stay
-immutable; current fresh installations use the new baseline. Notification polling
+`tests/infrastructure/read-indexes.php` verifies current account/inbox indexes,
+stable ordering and recipient isolation on disposable MySQL databases. Historical
+version-two upgrade scenarios are no longer part of preflight. Notification polling
 regressions cover state-only reads, bounded previews, mutation races, focus and
 timer disposal in `notifications-state.cjs` and the native popover touch scenario.
 
 ## Update baseline
 
-The update rehearsal starts directly at published `v6.0.4`, builds a signed
-successor in an isolated source copy, and checks file updates, repetition,
-interruption recovery and exact rollback. It no longer builds pre-6 bridges.
-The same group also runs the existing MySQL product rehearsal from 6.0.4 when
-local MySQL configuration is available. Older published migrations stay immutable.
+Produkční baseline této etapy je dokončená 9.0.6. Výchozí preflight již
+nespouští převody starých globálních tabulek, historických avatarových schémat,
+numerických tagů, botích intervalů ani assetový reader bridge. Doménové fixture
+vytvářejí současné tabulky přímo; aktuální schéma moderace ověřuje
+[test schématu](domains/moderation/schema.php). Atomické zápisy nastavení a
+invalidaci cache zachovává [infrastrukturní test](infrastructure/settings-writes.php).
 
-The unified migration journal has MySQL preservation, conflicting-history and
-interruption tests in `tests/infrastructure/migrations.php`; the existing MySQL
-registry group runs the same disposable fixture. The signed 6.0.4 rehearsal
-also verifies conversion from the original journals and full rollback.
+Deklarovaná minimální podporovaná aktualizace runtime zůstává 9.0.5.
+[Update rehearsal](release/update-rehearsal.php) proto dál ověřuje podepsaný update
+z této baseline, opakování, obnovu po přerušení a přesný rollback; parametr
+`--baseline-version=9.0.6` vybírá dokončenou aktuální verzi. Již načtené původní
+PHP třídy zůstávají součástí rehearsal. Výstupy jsou v izolovaných instalacích.
+
+[Test migračního journalu](infrastructure/migrations.php) vlastní jediný průchod
+společné fixture: čtení původních dlouhých verzí, konfliktní historii, transakce
+a odmítnutí nepodporovaného stavu před změnou dat. Checkpoint fixture zachovává
+porovnání současného schématu s dokončenou podporovanou 9.0.5, původní identitu
+a checksumy migrací i data vypnutých vlastníků. Archivní publikované soubory
+se nemění.
 
 `tests/domains/status/write-concurrency.php` uses a disposable MySQL database,
 an isolated runtime/media copy and one child worker to exercise replace/replace,
@@ -301,14 +383,8 @@ uses a disposable `tinycat_quota_*` database and one child worker to verify that
 a concurrent reservation with an older snapshot cannot exceed the last slot;
 rejected writes roll back. It never changes the live application's counters.
 
-`php tests/release/update-rehearsal.php --baseline-version=8.0.5` uses the same
-signed artifact/update/rollback scenario against the current published release.
-It verifies the actual retired Core text, feed, link and file paths in addition
-to the seven module contracts and the retired Identity Locale/Readiness adapters. The default still covers minimum supported 6.0.10.
-Both retain original PHP policy/provider classes during the update and compare
-the full managed inventory after rollback; source Version stays unchanged.
-
-Avatar regressions cover account schema 3?4 (and supported earlier schemas), removal of
-appearance storage, preservation of custom uploads and immutable versions, Unicode/XML
-initials and immutable name URLs. HTTP tests retain upload/removal, authorization, CSRF
-and image validators; the retired appearance PATCH endpoint must remain absent.
+Avatar regressions cover current immutable storage, preserved existing upload
+references, rollback on write failures, process-death recovery, concurrent row
+locking, Unicode/XML initials and immutable name URLs. HTTP tests retain
+upload/removal, authorization, CSRF and image validators; the retired appearance
+PATCH endpoint must remain absent.

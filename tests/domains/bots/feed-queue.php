@@ -28,10 +28,7 @@ try {
     $database->exec("UPDATE bot_sources SET name = CASE id WHEN 1 THEN 'Feed A' ELSE 'Feed B' END");
     $database->exec("INSERT INTO bot_sources (id, bot_user_id, name) VALUES (3, 1, 'Empty feed')");
     $database->exec("INSERT INTO social_posts (author_id,body,published_at) VALUES (1,'Legacy queue','2099-01-01 12:00:00')");
-    $migrate = require $root . '/tests/fixtures/migrations/migrations/20261029_003_feed_publication_queue.php';
-    $database->exec('RENAME TABLE social_posts TO content');
-    $migrate($database); $migrate($database);
-    $database->exec('RENAME TABLE content TO social_posts');
+    $database->exec('CREATE TABLE bot_source_posts (content_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, source_id BIGINT UNSIGNED NOT NULL, INDEX bot_source_posts_source_index (source_id, content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE, FOREIGN KEY (source_id) REFERENCES bot_sources(id) ON DELETE CASCADE)');
     $setHash = $database->prepare('UPDATE bot_sources SET feed_hash = ? WHERE id = ?');
     foreach ([1, 2, 3] as $sourceId) { $setHash->execute([hash('sha256', 'feed-' . $sourceId), $sourceId]); }
     $checks = 0;
@@ -50,7 +47,7 @@ try {
     $thirdA = $append(1, 'third', 15);
     $assert(strtotime($at($thirdA)) - strtotime($at($secondA)) === 900, 'A later batch resumes the source timeline using its updated interval.');
     $assert($at($secondB) > $at($thirdA), 'Feed B does not push new feed A posts behind its tail.');
-    $assert($at(1) === '2099-01-01 12:00:00', 'Migration and imports preserve existing unassigned schedules.');
+    $assert($at(1) === '2099-01-01 12:00:00', 'Imports preserve existing unassigned schedules.');
     $sources = array_column(TinyCat\Social\Bots\Importer::sources(), null, 'id');
     $countsA = TinyCat\Social\Bots\Importer::sourceResource($sources[1]);
     $countsB = TinyCat\Social\Bots\Importer::sourceResource($sources[2]);
@@ -109,5 +106,5 @@ try {
     }
     $retryAfterDrift = $append(2, 'drift-retry', 60);
     $assert((int) $database->query('SELECT source_id FROM bot_source_posts WHERE content_id = ' . $retryAfterDrift)->fetchColumn() === 2, 'A stale import remains retryable with its original correct source mapping.');
-    echo "PASS per-feed publication queues ($checks checks; migration, independent batches, retries, early publication and cleanup)\n";
+    echo "PASS per-feed publication queues ($checks checks; independent batches, retries, early publication and cleanup)\n";
 } finally { $database->exec('DROP DATABASE `' . $name . '`'); }

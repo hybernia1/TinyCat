@@ -64,18 +64,8 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     ] as $row) { $row[3] = in_array($row[5], ['comment_like', 'comment_mention', 'content_comment'], true) ? $row[4] : $row[3]; $row[4] = null; $notify->execute($row); }
     $db->exec('INSERT INTO bot_source_posts VALUES (1,1),(2,999),(3,1)');
     $db->exec("INSERT INTO bot_feed_history VALUES (1,'feed','guid','2000-01-01')");
-    // Upgrade the previous local, unreleased table to the promised two-column structure.
-    $db->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED PRIMARY KEY,content_id BIGINT UNSIGNED,author_id INT UNSIGNED NOT NULL)');
-    $db->exec('CREATE INDEX content_redirects_target_index ON social_post_redirects (content_id)');
-    $db->exec('INSERT INTO social_post_redirects VALUES (99,2,1)');
-    $migration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261102_001_compact_content_redirects.php';
-    $db->exec('ALTER TABLE social_posts RENAME TO content');
-    $db->exec('ALTER TABLE social_post_redirects RENAME TO content_redirects');
-    $migration($db); $migration($db);
-    $db->exec('ALTER TABLE content RENAME TO social_posts');
-    $db->exec('ALTER TABLE content_redirects RENAME TO social_post_redirects');
-    $columns = $db->query('SHOW COLUMNS FROM social_post_redirects')->fetchAll(PDO::FETCH_COLUMN);
-    $assert($columns === ['old_id', 'content_id'], 'Redirect storage has exactly the two requested columns.');
+    $db->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, content_id BIGINT UNSIGNED NOT NULL, INDEX content_redirects_target_index (content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE)');
+    $db->exec('INSERT INTO social_post_redirects VALUES (99,2)');
     $pairs = DuplicateCleanup::candidates(100);
     $assert(array_map(static fn (array $row): int => (int) $row['id'], $pairs) === [2,3,10,13,16], 'Only exact same-bot public duplicates match; users, other bots, case differences, hidden/future posts and differing metadata remain.');
     $assert((int) $pairs[2]['keeper_id'] === 9 && (int) $pairs[4]['keeper_id'] === 15, 'The oldest fully matching post wins even when a lower-ID post has different links or tags.');

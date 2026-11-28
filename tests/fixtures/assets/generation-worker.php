@@ -191,30 +191,6 @@ switch ($mode) {
         $assert(is_file($root . $next['clients']['/']['styles']['raw']), 'The preceding build remains available for the sole rollback snapshot.');
         $assert(count(glob($root . '/storage/updates/backups/*', GLOB_ONLYDIR)) === 1, 'Manual rebuilding also retires superseded deployment backups.');
         echo "PASS deterministic rebuild, fresh worker, failure preservation and old URLs\n"; exit;
-    case 'legacy-updater':
-        eval('namespace TinyCat\\Support; final class AssetCompiler {}');
-        $selection = $root . '/App/modules.php'; $restore[$selection] = file_get_contents($selection);
-        file_put_contents($selection, '<?php return [];');
-        require dirname(__DIR__, 2) . '/support/mysql.php';
-        $database = tinycat_test_database();
-        require dirname(__DIR__, 2) . '/support/historical-schemas.php';
-        $next = tinycat_test_historical_schema(TinyCat\Core\Tasks\Schema::schema(), $root . '/tests/fixtures/migrations');
-        $fresh = $root . '/tests/fixtures/migrations/App/Core/Tasks/migrations/fresh-v5.php';
-        $previous = new TinyCat\Core\Modules\ModuleSchema(5, ['scheduler_runs'], static function (PDO $pdo) use ($fresh): void { (require $fresh)($pdo); }, array_slice($next->migrations, 0, 5), new TinyCat\Core\Modules\SchemaMigration(5, 'tinycat.core.tasks.fresh-v5', $fresh));
-        TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.support' => $previous]);
-        $database->exec("INSERT INTO scheduler_runs(task, mode, status, started_at, options_json) VALUES ('retained', 'cli', 'completed', NOW(), '{}')");
-        $history = TinyCat\Database\Migrations::history($database, 'schema', 'tinycat.support');
-        TinyCat\Database\Migrations::record($database, 'global', 'tinycat', 'fixture.historical', null, '20260801_profile_links_and_legacy_cleanup', str_repeat('a', 64));
-        TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.support' => $next]);
-        TinyCat\Support\PreparedAssets::prepare('inherited-updater');
-        $after = TinyCat\Database\Migrations::history($database, 'schema', 'tinycat.support');
-        $assert(array_values(array_filter($after, static fn (array $row): bool => (int) $row['sequence'] <= 5)) === $history && count($after) === 6, 'The upgrade appends its transition without changing published history.');
-        $assert($database->query('SELECT task FROM scheduler_runs')->fetchColumn() === 'retained', 'The real version-five database retains its existing data.');
-        $assert(TinyCat\Database\Migrations::history($database, 'global', 'tinycat')[0]['release_version'] === '20260801_profile_links_and_legacy_cleanup', 'Opaque historical release labels survive the transition.');
-        Resources::configure(Loader::load($root)->catalog);
-        $assert(CompiledAssets::client('/admin', 'en') !== null && CompiledAssets::components() !== null, 'An inherited compiler cannot prevent the signed transition from building the actual local selection.');
-        $assert(!is_dir($root . '/storage/cache/assets'), 'The legacy transition does not restore an asset cache layer.');
-        echo "PASS inherited updater transition builds the local selection in a fresh process\n"; exit;
     default: throw new RuntimeException('Unknown generation fixture mode.');
 }
 $app = CompiledTranslations::application('en');

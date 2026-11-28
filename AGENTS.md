@@ -247,8 +247,14 @@ kontroly stylu a hranic mohou běžet současně; build a kontrola jeho výstupu
 musí běžet postupně. Při nejasné izolaci použij postupné spuštění.
 Nespouštěj souběžně více úplných preflightů ani testy měnící stejné generované
 assety, balíčky nebo živou instalaci. Existující runnery zůstávají kanonickým
-vstupem; tato možnost nemění jejich vnitřní pořadí ani nesnižuje rozsah
-požadovaných závěrečných kontrol. Po průběžné změně spusť jen dotčené kontroly;
+vstupem. Hlavní PHP runner používá výslovně prověřené procesní rezervace
+v `tests/support/parallel-groups.php`; neprověřené skupiny běží výhradně.
+Výchozí `--jobs=3` se dále omezuje podle rodičů a vnořených workerů do čtyř
+procesů, `--jobs=1` zachovává postupný běh. Nezávislé skupiny mohou měnit
+pořadí startu; vnitřní scénáře skupin a rozsah závěrečných kontrol se nemění.
+Při změně fixture, spawnování workeru či sdíleného zápisu znovu prověř její
+procesní rezervaci; bez doložené izolace skupinu ze souběžného seznamu vyřaď.
+Po průběžné změně spusť jen dotčené kontroly;
 úspěšné kontroly opakuj až po další relevantní změně nebo novém zjištění.
 
 Vol odpovídající kontroly podle změny. Hlavní úplná kontrola je `composer preflight`
@@ -256,6 +262,11 @@ po instalaci dev závislostí; nevytvářej alternativní univerzální runner.
 
 Během ucelené etapy používej cílené kontroly; úplný měřený preflight patří
 na její konec, pokud jej vyžaduje rozsah změny podle pravidel níže.
+Výchozí dokončení běžné vývojové změny je úspěšné cílené ověření. Nespouštěj
+`composer preflight`, `composer test` ani celou frontendovou sadu automaticky
+po editaci, před odpovědí, kvůli čistému svědomí nebo jen proto, že změna leží
+v `App/Core/`. Ani několik dotčených souborů či testovacích skupin samo o sobě
+neznamená změnu společného runtime.
 Současné runnery zaznamenávají časy, výsledky, přeskoky a rozsah
 do `.work/tests/runs/`. Počet assertions není měřítkem pokrytí ani důvodem
 pro přidání další úplné integrační kopie stejného scénáře.
@@ -263,22 +274,35 @@ pro přidání další úplné integrační kopie stejného scénáře.
 ### Rozsah ověření podle dopadu
 
 Rozhoduje dopad na chování a počet konzumentů, nikoli počet změněných řádků
-nebo přípona souboru. I jediný sdílený CSS selektor může zasáhnout celou aplikaci.
+nebo přípona souboru. Sdílený konzument rozšiřuje kontrolu příslušného chování;
+například společné CSS vyžaduje reprezentativní UI ověření, nikoli automaticky
+databázové, instalační a rollback scénáře. Nejistotu o dopadu nejprve řeš
+prohlédnutím volajících a kontraktů, ne spuštěním nejširší sady.
 
 | Rozsah změny | Potřebné ověření | Úplný preflight |
 | --- | --- | --- |
 | Pouze dokumentace | Diff, odkazy a věcná správnost. | Ne. |
 | Lokální vizuální úprava: barva, mezera, typografie nebo rozměr bez změny interakce | Diff, vizuální kontrola dotčené stránky na mobilu a desktopu; při změně CSS/assetů také UI kontrakty a asset report. | Ne; lze dokončit po cíleném ověření. |
-| Sdílené CSS, responzivní layout nebo prezentační šablona | UI kontrakty, asset report, reprezentativní stránky všech dotčených konzumentů a příslušné frontendové scénáře; u PHP šablon také lint a render-only kontrola. | Ne automaticky; ano při plošném refaktoru společné prezentace. |
-| Interakce UI: dialog, popover, filtr, navigace, fokus nebo lifecycle formuláře | Předchozí relevantní kontroly a cílené funkční/nativní regrese podle závazných kontraktů. | Ne automaticky; ano při změně společného mechanismu napříč aplikací. |
+| Sdílené CSS, responzivní layout nebo prezentační šablona | UI kontrakty, asset report, reprezentativní stránky dotčených konzumentů a příslušné frontendové scénáře; u PHP šablon také lint a render-only kontrola. Plošný refaktor prezentace rozšiřuje prezentační a frontendové ověření. | Ne pouze kvůli sdílené prezentaci. |
+| Interakce UI: dialog, popover, filtr, navigace, fokus nebo lifecycle formuláře | Předchozí relevantní kontroly a cílené funkční/nativní regrese podle závazných kontraktů. Změna společného UI mechanismu rozšiřuje související frontendové scénáře. | Ne pouze kvůli sdílenému UI mechanismu. |
 | Izolovaná změna aplikační logiky nebo oprava chyby | Levné kontroly a cílené doménové či HTTP testy včetně regrese opravené chyby. | Ne automaticky, pokud je dopad prokazatelně omezený. |
-| Změna společného runtime, bezpečnostních mechanismů, datového schématu, instalace/updateru, skládání či doručování assetů nebo refaktor napříč doménami | Průběžně cílené kontroly; po dokončení celé etapy úplné ověření. | Ano na konci etapy. |
-| Release | Zdrojové kontroly pro finální commit a samostatné ověření vydávaných artefaktů podle release postupu. | Ano; odpovídající úspěšné CI může zajistit zdrojový průchod. |
+| Úprava testů, fixture, seznamu skupin nebo odstranění duplicitních/historických scénářů bez změny produkčního chování | Syntaxe a dotčené skupiny i skuteční konzumenti změněných fixture. Změna seznamu navíc vyžaduje kontrolu ID, cest a zachovaného pokrytí. | Ne; ani když jsou testy ve více doménách. |
+| Změna core, bezpečnostního mechanismu, schématu, instalace/updateru nebo mechanismu assetů s určitelnými konzumenty | Příslušné kontrakty a cílené integrační regrese všech ovlivněných konzumentů; podle dopadu také update, přerušení a rollback. | Ne automaticky; kritičnost oblasti není důvod spouštět nesouvisející sady. |
+| Plošná změna sestavy nebo souběh provázaných změn, jejichž integrační dopad nelze po prohlédnutí kontraktů a volajících pokrýt vymezenou sadou | Průběžně cílené kontroly; jednou na konci ucelené etapy úplné ověření. Uveď konkrétní vazby, kvůli kterým cílený rozsah nestačí. | Ano, výjimečně pro tento doložený rozsah. |
+| Release | Zdrojové kontroly finálního commitu podle skutečného dopadu od poslední ověřené verze a samostatné ověření konkrétních vydávaných artefaktů podle release postupu. | Samotné vydání jej nevyžaduje. Platí stejný výběr podle dopadu jako během vývoje; plný průchod pouze při předchozím plošném rozsahu. |
 
 Před testováním stručně uveď zvolený rozsah a důvod. Rozšiř ho, pokud se ukáže
 další konzument, změna chování nebo nejasná hranice dopadu; samotná délka
 testovací sady není důvod povinnou kontrolu vynechat. Pro lokální opravu
 nepřidávej nový univerzální testovací profil ani test kopírující hodnoty CSS.
+Před úplným preflightem pojmenuj konkrétní změněný kontrakt a důvod, proč
+cílené kontroly nestačí, nebo uveď výslovný požadavek uživatele.
+Pokud žádný takový důvod není, dokonči práci po cíleném ověření; nepřidávej
+úplný preflight jako závěrečný rituál.
+Plný preflight je výjimečná kontrola celé sestavy, ne běžná podmínka releasu.
+Ani oprava v autentizaci, migraci nebo updateru jej sama nevyžaduje: vyžaduje
+důkladné příslušné regrese. Pravidelný úplný CI průchod poskytuje širší kontrolu,
+ale není důvodem znovu spouštět celou sadu lokálně nebo při každém vydání.
 
 Vizuální kontrolu prováděj na `https://tinycat.test/` po synchronizaci pouze
 dotčených runtime souborů podle pravidel lokálního prostředí. U sdílené
@@ -294,6 +318,10 @@ ověření nebylo dostupné, výslovně to uveď; průchod statické kontroly je
   ne pouze podle adresáře. Zkontroluj poslední reporty a rozlišuj výsledky
   pro současné zdroje od starších běhů. Úspěšný test neopakuj bez relevantní
   změny zdrojů, fixture, prostředí nebo nového podezření na regresi.
+- Po úspěchu zvolených kontrol je ověření běžné změny dokončené. Další
+  kontrolu přidej pouze kvůli konkrétnímu novému zjištění nebo závaznému
+  kontraktu; samotná existence dalšího testu či blížící se konec odpovědi
+  není důvod rozšiřovat běh.
 - Nejprve spusť levné dotčené kontroly: syntaxi, styl, statickou analýzu,
   hranice, čistotu šablon a překlady podle povahy změny. Například nový účetní
   přehled ověř i přes `tests/quality/render-only-partials.php` ještě před
@@ -326,6 +354,13 @@ ověření nebylo dostupné, výslovně to uveď; průchod statické kontroly je
   Již úspěšné CI stejného commitu lze využít pro stejný rozsah a prostředí;
   další běh kvůli tagu sám o sobě nepřidává pokrytí, pokud se nemění vstupy.
   Vyžadované release kontroly a pravidla publikace zachovej.
+- Malý hotfix se nestává plošnou změnou pouhým zvýšením verze. Projdi celý
+  diff od poslední ověřené verze, zaznamenej dopad a vyber regrese příslušných
+  konzumentů. `composer preflight -- --tests=ID1,ID2` spojuje všechny levné
+  zdrojové kontroly s vybranými PHP skupinami; výsledek je cílené ověření,
+  nikoli plný preflight. Stejný výběr umožňuje ruční quality CI. Ověření
+  skutečných podepsaných artefaktů, podporovaného update a rollbacku zůstává
+  povinné; nezaměňuj je za testování syntetických balíčků ve zdrojové sadě.
 - Ve výsledku uveď rozsah, výsledek a cestu reportu, případné přeskoky
   a neprovedené kontroly. Časy rodiče a potomků nesčítej. Odhad úspory
   odděl od měření a počet assertions nepoužívej jako důkaz účinnosti testů.

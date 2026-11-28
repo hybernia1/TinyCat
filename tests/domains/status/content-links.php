@@ -36,11 +36,7 @@ $insert->execute([1, 1, $raw, '2000-01-01']); $insert->execute([2, 1, $raw, '299
 $db->prepare('INSERT INTO social_comments (id, content_id, parent_id, user_id, body) VALUES (10, 1, NULL, 1, ?), (11, 1, NULL, 2, ?), (12, 1, 11, 1, ?)')->execute([$raw, $raw, $raw]);
 $db->exec('ALTER TABLE social_posts ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT \'published\'');
 \TinyCat\Database\Connection::set($db);
-$redirectMigration = require __DIR__ . '/../../../tests/fixtures/migrations/migrations/20261102_001_compact_content_redirects.php';
-$db->exec('ALTER TABLE social_posts RENAME TO content');
-$redirectMigration($db);
-$db->exec('ALTER TABLE content RENAME TO social_posts');
-$db->exec('ALTER TABLE content_redirects RENAME TO social_post_redirects');
+$db->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, content_id BIGINT UNSIGNED NOT NULL, INDEX content_redirects_target_index (content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE)');
 $hash = LinkParser::fromRaw($raw)['url_hash'];
 $assert(ContentLinks::resolve(1, $hash)['original_url'] === $raw, 'Resolution preserves original UTM stripped by metadata normalization.');
 $assert(ContentLinks::resolve(2, $hash) === null && ContentLinks::resolve(3, $hash) === null, 'Future content and inactive authors are not exposed.');
