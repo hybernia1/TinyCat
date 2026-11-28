@@ -2,13 +2,13 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Updates;
 
-use TinyCat\Support\FileSweep;
-use TinyCat\Support\Storage;
-use TinyCat\Support\Cache;
+use TinyCat\Support\{Cache, FileSweep, Paths, Storage};
 
-/** Retention never removes unconfirmed recovery backups or runs beside an updater. */
+/** Retain the current build and one verified rollback; retire their predecessors. */
 final class Cleanup
 {
+    private const string PHP_NAME = '/^(?:components|[a-z0-9-]+)\.[a-f0-9]{24}\.php$/D';
+    private const string ASSET_NAME = '/^[A-Za-z0-9_.-]+\.[a-f0-9]{24}\.(?:js|css|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)$/D';
     /** @return array{changed: int, has_more: bool} */
     public static function run(int $limit): array
     {
@@ -35,93 +35,98 @@ final class Cleanup
         if ($lock === false) { throw new \RuntimeException('Unable to open update cleanup lock.'); }
         try {
             if (!flock($lock, LOCK_EX | LOCK_NB)) { return ['changed' => 0, 'has_more' => true]; }
-            $eligible = self::eligibleBackups($root . '/backups');
-            $verified = [];
-            $allowed = static function (string $relative) use ($root, $eligible, &$verified): bool {
-                $parts = explode('/', $relative);
-                if ($parts[0] === 'downloads') { return true; }
-                if (in_array($parts[0], ['staging', 'verification'], true)) {
-                    if (count($parts) === 1) { return true; }
-                    $modified = @filemtime($root . '/' . $parts[0] . '/' . $parts[1]);
-                    return $modified !== false && $modified < time() - 172800;
-                }
-                if ($parts[0] !== 'backups') { return false; }
-                if (count($parts) === 1) { return true; }
-                $path = $root . '/backups/' . $parts[1];
-                if (!in_array($path, $eligible, true)) { return false; }
-                if (!array_key_exists($path, $verified)) {
-                    $metadata = json_decode((string) file_get_contents($path . '/backup.json'), true);
-                    $marker = json_decode((string) file_get_contents($path . '/completed.json'), true);
-                    $verified[$path] = is_array($metadata) && is_array($marker)
-                        && (($marker['retiring'] ?? false) === true || (is_array($metadata['files'] ?? null) && self::payloadExists($path, $metadata['files'])
-                        && (empty($metadata['database_backup_required']) || is_file($path . '/database.sql'))));
-                }
-                return $verified[$path];
-            };
+            $state = self::backupState($root . '/backups');
+            $eligible = (bool) \TinyCat\Support\Config::get('updates.backups.cleanup', true) ? ($state['eligible'] ?? []) : [];
             $limit = max(1, $limit);
-            $remaining = $limit;
-            $consume = static function (array $files, int $deletionLimit) use ($root, $eligible, &$remaining): array {
-                $changed = 0;
-                $maximum = min($remaining, $deletionLimit);
-                $marked = [];
-                foreach ($files as $file) {
-                    if ($changed >= $maximum) { break; }
-                    $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-                    $parts = explode('/', $relative);
-                    $backup = $parts[0] === 'backups' && isset($parts[1]) && in_array($root . '/backups/' . $parts[1], $eligible, true);
-                    if (!$backup && !in_array($parts[0], ['downloads', 'staging', 'verification'], true)) { continue; }
-                    if ($backup && count($parts) === 3 && in_array($file->getFilename(), ['backup.json', 'completed.json'], true)) {
-                        if ($file->getFilename() === 'backup.json' && $changed + 2 <= $maximum && self::onlyMetadata($file->getPath())) {
-                            $changed += (int) FileSweep::remove($file->getPath() . '/completed.json');
-                            $changed += (int) FileSweep::remove($file->getPathname());
-                            @rmdir($file->getPath());
-                        }
-                        continue;
-                    }
-                    if ($parts[0] === 'downloads' && preg_match('/^\.tinycat-download-[A-Za-z0-9]+$/D', $file->getFilename()) !== 1) { continue; }
-                    clearstatcache(true, $file->getPathname());
-                    $modified = @filemtime($file->getPathname());
-                    if ($modified !== false && $modified < time() - 172800) {
-                        if ($backup && !isset($marked[$parts[1]])) {
-                            $markerPath = $root . '/backups/' . $parts[1] . '/completed.json';
-                            $marker = json_decode((string) file_get_contents($markerPath), true);
-                            if (!is_array($marker)) { throw new \RuntimeException('Backup completion marker changed during cleanup.'); }
-                            if (($marker['retiring'] ?? false) !== true) {
-                                $marker['retiring'] = true;
-                                if (!Storage::write($markerPath, json_encode($marker, JSON_THROW_ON_ERROR))) { throw new \RuntimeException('Unable to record backup retirement.'); }
+            // Both parts receive a reserved share; one-entry callers rotate them.
+            $single = $limit === 1;
+            $key = 'deployment-cleanup-part-' . hash('sha256', $root);
+            $part = $single ? max(0, (int) Cache::get($key, 86400)) % 2 : 0;
+            if ($single) { Cache::put($key, 1 - $part, 86400, 0); }
+            $updates = !$single || $part === 0 ? self::sweepUpdates($root, $single ? 1 : intdiv($limit, 2), $eligible) : ['changed' => 0, 'has_more' => true];
+            $builds = (!$single || $part === 1) && $state !== null
+                ? self::sweepBuilds($single ? 1 : $limit - intdiv($limit, 2), $state['latest'])
+                : ['changed' => 0, 'has_more' => true];
+            return ['changed' => $updates['changed'] + $builds['changed'], 'has_more' => $updates['has_more'] || $builds['has_more']];
+        } finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    /** @param list<string> $eligible
+     * @return array{changed: int, has_more: bool} */
+    private static function sweepUpdates(string $root, int $limit, array $eligible): array
+    {
+        $allowed = static function (string $relative) use ($root, $eligible): bool {
+            $parts = explode('/', $relative);
+            if ($parts[0] === 'downloads') { return true; }
+            if (in_array($parts[0], ['staging', 'verification'], true)) {
+                if (count($parts) === 1) { return true; }
+                $modified = @filemtime($root . '/' . $parts[0] . '/' . $parts[1]);
+                return $modified !== false && $modified < time() - 172800;
+            }
+            if ($parts[0] !== 'backups') { return false; }
+            if (count($parts) === 1) { return true; }
+            return in_array($root . '/backups/' . $parts[1], $eligible, true);
+        };
+        $limit = max(1, $limit);
+        $remaining = $limit;
+        $consume = static function (array $files, int $deletionLimit) use ($root, $eligible, &$remaining): array {
+            $changed = 0;
+            $maximum = min($remaining, $deletionLimit);
+            foreach ($files as $file) {
+                if ($changed >= $maximum) { break; }
+                $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+                $parts = explode('/', $relative);
+                $backup = $parts[0] === 'backups' && isset($parts[1]) && in_array($root . '/backups/' . $parts[1], $eligible, true);
+                if (!$backup && !in_array($parts[0], ['downloads', 'staging', 'verification'], true)) { continue; }
+                if ($backup && count($parts) === 3 && in_array($file->getFilename(), ['backup.json', 'completed.json'], true)) {
+                    $marker = $file->getPath() . '/completed.json';
+                    if ($file->getFilename() === 'backup.json' && $changed + 1 + (int) is_file($marker) <= $maximum && self::onlyMetadata($file->getPath())) {
+                            if (is_file($marker)) {
+                                if (!FileSweep::remove($marker)) { continue; }
+                                $changed++;
                             }
-                            $marked[$parts[1]] = true;
-                        }
-                        if (!FileSweep::remove($file->getPathname())) { continue; }
-                        $changed++;
-                        $parent = str_replace('\\', '/', $file->getPath());
-                        // Bounded by the walker depth; leave recovery metadata until all payload is gone.
-                        for ($depth = 0; $depth < 16 && $parent !== $root; $depth++) {
-                            if (!@rmdir($parent)) { break; }
-                            $parent = dirname($parent);
-                        }
+                        $changed += (int) FileSweep::remove($file->getPathname());
+                        @rmdir($file->getPath());
+                    }
+                    continue;
+                }
+                if ($parts[0] === 'downloads' && preg_match('/^\.tinycat-download-[A-Za-z0-9]+$/D', $file->getFilename()) !== 1) { continue; }
+                clearstatcache(true, $file->getPathname());
+                $modified = @filemtime($file->getPathname());
+                if ($backup || ($modified !== false && $modified < time() - 172800)) {
+                    if (!FileSweep::remove($file->getPathname())) { continue; }
+                    $changed++;
+                    $parent = str_replace('\\', '/', $file->getPath());
+                    // Bounded by the walker depth; leave recovery metadata until all payload is gone.
+                    for ($depth = 0; $depth < 16 && $parent !== $root; $depth++) {
+                        if (!@rmdir($parent)) { break; }
+                        $parent = dirname($parent);
                     }
                 }
-                $remaining -= $changed;
-                return ['changed' => $changed, 'has_more' => false];
-            };
-            // Each area owns its scan cursor: a large staging tree cannot starve backups.
-            $areas = ['backups', 'downloads', 'staging', 'verification'];
-            $key = 'update-cleanup-area-' . hash('sha256', $root);
-            $offset = $limit < count($areas) ? max(0, (int) Cache::get($key, 86400)) % count($areas) : 0;
-            $areas = [...array_slice($areas, $offset), ...array_slice($areas, 0, $offset)];
-            $selected = array_slice($areas, 0, min($limit, count($areas)));
-            if ($limit < count($areas)) { Cache::put($key, ($offset + count($selected)) % count($areas), 86400, 0); }
-            $hasMore = count($selected) < count($areas);
-            foreach ($selected as $index => $area) {
-                $budget = intdiv($limit, count($selected)) + ($index < $limit % count($selected) ? 1 : 0);
-                $result = FileSweep::run($root . '/' . $area, $budget, static fn (array $files): array => $consume($files, $budget), 'update-retention-' . $area, true,
-                    static fn (string $relative): bool => $allowed($area . '/' . $relative), true);
-                $hasMore = $hasMore || $result['has_more'];
             }
-            return ['changed' => $limit - $remaining, 'has_more' => $hasMore];
-
-        } finally { flock($lock, LOCK_UN); fclose($lock); }
+            $remaining -= $changed;
+            return ['changed' => $changed, 'has_more' => false];
+        };
+        // Each area owns its scan cursor: a large staging tree cannot starve backups.
+        $areas = ['backups', 'downloads', 'staging', 'verification'];
+        $key = 'update-cleanup-area-' . hash('sha256', $root);
+        $offset = $limit < count($areas) ? max(0, (int) Cache::get($key, 86400)) % count($areas) : 0;
+        $areas = [...array_slice($areas, $offset), ...array_slice($areas, 0, $offset)];
+        $selected = array_slice($areas, 0, min($limit, count($areas)));
+        if ($limit < count($areas)) { Cache::put($key, ($offset + count($selected)) % count($areas), 86400, 0); }
+        $hasMore = count($selected) < count($areas);
+        foreach ($selected as $index => $area) {
+            $budget = intdiv($limit, count($selected)) + ($index < $limit % count($selected) ? 1 : 0);
+            $result = FileSweep::run($root . '/' . $area, $budget, static fn (array $files): array => $consume($files, $budget), 'update-retention-' . $area, true,
+                static fn (string $relative): bool => $allowed($area . '/' . $relative), true);
+            $hasMore = $hasMore || $result['has_more'];
+        }
+        // Metadata may have been visited before the last payload in this pass.
+        // Request another bounded pass until every selected backup is gone.
+        foreach ($eligible as $backup) {
+            if (is_dir($backup)) { $hasMore = true; break; }
+        }
+        return ['changed' => $limit - $remaining, 'has_more' => $hasMore];
     }
 
     private static function onlyMetadata(string $directory): bool
@@ -130,16 +135,23 @@ final class Cleanup
         foreach (new \FilesystemIterator($directory, \FilesystemIterator::SKIP_DOTS) as $entry) {
             if (!$entry instanceof \SplFileInfo || $entry->isLink() || !$entry->isFile() || !in_array($entry->getFilename(), ['backup.json', 'completed.json'], true) || ++$count > 2) { return false; }
         }
-        return $count === 2;
+        return $count >= 1;
     }
 
-    /** Unknown, legacy and incomplete backups remain protected.
-     * @return list<string> */
-    private static function eligibleBackups(string $directory): array
+    /** Only a verified latest committed snapshot permits retirement of predecessors.
+     * @return array{latest: ?string, eligible: list<string>}|null */
+    private static function backupState(string $directory): ?array
     {
-        if (!is_dir($directory) || is_link($directory) || !(bool) \TinyCat\Support\Config::get('updates.backups.cleanup', true)) { return []; }
-        $completed = [];
-        $retiring = [];
+        if (is_link($directory)) { return null; }
+        if (!is_dir($directory)) { return ['latest' => null, 'eligible' => []]; }
+        $operationFile = dirname($directory) . '/operation.json';
+        if (!is_file($operationFile) || is_link($operationFile) || filesize($operationFile) > 4096) { return null; }
+        $operation = json_decode((string) file_get_contents($operationFile), true);
+        $id = $operation['backup'] ?? null;
+        if (($operation['phase'] ?? null) !== 'complete' || !is_string($id) || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/D', $id) !== 1) { return null; }
+        $latest = $directory . '/' . $id;
+        $eligible = [];
+        $verified = false;
         $visited = 0;
         foreach (new \FilesystemIterator($directory, \FilesystemIterator::SKIP_DOTS) as $entry) {
             // Fail closed when even the backup catalogue exceeds the inspection budget.
@@ -147,29 +159,25 @@ final class Cleanup
             if (!$entry instanceof \SplFileInfo || !$entry->isDir() || $entry->isLink()) { continue; }
             $path = str_replace('\\', '/', $entry->getPathname());
             if (is_link($path . '/backup.json') || is_link($path . '/completed.json')) { continue; }
-            if (!is_file($path . '/backup.json') || filesize($path . '/backup.json') > 1048576 || !is_file($path . '/completed.json') || filesize($path . '/completed.json') > 4096) { continue; }
+            if (!is_file($path . '/backup.json') || filesize($path . '/backup.json') > 1048576) { continue; }
             $metadata = json_decode((string) file_get_contents($path . '/backup.json'), true);
+            if (!is_array($metadata) || ($metadata['format'] ?? null) !== 2 || !is_array($metadata['files'] ?? null)
+                || !is_string($metadata['from_version'] ?? null) || !is_string($metadata['to_version'] ?? null)) { continue; }
+            if ($path !== $latest) { $eligible[] = $path; continue; }
+            if (!is_file($path . '/completed.json') || filesize($path . '/completed.json') > 4096) { continue; }
             $marker = json_decode((string) file_get_contents($path . '/completed.json'), true);
-            if (!is_array($metadata) || !is_array($marker) || !is_array($metadata['files'] ?? null)
-                || !is_string($metadata['to_version'] ?? null) || ($marker['version'] ?? null) !== $metadata['to_version']
-                || !is_string($marker['completed_at'] ?? null)) { continue; }
-            $timestamp = strtotime($marker['completed_at']);
-            if ($timestamp !== false && ($marker['retiring'] ?? false) === true) { $retiring[] = $path; continue; }
-            if ($timestamp !== false) { $completed[$path] = $timestamp; }
-        }
-        arsort($completed);
-        $keep = max(3, min(1000, (int) \TinyCat\Support\Config::get('updates.backups.keep', 3)));
-        $days = max(30, min(3650, (int) \TinyCat\Support\Config::get('updates.backups.retention_days', 30)));
-        $protected = [];
-        foreach ($completed as $path => $timestamp) {
-            $metadata = json_decode((string) file_get_contents($path . '/backup.json'), true);
-            if (!is_array($metadata) || !is_array($metadata['files'] ?? null)
-                || (!empty($metadata['database_backup_required']) && !is_file($path . '/database.sql'))
+            if (!is_array($marker) || ($marker['version'] ?? null) !== $metadata['to_version'] || !empty($marker['retiring'])
+                || !is_string($marker['completed_at'] ?? null) || strtotime($marker['completed_at']) === false
                 || !self::payloadExists($path, $metadata['files'])) { continue; }
-            $protected[] = $path;
-            if (count($protected) >= $keep) { break; }
+            $database = $metadata['database'] ?? [];
+            if (!is_array($database) || (!empty($metadata['database_backup_required']) && !isset($database['database.sql']))) { continue; }
+            foreach ($database as $name => $hash) {
+                if (!in_array($name, ['database.sql', 'database.index.jsonl'], true) || !is_string($hash)
+                    || is_link($path . '/' . $name) || !is_file($path . '/' . $name) || hash_file('sha256', $path . '/' . $name) !== $hash) { continue 2; }
+            }
+            $verified = true;
         }
-        return [...$retiring, ...array_keys(array_filter(array_diff_key($completed, array_fill_keys($protected, true)), static fn (int $created): bool => $created < time() - $days * 86400))];
+        return $verified ? ['latest' => $latest, 'eligible' => $eligible] : null;
     }
 
     /** @param array<mixed> $files */
@@ -180,8 +188,139 @@ final class Cleanup
             if (!is_string($relative) || preg_match('~^[A-Za-z0-9._/-]+$~D', $relative) !== 1 || in_array('..', explode('/', $relative), true) || !is_string($hash)) { return false; }
             $path = realpath($directory . '/files/' . $relative);
             $base = realpath($directory . '/files');
-            if ($path === false || $base === false || !str_starts_with($path, $base . DIRECTORY_SEPARATOR) || !is_file($path) || is_link($directory . '/files/' . $relative)) { return false; }
+            if ($path === false || $base === false || !str_starts_with($path, $base . DIRECTORY_SEPARATOR) || !is_file($path) || is_link($directory . '/files/' . $relative)
+                || hash_file('sha256', $path) !== $hash) { return false; }
         }
         return true;
+    }
+
+    /** @return array{changed: int, has_more: bool} */
+    private static function sweepBuilds(int $batch, ?string $backup): array
+    {
+        $root = Paths::basePath();
+        $assets = $root . '/assets/build';
+        $compiled = $root . '/App/Core/Support/compiled';
+        $manifest = $assets . '/manifest.json';
+        $index = $compiled . '/translations.php';
+        // A source checkout has nothing to retire; an incomplete release must not be pruned.
+        if (!is_file($manifest) && !is_file($index)) { return ['changed' => 0, 'has_more' => false]; }
+        $keep = [];
+        self::inventory($root, $keep, true);
+        foreach (array_keys($keep) as $relative) {
+            self::safePath($root . '/' . $relative);
+            if (!is_file($root . '/' . $relative)) { throw new \RuntimeException('Incomplete current build cleanup inventory.'); }
+        }
+        if ($backup !== null) { self::inventory($backup . '/files', $keep, false); }
+        // Resolve references inside current and rollback client payloads before deleting anything.
+        $pending = array_keys($keep);
+        $seen = [];
+        while ($pending !== []) {
+            $relative = array_pop($pending);
+            if (isset($seen[$relative]) || !str_starts_with($relative, 'assets/build/')) { continue; }
+            $seen[$relative] = true;
+            $path = $root . '/' . $relative;
+            if (!is_file($path) && $backup !== null) { $path = $backup . '/files/' . $relative; }
+            if (!is_file($path)) { continue; }
+            self::safePath($path);
+            if (!in_array(pathinfo($path, PATHINFO_EXTENSION), ['js', 'css', 'json'], true)) { continue; }
+            $before = $keep;
+            self::assetReferences(str_replace('\\/', '/', self::read($path)), $keep);
+            foreach (array_diff_key($keep, $before) as $name => $_) { $pending[] = $name; }
+        }
+        $changed = 0; $more = false;
+        $legacy = getenv('TINYCAT_RUNTIME_ASSET_DIRECTORY') ?: Storage::path('cache');
+        $directories = [
+            $assets => self::ASSET_NAME, $compiled => self::PHP_NAME,
+            $legacy . '/assets' => '/^(?:[a-z0-9_-]{1,120}\\.[a-f0-9]{20}(?:\\.min)?\\.(?:css|js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)|\\.retired-at)$/D',
+            $legacy . '/prepared-assets' => '/^(?:[a-f0-9]{64}(?:\\.part)?\\.json|\\.retired-at)$/D',
+        ];
+        $batch = max(1, $batch);
+        $key = 'deployment-build-directory-' . hash('sha256', $root);
+        $count = count($directories);
+        if ($batch < $count) {
+            $offset = max(0, (int) Cache::get($key, 86400)) % $count;
+            Cache::put($key, ($offset + $batch) % $count, 86400, 0);
+            $directories = [...array_slice($directories, $offset, null, true), ...array_slice($directories, 0, $offset, true)];
+            $directories = array_slice($directories, 0, $batch, true);
+            $more = true;
+        }
+        $index = 0;
+        foreach ($directories as $directory => $pattern) {
+            $budget = intdiv($batch, count($directories)) + ($index++ < $batch % count($directories) ? 1 : 0);
+            self::safePath($directory);
+            $managed = $directory === $assets || $directory === $compiled;
+            $result = FileSweep::run($directory, $budget, static function (array $files) use ($root, $pattern, $keep, $managed): array {
+                $changed = 0;
+                foreach ($files as $file) {
+                    $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+                    if (($managed && isset($keep[$relative])) || preg_match($pattern, $file->getFilename()) !== 1) { continue; }
+                    if (FileSweep::remove($file->getPathname())) { $changed++; }
+                }
+                return ['changed' => $changed, 'has_more' => false];
+            }, 'release-builds', false);
+            $changed += $result['changed']; $more = $more || $result['has_more'];
+            if (!$managed && !$result['has_more'] && is_dir($directory)) { @rmdir($directory); }
+        }
+        return ['changed' => $changed, 'has_more' => $more];
+    }
+
+    /** @param array<string, true> $keep */
+    private static function inventory(string $root, array &$keep, bool $required): void
+    {
+        $manifest = $root . '/assets/build/manifest.json';
+        $index = $root . '/App/Core/Support/compiled/translations.php';
+        $catalogs = null;
+        if ($required || is_file($manifest)) {
+            $data = json_decode(self::read($manifest), true, 512, JSON_THROW_ON_ERROR);
+            if (!is_array($data) || !is_array($data['assets'] ?? null) || !is_array($data['clients'] ?? null)
+                || !is_string($data['server_components'] ?? null) || preg_match(self::PHP_NAME, $data['server_components']) !== 1) {
+                throw new \RuntimeException('Invalid build cleanup asset manifest.');
+            }
+            $keep['App/Core/Support/compiled/' . $data['server_components']] = true;
+            if ($required && !is_file($root . '/App/Core/Support/compiled/' . $data['server_components'])) { throw new \RuntimeException('Missing current build cleanup components.'); }
+            self::assetReferences(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $keep);
+            $catalogs = $data['translations']['catalogs'] ?? null;
+        }
+        // Historical rollback snapshots can still contain the former separate PHP index.
+        if ($catalogs === null && is_file($index)) {
+            self::safePath($index);
+            $data = (static fn (string $path): mixed => require $path)($index);
+            if (!is_array($data) || !is_array($data['catalogs'] ?? null) || $data['catalogs'] === []) { throw new \RuntimeException('Invalid build cleanup translation index.'); }
+            $catalogs = $data['catalogs'];
+        }
+        if ($required && (!is_array($catalogs) || $catalogs === [])) { throw new \RuntimeException('Missing current build translation inventory.'); }
+        if (is_array($catalogs)) {
+            foreach ($catalogs as $name) {
+                if (!is_string($name) || preg_match(self::PHP_NAME, $name) !== 1) { throw new \RuntimeException('Invalid build cleanup catalog path.'); }
+                $keep['App/Core/Support/compiled/' . $name] = true;
+                if ($required && !is_file($root . '/App/Core/Support/compiled/' . $name)) { throw new \RuntimeException('Missing current build cleanup catalog.'); }
+            }
+        }
+    }
+
+    /** @param array<string, true> $keep */
+    private static function assetReferences(string $text, array &$keep): void
+    {
+        preg_match_all('~/assets/build/([A-Za-z0-9_.-]+)~', $text, $matches);
+        foreach ($matches[1] as $name) {
+            if (preg_match(self::ASSET_NAME, $name) !== 1) { throw new \RuntimeException('Invalid build cleanup asset path.'); }
+            $keep['assets/build/' . $name] = true;
+        }
+    }
+
+    private static function read(string $path): string
+    {
+        self::safePath($path);
+        if (!is_file($path) || filesize($path) > 16777216) { throw new \RuntimeException('Missing or oversized build cleanup inventory.'); }
+        $text = file_get_contents($path);
+        if ($text === false) { throw new \RuntimeException('Unable to read build cleanup inventory.'); }
+        return $text;
+    }
+
+    private static function safePath(string $path): void
+    {
+        for ($current = $path; $current !== dirname($current); $current = dirname($current)) {
+            if (is_link($current)) { throw new \RuntimeException('Symbolic link in build cleanup inventory.'); }
+        }
     }
 }

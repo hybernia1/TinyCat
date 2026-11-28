@@ -110,8 +110,8 @@ even if their manifest currently has no matching page scope.
 `tools/assets/compile-assets.php` reads validated sources independently of any loaded
 runtime catalog. It emits the same four scripts and one stylesheet per page,
 including immutable hashed external message files. It also emits
-`App/Core/Support/compiled/translations.php` (language metadata and a catalog index) and
-one content-hashed PHP array per locale. Application lookups and language discovery
+language metadata and a catalog index in `assets/build/manifest.json`, plus
+one content-hashed PHP array per locale in `App/Core/Support/compiled/`. Application lookups and language discovery
 use those PHP arrays; email templates load the compiled server-only section.
 OPcache can cache these arrays without runtime JSON parsing or source discovery.
 The signed package includes both compiled outputs and modular source files.
@@ -128,21 +128,16 @@ are ignored by Git and excluded from source collection during package builds,
 just like generated client assets, so an older generated file cannot contaminate a
 new artifact. The updater deletes the four retired monolithic JSON files.
 
-Locally prepared selections use private, non-executable JSON in `prepared-assets`.
-Format 2 publishes immutable SHA-256-named parts for the asset manifest, components,
-and each locale's application and email channel, followed by a small identity/index
-file. Package discovery reads only this index. Application lookup reads only the
-selected application part; email parts remain lazy. Format 1 remains readable with
-its original whole-snapshot cost until explicit CLI/deployment preparation replaces it.
-HTTP never upgrades or compiles a generation. The no-argument `PreparedAssets::read()`
-API still returns a complete snapshot for already-loaded previous readers. Previous
-already-loaded writers may publish format 1; fresh readers accept both. A previous
-reader that does not understand format 2 falls back to the matching signed inventory
-or selected sources; it must not be used to validate new-format delivery.
+Locally selected modules use the same installed build as signed releases.
+Deployment and explicit rebuilding compile in a fresh worker, publishing immutable
+outputs before the manifest. HTTP never upgrades or compiles a generation.
+`PreparedAssets` remains only as a compatibility entry for already-loaded old
+updaters; runtime has no prepared-cache reader or publisher.
 
-Publication, reads/renewal and private cleanup share the runtime asset lock.
-Unexpired indexes pin all private parts and their public asset references, including
-parts older than the 30-day retention window. Unreferenced parts expire after 30 days.
+Shared deployment cleanup protects the current build and one verified rollback.
+It retires unreferenced generated outputs and recognized legacy `assets` and
+`prepared-assets` cache files immediately, without a separate age-based grace
+period. Unknown files and user data remain untouched.
 Source validation and compilation share an operation-local document/inventory snapshot;
 a new operation reads sources afresh, with roots and selection revisions kept distinct.
 Runtime catalog caches never supply build input.

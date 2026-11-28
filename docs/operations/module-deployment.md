@@ -191,12 +191,20 @@ the target installation:
 php App/Console.php assets
 ```
 
+After a successful explicit rebuild, the same deployment cleanup immediately
+retires superseded backups and unreferenced public/PHP outputs. It runs only
+after the deployment lock is released and preserves the preceding build for
+the single rollback. Large backlogs continue in bounded passes; remaining work
+is left to scheduled cleanup. A failed build never starts this retirement.
+The Cache page shows disk usage for application cache, public build files,
+compiled PHP and update backups; service memory usage is shown separately.
+
 Content changes produce new immutable URLs. Minification selects existing raw/min
-variants. HTTP cache rules remain unchanged. `retired_build_files` cleans obsolete
-build files after its grace period while protecting current and rollback references.
-Historical `retired_runtime_assets` and `expired_prepared_assets` only retire
-recognized old cache files after the thirty-day transition grace period; no new
-outputs are written there. Local configuration, media and unknown files are kept.
+variants. HTTP cache rules remain unchanged. `update_files` cleans obsolete
+build files immediately when neither the current build nor the sole rollback needs them.
+The same pass removes recognized old asset/prepared-cache files immediately,
+including obsolete retirement markers and empty directories. There is no separate
+transition grace period. Local configuration, media and unknown files are kept.
 The `/cache/assets/` Apache rule remains solely for URLs in already open old pages.
 
 The version-six `tinycat.support` migration is a one-time reader transition for

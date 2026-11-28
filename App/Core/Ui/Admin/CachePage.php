@@ -23,10 +23,14 @@ final class CachePage
         $cache = Cache::diagnostics();
         $opcache = \TinyCat\Core\Runtime\Debug::opcacheDiagnostics();
         $application = ['name' => Localization::t('admin.cache.application'), 'description' => Localization::t('admin.cache.application_help'), 'value' => $cache['driver'] === 'memcached' ? 'Memcached' : Localization::t('admin.cache.filesystem'), 'badge_label' => Localization::t('admin.cache.' . ($cache['available'] ? 'available' : 'fallback')), 'tone' => $cache['available'] ? 'success' : 'danger'];
+        $application['rows'] = [self::storageRow('file_cache', Cache::directory())];
         $build = \TinyCat\Core\Modules\DeploymentIdentity::inventory();
         $assets = ['name' => Localization::t('admin.cache.assets'), 'rows' => [
             ['label' => Localization::t('admin.cache.version'), 'value' => $build['assets']['version'] ?? ''],
             ['label' => Localization::t('admin.cache.storage'), 'value' => '/assets/build/'],
+            self::storageRow('public_build', \TinyCat\Support\Paths::basePath('assets/build')),
+            self::storageRow('compiled_php', \TinyCat\Support\Paths::basePath('App/Core/Support/compiled')),
+            self::storageRow('update_backups', \TinyCat\Support\Storage::path('updates/backups')),
         ]];
         foreach (['css', 'js', 'html'] as $kind) {
             $enabled = (bool) \TinyCat\Core\Runtime\Startup::option('performance.minify_' . $kind, false);
@@ -46,5 +50,24 @@ final class CachePage
         }
         unset($observation);
         return ['application' => $application, 'assets' => $assets, 'browser' => $browser, 'observations' => $observations, 'services' => new Markup(Diagnostics::render(['cache' => $cache, 'memcached' => $cache['memcached'], 'memcachedStats' => $cache['memcached']['stats'], 'opcache' => $opcache, 'opcacheStats' => $opcache['stats'], 'opcacheConfig' => $opcache['configuration']]))];
+    }
+
+    /** Bounded, read-only disk usage; links are never followed or counted.
+     * @return array{label: string, value: string} */
+    private static function storageRow(string $label, string $directory): array
+    {
+        $bytes = 0; $visited = 0; $prefix = '';
+        try {
+            if (is_link($directory)) { throw new \RuntimeException('Linked diagnostics directory.'); }
+            if (is_dir($directory)) {
+                $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST);
+                foreach ($files as $file) {
+                    if (++$visited > 50000) { $prefix = "\u{2265} "; break; }
+                    if (!$file->isLink() && $file->isFile()) { $bytes += $file->getSize(); }
+                }
+            }
+            $value = $prefix . Diagnostics::bytes($bytes);
+        } catch (\RuntimeException) { $value = Localization::t('admin.cache.observe_error'); }
+        return ['label' => Localization::t('admin.cache.' . $label), 'value' => $value];
     }
 }

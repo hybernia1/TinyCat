@@ -13,7 +13,7 @@
     "rotate_confirm": "¿Girar el token cron? Las llamadas programadas existentes dejarán de funcionar hasta que se actualicen.",
     "tasks": {
       "cleanup": "Limpieza",
-      "cleanup_help": "Mantiene los datos del núcleo, las cachés, los archivos temporales y las copias de actualizaciones completadas.",
+      "cleanup_help": "Mantiene los datos, las cachés y los archivos temporales. Conserva los recursos actuales y una copia verificada para restaurar la versión anterior con sus recursos; elimina los archivos antiguos innecesarios.",
       "cleanup_schedule": "Horario cada hora. Las comprobaciones internas debidas evitan que la limpieza se ejecute con demasiada frecuencia."
     },
     "messages": {

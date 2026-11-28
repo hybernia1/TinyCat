@@ -175,15 +175,21 @@ $assert(!\TinyCat\Core\Tasks\Cleanup\Task::hasPending('old_action_limits'), 'Rat
 $backup = static function (string $name, int $days, bool $completed = true, bool $db = false) use ($file): void {
     $base = 'storage/updates/backups/' . $name;
     $file($base . '/files/App/example.php');
-    $file($base . '/backup.json', $days * 86400, json_encode(['to_version' => '5.0.1', 'files' => ['App/example.php' => hash('sha256', 'fixture')], 'database_backup_required' => $db], JSON_THROW_ON_ERROR));
+    $file($base . '/backup.json', $days * 86400, json_encode(['format' => 2, 'from_version' => '5.0.0', 'to_version' => '5.0.1', 'files' => ['App/example.php' => hash('sha256', 'fixture')], 'database_backup_required' => $db, 'database' => $db ? ['database.sql' => hash('sha256', 'fixture')] : []], JSON_THROW_ON_ERROR));
     if ($completed) { $file($base . '/completed.json', $days * 86400, json_encode(['version' => '5.0.1', 'completed_at' => date(DATE_ATOM, time() - $days * 86400)], JSON_THROW_ON_ERROR)); }
     if ($db) { $file($base . '/database.sql'); }
 };
-foreach ([1, 2, 3, 4, 5] as $i) { $backup('backup-' . $i, 50 - $i, true, $i === 1); }
+foreach ([1, 2, 3, 4, 5] as $i) { $backup('backup-' . $i, 50 - $i, true, in_array($i, [1, 5], true)); }
+$backup('recent-superseded', 0, true, true);
+$file('storage/updates/backups/recent-superseded/files/App/example.php', 0);
+$file('storage/updates/backups/recent-superseded/database.sql', 0);
+$file('storage/updates/operation.json', 0, json_encode(['phase' => 'complete', 'backup' => 'backup-5', 'kind' => 'package'], JSON_THROW_ON_ERROR));
 $backup('legacy-protected', 100, false);
 $backup('empty-retired', 120);
 unlink($root . '/storage/updates/backups/empty-retired/files/App/example.php');
-$file('storage/updates/backups/empty-retired/backup.json', 120 * 86400, json_encode(['to_version' => '5.0.1', 'files' => [], 'database_backup_required' => false], JSON_THROW_ON_ERROR));
+$file('storage/updates/backups/empty-retired/backup.json', 120 * 86400, json_encode(['format' => 2, 'from_version' => '5.0.0', 'to_version' => '5.0.1', 'files' => [], 'database_backup_required' => false], JSON_THROW_ON_ERROR));
+$file('storage/updates/backups/unrelated/notes.txt');
+$file('storage/updates/backups/unknown-format/backup.json', 0, '{}');
 $backup('incomplete-protected', 100);
 unlink($root . '/storage/updates/backups/incomplete-protected/files/App/example.php');
 $file('storage/updates/staging/old/package/App/old.php');
@@ -198,15 +204,31 @@ $lock = fopen($root . '/storage/updates/update.lock', 'c+');
 flock($lock, LOCK_EX);
 $assert(Cleanup::run(20)['changed'] === 0, 'An active updater excludes cleanup.');
 flock($lock, LOCK_UN); fclose($lock);
+$file('storage/updates/operation.json', 0, json_encode(['phase' => 'failed', 'backup' => 'recent-superseded', 'kind' => 'package'], JSON_THROW_ON_ERROR));
+$assert(Cleanup::run(20)['changed'] === 0 && is_file($root . '/storage/updates/backups/backup-5/files/App/example.php'), 'A failed replacement preserves the previous successful snapshot.');
+$file('storage/updates/operation.json', 0, json_encode(['phase' => 'complete', 'backup' => 'backup-5', 'kind' => 'package'], JSON_THROW_ON_ERROR));
+unlink($root . '/storage/updates/backups/backup-5/files/App/example.php');
+for ($attempt = 0; $attempt < 5; $attempt++) { Cleanup::run(20); }
+$assert(is_file($root . '/storage/updates/backups/backup-4/files/App/example.php'), 'An incomplete latest snapshot cannot retire the previous recovery copy.');
+$file('storage/updates/backups/backup-5/files/App/example.php', 0, 'corrupt');
+for ($attempt = 0; $attempt < 5; $attempt++) { Cleanup::run(20); }
+$assert(is_file($root . '/storage/updates/backups/backup-4/files/App/example.php'), 'A corrupt latest snapshot cannot retire earlier recovery copies.');
+$file('storage/updates/backups/backup-5/files/App/example.php');
+$file('storage/updates/backups/backup-5/database.sql', 0, 'corrupt');
+for ($attempt = 0; $attempt < 5; $attempt++) { Cleanup::run(20); }
+$assert(is_file($root . '/storage/updates/backups/backup-4/files/App/example.php'), 'A corrupt database snapshot prevents retirement of earlier backups.');
+$file('storage/updates/backups/backup-5/database.sql');
 for ($attempt = 0; $attempt < 40; $attempt++) {
     $result = Cleanup::run(20);
     $assert($result['changed'] <= 20, 'Update cleanup bounds payload and metadata removal.');
 }
-foreach ([3, 4, 5] as $i) { $assert(is_file($root . '/storage/updates/backups/backup-' . $i . '/files/App/example.php'), 'The three newest complete backups survive even beyond thirty days.'); }
-foreach ([1, 2] as $i) { $assert(!is_dir($root . '/storage/updates/backups/backup-' . $i), 'Old completed backups are removed completely across batches.'); }
+$assert(is_file($root . '/storage/updates/backups/backup-5/files/App/example.php'), 'The latest operation retains its complete snapshot regardless of timestamp ordering.');
+foreach ([1, 2, 3, 4] as $i) { $assert(!is_dir($root . '/storage/updates/backups/backup-' . $i), 'Superseded completed backups are removed completely across batches.'); }
+$assert(!is_dir($root . '/storage/updates/backups/recent-superseded'), 'Superseded backups expire immediately, including fresh payload and database files.');
 $assert(!is_dir($root . '/storage/updates/backups/empty-retired'), 'An empty completed snapshot is retired without leaving empty payload directories.');
-$assert(is_file($root . '/storage/updates/backups/legacy-protected/files/App/example.php'), 'Legacy backups with unknown completion state are protected.');
-$assert(is_file($root . '/storage/updates/backups/incomplete-protected/backup.json'), 'Incomplete backups are protected and do not count toward the three retained copies.');
+$assert(!is_dir($root . '/storage/updates/backups/legacy-protected'), 'Superseded managed backups without a completion marker are retired.');
+$assert(!is_dir($root . '/storage/updates/backups/incomplete-protected'), 'Superseded incomplete backups are retired after verifying their replacement.');
+$assert(is_file($root . '/storage/updates/backups/unrelated/notes.txt') && is_file($root . '/storage/updates/backups/unknown-format/backup.json'), 'Unknown directories and unrecognized metadata are never treated as managed backups.');
 $assert(!is_file($root . '/storage/updates/staging/old/package/App/old.php') && is_file($root . '/storage/updates/staging/fresh/package/App/old.php'), 'Old staging is swept while a fresh operation is preserved.');
 $assert(!is_file($root . '/storage/updates/downloads/.tinycat-download-abandoned') && is_file($root . '/storage/updates/downloads/unrelated.txt'), 'Only known abandoned download files are removed.');
 $backup('disabled-retention', 150);
@@ -228,7 +250,7 @@ for ($attempt = 0; $attempt < 12; $attempt++) {
 }
 $assert(!is_dir($root . '/storage/updates/backups/starvation-old'), 'Eligible backups finish retirement while staging remains continuously backlogged, including after upgrading an old shared cursor.');
 $assert(count(glob($root . '/storage/updates/staging/backlog/*') ?: []) > 300, 'The backup regression scenario never empties its staging backlog.');
-foreach ([3, 4, 5] as $i) { $assert(is_file($root . '/storage/updates/backups/backup-' . $i . '/files/App/example.php'), 'Fair processing still preserves the three newest complete backups.'); }
+$assert(is_file($root . '/storage/updates/backups/backup-5/files/App/example.php'), 'Fair processing still preserves the latest rollback snapshot.');
 $file('storage/updates/downloads/.tinycat-download-single', 3 * 86400);
 for ($attempt = 0; $attempt < 16; $attempt++) { $assert(Cleanup::run(1)['changed'] <= 1, 'Tiny direct-call budgets rotate areas without exceeding one deletion.'); }
 $assert(!is_file($root . '/storage/updates/downloads/.tinycat-download-single'), 'Even a single-entry budget eventually gives downloads a turn.');
@@ -284,7 +306,8 @@ $file('assets/build/manifest.json', 60, json_encode($manifest, JSON_THROW_ON_ERR
 $backupManifest = $manifest;
 $backupManifest['clients']['/']['app'] = '/assets/build/' . $rollback;
 $file('storage/updates/backups/build-rollback/files/assets/build/manifest.json', 259200, json_encode($backupManifest, JSON_THROW_ON_ERROR));
-$file('storage/updates/backups/build-rollback/backup.json', 259200, json_encode(['created_at' => date(DATE_ATOM, time() - 40 * 86400)], JSON_THROW_ON_ERROR));
+$file('storage/updates/backups/build-rollback/backup.json', 259200, json_encode(['format' => 2, 'from_version' => '5.0.0', 'to_version' => '5.0.1', 'files' => ['assets/build/manifest.json' => hash('sha256', json_encode($backupManifest, JSON_THROW_ON_ERROR))]], JSON_THROW_ON_ERROR));
+$file('storage/updates/backups/build-rollback/completed.json', 0, json_encode(['version' => '5.0.1', 'completed_at' => date(DATE_ATOM)], JSON_THROW_ON_ERROR));
 $file('storage/updates/operation.json', 60, json_encode(['phase' => 'complete', 'kind' => 'modules', 'backup' => 'build-rollback'], JSON_THROW_ON_ERROR));
 $staleManifest = $manifest; $staleManifest['clients']['/']['app'] = '/assets/build/' . $old;
 $file('storage/updates/backups/retired-build/files/assets/build/manifest.json', 259200, json_encode($staleManifest, JSON_THROW_ON_ERROR));
@@ -294,39 +317,43 @@ $file('assets/build/' . $recent, 40 * 86400);
 $recentManifest = $manifest; $recentManifest['clients']['/']['app'] = '/assets/build/' . $recent;
 $file('storage/updates/backups/recent-build/files/assets/build/manifest.json', 60, json_encode($recentManifest, JSON_THROW_ON_ERROR));
 $file('storage/updates/backups/recent-build/backup.json', 60, json_encode(['created_at' => date(DATE_ATOM, time() - 60)], JSON_THROW_ON_ERROR));
-$build = \TinyCat\Core\Updates\BuildCleanup::run(500);
-$assert($build['changed'] === 2 && !is_file($root . '/assets/build/' . $old) && !is_file($root . '/App/Core/Support/compiled/' . $retiredCatalog), 'Retired build and PHP catalogs are removed together.');
-foreach ([$asset, $dependency, $rollback, $recent, 'unrelated.txt', 'manifest.json'] as $name) { $assert(is_file($root . '/assets/build/' . $name), 'Current, transitive, latest rollback, recent-page and unrelated files survive cleanup.'); }
+$file('storage/updates/backups/build-rollback/files/assets/build/manifest.json', 0, 'corrupt');
+$assert(Cleanup::run(500)['has_more'] && is_file($root . '/assets/build/' . $old), 'Asset and backup retirement both stop when the sole rollback snapshot fails verification.');
+$file('storage/updates/backups/build-rollback/files/assets/build/manifest.json', 0, json_encode($backupManifest, JSON_THROW_ON_ERROR));
+$cleanupLock = fopen($root . '/storage/updates/cleanup.lock', 'c+'); flock($cleanupLock, LOCK_EX);
+$assert(Cleanup::run(500)['changed'] === 0, 'Backup and asset retirement share the same cleanup lock.');
+flock($cleanupLock, LOCK_UN); fclose($cleanupLock);
+$build = Cleanup::run(500);
+$assert($build['changed'] >= 3 && !is_file($root . '/assets/build/' . $old) && !is_file($root . '/App/Core/Support/compiled/' . $retiredCatalog), 'Retired build and PHP catalogs are removed together.');
+foreach ([$asset, $dependency, $rollback, 'unrelated.txt', 'manifest.json'] as $name) { $assert(is_file($root . '/assets/build/' . $name), 'Current, transitive, latest rollback and unrelated files survive cleanup.'); }
 $file('assets/build/' . $old);
 touch($root . '/assets/build/manifest.json'); clearstatcache();
-$assert(\TinyCat\Core\Updates\BuildCleanup::run(500)['changed'] === 1 && !is_file($root . '/assets/build/' . $old), 'Frequent updates cannot postpone cleanup of older unused generations, even while obsolete backups remain.');
-$assert(is_file($root . '/assets/build/' . $recent), 'A recent snapshot protects old-timestamp assets still used by open pages.');
-$file('storage/updates/backups/recent-build/backup.json', 259200, json_encode(['created_at' => date(DATE_ATOM, time() - 259200)], JSON_THROW_ON_ERROR));
-$assert(\TinyCat\Core\Updates\BuildCleanup::run(500)['changed'] === 1 && !is_file($root . '/assets/build/' . $recent), 'A previous generation expires independently of the current manifest age.');
+$assert(Cleanup::run(500)['changed'] >= 1 && !is_file($root . '/assets/build/' . $old), 'Frequent updates cannot postpone cleanup of older unused generations, even while obsolete backups remain.');
+$assert(!is_file($root . '/assets/build/' . $recent), 'Even a recent superseded snapshot cannot retain another asset generation.');
 touch($root . '/assets/build/manifest.json', time() - 259200); clearstatcache();
 $file('assets/build/' . $old, 60);
-$assert(\TinyCat\Core\Updates\BuildCleanup::run(500)['changed'] === 0, 'Fresh generated files survive the grace period.');
+$assert(Cleanup::run(500)['changed'] >= 1 && !is_file($root . '/assets/build/' . $old), 'Fresh unreferenced files retire immediately under the same one-step rollback policy.');
 $file('assets/build/' . $old);
 $file('assets/build/manifest.json', 259200, '{invalid');
 $rejected = false;
-try { \TinyCat\Core\Updates\BuildCleanup::run(500); } catch (Throwable) { $rejected = true; }
+try { Cleanup::run(500); } catch (Throwable) { $rejected = true; }
 $assert($rejected && is_file($root . '/assets/build/' . $old), 'Invalid inventory fails before any deletion.');
 $file('assets/build/manifest.json', 259200, json_encode($manifest, JSON_THROW_ON_ERROR));
 unlink($root . '/App/Core/Support/compiled/' . $catalog);
 $rejected = false;
-try { \TinyCat\Core\Updates\BuildCleanup::run(500); } catch (Throwable) { $rejected = true; }
+try { Cleanup::run(500); } catch (Throwable) { $rejected = true; }
 $assert($rejected && is_file($root . '/assets/build/' . $old), 'Incomplete current catalog inventory fails before any deletion.');
 $file('App/Core/Support/compiled/' . $catalog, 259200, '<?php return [];');
 $lock = fopen($root . '/storage/updates/update.lock', 'c+'); flock($lock, LOCK_EX);
-$assert(\TinyCat\Core\Updates\BuildCleanup::run(500)['changed'] === 0, 'Deployment lock excludes build cleanup.');
+$assert(Cleanup::run(500)['changed'] === 0, 'Deployment lock excludes build cleanup.');
 flock($lock, LOCK_UN); fclose($lock);
 $file('storage/maintenance.json', 60, '{}');
-$assert(\TinyCat\Core\Updates\BuildCleanup::run(500)['changed'] === 0, 'Recovery maintenance excludes build cleanup.');
+$assert(Cleanup::run(500)['changed'] === 0, 'Recovery maintenance excludes build cleanup.');
 unlink($root . '/storage/maintenance.json');
 for ($i = 0; $i < 12; $i++) { $file('assets/build/stale.' . str_pad((string) $i, 24, '0', STR_PAD_LEFT) . '.css'); }
 for ($i = 0; $i < 30; $i++) {
     touch($root . '/assets/build/manifest.json');
-    $build = \TinyCat\Core\Updates\BuildCleanup::run(4);
+    $build = Cleanup::run(4);
     $assert($build['changed'] <= 4, 'Resumable build scans obey their shared batch budget.');
     if (!$build['has_more']) { break; }
 }
@@ -338,29 +365,21 @@ $detail = \TinyCat\Core\Tasks\Cleanup\Task::detail(['summary' => ['tasks' => [['
 $assert(count($detail['details']) === 2 && $detail['details'][0]['status']['code'] === 'warning' && $detail['details'][1]['status']['code'] === 'critical', 'Cleanup details retain per-part pending and failure information using shared status tones, including historical owners.');
 $assert(!array_key_exists('details', \TinyCat\Core\Tasks\Cleanup\Task::detail(['summary' => []])), 'Historical runs without maintenance data do not gain unrelated detail sections.');
 
-// Legacy cache outputs are never republished; retain a grace period after the installed build.
+// Legacy asset caches retire in the same pass, without a separate grace period.
 $runtimeRoot = getenv('TINYCAT_RUNTIME_ASSET_DIRECTORY') . '/assets';
 if (!is_dir($runtimeRoot)) { mkdir($runtimeRoot, 0700, true); }
 $old = $runtimeRoot . '/old.' . str_repeat('a', 20) . '.js';
 $fresh = $runtimeRoot . '/fresh.' . str_repeat('b', 20) . '.js';
 foreach ([$old, $fresh, $runtimeRoot . '/unknown.js'] as $path) { file_put_contents($path, 'fixture'); }
 touch($old, time() - 40 * 86400);
-touch($root . '/assets/build/manifest.json');
-\TinyCat\Support\Assets::cleanup(500);
-$assert(is_file($old), 'A newly installed canonical build keeps old cache URLs for open pages.');
-file_put_contents($runtimeRoot . '/.retired-at', (string) (time() - 40 * 86400));
-touch($root . '/assets/build/manifest.json');
-\TinyCat\Support\Assets::cleanup(500);
-$assert(!is_file($old) && is_file($fresh) && is_file($runtimeRoot . '/unknown.js'), 'Legacy cleanup removes only aged recognized outputs after the transition grace period.');
+file_put_contents($runtimeRoot . '/.retired-at', (string) time());
 $preparedRoot = dirname($runtimeRoot) . '/prepared-assets';
 mkdir($preparedRoot, 0700, true);
-$prepared = $preparedRoot . '/' . str_repeat('a', 64) . '.json';
-file_put_contents($prepared, '{}'); touch($prepared, time() - 40 * 86400);
-\TinyCat\Support\Assets::cleanupPrepared(500);
-$assert(is_file($prepared), 'Prepared cache receives its own transition grace period.');
-file_put_contents($preparedRoot . '/.retired-at', (string) (time() - 40 * 86400));
-\TinyCat\Support\Assets::cleanupPrepared(500);
-$assert(!is_dir($preparedRoot), 'Retired prepared cache files and the empty directory disappear without another layer.');
+file_put_contents($preparedRoot . '/' . str_repeat('a', 64) . '.json', '{}');
+file_put_contents($preparedRoot . '/.retired-at', (string) time());
+Cleanup::run(500);
+$assert(!is_file($old) && !is_file($fresh) && is_file($runtimeRoot . '/unknown.js'), 'The shared cleanup retires both old and fresh recognized legacy outputs, preserving unknown files.');
+$assert(!is_file($runtimeRoot . '/.retired-at') && !is_dir($preparedRoot), 'Obsolete retirement markers and empty legacy cache directories disappear in the shared pass.');
 
 // Abandoned package preparation has a different format from generic temporary writes.
 $packageMetadata = ['format' => 1, 'coreApi' => 1, 'id' => 'fixture.retention', 'namespace' => 'Fixture\\Retention\\', 'requires' => [], 'providers' => new stdClass(), 'resources' => new stdClass()];

@@ -13,7 +13,7 @@
     "rotate_confirm": "Faire pivoter le jeton cron ? Les appels programmés existants cesseront de fonctionner jusqu'à ce qu'ils soient mis à jour.",
     "tasks": {
       "cleanup": "Nettoyage",
-      "cleanup_help": "Entretient les données du cœur, les caches, les fichiers temporaires et les sauvegardes des mises à jour terminées.",
+      "cleanup_help": "Entretient les données, les caches et les fichiers temporaires. Conserve les ressources actuelles et une sauvegarde vérifiée pour revenir en arrière avec ses ressources ; supprime les anciens fichiers inutiles.",
       "cleanup_schedule": "Planifiez toutes les heures. Les vérifications internes empêchent le nettoyage de s'exécuter trop souvent."
     },
     "messages": {

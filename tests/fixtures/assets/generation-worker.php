@@ -31,7 +31,8 @@ if ($mode === 'no-ctype') {
     $legacy = $root . '/private-assets/assets'; mkdir($legacy, 0700, true);
     file_put_contents($legacy . '/.retired-at', (string) (time() - 40 * 86400));
     $old = $legacy . '/old.' . str_repeat('a', 20) . '.js'; file_put_contents($old, 'retired'); touch($old, time() - 40 * 86400);
-    Assets::cleanup(100);
+    mkdir($root . '/storage/updates', 0700, true);
+    TinyCat\Core\Updates\Cleanup::run(5000);
     $assert(!is_dir($legacy), 'Restricted CLI retires old asset cache without ctype.');
     echo "PASS identical complete build and legacy cleanup without ctype\n"; exit;
 }
@@ -176,6 +177,19 @@ switch ($mode) {
         catch (RuntimeException $error) { $assert(str_contains($error->getMessage(), 'Asset build failed'), 'Manual rebuild reports the compiler failure.'); }
         $assert(!is_file($root . '/storage/maintenance.json') && file_get_contents($root . '/assets/build/manifest.json') === $current, 'Failed manual regeneration restores the previous build and clears its own maintenance.');
         $assert(!is_dir($root . '/storage/cache/assets') && !is_dir($root . '/storage/cache/prepared-assets'), 'Rebuild creates no second asset/cache tree.');
+        file_put_contents($root . '/' . $style, $restore[$root . '/' . $style]);
+        $orphan = $root . '/assets/build/orphan.' . str_repeat('0', 24) . '.js';
+        $orphanPhp = $root . '/App/Core/Support/compiled/cs.' . str_repeat('0', 24) . '.php';
+        file_put_contents($orphan, 'unused'); file_put_contents($orphanPhp, '<?php return [];');
+        $legacyDirectory = $root . '/private-assets/assets';
+        mkdir($legacyDirectory, 0700, true);
+        file_put_contents($legacyDirectory . '/unused.' . str_repeat('a', 20) . '.js', 'unused cache');
+        $rebuilt = AssetCompiler::regenerate();
+        $assert($rebuilt['assets'] === 'built' && !$rebuilt['cleanup']['has_more'], 'A successful manual build completes the shared retirement after releasing its deployment lock.');
+        $assert(!is_dir($legacyDirectory), 'Manual rebuild removes legacy cache immediately without a transition grace period.');
+        $assert(!is_file($orphan) && !is_file($orphanPhp), 'Manual rebuilding immediately removes fresh unreferenced public and PHP outputs.');
+        $assert(is_file($root . $next['clients']['/']['styles']['raw']), 'The preceding build remains available for the sole rollback snapshot.');
+        $assert(count(glob($root . '/storage/updates/backups/*', GLOB_ONLYDIR)) === 1, 'Manual rebuilding also retires superseded deployment backups.');
         echo "PASS deterministic rebuild, fresh worker, failure preservation and old URLs\n"; exit;
     case 'legacy-updater':
         eval('namespace TinyCat\\Support; final class AssetCompiler {}');

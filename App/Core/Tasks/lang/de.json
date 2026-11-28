@@ -13,7 +13,7 @@
     "rotate_confirm": "Den Cron-Token drehen? Vorhandene geplante Anrufe funktionieren nicht mehr, bis sie aktualisiert werden.",
     "tasks": {
       "cleanup": "Bereinigung",
-      "cleanup_help": "Bereinigt Core-Daten, Caches, temporäre Dateien und Sicherungen abgeschlossener Updates.",
+      "cleanup_help": "Bereinigt Daten, Caches und temporäre Dateien. Behält aktuelle Assets und eine geprüfte Wiederherstellungssicherung samt Assets; entfernt ältere nicht benötigte Dateien.",
       "cleanup_schedule": "Planen Sie stündlich. Interne ordnungsgemäße Prüfungen verhindern, dass die Bereinigung zu oft ausgeführt wird."
     },
     "messages": {

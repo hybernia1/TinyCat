@@ -13,7 +13,7 @@
     "rotate_confirm": "Rotate the cron token? Existing scheduled calls will stop working until they are updated.",
     "tasks": {
       "cleanup": "Cleanup",
-      "cleanup_help": "Maintains core data, caches, temporary files and completed update backups.",
+      "cleanup_help": "Maintains data, caches and temporary files. Keeps current assets and one verified rollback backup with its assets; removes older unneeded files.",
       "cleanup_schedule": "Schedule hourly. Internal due checks prevent cleanup from running too often."
     },
     "messages": {

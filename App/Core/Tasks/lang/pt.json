@@ -13,7 +13,7 @@
     "rotate_confirm": "Girar o token cron? As chamadas agendadas existentes deixarão de funcionar até serem atualizadas.",
     "tasks": {
       "cleanup": "Limpeza",
-      "cleanup_help": "Faz a manutenção dos dados do núcleo, caches, ficheiros temporários e cópias de atualizações concluídas.",
+      "cleanup_help": "Faz a manutenção dos dados, caches e arquivos temporários. Mantém os recursos atuais e um backup verificado para restauração com seus recursos; remove arquivos antigos desnecessários.",
       "cleanup_schedule": "Agende de hora em hora. As devidas verificações internas evitam que a limpeza seja executada com muita frequência."
     },
     "messages": {

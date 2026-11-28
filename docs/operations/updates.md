@@ -1,5 +1,23 @@
 # TinyCat updates
 
+## Upgrading to 9.0.4
+
+Requires completed 8.0.14 or newer and PHP 8.4. No database migration is added;
+published migrations and checksums remain unchanged. Ship matching Core and
+Social packages.
+
+One deployment cleanup now retains the current build and the verified backup
+referenced by the latest completed operation. Superseded managed backups and
+unreferenced assets retire without separate age-based grace periods. Failed or
+unverifiable current operations prevent retirement of recovery data. Historical
+maintenance results remain readable after redundant contributions are removed.
+
+An explicit asset rebuild starts shared cleanup after a successful commit and
+lock release, including recognized legacy asset/prepared-cache files. Unknown
+files, configuration, uploads and application data are preserved. Cache
+administration shows disk usage for cache, public builds, compiled PHP and
+update backups. Pages kept open across multiple updates may need a reload.
+
 ## Upgrading to 9.0.3
 
 Asset compilation and legacy asset retirement no longer require the optional
@@ -240,21 +258,22 @@ Module maintenance remains an owner contribution; core does not list Social data
 
 ## Generated release file retention
 
-The shared `cleanup` task includes `retired_build_files`, contributed by core
-Support through the same lazy `MaintenanceTask` contract as module maintenance.
+The shared `cleanup` task includes `update_files`, contributed by core
+Updates through the same lazy `MaintenanceTask` contract as module maintenance.
 It retires recognized hashed files in `assets/build/` and
 `App/Core/Support/compiled/`; it never treats these directories as disposable cache.
 The current asset manifest, compiled catalogs, referenced payloads and their
-client dependencies are protected. The latest operation's rollback snapshot and
-snapshots created/completed within the last 48 hours protect their referenced
-build files. Unknown historical snapshot metadata is protected conservatively. Backup
-retention remains owned by Updates; removing build files does not shorten it.
-
-Cleanup preserves generated files younger than 48 hours and uses recent snapshot
-references to let already open pages finish. A new manifest does not postpone
-cleanup of older unused generations, and older non-current snapshots do not pin
-public build files indefinitely. Their source/database backups remain intact;
-a manual restoration of an older snapshot may require rebuilding assets.
+client dependencies are protected. The latest operation's rollback snapshot protects its
+referenced build files. Assets and backups follow the same one-step rollback
+policy: older unreferenced generated files retire immediately, regardless of
+age. There is no additional asset grace period. Pages kept open across multiple
+deployments may require a reload. Without a usable operation journal or a verified
+rollback snapshot, asset retirement is deferred. Backup and asset retention share
+`Updates/Cleanup`, the same deployment admission and cleanup lock, and the same
+verified backup selection. The `update_files` maintenance contribution performs
+both parts in one bounded pass. The redundant `retired_build_files` contribution
+is removed; its historical task results remain readable. The scheduled `cleanup`
+task still maintains caches, temporary files and owner-defined application data.
 Missing or invalid current inventories stop deletion;
 an entirely uncompiled source checkout has nothing to retire. Symbolic links and
 unrecognized filenames are never followed or removed. The operation uses shared
@@ -270,14 +289,11 @@ maintenance callbacks; core cleanup contains no Social table or domain list.
 
 Additional technical maintenance participants have separate ownership and retention:
 
-- `retired_runtime_assets` and `expired_prepared_assets` only retire recognized
-  legacy asset-cache outputs after the thirty-day transition grace period. New
-  deployments publish a canonical build, never another asset-cache generation.
-  The first cleanup records retirement once in each old cache directory; later
-  updates cannot restart its grace period. Cleanup removes an empty retired
-  directory after its recognized files expire. Unknown files are preserved.
-  `retired_build_files` protects current and rollback
-  references while retiring obsolete canonical build outputs.
+- `update_files` retires old `cache/assets` and `cache/prepared-assets` outputs
+  together with obsolete builds and backups. Only recognized legacy filenames
+  and obsolete retirement markers are removed; unknown files remain untouched.
+  No transition grace period or separate maintenance callback remains. Empty
+  retired directories disappear after their recognized files are removed.
 - `abandoned_module_packages` retires recognized uploaded ZIPs and extracted
   module workspaces older than 48 hours. A package-operation lock protects both
   preparation and installation; cleanup takes it without waiting, then checks
@@ -1851,16 +1867,21 @@ and signing material.
 ### Scheduled backup retention
 
 After all update steps succeed, the updater writes `completed.json` beside
-`backup.json`. The shared cleanup task may retire these confirmed backups after
-30 days, keeping the newest three complete snapshots regardless of their age.
-Backups without the completion marker, incomplete payloads and snapshots from
-failed updates remain protected. Older TinyCat releases did not create this
-marker: their existing backups require manual review and are not automatically
-deleted or retroactively labelled successful.
+`backup.json`. The shared cleanup task retains the complete snapshot referenced
+by the latest successful deployment operation, allowing rollback by one step.
+Older managed snapshots become eligible immediately after that replacement
+commits; removal is bounded and resumes across cleanup runs. A failed replacement
+does not retire the previous successful snapshot.
+The retained snapshot's file and database hashes must match before any previous
+backup is retired. Superseded format-2 backups are retired even if they are
+incomplete or lack a completion marker, including backups from failed updates.
+They are never retroactively labelled successful. Unknown metadata and unrelated
+directories remain untouched. An absent, failed or incomplete current operation
+prevents all backup retirement.
 
-The optional `updates.backups` configuration supports `cleanup` (default `true`),
-`keep` (default and minimum `3`) and `retention_days` (default and minimum `30`).
-Set `cleanup` to `false` to retain all backups. These options do not disable
+The optional `updates.backups.cleanup` configuration defaults to `true`.
+Set it to `false` to retain all backups. The former `keep` and `retention_days`
+options no longer affect backup retention. This option does not disable
 cleanup of abandoned updater downloads and work directories after 48 hours.
 The cleanup takes the same `update.lock` as the updater and skips all update
 files while maintenance mode is active. Retirement is resumable and removes
@@ -1869,6 +1890,6 @@ recovery metadata only after the payload has been removed.
 Backup retention, downloads, staging and verification now have independent scan
 cursors and reserved shares of each cleanup batch. A growing work directory
 cannot consume the backup scan's share. Snapshot payloads are validated when
-reached; retention still verifies the newest complete snapshots before protecting
-them. A catalogue exceeding 5000 entries raises a visible cleanup error instead
+reached; retention verifies the latest operation's complete snapshot before
+retiring its predecessors. A catalogue exceeding 5000 entries raises a visible cleanup error instead
 of silently returning a successful zero-deletion result.

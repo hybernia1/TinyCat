@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.0.4 - 2026-11-28
+
+- Unify backup, public build, compiled PHP and legacy asset-cache retirement in one deployment cleanup. Keep the current build and one verified rollback snapshot; retire superseded managed backups and unreferenced assets without a separate age-based grace period.
+- Run shared cleanup after a successful administrator or CLI asset rebuild. Preserve failed-build recovery, bounded scans, unknown files, configuration and user data.
+- Remove redundant maintenance contributions while keeping historical task results readable. Remove the retired build-cleanup class through the update deletion manifest.
+- Show disk usage for application cache, public builds, compiled PHP and update backups in administration, with bounded scans and no private paths.
+- Preserve published migrations and checksums. No database migration is introduced.
+
 ## 9.0.3 - 2026-11-28
 
 - Remove the asset compiler and legacy asset cleanup dependency on the optional PHP ctype extension. Fresh CLI workers can build the same assets when their extensions differ from web PHP.

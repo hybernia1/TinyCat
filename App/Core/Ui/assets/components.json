@@ -1827,7 +1827,11 @@
             ]
           },
           {"tag": "strong", "children": [{"get": "application.value"}]},
-          {"tag": "p", "attrs": {"class": "m-0 text-muted"}, "children": [{"get": "application.description"}]}
+          {"tag": "p", "attrs": {"class": "m-0 text-muted"}, "children": [{"get": "application.description"}]},
+          {
+            "component": "ui/detail-table",
+            "data": {"title": {"get": "application.name"}, "rows": {"get": "application.rows"}}
+          }
         ]
       },
       {

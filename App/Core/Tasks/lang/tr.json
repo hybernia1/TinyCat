@@ -13,7 +13,7 @@
     "rotate_confirm": "Cron jetonu döndürülsün mü? Mevcut planlanmış aramalar güncellenene kadar çalışmayı durduracaktır.",
     "tasks": {
       "cleanup": "Temizlik",
-      "cleanup_help": "Çekirdek verilerini, önbellekleri, geçici dosyaları ve tamamlanan güncelleme yedeklerini temizler.",
+      "cleanup_help": "Verileri, önbellekleri ve geçici dosyaları temizler. Güncel kaynakları ve kaynaklarıyla birlikte doğrulanmış tek bir geri dönüş yedeğini korur; eski gereksiz dosyaları siler.",
       "cleanup_schedule": "Saatlik program. Dahili durum kontrolleri temizleme işleminin çok sık yapılmasını önler."
     },
     "messages": {

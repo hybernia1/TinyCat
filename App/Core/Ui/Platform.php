@@ -45,10 +45,7 @@ final class Platform
     public static function contributions(): Contributions
     {
         return new Contributions(
-            maintenance: [
-                new \TinyCat\Core\Modules\MaintenanceTask('retired_runtime_assets', \TinyCat\Support\Assets::cleanup(...), 86),
-                new \TinyCat\Core\Modules\MaintenanceTask('expired_prepared_assets', \TinyCat\Support\Assets::cleanupPrepared(...), 87),
-            ], sitemaps: [new \TinyCat\Core\Modules\SitemapSection('pages', static fn (): int => count(Information::pages()), static fn (int $limit, int $offset): array => array_slice(Information::pages(), $offset, $limit), 10)], crawlerHints: [new \TinyCat\Core\Modules\CrawlerHint('tinycat.core.llms', static fn (): string => 'AI and LLM context: ' . \TinyCat\Http\LocalUrls::absolute('/llms.txt'))], componentLookups: [new \TinyCat\Core\Modules\ComponentLookup('dashboard.statistics', Admin\Statistics::fieldLookup(...))], localizedRoutes: [
+            sitemaps: [new \TinyCat\Core\Modules\SitemapSection('pages', static fn (): int => count(Information::pages()), static fn (int $limit, int $offset): array => array_slice(Information::pages(), $offset, $limit), 10)], crawlerHints: [new \TinyCat\Core\Modules\CrawlerHint('tinycat.core.llms', static fn (): string => 'AI and LLM context: ' . \TinyCat\Http\LocalUrls::absolute('/llms.txt'))], componentLookups: [new \TinyCat\Core\Modules\ComponentLookup('dashboard.statistics', Admin\Statistics::fieldLookup(...))], localizedRoutes: [
             new LocalizedRoute('core.home', '^/$'),
             new LocalizedRoute('core.identity', '^/(?:login|register|logout)$', ['next']),
             new LocalizedRoute('core.recovery', '^/recovery$', ['token', 'next']),

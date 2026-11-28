@@ -13,7 +13,7 @@
     "rotate_confirm": "Obrócić token cron? Istniejące zaplanowane połączenia przestaną działać do czasu ich aktualizacji.",
     "tasks": {
       "cleanup": "Czyszczenie",
-      "cleanup_help": "Porządkuje dane rdzenia, pamięć podręczną, pliki tymczasowe i kopie zakończonych aktualizacji.",
+      "cleanup_help": "Porządkuje dane, pamięć podręczną i pliki tymczasowe. Zachowuje aktualne zasoby oraz jedną zweryfikowaną kopię do przywrócenia wraz z jej zasobami; usuwa starsze niepotrzebne pliki.",
       "cleanup_schedule": "Harmonogram godzinowy. Wewnętrzne kontrole zapobiegają zbyt częstemu uruchamianiu czyszczenia."
     },
     "messages": {

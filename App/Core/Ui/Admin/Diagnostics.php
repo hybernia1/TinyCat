@@ -57,7 +57,7 @@ final class Diagnostics
         return number_format($value, 0, '.', ' ');
     }
 
-    private static function bytes(int $bytes): string
+    public static function bytes(int $bytes): string
     {
         $bytes = max(0, $bytes);
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];

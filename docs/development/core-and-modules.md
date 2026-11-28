@@ -238,6 +238,9 @@ API resources reject this presentation value. Lexical text mechanisms live in
 Settings owns its date/time/timezone option catalogs in `Settings/Sections`;
 `Support/Dates` retains conversions and its independent option resolver.
 `Modules/DeploymentIdentity` owns module/package selection identity;
-`Updates/BuildCleanup` retires generated release files using updater admission
-and rollback inventories. OPCache diagnostics and resets live in `Runtime/Debug`,
+`Updates/Cleanup` retires backups and generated release files using shared updater
+admission, one cleanup lock and one verified rollback selection. The existing
+`update_files` maintenance contribution handles both in one bounded pass;
+`retired_build_files` remains readable only in historical task results.
+OPCache diagnostics and resets live in `Runtime/Debug`,
 while data cache diagnostics retain their private Memcached client.

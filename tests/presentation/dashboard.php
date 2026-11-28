@@ -109,6 +109,25 @@ $runtimeModel = TinyCat\Core\Ui\Admin\Diagnostics::model($runtime);
 $check(count($runtimeModel['services'][0]['rows']) === 7 && count($runtimeModel['services'][1]['rows']) === 8, 'Both enabled cache services preserve all metrics as label/value rows.');
 $runtimeHtml = TinyCat\Core\Ui\Admin\Diagnostics::render($runtime);
 $check(str_contains($runtimeHtml, 'scope="row"') && str_contains($runtimeHtml, 'badge-success') && str_contains($runtimeHtml, 'badge-info') && str_contains($runtimeHtml, 'action="/api/site/cache-resets"') && str_contains($runtimeHtml, 'name="_csrf"'), 'Normalized cache tables preserve success/info badges and the authorized CSRF reset form.');
+$configuration = TinyCat\Support\Config::snapshot();
+$values = $configuration->values();
+$sizeDirectory = getenv('TINYCAT_CACHE_DIRECTORY') . '/size-fixture';
+mkdir($sizeDirectory, 0700, true);
+file_put_contents($sizeDirectory . '/data.bin', str_repeat('a', 4096));
+file_put_contents(dirname($sizeDirectory) . '/outside.bin', str_repeat('b', 8192));
+@symlink(dirname($sizeDirectory) . '/outside.bin', $sizeDirectory . '/linked.bin');
+$values['cache']['directory'] = $sizeDirectory;
+TinyCat\Support\Config::configure(new TinyCat\Core\Runtime\Configuration($values));
+try {
+    $cacheModel = TinyCat\Core\Ui\Admin\CachePage::model();
+    $check($cacheModel['application']['rows'][0]['value'] === '4.0 KB', 'Cache disk usage counts actual bytes and excludes links to other files.');
+    $cacheHtml = TinyCat\Core\Ui\Components::render('ui/cache-page', $cacheModel);
+    $check(str_contains($cacheHtml, '4.0 KB') && !str_contains($cacheHtml, $sizeDirectory), 'The shared cache page renders sizes without exposing private filesystem paths.');
+    $assetRows = array_column($cacheModel['assets']['rows'], 'value', 'label');
+    foreach (['public_build', 'compiled_php', 'update_backups'] as $key) {
+        $check(preg_match('/^(?:≥ )?[0-9 .]+ (?:B|KB|MB|GB|TB)$/u', $assetRows[Localization::t('admin.cache.' . $key)]) === 1, 'Each managed disk area has a formatted size.');
+    }
+} finally { TinyCat\Support\Config::configure($configuration); }
 $empty = TinyCat\Core\Ui\Components::render('ui/dashboard', ['widgets' => []]);
 $check(str_contains($empty, 'empty-state') && !str_contains($empty, 'data-dashboard-widget'), 'An empty registry uses the shared empty state.');
 echo "PASS typed owner dashboard, bounded queries, safe rendering and failure isolation ({$checks} checks)\n";

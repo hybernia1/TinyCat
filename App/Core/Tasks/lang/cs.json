@@ -13,7 +13,7 @@
     "rotate_confirm": "Obnovit cron token? Existující naplánovaná volání přestanou fungovat, dokud je neupravíš.",
     "tasks": {
       "cleanup": "Úklid",
-      "cleanup_help": "Provádí údržbu dat core, cache, dočasných souborů a záloh dokončených aktualizací.",
+      "cleanup_help": "Provádí údržbu dat, cache a dočasných souborů. Zachovává aktuální assety a jednu ověřenou zálohu pro návrat včetně jejích assetů; starší nepotřebné soubory odstraňuje.",
       "cleanup_schedule": "Naplánuj jednou za hodinu. Interní kontrola zabrání příliš častému spuštění."
     },
     "messages": {

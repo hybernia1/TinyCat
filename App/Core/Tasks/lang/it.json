@@ -13,7 +13,7 @@
     "rotate_confirm": "Ruotare il token cron? Le chiamate pianificate esistenti smetteranno di funzionare finché non verranno aggiornate.",
     "tasks": {
       "cleanup": "Pulizia",
-      "cleanup_help": "Esegue la manutenzione dei dati del core, delle cache, dei file temporanei e dei backup degli aggiornamenti completati.",
+      "cleanup_help": "Esegue la manutenzione di dati, cache e file temporanei. Conserva le risorse attuali e un backup verificato per il ripristino con le sue risorse; elimina i vecchi file non necessari.",
       "cleanup_schedule": "Programmazione oraria. I dovuti controlli interni impediscono che la pulizia venga eseguita troppo spesso."
     },
     "messages": {
