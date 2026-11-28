@@ -1,5 +1,35 @@
 # TinyCat updates
 
+## Upgrading to 9.0.5
+
+Requires completed **8.0.14** or newer and PHP 8.4. Ship matching Core and
+Social packages. Published schema migrations and checksums remain unchanged.
+
+Cache finalization removes computed root JSON entries while preserving operational
+locks, invalidation state and resumable progress. Rollback loads its cache
+implementation before restoring older PHP files. Module catalogs use atomic
+writes; recognized abandoned state/configuration temporaries expire after 48
+hours under shared deployment cleanup. On POSIX, SQL snapshot files are private
+from creation rather than only after completion.
+
+Schema versions now come from the contiguous completed history in `migrations`.
+The updater's existing operation journal, lock and database snapshot own progress,
+failure and recovery for both framework and module changes. Fresh installations
+no longer create `module_installations`; core has seven framework tables.
+Published migration identities, checksums and schema stream IDs remain unchanged.
+
+An explicit deployment validates every legacy state row against the journal before
+retiring the old table through a new recorded migration. Retirement alone counts
+as a pending database change and requires a snapshot. Failed or inconsistent
+legacy state requires recovery instead of silent adoption or deletion. Ordinary
+HTTP requests neither migrate nor remove tables.
+
+A published updater can finish with its original PHP classes still loaded. Such
+an update leaves the old table in place; the next explicit lifecycle operation
+using the new code retires it. `php App/Console.php upgrade` performs this step
+through the normal backup and recovery path without changing module activation.
+Rollback of that operation restores the old table and exact migration history.
+
 ## Upgrading to 9.0.4
 
 Requires completed 8.0.14 or newer and PHP 8.4. No database migration is added;

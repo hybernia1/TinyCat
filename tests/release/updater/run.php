@@ -56,9 +56,19 @@ $test('cache finalization preserves legacy public URLs across private roots', st
             \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration($values));
             \TinyCat\Support\Storage::write($root . '/assets/' . $name, 'immutable');
             \TinyCat\Support\Cache::writeFile('computed.json', '{}');
+            foreach (['locks', 'coordination', 'mutations', 'invalidations', 'cleanup-cursors', 'maintenance-cursors'] as $namespace) {
+                \TinyCat\Support\Storage::write(\TinyCat\Support\Cache::file('preserved.json', $namespace), '{"progress":7}');
+                \TinyCat\Support\Storage::write(\TinyCat\Support\Cache::file('preserved.lock', $namespace), '');
+            }
+            \TinyCat\Support\Storage::write(\TinyCat\Support\Cache::file('unknown.bin'), 'keep');
             (new ReflectionMethod(Manager::class, 'clearRuntimeCache'))->invoke(null);
             $expect(is_file($root . '/assets/' . $name), 'Old open-page asset survived finalization.');
             $expect(!is_file(\TinyCat\Support\Cache::file('computed.json')), 'Private computed cache was cleared.');
+            foreach (['locks', 'coordination', 'mutations', 'invalidations', 'cleanup-cursors', 'maintenance-cursors'] as $namespace) {
+                $expect(file_get_contents(\TinyCat\Support\Cache::file('preserved.json', $namespace)) === '{"progress":7}'
+                    && is_file(\TinyCat\Support\Cache::file('preserved.lock', $namespace)), 'Finalization preserves operational namespace ' . $namespace);
+            }
+            $expect(file_get_contents(\TinyCat\Support\Cache::file('unknown.bin')) === 'keep', 'Unknown root file types survive cache invalidation.');
         }
     } finally { \TinyCat\Support\Config::configure($configuration); }
 });

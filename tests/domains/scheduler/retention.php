@@ -197,6 +197,10 @@ touch($root . '/storage/updates/staging/old', time() - 259200);
 $file('storage/updates/staging/fresh/package/App/old.php');
 $file('storage/updates/downloads/.tinycat-download-abandoned');
 $file('storage/updates/downloads/unrelated.txt');
+foreach (['storage/.tinycat-write-old', 'storage/updates/.tinycat-write-old', 'storage/updates/.install-config-old', 'storage/updates/installation-private/.install-config-old.php'] as $temporary) { $file($temporary); }
+$file('storage/updates/installation-private/.install-config-fresh.php', 60);
+$file('storage/updates/installation-private/unknown.php');
+$file('storage/updates/backups/backup-5/.tinycat-write-recovery');
 $file('storage/maintenance.json', 60, '{}');
 $assert(Cleanup::run(20)['changed'] === 0, 'Maintenance mode protects recovery files and backups.');
 unlink($root . '/storage/maintenance.json');
@@ -231,6 +235,9 @@ $assert(!is_dir($root . '/storage/updates/backups/incomplete-protected'), 'Super
 $assert(is_file($root . '/storage/updates/backups/unrelated/notes.txt') && is_file($root . '/storage/updates/backups/unknown-format/backup.json'), 'Unknown directories and unrecognized metadata are never treated as managed backups.');
 $assert(!is_file($root . '/storage/updates/staging/old/package/App/old.php') && is_file($root . '/storage/updates/staging/fresh/package/App/old.php'), 'Old staging is swept while a fresh operation is preserved.');
 $assert(!is_file($root . '/storage/updates/downloads/.tinycat-download-abandoned') && is_file($root . '/storage/updates/downloads/unrelated.txt'), 'Only known abandoned download files are removed.');
+foreach (['storage/.tinycat-write-old', 'storage/updates/.tinycat-write-old', 'storage/updates/.install-config-old', 'storage/updates/installation-private/.install-config-old.php'] as $temporary) { $assert(!is_file($root . '/' . $temporary), 'Old state preparations retire through deployment cleanup.'); }
+$assert(is_file($root . '/storage/updates/installation-private/.install-config-fresh.php') && is_file($root . '/storage/updates/installation-private/unknown.php')
+    && is_file($root . '/storage/updates/backups/backup-5/.tinycat-write-recovery'), 'State temporary cleanup preserves fresh files, unknown files and all nested current-backup payloads.');
 $backup('disabled-retention', 150);
 Config::configure(new \TinyCat\Core\Runtime\Configuration(['cache' => ['directory' => $root . '/storage/cache'], 'updates' => ['backups' => ['cleanup' => false]]]));
 for ($attempt = 0; $attempt < 5; $attempt++) { Cleanup::run(100); }
@@ -242,7 +249,8 @@ for ($i = 0; $i < 500; $i++) { $file('storage/updates/staging/backlog/file-' . $
 touch($root . '/storage/updates/staging/backlog', time() - 3 * 86400);
 $oldCursor = \TinyCat\Support\Cache::file(hash('sha256', realpath($root . '/storage/updates') . ':update-retention') . '.json', 'cleanup-cursors');
 \TinyCat\Support\Storage::write($oldCursor, json_encode([['path' => '', 'offset' => 0], ['path' => 'staging', 'offset' => 0], ['path' => 'staging/backlog', 'offset' => 0]], JSON_THROW_ON_ERROR));
-for ($attempt = 0; $attempt < 12; $attempt++) {
+$backupVisits = iterator_count(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/storage/updates/backups', FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST));
+for ($attempt = 0; $attempt < 2 * $backupVisits && is_dir($root . '/storage/updates/backups/starvation-old'); $attempt++) {
     for ($i = 0; $i < 5; $i++) { $file('storage/updates/staging/backlog/growth-' . $attempt . '-' . $i, 3 * 86400); }
     touch($root . '/storage/updates/staging/backlog', time() - 3 * 86400);
     $result = Cleanup::run(20);
@@ -252,7 +260,8 @@ $assert(!is_dir($root . '/storage/updates/backups/starvation-old'), 'Eligible ba
 $assert(count(glob($root . '/storage/updates/staging/backlog/*') ?: []) > 300, 'The backup regression scenario never empties its staging backlog.');
 $assert(is_file($root . '/storage/updates/backups/backup-5/files/App/example.php'), 'Fair processing still preserves the latest rollback snapshot.');
 $file('storage/updates/downloads/.tinycat-download-single', 3 * 86400);
-for ($attempt = 0; $attempt < 16; $attempt++) { $assert(Cleanup::run(1)['changed'] <= 1, 'Tiny direct-call budgets rotate areas without exceeding one deletion.'); }
+$downloadVisits = iterator_count(new FilesystemIterator($root . '/storage/updates/downloads', FilesystemIterator::SKIP_DOTS));
+for ($attempt = 0; $attempt < 20 * ($downloadVisits + 1) && is_file($root . '/storage/updates/downloads/.tinycat-download-single'); $attempt++) { $assert(Cleanup::run(1)['changed'] <= 1, 'Tiny direct-call budgets rotate areas without exceeding one deletion.'); }
 $assert(!is_file($root . '/storage/updates/downloads/.tinycat-download-single'), 'Even a single-entry budget eventually gives downloads a turn.');
 
 // The scheduler records the successor before a task starts, not after it completes.

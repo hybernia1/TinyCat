@@ -154,7 +154,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
                 $files[$prefix . $path] = $hash;
             }
             self::ensureDirectory($mapped . '/App');
-            if (file_put_contents($mapped . '/' . PackageRegistry::FILE, $record) === false) { throw new \RuntimeException('Cannot prepare module catalog.'); }
+            if (!Storage::write($mapped . '/' . PackageRegistry::FILE, $record)) { throw new \RuntimeException('Cannot prepare module catalog.'); }
             $files[PackageRegistry::FILE] = hash('sha256', $record);
             $deleted = array_map(static fn (string $path): string => $prefix . $path, array_keys(array_diff_key($old['files'] ?? [], $package['files'])));
             $installed = in_array($id, $state['installed'], true);
@@ -165,10 +165,10 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
                 if ($installed) { ModuleSchemas::synchronize(Connection::get(), Distribution::schemas($effective, $root, $state['installed'])); }
                 Deployment::write($root, $effective, $state['active'], $state['installed'], \TinyCat\Support\Version::CURRENT);
                 return ['id' => $id, 'version' => $package['version'], 'active' => in_array($id, $state['active'], true)];
-            }, $installed && $package['schemas'] !== [], static function () use ($root, $fingerprint, $baseFile, $installed, $stagedPlan, $mapped, $id): void {
+            }, $installed && ($package['schemas'] !== [] || ModuleSchemas::pending(Connection::get(), [])), static function () use ($root, $fingerprint, $baseFile, $installed, $stagedPlan, $mapped, $id): void {
                 $now = [PackageRegistry::read($root), Deployment::read($root), self::decodeJson((string) file_get_contents($baseFile), 'distribution')];
                 if (!hash_equals($fingerprint, hash('sha256', json_encode($now, JSON_THROW_ON_ERROR)))) { throw new \RuntimeException('Module catalog changed; retry installation.'); }
-                if ($installed && $stagedPlan['schemas'] !== []) { ModuleSchemas::pending(Connection::get(), Distribution::schemas($stagedPlan, $mapped, [$id])); }
+                if ($installed) { ModuleSchemas::pending(Connection::get(), Distribution::schemas($stagedPlan, $mapped, [$id])); }
             }, ['stage' => $mapped, 'files' => $files, 'delete' => $deleted]);
         } finally { self::cleanup($stage); }
     }

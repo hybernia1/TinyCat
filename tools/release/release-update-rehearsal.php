@@ -260,7 +260,7 @@ try {
     $retiredContracts = array_values(array_filter($retiredContracts, static fn (string $relative): bool => is_file($installRoot . '/' . $relative)));
     $installConfig = $baseConfig;
     $installConfig['database'] = [...$databaseConfig, 'name' => $databaseName];
-    $installConfig['app'] = [...(array) ($baseConfig['app'] ?? []), 'url' => 'http://localhost'];
+    $installConfig['app'] = [...(array) ($baseConfig['app'] ?? []), 'url' => 'http://localhost', 'debug' => 'on'];
     $installConfig['install'] = ['complete' => true, 'locale' => 'en'];
     $installConfig['cache'] = [...(array) ($baseConfig['cache'] ?? []), 'driver' => 'filesystem', 'directory' => $installRoot . '/storage/cache'];
     $installConfig['updates'] = [...(array) ($baseConfig['updates'] ?? []), 'public_key' => $publicKey];
@@ -355,7 +355,7 @@ PHP;
     $modulePending = false;
     $beforeDeployment = json_decode((string) file_get_contents($installRoot . '/storage/deployment.json'), true, 512, JSON_THROW_ON_ERROR);
     $installedOwners = $beforeDeployment['installed'];
-    $schemaStates = array_column($database->query('SELECT module_id, version FROM module_installations')->fetchAll(PDO::FETCH_ASSOC), 'version', 'module_id');
+    $schemaStates = array_column($database->query("SELECT stream AS module_id, MAX(sequence) AS version FROM migrations WHERE kind = 'schema' GROUP BY stream")->fetchAll(PDO::FETCH_ASSOC), 'version', 'module_id');
     foreach (($manifest['distribution']['schemas'] ?? []) as $id => $schema) {
         $owner = $manifest['distribution']['schemaOwners'][$id];
         if (!in_array($owner, $manifest['distribution']['framework'], true) && !in_array($owner, $installedOwners, true)) { continue; }
@@ -482,7 +482,7 @@ PHP;
     $assert(($update['pending_migrations'] ?? null) === ($expectedPending !== [] || $modulePending), 'Pending migrations match the baseline registry.');
     $upgradedColumns = $database->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
     $assert(!in_array('avatar_appearance', $upgradedColumns, true) && in_array('avatar_exists', $upgradedColumns, true) && in_array('avatar_version', $upgradedColumns, true), 'Signed account upgrade removes only appearance columns.');
-    $assert((int) $database->query("SELECT version FROM module_installations WHERE module_id='tinycat.accounts'")->fetchColumn() === 4, 'Signed updater applies the new account schema step.');
+    $assert((int) $database->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='tinycat.accounts'")->fetchColumn() === 4, 'Signed updater applies the new account schema step.');
     $assert(hash_file('sha256', $fixtureAvatar) === $fixtureAvatarHash && (int) $database->query('SELECT avatar_exists FROM users WHERE id=' . $fixtureAvatarId)->fetchColumn() === 1, 'Signed update preserves uploaded avatar bytes and flags.');
     $afterDeployment = json_decode((string) file_get_contents($installRoot . '/storage/deployment.json'), true, 512, JSON_THROW_ON_ERROR);
     $assert($afterDeployment['installed'] === $installedOwners && $afterDeployment['active'] === $beforeDeployment['active'], 'A platform package preserves installed and active owners without activating an uninstalled module.');
@@ -511,7 +511,7 @@ PHP;
         . "; \TinyCat\Core\Runtime\Application::start(); if (TinyCat\\Support\\Version::CURRENT !== " . var_export($version, true) . " || !class_exists('TinyCat\\\\Social\\\\Bots\\\\Importer') || class_exists('TinyCat\\\\Extension\\\\Loader')) exit(2);";
     $newBootRunner .= "; if (!TinyCat\\Database\\Schema::app_db_ready() || (TinyCat\\Core\\Modules\\Distribution::read(" . var_export($installRoot, true) . ")[\"format\"] ?? null) !== " . (int) $manifest['distribution']['format'] . ") exit(3);";
     $newBootRunner .= "; if (TinyCat\\Support\\Languages::language_packages() === []) exit(4);";
-    $newBootRunner = str_replace('; if (TinyCat', '; echo json_encode(["status" => TinyCat\\Database\\Schema::app_db_status(), "activation" => TinyCat\\Core\\Modules\\Deployment::read(' . var_export($installRoot, true) . '), "states" => TinyCat\\Database\\Connection::all("SELECT * FROM module_installations")]); if (TinyCat', $newBootRunner);
+    $newBootRunner = str_replace('; if (TinyCat', '; echo json_encode(["status" => TinyCat\\Database\\Schema::app_db_status(), "activation" => TinyCat\\Core\\Modules\\Deployment::read(' . var_export($installRoot, true) . '), "states" => TinyCat\\Database\\Connection::all("SELECT stream, MAX(sequence) AS version FROM migrations WHERE kind=\'schema\' GROUP BY stream")]); if (TinyCat', $newBootRunner);
     [$newBootExit, $newBootOutput] = $run($newBootRunner);
     $assert($newBootExit === 0, 'Updated runtime boots with built-in Bots: ' . implode(' ', $newBootOutput));
 

@@ -46,10 +46,10 @@ if ($packagePhase === 'install') {
     [$exit, $text, $error] = $run([PHP_BINARY, '-r', $prepare], $coreHost); $assert($exit === 0, 'Create core-only descriptor: ' . $text . $error);
     [$exit, $text, $error] = $run([PHP_BINARY, $coreHost . '/App/Console.php', 'install'], $coreHost, $administrator); $assert($exit === 0, 'Core-only CLI install creates its administrator: ' . $text . $error);
     $coreDb = \tinycat_test_database($coreHost . '/core.database.json');
-    $assert(count($coreDb->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 8, 'Core-only installation has exactly eight framework tables');
+    $assert(count($coreDb->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 7, 'Core-only installation has exactly seven framework tables');
     [$exit, $text, $error] = $run([PHP_BINARY, $coreHost . '/App/Console.php', 'module-install', $moduleZip], $coreHost); $assert($exit === 0, 'Core-only installation receives its first module ZIP: ' . $text . $error);
     [$exit, $text, $error] = $run([PHP_BINARY, $coreHost . '/App/Console.php', 'activate', 'fixture.addon'], $coreHost); $assert($exit === 0, 'First module activates without Social: ' . $text . $error);
-    $assert(count($coreDb->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 9, 'First activation adds only the module-owned table');
+    $assert(count($coreDb->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 8, 'First activation adds only the module-owned table');
     $coreDb = null;
 }
 
@@ -71,7 +71,7 @@ if ($packagePhase === 'after-core-update') {
     $operation = json_decode(file_get_contents($root . '/storage/updates/operation.json'), true);
     [$exit, $text, $error] = $console(['rollback', $operation['backup']]);
     $assert($exit === 0 && file_get_contents($root . '/App/module-packages.json') === $registryBytes && hash_file('sha256', $root . '/App/Modules/Addon/src/Module.php') === $addonHash, 'Shared rollback restores exact module files and catalog bytes: ' . $text . $error);
-    $assert((int) $pdo->query("SELECT version FROM module_installations WHERE module_id='fixture.addon'")->fetchColumn() === 1 && $pdo->query('SELECT body FROM lifecycle_addon')->fetchColumn() === 'Retained addon data', 'Module rollback restores DB schema, history and retained data');
+    $assert((int) $pdo->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='fixture.addon'")->fetchColumn() === 1 && $pdo->query('SELECT body FROM lifecycle_addon')->fetchColumn() === 'Retained addon data', 'Module rollback restores DB schema, history and retained data');
     [$exit, $text, $error] = $run([PHP_BINARY, $fixture . '/prepared-worker.php', $root], $root);
     $assert($exit === 0, 'A fresh process reads the retained prepared generation after module rollback restores the package digest: ' . $text . $error);
     require $fixture . '/archive-cases.php';

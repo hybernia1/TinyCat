@@ -295,25 +295,28 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
         $probe->reads = [];
         $status = \TinyCat\Database\Schema::app_db_status([]);
         $assert($status['connected'] && $probe->reads === ['SELECT 1'], 'An empty schema requirement still checks connectivity.');
-        $probe->exec('CREATE TABLE module_installations (module_id VARCHAR(190) PRIMARY KEY, version INTEGER, status VARCHAR(24))');
+        \TinyCat\Database\Migrations::prepare($probe);
         $probe->exec('CREATE TABLE another_table (id INTEGER)');
-        $probe->exec("INSERT INTO module_installations VALUES ('fixture.one', 1, 'ready'), ('fixture.two', 1, 'ready')");
+
         $schemas = [];
         foreach (['fixture.one' => 'ready_table', 'fixture.two' => 'another_table'] as $owner => $table) {
             $schemas[$owner] = new \TinyCat\Core\Modules\ModuleSchema(1, [$table], static function (PDO $pdo): void {},
                 [new \TinyCat\Core\Modules\SchemaMigration(1, $owner . '.initial', __FILE__)]);
         }
+        foreach ($schemas as $owner => $schema) { \TinyCat\Database\Migrations::record($probe, 'schema', $owner, $owner . '.initial', 1, null, \TinyCat\Database\Migrations::checksum(__FILE__)); }
         $probe->reads = [];
-        $assert(\TinyCat\Database\ModuleSchemas::ready($probe, $schemas) && count($probe->reads) === 2, 'Multiple module streams use one table inventory and one batched state read.');
-        $probe->exec("UPDATE module_installations SET status = 'failed' WHERE module_id = 'fixture.two'");
-        $assert(!\TinyCat\Database\ModuleSchemas::ready($probe, $schemas), 'A previously ready stream is immediately rejected after a state change.');
-        $probe->exec("UPDATE module_installations SET status = 'ready', version = 2 WHERE module_id = 'fixture.two'");
+        $assert(\TinyCat\Database\ModuleSchemas::ready($probe, $schemas) && count($probe->reads) === 2, 'Multiple module streams use one table inventory and one batched journal read.');
+        $probe->exec("UPDATE migrations SET sequence = 3 WHERE stream = 'fixture.two'");
+        $assert(!\TinyCat\Database\ModuleSchemas::ready($probe, $schemas), 'A previously ready stream is immediately rejected after a migration history gap.');
+        $probe->exec("UPDATE migrations SET sequence = 1 WHERE stream = 'fixture.two'");
+        \TinyCat\Database\Migrations::record($probe, 'schema', 'fixture.two', 'fixture.two.second', 2, null, \TinyCat\Database\Migrations::checksum(__FILE__));
         $assert(!\TinyCat\Database\ModuleSchemas::ready($probe, $schemas), 'Readiness requires the exact declared version.');
-        $probe->exec("UPDATE module_installations SET version = 1 WHERE module_id = 'fixture.two'");
+        $probe->exec("DELETE FROM migrations WHERE migration = 'fixture.two.second'");
+        $probe->exec("UPDATE migrations SET sequence = 1 WHERE stream = 'fixture.two'");
         $probe->exec('DROP TABLE another_table');
         $assert(!\TinyCat\Database\ModuleSchemas::ready($probe, $schemas), 'A missing declared table is detected without stale readiness caching.');
-        $probe->exec("DELETE FROM module_installations WHERE module_id = 'fixture.one'");
-        $assert(!\TinyCat\Database\ModuleSchemas::ready($probe, ['fixture.one' => $schemas['fixture.one']]), 'Missing installation state is never adopted implicitly.');
+        $probe->exec("DELETE FROM migrations WHERE stream = 'fixture.one'");
+        $assert(!\TinyCat\Database\ModuleSchemas::ready($probe, ['fixture.one' => $schemas['fixture.one']]), 'Missing migration history is never adopted implicitly.');
         $probe->reads = [];
         $assert(\TinyCat\Database\ModuleSchemas::ready($probe, []) && $probe->reads === [], 'Empty module selection does not access the database.');
     } finally {

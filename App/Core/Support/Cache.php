@@ -13,10 +13,10 @@ if (!defined('TINYCAT')) {
 }
 
 /**
- * Shared cache facade for computed data and generated files.
+ * Shared cache facade for computed data and node-local coordination.
  *
  * JSON entries and private computed files use the configured cache directory.
- * Public immutable outputs are owned by Assets.
+ * Operational namespaces and their locks have independent lifetimes.
  */
 final class Cache
 {
@@ -211,6 +211,20 @@ final class Cache
     public static function writeFile(string $fileName, string $content, string $namespace = ''): bool
     {
         return Storage::write(self::file($fileName, $namespace), $content, 0664, true);
+    }
+
+    /** Invalidate only computed root JSON entries; never unlink coordination
+     * locks, resumable progress, private namespaces or unknown files. */
+    public static function clearComputed(): void
+    {
+        $directory = self::directory();
+        if (is_link($directory)) { throw new \RuntimeException('Unsafe cache directory.'); }
+        if (!is_dir($directory)) { return; }
+        foreach (new \FilesystemIterator($directory, \FilesystemIterator::SKIP_DOTS) as $file) {
+            if ($file instanceof \SplFileInfo && !$file->isLink() && $file->isFile() && $file->getExtension() === 'json') {
+                FileSweep::remove($file->getPathname());
+            }
+        }
     }
 
     /**

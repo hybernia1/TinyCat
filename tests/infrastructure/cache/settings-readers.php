@@ -9,6 +9,7 @@ use TinyCat\Core\Settings\Store;
 
 Config::configure(new \TinyCat\Core\Runtime\Configuration(['install' => ['complete' => true], 'database' => ['driver' => 'mysql']]));
 Cache::put('core_autoload_settings', ['site.public_enabled' => true], 3600);
+if (Store::setting('site.public_enabled') !== true) { throw new RuntimeException('Prepare the stable warm request snapshot.'); }
 $directory = (string) getenv('TINYCAT_CACHE_DIRECTORY');
 $processes = [];
 $start = static function (string $mode) use ($directory, &$processes): void {
@@ -28,10 +29,13 @@ try {
         $start('read'); $wait('read.done');
         if (file_get_contents($directory . '/read.done') !== 'ok') { throw new RuntimeException('Warm settings readers must run concurrently under shared coordination.'); }
         $start('write'); $wait('write.ready');
+        (new ReflectionMethod(\TinyCat\Core\Updates\Manager::class, 'clearRuntimeCache'))->invoke(null);
+        $start('write-after-clear'); $wait('write-after-clear.ready');
         usleep(100000);
-        if (is_file($directory . '/write.done')) { throw new RuntimeException('Invalidation must wait for the shared readers.'); }
+        if (is_file($directory . '/write.done') || is_file($directory . '/write-after-clear.done')) { throw new RuntimeException('Both existing and new waiters must use the held coordination lock after cache clearing.'); }
     }, shared: true);
     $wait('write.done');
+    $wait('write-after-clear.done');
     if (Store::setting('site.public_enabled') !== true || (new ReflectionProperty(\TinyCat\Database\Connection::class, 'pdo'))->getValue() !== null) { throw new RuntimeException('A warm settings snapshot must not open a database connection.'); }
 } finally {
     foreach ($processes as $process) { if (proc_get_status($process)['running']) { proc_terminate($process); } proc_close($process); }

@@ -129,44 +129,60 @@ it can contain private keys, recovery copies and resumable import state.
 Versioned reference measurements live in `docs/performance/results/`; new local
 measurements stay in `.work/performance/`.
 
-## Public runtime assets
+## Ownership and lifetime
 
-`Assets` publishes immutable `/cache/assets/<name>` URLs below the fixed
-`storage/cache/assets` web-server mapping. `cache.directory` and
-`TINYCAT_CACHE_DIRECTORY` relocate only private computed cache entries. Prepared
-inventories, publication revision and the runtime asset coordination lock remain
-under the same stable `storage/cache` root. Existing URLs and generations survive
-updates; no migration or public URL change is required. Previously misplaced
-outputs under a custom private cache are regenerated when requested.
+| Location | Owner | Lifetime |
+| --- | --- | --- |
+| `deployment.json`, `maintenance.json`, `updates/operation.json` | Modules and Updates | Current installation state; never disposable cache |
+| `updates/backups/` | Updates and Database/Snapshots | One verified rollback; no retirement during failed deployment/recovery |
+| `updates/downloads`, `updates/staging`, `updates/verification` | Updates | Workspaces; abandoned recognized content after 48 hours |
+| `modules/uploads`, `modules/staging` | Modules/ModulePackage | Workspace lock, normal finalization and bounded abandoned-work cleanup |
+| configured cache root JSON | Support/Cache and data owners | TTL/stale TTL; explicit computed-cache invalidation |
+| cache lock/coordination/invalidation namespaces | Support/Cache | Independent synchronization/fallback lifetime; never bulk-unlinked by an updater |
+| cache cleanup and maintenance cursors | FileSweep and the domain owner | Resumable operation progress; preserved across cache invalidation |
+| `debug.log` and recognized rotations | Runtime/Debug | Append under its lock; rotation at 5 MiB; rotated logs expire after 30 days |
+| `health-probes` | Tasks/Health | Immediate cleanup; abandoned preparations after 48 hours |
 
-Test bootstrap explicitly sets `TINYCAT_RUNTIME_ASSET_DIRECTORY` to its isolated
-cache workspace, inherited by child workers. This is a fixture override, not a
-production relocation option: Apache continues to map the fixed public root.
-Tests overriding private configuration must keep that explicit asset isolation.
+The updater delegates computed-cache invalidation to `Cache::clearComputed()`.
+It removes only root JSON cache entries. Namespaced state, stable lock files,
+legacy asset directories and unknown root file types remain under their owners'
+retention policies. Keeping lock paths intact prevents new callers from opening
+a different inode while existing callers still hold or wait on the original lock.
+Invalidation does not claim to interrupt producers already computing a value.
 
-Warm outputs take shared admission; publication and hourly retention renewal take
-exclusive admission and change the publication revision. Cleanup first visits a
-bounded candidate batch. With no expired candidates it skips inventory enumeration
-and reference parsing. Deletion batches still inspect all recent roots and their
-transitive JS/CSS references, then validate the publication revision and inventory
-snapshot under exclusive admission before deleting. Thus the batch bounds visits
-and deletion candidates, **not** worst-case graph inspection. No persistent graph
-index is introduced. The 30-day retention and prepared-generation pins are retained.
+Small replaceable state and staged module-catalog JSON documents use
+`Storage::write()`, including its full-byte-count check. SQL snapshots and verified
+archive/download streams keep bounded streaming; log append and flock keep their
+specialized semantics. Snapshot streams are created under a temporary POSIX
+`0077` umask before any data is emitted; the caller's umask is restored before
+DB work. This does not establish or replace Windows NTFS ACL protections.
 
-Array-cache cold misses retain their two-second coordination limit and stale
-refresh behavior. A final fresh lookup also covers a producer that has published
-but still holds its compute lock at the deadline. Locks for computation, cache
-mutation, deployment, staging, cleanup and database tasks keep separate ownership.
+Deployment cleanup also visits only the direct storage root, updates root and
+`updates/installation-private` for recognized `.tinycat-write-*` and
+`.install-config-*` preparations older than 48 hours. Shared updater admission
+excludes active or interrupted installation/recovery. These scans never recurse
+into a retained backup, and preserve fresh/unknown files. Generic temporary
+cleanup continues to own disposable cache, health, module and upload preparations.
 
-Public storage, coordination and runtime cleanup now belong to the existing
-`Assets` class. `Minifier` retains publication entry points needed by already
-loaded updater callers. `CompiledAssets` and `PreparedAssets` retain their
-existing boundary: merging them would require a compatibility bridge for
-already loaded deployment/readers during supported updates. `AssetGraph` owns
-source resolution and ordering; `AssetCompiler` remains build-only and lazy.
+Apache access/error logs may be configured inside `storage/logs`; they belong to
+the web server and its log rotation, not application Debug cleanup. Unknown keys
+and historical development artifacts require explicit ownership review.
 
-When an updater retains the previous `Assets` class in memory, optional preparation
-is deferred rather than calling methods absent from that class. Fresh requests
-continue through the signed inventory or ordinary source fallback; operators can
-prepare the selection with the existing assets CLI in a fresh process. This
-compatibility check does not apply to normal current-code preparations.
+## Generated assets
+
+Public immutable files are installed below `assets/build/`; compiled PHP arrays
+are below `App/Core/Support/compiled/`. The asset manifest pins client assets,
+components and translation catalogs to one installed generation. HTTP reads this
+build; updates, module lifecycle and explicit rebuilds prepare it in a fresh PHP
+worker. See [module deployment](../operations/module-deployment.md).
+
+`Updates/Cleanup` protects the current build and the single verified rollback,
+then retires unreferenced outputs and recognized legacy `storage/cache/assets`
+and `prepared-assets` files without a separate age-based grace period. Unknown
+files are preserved. `Assets` only resolves owned source paths through the build;
+`PreparedAssets` retains the narrow inherited-updater migration entry point.
+
+`cache.directory` and `TINYCAT_CACHE_DIRECTORY` relocate private computed cache
+and its operational namespaces. Test bootstrap additionally sets
+`TINYCAT_RUNTIME_ASSET_DIRECTORY` to isolate retirement of legacy public-cache
+files. It is a fixture override, not a production asset relocation setting.

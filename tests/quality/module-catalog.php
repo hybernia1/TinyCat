@@ -262,7 +262,7 @@ try {
     $adapter->schemas();
     $assert(Calls::$schemas === ['alpha' => 4, 'beta' => 4], 'Schema snapshots never escape startup');
     $assert(Calls::$registered === ['alpha', 'beta'], 'Module routes follow dependency order');
-    $assert($tables === ['fixture_alpha', 'fixture_beta', 'migrations', 'module_installations'], 'Module table inventory follows dependency order');
+    $assert($tables === ['fixture_alpha', 'fixture_beta', 'migrations'], 'Module table inventory follows dependency order');
     foreach ([TinyCat\FixtureDuplicate\Module::class, TinyCat\FixtureInvalid\Module::class] as $invalid) {
         Calls::$registered = [];
         $adapter = Loader::fromSelection($temporary, ['fixture.alpha' => TinyCat\FixtureAlpha\Module::class, 'fixture.invalid' => $invalid]);
@@ -280,7 +280,7 @@ try {
     // End-to-end inventory against all current built-ins, still without executing a handler.
     $expected = [];
     foreach ($legacy->schemas() as $schema) { $expected = [...$expected, ...$schema->tables]; }
-    $expected = [...array_values(array_unique($expected)), 'migrations', 'module_installations'];
+    $expected = [...array_values(array_unique($expected)), 'migrations'];
     $expected = array_values(array_unique($expected));
     $assert($legacy->register(new TinyCat\Http\Api()) === $expected, 'All current table declarations are preserved');
 

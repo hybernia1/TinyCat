@@ -6,11 +6,11 @@ Funkční moduly vlastní celé agregáty včetně tabulek, pravidel a HTTP rozh
 
 ## Čerstvé schéma
 
-Samotné core má osm tabulek:
+Samotné core má sedm tabulek:
 
 ```text
 users, password_reset_tokens, ip_action_limits, settings,
-notifications, scheduler_runs, module_installations, migrations
+notifications, scheduler_runs, migrations
 ```
 
 Social přidává šestnáct tabulek:
@@ -23,13 +23,26 @@ user_followers, social_reports,
 bot_sources, bot_feed_history, bot_source_runs, bot_source_posts
 ```
 
-Core se Socialem má 24 tabulek. Blog byl z aktuálních zdrojů odstraněn.
+Core se Socialem má 23 tabulek. Blog byl z aktuálních zdrojů odstraněn.
 Společný journal `migrations` rozlišuje `kind = global` a `kind = schema`;
 `stream` zachovává původní ID migračního streamu. Globální verze vydání je
 v `release_version`, číselné pořadí schématu v `sequence`. Při ověřeném převodu
 z v6.0.4 nahrazuje `schema_migrations` a `module_migrations` bez opětovného
 spuštění jejich migrací. Staré modulové záznamy mají neznámý `applied_at`;
-nové zápisy obsahují skutečný čas. Stav schémat zůstává v `module_installations`.
+nové zápisy obsahují skutečný čas. Verze schématu se odvozuje z úplné souvislé
+historie `kind = schema`;
+nezapisuje se podruhé do `module_installations`. Průběh, selhání a obnova
+instalace či aktualizace patří společnému updater journalu a jeho záloze.
+HTTP pouze čte historii a ověřuje připravenost tabulek; nic nemigruje.
+
+Stará tabulka se odstraňuje novou migrací pouze při explicitním deploymentu,
+po ověření shody všech jejích řádků s historií. I samotné odstranění
+je pending změna vyžadující databázovou zálohu. Neúspěšný starý stav
+nebo nesoulad se odmítne před změnami. Publikovaný updater může mít původní
+PHP třídy již v paměti; pak tabulku ponechá a odstraní ji až následující
+explicitní operace nového kódu (`php App/Console.php upgrade`). Rollback
+obnovuje i tuto tabulku ze snapshotu. Historická ID streamů nejsou aktivační
+moduly: framework je povinný a Social vlastní svých pět historických streamů.
 Jiné historické tabulky nejsou automaticky určené k odstranění.
 
 Social zachovává místní sloupec

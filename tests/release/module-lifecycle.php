@@ -111,8 +111,27 @@ try {
         if ($original === null) { unlink($path); } else { file_put_contents($path, $original); }
     }
     $pdo = \tinycat_test_database($root . '/database.database.json');
-    $assert(count($pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 8, 'Fresh signed fixture product creates exactly its declared tables: ' . implode(', ', $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN)));
+    $assert(count($pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll()) === 7, 'Fresh signed fixture product creates exactly its declared tables: ' . implode(', ', $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN)));
     $assert(password_verify('Module-Regression-42', (string) $pdo->query('SELECT password FROM users')->fetchColumn()), 'CLI uses the shared account password writer');
+
+    $schemaHistory = $pdo->query('SELECT * FROM migrations ORDER BY kind, stream, migration')->fetchAll(PDO::FETCH_ASSOC);
+    $pdo->exec("CREATE TABLE module_installations (module_id VARCHAR(190) PRIMARY KEY, version INTEGER NOT NULL, status VARCHAR(20) NOT NULL)");
+    $pdo->exec("INSERT INTO module_installations SELECT stream, MAX(sequence), 'ready' FROM migrations WHERE kind='schema' GROUP BY stream");
+    $pdo->exec("UPDATE module_installations SET status='failed' WHERE module_id='tinycat.accounts'");
+    [$exit] = $console(['upgrade']);
+    $assert($exit !== 0 && !is_file($root . '/storage/maintenance.json'), 'A failed legacy schema operation is refused before deployment admission');
+    $pdo->exec("UPDATE module_installations SET status='ready' WHERE module_id='tinycat.accounts'");
+    [$exit, $text, $error] = $console(['upgrade']);
+    $assert($exit === 0, 'Explicit upgrade retires duplicate legacy state through the deployment lifecycle: ' . $text . $error);
+    $retirement = json_decode($text, true);
+    $assert(is_file($root . '/storage/updates/backups/' . $retirement['backup'] . '/database.sql'), 'Retirement alone creates a database snapshot before dropping the old table');
+    $assert(!$pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='module_installations'")->fetchColumn(), 'Completed retirement leaves no replacement state table');
+    [$exit, $text, $error] = $console(['rollback', $retirement['backup']]);
+    $assert($exit === 0 && (int) $pdo->query('SELECT COUNT(*) FROM module_installations')->fetchColumn() > 0, 'Rollback restores the retired table from the real snapshot: ' . $text . $error);
+    $assert($pdo->query('SELECT * FROM migrations ORDER BY kind, stream, migration')->fetchAll(PDO::FETCH_ASSOC) === $schemaHistory, 'Retirement rollback restores exact migration history');
+    [$exit, $text, $error] = $console(['upgrade']);
+    $assert($exit === 0, 'Retirement can be applied again after rollback: ' . $text . $error);
+
     $assert($pdo->query("SELECT setting_value FROM settings WHERE setting_key = 'site.public_enabled'")->fetchColumn() === '0', 'Fresh signed products keep public presentation disabled until explicitly enabled');
     $publicSetup = 'define("TINYCAT", true); require ' . var_export($root . '/App/Core/Runtime/autoload.php', true) . '; \\TinyCat\\Core\\Settings\\Store::setSetting("site.public_enabled", true, "bool", "site");';
     [$exit, $text, $error] = $run([PHP_BINARY, '-r', $publicSetup], $root);
@@ -195,7 +214,7 @@ try {
     [$exit, $text, $error] = $update($workspace . '/v2/update'); $assert($exit === 0, 'Signed inactive-module update: ' . $text . $error);
     $assert(!is_file($root . '/' . $retired[0]) && !is_file($root . '/' . $retired[1]) && is_file($root . '/' . $retired[2]), 'Update cleans its owned legacy files and preserves independent module files');
     $packagePhase = 'after-core-update'; require $fixture . '/package-cases.php';
-    $assert((int) $pdo->query("SELECT version FROM module_installations WHERE module_id = 'fixture.notes'")->fetchColumn() === 2 && $pdo->query('SELECT body FROM lifecycle_notes')->fetchColumn() === $body, 'Inactive module migrates without losing data');
+    $assert((int) $pdo->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='fixture.notes'")->fetchColumn() === 2 && $pdo->query('SELECT body FROM lifecycle_notes')->fetchColumn() === $body, 'Inactive module migrates without losing data');
     [$exit, $text, $error] = $console(['activate', 'fixture.notes']); $assert($exit === 0, 'Updated inactive module can be activated: ' . $text . $error);
     $makeModule('notes', 3, ['tinycat.accounts']);
     file_put_contents($versionFile, str_replace("CURRENT = '" . $versions[0] . "'", "CURRENT = '" . $versions[2] . "'", $versionSource));
@@ -231,13 +250,15 @@ try {
     if (PHP_OS_FAMILY === 'Windows') {
         $replacement = json_decode((string) file_get_contents($workspace . '/v4/update/fixture.lifecycle-update.json'), true, 512, JSON_THROW_ON_ERROR);
         [$exit, $text, $error] = $run([PHP_BINARY, $root . '/App/Console.php', 'update', $workspace . '/v4/update/fixture.lifecycle-update.json', $workspace . '/v4/update/fixture.lifecycle-update.sig', $workspace . '/v4/update/' . $replacement['package']], $root);
-        $assert($exit !== 0 && !is_file($root . '/storage/maintenance.json') && (int) $pdo->query("SELECT version FROM module_installations WHERE module_id = 'fixture.notes'")->fetchColumn() === 3, 'Windows refuses replacement of a running managed CLI before DB or file changes');
+        $assert($exit !== 0 && !is_file($root . '/storage/maintenance.json') && (int) $pdo->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='fixture.notes'")->fetchColumn() === 3, 'Windows refuses replacement of a running managed CLI before DB or file changes');
     }
     [$exit, $text, $error] = $update($workspace . '/v4/update');
     $assert($exit !== 0 && str_contains($error, 'Injected migration failure') && is_file($root . '/storage/maintenance.json'), 'Failed migration keeps maintenance and recovery journal: ' . $text . $error);
+    [$retryExit] = $console(['upgrade']);
+    $assert($retryExit !== 0 && $pdo->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='failed_migration'")->fetchColumn() === 'failed_migration', 'The shared operation journal blocks retry after partial DDL without per-stream failure markers');
     $operation = json_decode((string) file_get_contents($root . '/storage/updates/operation.json'), true, 512, JSON_THROW_ON_ERROR);
     [$exit, $text, $error] = $console(['rollback', $operation['backup']]); $assert($exit === 0, 'Failed migration restores the signed previous files and DB: ' . $text . $error);
-    $assert(!$pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME= 'failed_migration'")->fetchColumn() && (int) $pdo->query("SELECT version FROM module_installations WHERE module_id = 'fixture.notes'")->fetchColumn() === 3, 'Rollback removes partial DDL and restores schema metadata');
+    $assert(!$pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME= 'failed_migration'")->fetchColumn() && (int) $pdo->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='fixture.notes'")->fetchColumn() === 3, 'Rollback removes partial DDL and restores schema metadata');
     $assert(file_get_contents($root . '/storage/deployment.json') === $stateBytes && $pdo->query('SELECT body FROM lifecycle_notes')->fetchColumn() === $body, 'Rollback restores activation state and retained data byte for byte');
     [$exit, $text, $error] = $run([PHP_BINARY, $fixture . '/prepared-worker.php', $root], $root);
     $assert($exit === 0, 'Fresh rollback runtime can reuse its retained selection-bound generation: ' . $text . $error);

@@ -26,8 +26,13 @@ final class Snapshots
     {
         self::dedicated($pdo);
         if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') { throw new RuntimeException('Unsupported snapshot driver.'); }
-        $handle = fopen($directory . '/database.sql', 'xb');
-        $index = fopen($directory . '/database.index.jsonl', 'xb');
+        // POSIX streams must be private from creation, including during a long
+        // export or if the process stops before finalization. Restore caller policy.
+        $mask = umask(0077);
+        try {
+            $handle = fopen($directory . '/database.sql', 'xb');
+            $index = fopen($directory . '/database.index.jsonl', 'xb');
+        } finally { umask($mask); }
         if (!is_resource($handle) || !is_resource($index)) {
             if (is_resource($handle)) { fclose($handle); }
             if (is_resource($index)) { fclose($index); }

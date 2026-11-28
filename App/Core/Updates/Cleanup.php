@@ -108,7 +108,7 @@ final class Cleanup
             return ['changed' => $changed, 'has_more' => false];
         };
         // Each area owns its scan cursor: a large staging tree cannot starve backups.
-        $areas = ['backups', 'downloads', 'staging', 'verification'];
+        $areas = ['backups', 'downloads', 'staging', 'verification', 'state-temporaries'];
         $key = 'update-cleanup-area-' . hash('sha256', $root);
         $offset = $limit < count($areas) ? max(0, (int) Cache::get($key, 86400)) % count($areas) : 0;
         $areas = [...array_slice($areas, $offset), ...array_slice($areas, 0, $offset)];
@@ -117,8 +117,13 @@ final class Cleanup
         $hasMore = count($selected) < count($areas);
         foreach ($selected as $index => $area) {
             $budget = intdiv($limit, count($selected)) + ($index < $limit % count($selected) ? 1 : 0);
-            $result = FileSweep::run($root . '/' . $area, $budget, static fn (array $files): array => $consume($files, $budget), 'update-retention-' . $area, true,
-                static fn (string $relative): bool => $allowed($area . '/' . $relative), true);
+            if ($area === 'state-temporaries') {
+                $result = self::stateTemporaries($root, $budget);
+                $remaining -= $result['changed'];
+            } else {
+                $result = FileSweep::run($root . '/' . $area, $budget, static fn (array $files): array => $consume($files, $budget), 'update-retention-' . $area, true,
+                    static fn (string $relative): bool => $allowed($area . '/' . $relative), true);
+            }
             $hasMore = $hasMore || $result['has_more'];
         }
         // Metadata may have been visited before the last payload in this pass.
@@ -127,6 +132,34 @@ final class Cleanup
             if (is_dir($backup)) { $hasMore = true; break; }
         }
         return ['changed' => $limit - $remaining, 'has_more' => $hasMore];
+    }
+
+    /** Only abandoned atomic/state preparations, never nested backup payloads.
+     * Deployment admission already excludes installation and recovery.
+     * @return array{changed: int, has_more: bool} */
+    private static function stateTemporaries(string $updates, int $limit): array
+    {
+        $directories = [dirname($updates), $updates, $updates . '/installation-private'];
+        $key = 'state-temporary-directory-' . hash('sha256', $updates);
+        $offset = $limit < count($directories) ? max(0, (int) Cache::get($key, 86400)) % count($directories) : 0;
+        $directories = [...array_slice($directories, $offset), ...array_slice($directories, 0, $offset)];
+        if ($limit < count($directories)) { Cache::put($key, ($offset + $limit) % count($directories), 86400, 0); }
+        $selected = array_slice($directories, 0, min($limit, count($directories)));
+        $changed = 0; $more = count($selected) < count($directories);
+        foreach ($selected as $index => $directory) {
+            self::safePath($directory);
+            $budget = intdiv($limit, count($selected)) + ($index < $limit % count($selected) ? 1 : 0);
+            $result = FileSweep::run($directory, $budget, static function (array $files): array {
+                $changed = 0;
+                foreach ($files as $file) {
+                    if (preg_match('/^\.(?:tinycat-write-[A-Za-z0-9]+|install-config-[A-Za-z0-9]+(?:\.php)?)$/D', $file->getFilename()) !== 1) { continue; }
+                    if ($file->getMTime() < time() - 172800 && FileSweep::remove($file->getPathname())) { $changed++; }
+                }
+                return ['changed' => $changed, 'has_more' => false];
+            }, 'state-temporaries', false);
+            $changed += $result['changed']; $more = $more || $result['has_more'];
+        }
+        return ['changed' => $changed, 'has_more' => $more];
     }
 
     private static function onlyMetadata(string $directory): bool

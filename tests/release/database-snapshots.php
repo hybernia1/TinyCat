@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../support/mysql.php';
+require_once __DIR__ . '/../fixtures/database/snapshot-pdo.php';
 
 define('TINYCAT', true);
 require dirname(__DIR__, 2) . '/App/Core/Runtime/autoload.php';
@@ -30,7 +31,30 @@ $exercise = static function (PDO $pdo, string $driver, string $target) use ($ass
 
     $identity = Snapshots::identity($pdo);
     $buffered = $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
-    Snapshots::write($pdo, $target);
+    $originalMask = umask(0000);
+    if ($pdo instanceof TinyCatSnapshotProbePDO) {
+        $pdo->snapshotStarted = static function () use ($target, $assert): void {
+            $assert(umask() === 0000, 'The caller umask is restored before database work.');
+            if (PHP_OS_FAMILY !== 'Windows') {
+                foreach (['database.sql', 'database.index.jsonl'] as $name) {
+                    clearstatcache(true, $target . '/' . $name);
+                    $assert(filesize($target . '/' . $name) === 0 && (fileperms($target . '/' . $name) & 0777) === 0600, 'Both streams are private before any snapshot data is emitted.');
+                }
+            }
+        };
+    }
+    try {
+        Snapshots::write($pdo, $target);
+        $assert(umask() === 0000, 'Snapshot creation restores the caller umask.');
+        if (PHP_OS_FAMILY !== 'Windows') {
+            foreach (['database.sql', 'database.index.jsonl'] as $name) {
+                $assert((fileperms($target . '/' . $name) & 0777) === 0600, 'Snapshot streams remain private even with a permissive caller umask.');
+            }
+        }
+    } finally {
+        umask($originalMask);
+        if ($pdo instanceof TinyCatSnapshotProbePDO) { $pdo->snapshotStarted = null; }
+    }
 
         $assert($pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) === $buffered, 'MySQL export restores the caller buffering option');
         $sql = file_get_contents($target . '/database.sql');
@@ -125,7 +149,7 @@ $exercise = static function (PDO $pdo, string $driver, string $target) use ($ass
 };
 $pdo = null;
 try {
-    $pdo = tinycat_test_database();
+    $pdo = tinycat_test_database_as(TinyCatSnapshotProbePDO::class);
     $exercise($pdo, 'mysql', $directory . '/mysql');
     echo "PASS database snapshot restoration ({$checks} checks)\n";
 } finally {

@@ -282,6 +282,8 @@ class Manager extends Package
                 self::verifyFileHash($backup . '/' . $name, (string) $hash);
             }
             if (!empty($metadata['database_backup_required']) && ($metadata['database_identity'] ?? null) !== \TinyCat\Database\Snapshots::identity(\TinyCat\Database\Connection::get())) { throw new RuntimeException('Database configuration no longer points to the snapshot destination.'); }
+            // Keep this updater's cache implementation loaded while restoring older PHP files.
+            class_exists(\TinyCat\Support\Cache::class);
             self::enableMaintenance((string) $metadata['from_version']);
             self::writeOperationPhase($operation, 'restoring');
             if (!empty($metadata['database_backup_required'])) { \TinyCat\Database\Snapshots::restore(\TinyCat\Database\Connection::get(), $backup); }
@@ -1033,39 +1035,7 @@ class Manager extends Package
 
     private static function clearRuntimeCache(): void
     {
-        $cache = \TinyCat\Support\Cache::directory();
-
-        if (!is_dir($cache)) {
-            return;
-        }
-
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($cache, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($iterator as $entry) {
-            $path = $entry->getPathname();
-
-            // Immutable URLs can still be referenced by pages opened before an update.
-            $relative = str_replace('\\', '/', substr($path, strlen($cache) + 1));
-            if ($relative === 'assets' || str_starts_with($relative, 'assets/')) { continue; }
-            // Legacy pages may still reference these retired cache generations.
-            if ($relative === 'prepared-assets' || str_starts_with($relative, 'prepared-assets/')) { continue; }
-            if ($relative === 'asset-publications' || str_starts_with($relative, 'asset-publications/')) { continue; }
-            // Never unlink an inode on which another asset reader/publisher may be waiting.
-            if ($relative === 'coordination/' . hash('sha256', 'runtime-assets') . '.lock') { continue; }
-
-            if ($entry->isLink()) {
-                continue;
-            }
-
-            if ($entry->isDir()) {
-                @rmdir($path);
-            } elseif ($entry->isFile()) {
-                @unlink($path);
-            }
-        }
+        \TinyCat\Support\Cache::clearComputed();
     }
 
     private static function enableMaintenance(string $version): void

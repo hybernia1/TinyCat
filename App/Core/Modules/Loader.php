@@ -126,7 +126,7 @@ final readonly class Loader
             $owner = $schemaOwners[$id] ?? $id;
             foreach ($schema->tables as $table) { if (isset($owners[$table])) { throw new \InvalidArgumentException('Duplicate table owner: ' . $table); } $owners[$table] = $owner; }
         }
-        if ($schemas !== []) { $owners['migrations'] = 'tinycat.core'; $owners['module_installations'] = 'tinycat.core'; }
+        if ($schemas !== []) { $owners['migrations'] = 'tinycat.core'; }
         Providers::routes($this->catalog, $api);
         return array_keys($owners);
     }
