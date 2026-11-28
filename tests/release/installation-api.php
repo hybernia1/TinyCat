@@ -203,7 +203,7 @@ PS, ['path' => $root . '/config.php']);
         echo "PASS Windows private configuration platform ({$checks} checks, isolated files, no database or schema inputs)\n";
         return;
     }
-    foreach (['App', 'assets', 'tools', 'migrations'] as $directory) {
+    foreach (['App', 'assets', 'tools'] as $directory) {
         $source = $workspace . '/' . $directory;
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $file) {
             $relative = substr($file->getPathname(), strlen($source) + 1);
