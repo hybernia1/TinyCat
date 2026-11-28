@@ -73,7 +73,9 @@ try {
         'second' => Execution::run('second'),
         'nested' => Runner::run('cleanup', static function (): array {
             $nested = Execution::run('second');
-            $cleanup = TinyCat\Core\Updates\Cleanup::run(20);
+            // Exercise lock admission with a complete sweep; tiny-budget
+            // continuation and fairness belong to the retention regression.
+            $cleanup = TinyCat\Core\Updates\Cleanup::run(100);
             return Tasks::result('completed', details: ['nested' => $nested, 'cleanup' => $cleanup]);
         }, []),
         'throw' => Runner::run('cleanup', static function (): array { throw new RuntimeException('Fixture failure.'); }, []),
