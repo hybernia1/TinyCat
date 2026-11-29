@@ -13,7 +13,8 @@
   "patches": [
     "Optional font metric cache writes disabled; all metrics remain in memory.",
     "Codec classes isolated in TinyCat\\Core\\Exports\\ThirdParty namespace; unindented method declarations indented for source scanner.",
-    "Only bundled font paths are used; external global font constants are ignored."
+    "Only bundled font paths are used; external global font constants are ignored.",
+    "Font-header constant scoped to the private codec namespace to avoid collisions with other PDF libraries."
   ],
   "installed_files": {
     "LGPL-2.1.txt": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
@@ -21,6 +22,6 @@
     "font/unifont/DejaVuSansCondensed-Bold.ttf": "38098d0b8edd8430a0f53fb2831b5d36037563a998a620d3c87a4d7591766d20",
     "font/unifont/DejaVuSansCondensed.ttf": "8550cd5ca1acb65a8fc7877c46939cd0b4d909f8e7bc1e24716873d918c5e549",
     "font/unifont/DejaVu_LICENSE.txt": "d75938dec098f06f0ac3c00853065d94f020be1c3c62ef1dc2975ba15b4d9b0e",
-    "font/unifont/ttfonts.php": "27dbc1afc4439e6bd5f34e682ee6fa2b14e50df32cabd6521e093ada412aec7e"
+    "font/unifont/ttfonts.php": "aafbf8fe50dea4adae05565497dfbe5690fd7b8688e3bdb8afd12f8a9276d7ab"
   }
 }

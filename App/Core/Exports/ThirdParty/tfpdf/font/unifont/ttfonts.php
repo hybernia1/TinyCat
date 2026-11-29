@@ -25,7 +25,7 @@ use Exception;
 // 0x00010000 for Windows
 // Either seems to work for a font embedded in a PDF file
 // when read by Adobe Reader on a Windows PC(!)
-define("_TTF_MAC_HEADER", false);
+const _TTF_MAC_HEADER = false;
 
 
 // TrueType Font Glyph operators

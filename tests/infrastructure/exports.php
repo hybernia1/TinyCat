@@ -48,6 +48,7 @@ $assert($xpath->evaluate('string(//s:c[@r="A2"]/@t)') === 'inlineStr' && $xpath-
 $assert($xpath->evaluate('string(//s:c[@r="B2"]/s:v)') === '123' && $xpath->evaluate('string(//s:c[@r="D2"]/@t)') === 'b', 'XLSX preserves numeric and boolean types');
 $assert($xpath->query('//s:f')->length === 0 && str_contains($sheet, '=SUM(A1)') && str_contains($sheet, '&lt;tag&gt;&amp;text'), 'XLSX strings never become formulas or markup');
 $zip->close(); copy($xlsx->path, $root . '/sample.xlsx'); $xlsx->discard();
+define('_TTF_MAC_HEADER', true); // Unrelated PDF consumers may already define the upstream global.
 define('FPDF_FONTPATH', $root . '/not-an-export-font-directory/');
 define('_SYSTEM_TTFONTS', $root . '/not-an-export-system-font-directory/');
 $pdfRows = []; for ($i = 1; $i <= 120; $i++) { $pdfRows[] = ['Položka ' . $i . ' - příliš Žluťoučký kůň', $i, '1 234,50 Kč']; }
@@ -72,6 +73,7 @@ foreach (['../unsafe.csv', "bad\r\nheader.csv"] as $filename) {
     try { new Plan(Format::Csv, $filename, new Table(['Value'], [])); $assert(false, 'Unsafe attachment filename accepted'); }
     catch (InvalidArgumentException) {}
 }
+$assert(_TTF_MAC_HEADER === true && constant('TinyCat\\Core\\Exports\\ThirdParty\\_TTF_MAC_HEADER') === false, 'The bundled font constant is private and preserves other PDF consumers');
 $assert(!class_exists('tFPDF', false) && !class_exists('TTFontFile', false), 'Bundled codec does not pollute application global classes');
 // Installed inactive owner still protects references, independent of export availability.
 $plan = Distribution::describe($root, 'fixture.exports', $selection, []); file_put_contents($root . '/App/distribution.json', json_encode($plan, JSON_THROW_ON_ERROR));

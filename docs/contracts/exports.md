@@ -148,7 +148,7 @@ and the DejaVu license, fonts and provenance manifest under
 `App/Core/Exports/ThirdParty/tfpdf`. No Composer autoloader, Composer install,
 Node process, browser renderer, system font or network access is needed at runtime.
 See [upstream tFPDF](https://github.com/Setasign/tFPDF/tree/69b06444b929e0d54ffbb5efcadfe97ecbad831b).
-Local patches isolate its classes in a private namespace, force bundled fonts,
+Local patches isolate its classes and font-header constant in a private namespace, force bundled fonts,
 and disable source-directory font cache writes. Upstream method indentation is
 normalized for the existing source scanner. `upstream.json` records upstream
 and installed hashes and patches. Preserve licenses and update provenance when
