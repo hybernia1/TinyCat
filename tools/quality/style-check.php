@@ -9,7 +9,7 @@ if (PHP_SAPI !== 'cli') {
 $root = dirname(__DIR__, 2);
 $fix = in_array('--fix', $argv, true);
 $files = [];
-$directories = ['App', 'Public', 'migrations', 'tests', 'tools'];
+$directories = ['App', 'Public', 'migrations', 'modules', 'tests', 'tools'];
 
 foreach ($directories as $directory) {
     $path = $root . DIRECTORY_SEPARATOR . $directory;
@@ -18,6 +18,7 @@ foreach ($directories as $directory) {
     foreach ($iterator as $file) {
         if (!$file instanceof SplFileInfo || !$file->isFile() || $file->getExtension() !== 'php') continue;
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+        if (is_dir($root . '/modules') && str_starts_with($relative, 'App/Modules/')) continue;
         if (str_starts_with($relative, 'tests/security/')) continue;
         // Pinned upstream code retains its original formatting; provenance is verified by export tests.
         if (in_array($relative, ['App/Core/Exports/ThirdParty/tfpdf/tfpdf.php', 'App/Core/Exports/ThirdParty/tfpdf/font/unifont/ttfonts.php'], true)) continue;

@@ -228,6 +228,18 @@
     "needed_by": "Vereist door: {modules}",
     "confirm": "Wijziging toepassen? Afhankelijkheden worden gecontroleerd en gegevens blijven behouden.",
     "module": "Module",
+    "catalog": {
+      "title": "Modulecatalogus",
+      "empty": "Er zijn geen modules beschikbaar.",
+      "failed": "De catalogus of module kon niet worden gecontroleerd of geïnstalleerd.",
+      "installed": "Geïnstalleerde versie",
+      "update": "Bijwerken",
+      "unavailable": "Een geïnstalleerde distributie is vereist.",
+      "bundled": "Onderdeel van de distributie.",
+      "unmanaged": "Een lokale module bezit deze identiteit al.",
+      "incompatible": "Geen compatibele versie beschikbaar.",
+      "current": "Al bijgewerkt."
+    },
     "packages": {
       "upload": "Module uploaden",
       "file": "ZIP-pakket (maximaal 32 MiB)",

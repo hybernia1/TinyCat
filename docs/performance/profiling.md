@@ -879,7 +879,7 @@ The following findings remain open.
    a forced admin run fails inside the hourly quiet period. Distinguish invocation
    liveness from last meaningful success and retain unresolved failure state.
 4. **Medium: feed batch completion omits remaining work.**
-   [Importer::runDueSources/scheduledResult](../../App/Modules/Social/src/Bots/Importer.php)
+   [Importer::runDueSources/scheduledResult](../../modules/Social/src/Bots/Importer.php)
    limits selection but never reports a remaining due-source backlog; successful
    results always become `completed` with `has_more=false`. An isolated fixture
    with two due sources, limit one and a simulated lost claim returned completed,
@@ -888,7 +888,7 @@ The following findings remain open.
    additional due sources. Return truthful backlog/not-due state without widening
    the selected batch or publishing anything twice.
 5. **Medium, performance: duplicate cleanup bounds deletion/output, not input
-   hydration.** [DuplicateCleanup::candidates](../../App/Modules/Social/src/Bots/DuplicateCleanup.php)
+   hydration.** [DuplicateCleanup::candidates](../../modules/Social/src/Bots/DuplicateCleanup.php)
    reads every duplicate candidate, hydrates all their relations in chunks and
    only then stops at the requested pair limit. With `candidates(1)`, an isolated
    SQLite fixture returned one pair for both 100 and 5,000 identical posts, but
@@ -1192,7 +1192,7 @@ Prioritized findings and consolidation candidates:
 3. **Exact repeated bases: five detected groups of at least three declarations.**
    The strongest local opportunity is the identical border/radius/surface block
    for link/video cards and `.status-social-link` in
-   [status-content.css](../../App/Modules/Social/assets/content/styles/status-content.css).
+   [status-content.css](../../modules/Social/assets/content/styles/status-content.css).
    The profile and public layout roots also share `display:grid; gap:18px;
    align-items:start` in separate Social stylesheets. Confirm route dependency
    selection before sharing their declaration in an existing owner stylesheet.
@@ -1209,7 +1209,7 @@ Prioritized findings and consolidation candidates:
    The 899/900px boundary also coordinates JavaScript media queries: CSS custom
    properties cannot simply replace native media-query conditions.
 5. **Standalone embed palette repeats literal colors.**
-   [embed.css](../../App/Modules/Social/assets/embed/embed.css) repeats muted
+   [embed.css](../../modules/Social/assets/embed/embed.css) repeats muted
    `#687180` in four light-mode rules and duplicates its dark counterpart. Extract
    local embed palette variables inside that same file and keep this independent
    document independent of the full core theme. Identical iframe/thumb geometry

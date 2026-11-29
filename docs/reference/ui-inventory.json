@@ -1595,7 +1595,7 @@
     },
     {
       "name": "users/following-profile",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/avatar"
       ],
@@ -1607,7 +1607,7 @@
     },
     {
       "name": "status/time",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/permalink",
         "ui/action-label"
@@ -1622,7 +1622,7 @@
     },
     {
       "name": "status/image",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/attached-image",
         "status/permalink"
@@ -1637,7 +1637,7 @@
     },
     {
       "name": "status/delete",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/menu-item"
       ],
@@ -1649,7 +1649,7 @@
     },
     {
       "name": "status/menu",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/delete",
         "ui/menu-item"
@@ -1665,7 +1665,7 @@
     },
     {
       "name": "status/manage",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/menu"
       ],
@@ -1678,7 +1678,7 @@
     },
     {
       "name": "status/like",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/like"
       ],
@@ -1691,7 +1691,7 @@
     },
     {
       "name": "status/actions",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/context",
         "status/like",
@@ -1712,7 +1712,7 @@
     },
     {
       "name": "status/card",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/link",
         "status/actions",
@@ -1739,7 +1739,7 @@
     },
     {
       "name": "status/comment-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/comment-form"
       ],
@@ -1753,7 +1753,7 @@
     },
     {
       "name": "status/comment",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/comment"
       ],
@@ -1770,7 +1770,7 @@
     },
     {
       "name": "status/thread",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/comment",
         "status/comment-form"
@@ -1790,7 +1790,7 @@
     },
     {
       "name": "status/composer-body",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/editor",
         "publishing/image-field",
@@ -1811,7 +1811,7 @@
     },
     {
       "name": "status/feed-more",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/load-more"
       ],
@@ -1823,7 +1823,7 @@
     },
     {
       "name": "status/context",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "item.context.author",
@@ -1834,7 +1834,7 @@
     },
     {
       "name": "status/permalink",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "item.context.author",
@@ -1845,7 +1845,7 @@
     },
     {
       "name": "status/body",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/segments"
       ],
@@ -1857,7 +1857,7 @@
     },
     {
       "name": "bots/source-fields",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/field",
         "ui/select"
@@ -1887,7 +1887,7 @@
     },
     {
       "name": "bots/sources",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/account-status",
         "ui/action-label",
@@ -1929,7 +1929,7 @@
     },
     {
       "name": "bots/accounts",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/activation-action",
         "ui/api-action",
@@ -1961,7 +1961,7 @@
     },
     {
       "name": "bots/runs",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "bots/run-status",
         "ui/empty-state",
@@ -1982,7 +1982,7 @@
     },
     {
       "name": "bots/run-status",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/status-badge"
       ],
@@ -1992,7 +1992,7 @@
     },
     {
       "name": "bots/posts",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "bots/post-source",
         "ui/empty-state",
@@ -2026,7 +2026,7 @@
     },
     {
       "name": "bots/queue",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "bots/post-source",
         "ui/account-status",
@@ -2061,7 +2061,7 @@
     },
     {
       "name": "bots/queue-filter-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
         "ui/select"
@@ -2079,7 +2079,7 @@
     },
     {
       "name": "bots/post-source",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "source",
@@ -2089,7 +2089,7 @@
     },
     {
       "name": "bots/source-preview",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/notice"
       ],
@@ -2110,7 +2110,7 @@
     },
     {
       "name": "bots/post-filter-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
         "ui/select"
@@ -2129,7 +2129,7 @@
     },
     {
       "name": "bots/account-fields",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/field"
       ],
@@ -2139,7 +2139,7 @@
     },
     {
       "name": "bots/runs-list",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "bots/runs",
         "ui/list-toolbar",
@@ -2159,7 +2159,7 @@
     },
     {
       "name": "bots/run-filter-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
         "ui/select"
@@ -2178,7 +2178,7 @@
     },
     {
       "name": "bots/scheduler-run-detail",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "bots/run-status"
       ],
@@ -2200,7 +2200,7 @@
     },
     {
       "name": "moderation/reports",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "moderation/report-reason",
         "moderation/status",
@@ -2230,7 +2230,7 @@
     },
     {
       "name": "moderation/filter-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/select"
       ],
@@ -2244,7 +2244,7 @@
     },
     {
       "name": "moderation/history",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "moderation/report-reason",
         "moderation/status",
@@ -2262,7 +2262,7 @@
     },
     {
       "name": "moderation/report-preview",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "moderation/report-reason",
         "moderation/status"
@@ -2279,7 +2279,7 @@
     },
     {
       "name": "moderation/status",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/status-badge"
       ],
@@ -2289,7 +2289,7 @@
     },
     {
       "name": "site/sidebar",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/avatar",
         "ui/empty-state"
@@ -2311,7 +2311,7 @@
     },
     {
       "name": "site/public-page",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "site/archive-actions",
         "site/archive-filter",
@@ -2382,7 +2382,7 @@
     },
     {
       "name": "site/archive-filter",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "site/archive-filter-name",
         "ui/menu-item"
@@ -2397,7 +2397,7 @@
     },
     {
       "name": "site/archive-actions",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "site/archive-filter"
       ],
@@ -2409,7 +2409,7 @@
     },
     {
       "name": "site/archive-filter-name",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "type"
@@ -2417,7 +2417,7 @@
     },
     {
       "name": "status/comment-menu",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/menu"
       ],
@@ -2429,7 +2429,7 @@
     },
     {
       "name": "bots/account-creation-fields",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/field"
       ],
@@ -2440,7 +2440,7 @@
     },
     {
       "name": "bots/account-filter-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
         "ui/select"
@@ -2454,7 +2454,7 @@
     },
     {
       "name": "bots/source-filter-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
         "ui/select"
@@ -2468,7 +2468,7 @@
     },
     {
       "name": "status/rss-image",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "alt",
@@ -2477,7 +2477,7 @@
     },
     {
       "name": "status/dialog-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "action",
@@ -2489,7 +2489,7 @@
     },
     {
       "name": "status/report-fields",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/field",
         "ui/select"
@@ -2502,7 +2502,7 @@
     },
     {
       "name": "status/edit-fields",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/composer-body"
       ],
@@ -2518,7 +2518,7 @@
     },
     {
       "name": "status/comment-edit-fields",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/editor"
       ],
@@ -2530,7 +2530,7 @@
     },
     {
       "name": "status/thread-dialog",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/card",
         "status/thread"
@@ -2545,7 +2545,7 @@
     },
     {
       "name": "status/embed-content",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/code-block"
       ],
@@ -2556,7 +2556,7 @@
     },
     {
       "name": "status/feed-empty",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/empty-state",
         "ui/notice"
@@ -2571,7 +2571,7 @@
     },
     {
       "name": "moderation/detail-preview",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/card",
         "status/thread"
@@ -2586,7 +2586,7 @@
     },
     {
       "name": "bots/workspace",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "tabs"
@@ -2594,7 +2594,7 @@
     },
     {
       "name": "bots/workspace-lists",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "posts_url",
@@ -2604,7 +2604,7 @@
     },
     {
       "name": "bots/workspace-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "bots/account-fields"
       ],
@@ -2614,7 +2614,7 @@
     },
     {
       "name": "users/following-profiles",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "users/following-profile"
       ],
@@ -2625,7 +2625,7 @@
     },
     {
       "name": "users/following-dialog",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/load-more",
         "users/following-profiles"
@@ -2637,7 +2637,7 @@
     },
     {
       "name": "users/follow-label",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "following"
@@ -2645,13 +2645,13 @@
     },
     {
       "name": "bots/source-preview-state",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": []
     },
     {
       "name": "site/privacy-section",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "privacyLimitRows",
@@ -2666,7 +2666,7 @@
     },
     {
       "name": "search/posts",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "status/card"
       ],
@@ -2677,7 +2677,7 @@
     },
     {
       "name": "publishing/segments",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/segments"
       ],
@@ -2693,7 +2693,7 @@
     },
     {
       "name": "publishing/link",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/link-image",
         "publishing/link-summary"
@@ -2724,7 +2724,7 @@
     },
     {
       "name": "publishing/link-summary",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/link-image"
       ],
@@ -2744,7 +2744,7 @@
     },
     {
       "name": "publishing/editor",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "comment",
@@ -2762,7 +2762,7 @@
     },
     {
       "name": "publishing/image-field",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "enabled",
@@ -2774,7 +2774,7 @@
     },
     {
       "name": "publishing/attached-image",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "item.image.author",
@@ -2784,7 +2784,7 @@
     },
     {
       "name": "publishing/comment-form",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/editor",
         "ui/avatar"
@@ -2802,7 +2802,7 @@
     },
     {
       "name": "publishing/comment",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/comment",
         "publishing/comment-form",
@@ -2841,7 +2841,7 @@
     },
     {
       "name": "publishing/like",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "comment",
@@ -2856,7 +2856,7 @@
     },
     {
       "name": "publishing/discussion",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/comment",
         "publishing/comment-form",
@@ -2878,7 +2878,7 @@
     },
     {
       "name": "publishing/comment-history",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "revision.at",
@@ -2895,7 +2895,7 @@
     },
     {
       "name": "publishing/comment-replies",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "id"
@@ -2903,7 +2903,7 @@
     },
     {
       "name": "publishing/link-image",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "link.image_url"
@@ -2911,7 +2911,7 @@
     },
     {
       "name": "moderation/report-reason",
-      "source": "App/Modules/Social/assets/components.json",
+      "source": "modules/Social/assets/components.json",
       "dependencies": [],
       "inputs": [
         "reason"
@@ -3000,49 +3000,49 @@
     "App/Core/Ui/assets/styles/tokens.css",
     "App/Core/Ui/assets/styles/tooltip.css",
     "App/Core/Ui/assets/styles/visibility.css",
-    "App/Modules/Social/assets/content/styles/discussion-content.css",
-    "App/Modules/Social/assets/content/styles/discussion-editing.css",
-    "App/Modules/Social/assets/content/styles/discussion-mobile.css",
-    "App/Modules/Social/assets/content/styles/hashtags.css",
-    "App/Modules/Social/assets/content/styles/mobile.css",
-    "App/Modules/Social/assets/content/styles/status-content.css",
-    "App/Modules/Social/assets/content/styles/status-editing.css",
-    "App/Modules/Social/assets/content/styles/status-text.css",
-    "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
-    "App/Modules/Social/assets/site/styles/public-content-meta.css",
-    "App/Modules/Social/assets/site/styles/public-layout-desktop.css",
-    "App/Modules/Social/assets/site/styles/public-layout.css",
-    "App/Modules/Social/assets/site/styles/public-list-header-inset-mobile.css",
-    "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
-    "App/Modules/Social/assets/site/styles/public-list-header.css",
-    "App/Modules/Social/assets/site/styles/public-sidebar-footer.css",
-    "App/Modules/Social/assets/site/styles/public-sidebar.css",
-    "App/Modules/Social/assets/site/styles/sidebar-lists.css",
-    "App/Modules/Social/assets/site/styles/sidebar-sticky.css",
-    "App/Modules/Social/assets/status/styles/author-meta.css",
-    "App/Modules/Social/assets/status/styles/comment-menu.css",
-    "App/Modules/Social/assets/status/styles/composer-loading.css",
-    "App/Modules/Social/assets/status/styles/embed-preview.css",
-    "App/Modules/Social/assets/status/styles/feedback-mobile.css",
-    "App/Modules/Social/assets/status/styles/home-feed-mobile.css",
-    "App/Modules/Social/assets/status/styles/home-feed-switch-mobile.css",
-    "App/Modules/Social/assets/status/styles/home-feed.css",
-    "App/Modules/Social/assets/status/styles/status-avatars.css",
-    "App/Modules/Social/assets/status/styles/status-content-mobile.css",
-    "App/Modules/Social/assets/status/styles/status-detail.css",
-    "App/Modules/Social/assets/status/styles/status-editing.css",
-    "App/Modules/Social/assets/status/styles/status-feed-mobile.css",
-    "App/Modules/Social/assets/status/styles/status-feed.css",
-    "App/Modules/Social/assets/status/styles/status-header.css",
-    "App/Modules/Social/assets/status/styles/status-inline-link.css",
-    "App/Modules/Social/assets/status/styles/status-menu.css",
-    "App/Modules/Social/assets/status/styles/status-text.css",
-    "App/Modules/Social/assets/users/styles/following-mobile.css",
-    "App/Modules/Social/assets/users/styles/profile-avatar.css",
-    "App/Modules/Social/assets/users/styles/profile-details.css",
-    "App/Modules/Social/assets/users/styles/profile-layout-desktop.css",
-    "App/Modules/Social/assets/users/styles/profile-main-desktop.css",
-    "App/Modules/Social/assets/users/styles/profile.css"
+    "modules/Social/assets/content/styles/discussion-content.css",
+    "modules/Social/assets/content/styles/discussion-editing.css",
+    "modules/Social/assets/content/styles/discussion-mobile.css",
+    "modules/Social/assets/content/styles/hashtags.css",
+    "modules/Social/assets/content/styles/mobile.css",
+    "modules/Social/assets/content/styles/status-content.css",
+    "modules/Social/assets/content/styles/status-editing.css",
+    "modules/Social/assets/content/styles/status-text.css",
+    "modules/Social/assets/site/styles/home-feed-toolbar.css",
+    "modules/Social/assets/site/styles/public-content-meta.css",
+    "modules/Social/assets/site/styles/public-layout-desktop.css",
+    "modules/Social/assets/site/styles/public-layout.css",
+    "modules/Social/assets/site/styles/public-list-header-inset-mobile.css",
+    "modules/Social/assets/site/styles/public-list-header-mobile.css",
+    "modules/Social/assets/site/styles/public-list-header.css",
+    "modules/Social/assets/site/styles/public-sidebar-footer.css",
+    "modules/Social/assets/site/styles/public-sidebar.css",
+    "modules/Social/assets/site/styles/sidebar-lists.css",
+    "modules/Social/assets/site/styles/sidebar-sticky.css",
+    "modules/Social/assets/status/styles/author-meta.css",
+    "modules/Social/assets/status/styles/comment-menu.css",
+    "modules/Social/assets/status/styles/composer-loading.css",
+    "modules/Social/assets/status/styles/embed-preview.css",
+    "modules/Social/assets/status/styles/feedback-mobile.css",
+    "modules/Social/assets/status/styles/home-feed-mobile.css",
+    "modules/Social/assets/status/styles/home-feed-switch-mobile.css",
+    "modules/Social/assets/status/styles/home-feed.css",
+    "modules/Social/assets/status/styles/status-avatars.css",
+    "modules/Social/assets/status/styles/status-content-mobile.css",
+    "modules/Social/assets/status/styles/status-detail.css",
+    "modules/Social/assets/status/styles/status-editing.css",
+    "modules/Social/assets/status/styles/status-feed-mobile.css",
+    "modules/Social/assets/status/styles/status-feed.css",
+    "modules/Social/assets/status/styles/status-header.css",
+    "modules/Social/assets/status/styles/status-inline-link.css",
+    "modules/Social/assets/status/styles/status-menu.css",
+    "modules/Social/assets/status/styles/status-text.css",
+    "modules/Social/assets/users/styles/following-mobile.css",
+    "modules/Social/assets/users/styles/profile-avatar.css",
+    "modules/Social/assets/users/styles/profile-details.css",
+    "modules/Social/assets/users/styles/profile-layout-desktop.css",
+    "modules/Social/assets/users/styles/profile-main-desktop.css",
+    "modules/Social/assets/users/styles/profile.css"
   ],
   "css_classes": {
     "admin-backdrop": [
@@ -3711,7 +3711,7 @@
         "selector": ":is(.badge-info, .badge-success, .badge-warning, .badge-danger, .alert, .toast)::after"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/feedback-mobile.css",
+        "source": "modules/Social/assets/status/styles/feedback-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -3719,7 +3719,7 @@
         "selector": ".home-feed-section > .alert"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed-switch-mobile.css",
+        "source": "modules/Social/assets/status/styles/home-feed-switch-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -3761,25 +3761,25 @@
     ],
     "archive-actions": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 13,
         "context": [],
         "selector": ".archive-actions"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 15,
         "context": [],
         "selector": ".archive-actions .archive-filter"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 15,
         "context": [],
         "selector": ".archive-actions .archive-filter > summary"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 18,
         "context": [],
         "selector": ".archive-actions .archive-filter > summary"
@@ -3787,31 +3787,31 @@
     ],
     "archive-filter": [
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 16,
         "context": [],
         "selector": ".home-feed-toolbar > .archive-filter"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 22,
         "context": [],
         "selector": ".home-feed-toolbar .archive-filter > summary"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 28,
         "context": [],
         "selector": ".home-feed-toolbar .archive-filter > summary span"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 34,
         "context": [],
         "selector": ".home-feed-toolbar .archive-filter > summary svg"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 43,
         "context": [
           "@media (max-width: 899px)"
@@ -3819,19 +3819,19 @@
         "selector": ".home-feed-toolbar > .archive-filter"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 15,
         "context": [],
         "selector": ".archive-actions .archive-filter"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 15,
         "context": [],
         "selector": ".archive-actions .archive-filter > summary"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 18,
         "context": [],
         "selector": ".archive-actions .archive-filter > summary"
@@ -3883,13 +3883,13 @@
         "selector": ".identity-row > .avatar .icon"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-avatars.css",
+        "source": "modules/Social/assets/status/styles/status-avatars.css",
         "line": 1,
         "context": [],
         "selector": ".status-compose-row > .avatar"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 36,
         "context": [],
         "selector": ".profile-identity .avatar"
@@ -4449,7 +4449,7 @@
         "selector": ".btn .icon"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 17,
         "context": [
           "@media (max-width: 899px)"
@@ -4457,7 +4457,7 @@
         "selector": ".public-list-header-actions > .btn"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 15,
         "context": [],
         "selector": ".status-compose-main .btn"
@@ -4695,7 +4695,7 @@
         "selector": ".card-header.split > .btn"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-sidebar.css",
+        "source": "modules/Social/assets/site/styles/public-sidebar.css",
         "line": 11,
         "context": [],
         "selector": ".public-sidebar-card .card-header"
@@ -4825,7 +4825,7 @@
         "selector": ".context-menu > summary"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/comment-menu.css",
+        "source": "modules/Social/assets/status/styles/comment-menu.css",
         "line": 1,
         "context": [],
         "selector": ".status-comment-heading > .context-menu"
@@ -5243,7 +5243,7 @@
     ],
     "following-modal-grid": [
       {
-        "source": "App/Modules/Social/assets/users/styles/following-mobile.css",
+        "source": "modules/Social/assets/users/styles/following-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -5251,7 +5251,7 @@
         "selector": ".following-modal-grid"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 150,
         "context": [],
         "selector": ".following-modal-grid"
@@ -5367,7 +5367,7 @@
     ],
     "has-image": [
       {
-        "source": "App/Modules/Social/assets/content/styles/mobile.css",
+        "source": "modules/Social/assets/content/styles/mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -5375,19 +5375,19 @@
         "selector": ".status-link-card.has-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 26,
         "context": [],
         "selector": ".status-link-card.has-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 94,
         "context": [],
         "selector": ".status-link-card.has-image .status-link-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 212,
         "context": [],
         "selector": ".status-link-card.has-image .status-link-provider"
@@ -5411,7 +5411,7 @@
     ],
     "hashtag": [
       {
-        "source": "App/Modules/Social/assets/content/styles/hashtags.css",
+        "source": "modules/Social/assets/content/styles/hashtags.css",
         "line": 1,
         "context": [],
         "selector": ".hashtag"
@@ -5453,7 +5453,7 @@
     ],
     "home-feed-app": [
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed-mobile.css",
+        "source": "modules/Social/assets/status/styles/home-feed-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -5461,7 +5461,7 @@
         "selector": ".home-feed-app"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed-switch-mobile.css",
+        "source": "modules/Social/assets/status/styles/home-feed-switch-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -5469,7 +5469,7 @@
         "selector": ".home-feed-app > .alert"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed.css",
+        "source": "modules/Social/assets/status/styles/home-feed.css",
         "line": 1,
         "context": [],
         "selector": ".home-feed-app"
@@ -5477,7 +5477,7 @@
     ],
     "home-feed-section": [
       {
-        "source": "App/Modules/Social/assets/status/styles/feedback-mobile.css",
+        "source": "modules/Social/assets/status/styles/feedback-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -5485,7 +5485,7 @@
         "selector": ".home-feed-section > .alert"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed.css",
+        "source": "modules/Social/assets/status/styles/home-feed.css",
         "line": 7,
         "context": [],
         "selector": ".home-feed-section .status-feed"
@@ -5493,7 +5493,7 @@
     ],
     "home-feed-switch": [
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 9,
         "context": [],
         "selector": ".home-feed-toolbar > .home-feed-switch"
@@ -5501,43 +5501,43 @@
     ],
     "home-feed-toolbar": [
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 1,
         "context": [],
         "selector": ".home-feed-toolbar"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 9,
         "context": [],
         "selector": ".home-feed-toolbar > .home-feed-switch"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 16,
         "context": [],
         "selector": ".home-feed-toolbar > .archive-filter"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 22,
         "context": [],
         "selector": ".home-feed-toolbar .archive-filter > summary"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 28,
         "context": [],
         "selector": ".home-feed-toolbar .archive-filter > summary span"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 34,
         "context": [],
         "selector": ".home-feed-toolbar .archive-filter > summary svg"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 39,
         "context": [
           "@media (max-width: 899px)"
@@ -5545,7 +5545,7 @@
         "selector": ".home-feed-toolbar"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/home-feed-toolbar.css",
+        "source": "modules/Social/assets/site/styles/home-feed-toolbar.css",
         "line": 43,
         "context": [
           "@media (max-width: 899px)"
@@ -5615,31 +5615,31 @@
         "selector": ".badge .icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 195,
         "context": [],
         "selector": ".status-comment-like-button .icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 216,
         "context": [],
         "selector": ".status-link-provider .icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 313,
         "context": [],
         "selector": ".status-video-source .icon"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 105,
         "context": [],
         "selector": ".profile-stat .icon"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 135,
         "context": [],
         "selector": ".profile-member-since .icon"
@@ -5855,43 +5855,43 @@
         "selector": ".pagination-list > .pagination-link:not(.pagination-prev):not(.pagination-next):not(.is-active)"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 5,
         "context": [],
         "selector": ".status-reaction.is-active .status-like-icon-outline"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 5,
         "context": [],
         "selector": ".status-comment-like-button.is-active .status-like-icon-outline"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 10,
         "context": [],
         "selector": ".status-reaction.is-active .status-like-icon-filled"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 10,
         "context": [],
         "selector": ".status-comment-like-button.is-active .status-like-icon-filled"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 201,
         "context": [],
         "selector": ".status-comment-like-button.is-active"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 392,
         "context": [],
         "selector": ".status-reaction.is-active"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 155,
         "context": [],
         "selector": ".status-editor-suggestion.is-active"
@@ -5899,13 +5899,13 @@
     ],
     "is-child": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 35,
         "context": [],
         "selector": ".status-comment.is-child"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-mobile.css",
+        "source": "modules/Social/assets/content/styles/discussion-mobile.css",
         "line": 8,
         "context": [
           "@media (max-width: 899px)"
@@ -5923,13 +5923,13 @@
     ],
     "is-image-missing": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 83,
         "context": [],
         "selector": ".status-link-card.is-image-missing .status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 277,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"].is-image-missing .status-link-media"
@@ -5937,13 +5937,13 @@
     ],
     "is-image-ready": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 75,
         "context": [],
         "selector": ".status-link-card.is-image-ready .status-link-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 79,
         "context": [],
         "selector": ".status-link-card.is-image-ready .status-link-fallback-icon"
@@ -5951,7 +5951,7 @@
     ],
     "is-limit": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 115,
         "context": [],
         "selector": ".status-editor-counter.is-limit"
@@ -5971,7 +5971,7 @@
         "selector": ".is-loading"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/composer-loading.css",
+        "source": "modules/Social/assets/status/styles/composer-loading.css",
         "line": 1,
         "context": [],
         "selector": "[data-status-form].is-loading"
@@ -5979,13 +5979,13 @@
     ],
     "is-reply": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 113,
         "context": [],
         "selector": ".status-comment-form.is-reply"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-mobile.css",
+        "source": "modules/Social/assets/content/styles/discussion-mobile.css",
         "line": 3,
         "context": [
           "@media (max-width: 899px)"
@@ -6017,7 +6017,7 @@
     ],
     "is-warning": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 111,
         "context": [],
         "selector": ".status-editor-counter.is-warning"
@@ -6059,7 +6059,7 @@
         "selector": ".field > .label"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 67,
         "context": [],
         "selector": ".status-modal-form > .label"
@@ -6231,7 +6231,7 @@
     ],
     "mention-link": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 63,
         "context": [],
         "selector": ".mention-link"
@@ -7235,13 +7235,13 @@
     ],
     "profile-actions": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 140,
         "context": [],
         "selector": ".profile-actions"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 145,
         "context": [],
         "selector": ".profile-actions > *"
@@ -7249,19 +7249,19 @@
     ],
     "profile-avatar-button": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-avatar.css",
+        "source": "modules/Social/assets/users/styles/profile-avatar.css",
         "line": 1,
         "context": [],
         "selector": ".profile-avatar-button"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-avatar.css",
+        "source": "modules/Social/assets/users/styles/profile-avatar.css",
         "line": 7,
         "context": [],
         "selector": ".profile-avatar-button:hover"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-avatar.css",
+        "source": "modules/Social/assets/users/styles/profile-avatar.css",
         "line": 7,
         "context": [],
         "selector": ".profile-avatar-button:focus"
@@ -7269,7 +7269,7 @@
     ],
     "profile-card": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 16,
         "context": [],
         "selector": ".profile-card"
@@ -7277,7 +7277,7 @@
     ],
     "profile-card-body": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 21,
         "context": [],
         "selector": ".profile-card-body"
@@ -7285,7 +7285,7 @@
     ],
     "profile-details": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 56,
         "context": [],
         "selector": ".profile-details"
@@ -7293,7 +7293,7 @@
     ],
     "profile-edit-toggle": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 66,
         "context": [],
         "selector": ".profile-edit-toggle"
@@ -7301,19 +7301,19 @@
     ],
     "profile-editable-text": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-details.css",
+        "source": "modules/Social/assets/users/styles/profile-details.css",
         "line": 7,
         "context": [],
         "selector": ".profile-editable-text"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-details.css",
+        "source": "modules/Social/assets/users/styles/profile-details.css",
         "line": 23,
         "context": [],
         "selector": ".profile-editable-text:hover"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-details.css",
+        "source": "modules/Social/assets/users/styles/profile-details.css",
         "line": 23,
         "context": [],
         "selector": ".profile-editable-text:focus"
@@ -7321,13 +7321,13 @@
     ],
     "profile-identity": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 27,
         "context": [],
         "selector": ".profile-identity"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 36,
         "context": [],
         "selector": ".profile-identity .avatar"
@@ -7335,7 +7335,7 @@
     ],
     "profile-identity-main": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 43,
         "context": [],
         "selector": ".profile-identity-main"
@@ -7343,7 +7343,7 @@
     ],
     "profile-layout": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-layout-desktop.css",
+        "source": "modules/Social/assets/users/styles/profile-layout-desktop.css",
         "line": 2,
         "context": [
           "@media (min-width: 900px)"
@@ -7351,7 +7351,7 @@
         "selector": ".profile-layout"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 1,
         "context": [],
         "selector": ".profile-layout"
@@ -7359,13 +7359,13 @@
     ],
     "profile-main": [
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed.css",
+        "source": "modules/Social/assets/status/styles/home-feed.css",
         "line": 7,
         "context": [],
         "selector": ".profile-main .status-feed"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-main-desktop.css",
+        "source": "modules/Social/assets/users/styles/profile-main-desktop.css",
         "line": 2,
         "context": [
           "@media (min-width: 900px)"
@@ -7373,7 +7373,7 @@
         "selector": ".profile-main"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 12,
         "context": [],
         "selector": ".profile-main"
@@ -7381,13 +7381,13 @@
     ],
     "profile-member-since": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 122,
         "context": [],
         "selector": ".profile-member-since"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 135,
         "context": [],
         "selector": ".profile-member-since .icon"
@@ -7395,7 +7395,7 @@
     ],
     "profile-name": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 50,
         "context": [],
         "selector": ".profile-name"
@@ -7403,7 +7403,7 @@
     ],
     "profile-sidebar": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 7,
         "context": [],
         "selector": ".profile-sidebar"
@@ -7411,7 +7411,7 @@
     ],
     "profile-sidebar-stack": [
       {
-        "source": "App/Modules/Social/assets/site/styles/sidebar-sticky.css",
+        "source": "modules/Social/assets/site/styles/sidebar-sticky.css",
         "line": 2,
         "context": [
           "@media (min-width: 900px)"
@@ -7419,7 +7419,7 @@
         "selector": ".profile-sidebar-stack"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 61,
         "context": [],
         "selector": ".profile-sidebar-stack"
@@ -7427,31 +7427,31 @@
     ],
     "profile-stat": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 82,
         "context": [],
         "selector": ".profile-stat"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 90,
         "context": [],
         "selector": ".profile-stat:nth-child(-n + 3)"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 94,
         "context": [],
         "selector": ".profile-stat:not(:nth-child(3n))"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 98,
         "context": [],
         "selector": ".profile-stat > span"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 105,
         "context": [],
         "selector": ".profile-stat .icon"
@@ -7459,19 +7459,19 @@
     ],
     "profile-stat-button": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 110,
         "context": [],
         "selector": ".profile-stat-button"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 116,
         "context": [],
         "selector": ".profile-stat-button:hover"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 116,
         "context": [],
         "selector": ".profile-stat-button:focus-visible"
@@ -7479,13 +7479,13 @@
     ],
     "profile-stats": [
       {
-        "source": "App/Modules/Social/assets/users/styles/profile-details.css",
+        "source": "modules/Social/assets/users/styles/profile-details.css",
         "line": 1,
         "context": [],
         "selector": ".profile-stats strong"
       },
       {
-        "source": "App/Modules/Social/assets/users/styles/profile.css",
+        "source": "modules/Social/assets/users/styles/profile.css",
         "line": 73,
         "context": [],
         "selector": ".profile-stats"
@@ -7493,13 +7493,13 @@
     ],
     "public-content-meta": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-content-meta.css",
+        "source": "modules/Social/assets/site/styles/public-content-meta.css",
         "line": 1,
         "context": [],
         "selector": ".public-content-meta"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/author-meta.css",
+        "source": "modules/Social/assets/status/styles/author-meta.css",
         "line": 1,
         "context": [],
         "selector": ".status-author .public-content-meta"
@@ -7507,7 +7507,7 @@
     ],
     "public-layout": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-layout-desktop.css",
+        "source": "modules/Social/assets/site/styles/public-layout-desktop.css",
         "line": 2,
         "context": [
           "@media (min-width: 900px)"
@@ -7515,7 +7515,7 @@
         "selector": ".public-layout"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-layout.css",
+        "source": "modules/Social/assets/site/styles/public-layout.css",
         "line": 1,
         "context": [],
         "selector": ".public-layout"
@@ -7523,7 +7523,7 @@
     ],
     "public-list-header": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-inset-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-inset-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -7531,7 +7531,7 @@
         "selector": ".section .public-list-header"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -7539,7 +7539,7 @@
         "selector": ".public-list-header"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 7,
         "context": [
           "@media (max-width: 899px)"
@@ -7547,7 +7547,7 @@
         "selector": ".public-list-header.public-list-header-actions"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 1,
         "context": [],
         "selector": ".public-list-header"
@@ -7555,7 +7555,7 @@
     ],
     "public-list-header-actions": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 7,
         "context": [
           "@media (max-width: 899px)"
@@ -7563,7 +7563,7 @@
         "selector": ".public-list-header.public-list-header-actions"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 12,
         "context": [
           "@media (max-width: 899px)"
@@ -7571,7 +7571,7 @@
         "selector": ".public-list-header-actions > .public-list-title"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 17,
         "context": [
           "@media (max-width: 899px)"
@@ -7581,7 +7581,7 @@
     ],
     "public-list-title": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-mobile.css",
         "line": 12,
         "context": [
           "@media (max-width: 899px)"
@@ -7589,7 +7589,7 @@
         "selector": ".public-list-header-actions > .public-list-title"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+        "source": "modules/Social/assets/site/styles/public-list-header.css",
         "line": 9,
         "context": [],
         "selector": ".public-list-title"
@@ -7597,13 +7597,13 @@
     ],
     "public-sidebar": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-sidebar.css",
+        "source": "modules/Social/assets/site/styles/public-sidebar.css",
         "line": 1,
         "context": [],
         "selector": ".public-sidebar"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/sidebar-sticky.css",
+        "source": "modules/Social/assets/site/styles/sidebar-sticky.css",
         "line": 2,
         "context": [
           "@media (min-width: 900px)"
@@ -7613,13 +7613,13 @@
     ],
     "public-sidebar-card": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-sidebar.css",
+        "source": "modules/Social/assets/site/styles/public-sidebar.css",
         "line": 7,
         "context": [],
         "selector": ".public-sidebar-card"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-sidebar.css",
+        "source": "modules/Social/assets/site/styles/public-sidebar.css",
         "line": 11,
         "context": [],
         "selector": ".public-sidebar-card .card-header"
@@ -7627,13 +7627,13 @@
     ],
     "public-sidebar-footer": [
       {
-        "source": "App/Modules/Social/assets/site/styles/public-sidebar-footer.css",
+        "source": "modules/Social/assets/site/styles/public-sidebar-footer.css",
         "line": 1,
         "context": [],
         "selector": ".public-sidebar-footer"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-sidebar-footer.css",
+        "source": "modules/Social/assets/site/styles/public-sidebar-footer.css",
         "line": 7,
         "context": [],
         "selector": ".public-sidebar-footer a"
@@ -7747,7 +7747,7 @@
         "selector": ".section"
       },
       {
-        "source": "App/Modules/Social/assets/site/styles/public-list-header-inset-mobile.css",
+        "source": "modules/Social/assets/site/styles/public-list-header-inset-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -7963,37 +7963,37 @@
     ],
     "status-audio-card": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 329,
         "context": [],
         "selector": ".status-audio-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 335,
         "context": [],
         "selector": ".status-audio-card > .status-link-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 341,
         "context": [],
         "selector": ".status-audio-card .status-audio-player"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 345,
         "context": [],
         "selector": ".status-audio-card .status-video-placeholder"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 350,
         "context": [],
         "selector": ".status-audio-card .status-video-play"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 355,
         "context": [],
         "selector": ".status-audio-card .status-video-frame"
@@ -8001,13 +8001,13 @@
     ],
     "status-audio-player": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 1,
         "context": [],
         "selector": ".status-audio-player"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 341,
         "context": [],
         "selector": ".status-audio-card .status-audio-player"
@@ -8015,25 +8015,25 @@
     ],
     "status-author": [
       {
-        "source": "App/Modules/Social/assets/status/styles/author-meta.css",
+        "source": "modules/Social/assets/status/styles/author-meta.css",
         "line": 1,
         "context": [],
         "selector": ".status-author .public-content-meta"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-header.css",
+        "source": "modules/Social/assets/status/styles/status-header.css",
         "line": 8,
         "context": [],
         "selector": ".status-author"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-header.css",
+        "source": "modules/Social/assets/status/styles/status-header.css",
         "line": 15,
         "context": [],
         "selector": ".status-author a"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-text.css",
+        "source": "modules/Social/assets/status/styles/status-text.css",
         "line": 1,
         "context": [],
         "selector": ".status-author a:hover"
@@ -8041,13 +8041,13 @@
     ],
     "status-body": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 1,
         "context": [],
         "selector": ".status-body"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 23,
         "context": [],
         "selector": ".status-post-modal-content .status-body"
@@ -8055,7 +8055,7 @@
     ],
     "status-card": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-feed.css",
+        "source": "modules/Social/assets/status/styles/status-feed.css",
         "line": 14,
         "context": [],
         "selector": ".status-card"
@@ -8063,7 +8063,7 @@
     ],
     "status-card-body": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-feed.css",
+        "source": "modules/Social/assets/status/styles/status-feed.css",
         "line": 19,
         "context": [],
         "selector": ".status-card-body"
@@ -8071,19 +8071,19 @@
     ],
     "status-comment": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 28,
         "context": [],
         "selector": ".status-comment"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 35,
         "context": [],
         "selector": ".status-comment.is-child"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-mobile.css",
+        "source": "modules/Social/assets/content/styles/discussion-mobile.css",
         "line": 8,
         "context": [
           "@media (max-width: 899px)"
@@ -8093,7 +8093,7 @@
     ],
     "status-comment-author": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 54,
         "context": [],
         "selector": ".status-comment-author"
@@ -8101,7 +8101,7 @@
     ],
     "status-comment-body": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 51,
         "context": [],
         "selector": ".status-comment-body"
@@ -8109,7 +8109,7 @@
     ],
     "status-comment-bubble": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 43,
         "context": [],
         "selector": ".status-comment-bubble"
@@ -8117,13 +8117,13 @@
     ],
     "status-comment-diff-added": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 30,
         "context": [],
         "selector": ".status-comment-diff-added"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 44,
         "context": [],
         "selector": ".status-comment-diff-added"
@@ -8131,7 +8131,7 @@
     ],
     "status-comment-diff-marker": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 230,
         "context": [],
         "selector": ".status-comment-diff-marker"
@@ -8139,19 +8139,19 @@
     ],
     "status-comment-diff-removed": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 30,
         "context": [],
         "selector": ".status-comment-diff-removed"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 38,
         "context": [],
         "selector": ".status-comment-diff-removed"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 233,
         "context": [],
         "selector": ".status-comment-diff-removed"
@@ -8159,19 +8159,19 @@
     ],
     "status-comment-editor": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 155,
         "context": [],
         "selector": ".status-comment-editor"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 160,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 171,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input:focus"
@@ -8179,19 +8179,19 @@
     ],
     "status-comment-form": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 105,
         "context": [],
         "selector": ".status-comment-form"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 113,
         "context": [],
         "selector": ".status-comment-form.is-reply"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-mobile.css",
+        "source": "modules/Social/assets/content/styles/discussion-mobile.css",
         "line": 3,
         "context": [
           "@media (max-width: 899px)"
@@ -8199,7 +8199,7 @@
         "selector": ".status-comment-form"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-mobile.css",
+        "source": "modules/Social/assets/content/styles/discussion-mobile.css",
         "line": 3,
         "context": [
           "@media (max-width: 899px)"
@@ -8209,13 +8209,13 @@
     ],
     "status-comment-heading": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 63,
         "context": [],
         "selector": ".status-comment-heading"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/comment-menu.css",
+        "source": "modules/Social/assets/status/styles/comment-menu.css",
         "line": 1,
         "context": [],
         "selector": ".status-comment-heading > .context-menu"
@@ -8223,7 +8223,7 @@
     ],
     "status-comment-heading-time": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 71,
         "context": [],
         "selector": ".status-comment-heading-time"
@@ -8231,7 +8231,7 @@
     ],
     "status-comment-history": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 1,
         "context": [],
         "selector": ".status-comment-history"
@@ -8239,13 +8239,13 @@
     ],
     "status-comment-history-diff": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 22,
         "context": [],
         "selector": ".status-comment-history-diff"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 227,
         "context": [],
         "selector": ".status-comment-history-diff"
@@ -8253,7 +8253,7 @@
     ],
     "status-comment-history-entry": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 7,
         "context": [],
         "selector": ".status-comment-history-entry"
@@ -8261,7 +8261,7 @@
     ],
     "status-comment-history-meta": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 16,
         "context": [],
         "selector": ".status-comment-history-meta"
@@ -8269,13 +8269,13 @@
     ],
     "status-comment-input": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 140,
         "context": [],
         "selector": ".status-comment-input"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 150,
         "context": [],
         "selector": ".status-comment-input:focus"
@@ -8283,13 +8283,13 @@
     ],
     "status-comment-input-shell": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 119,
         "context": [],
         "selector": ".status-comment-input-shell"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 133,
         "context": [],
         "selector": ".status-comment-input-shell:focus-within"
@@ -8297,7 +8297,7 @@
     ],
     "status-comment-like": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 188,
         "context": [],
         "selector": ".status-comment-like"
@@ -8305,43 +8305,43 @@
     ],
     "status-comment-like-button": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 5,
         "context": [],
         "selector": ".status-comment-like-button.is-active .status-like-icon-outline"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 10,
         "context": [],
         "selector": ".status-comment-like-button.is-active .status-like-icon-filled"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 195,
         "context": [],
         "selector": ".status-comment-like-button .icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 201,
         "context": [],
         "selector": ".status-comment-like-button.is-active"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 206,
         "context": [],
         "selector": ".status-comment-like-button"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 221,
         "context": [],
         "selector": ".status-comment-like-button:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 224,
         "context": [],
         "selector": ".status-comment-like-button:focus-visible"
@@ -8349,7 +8349,7 @@
     ],
     "status-comment-list": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 23,
         "context": [],
         "selector": ".status-comment-list"
@@ -8357,13 +8357,13 @@
     ],
     "status-comment-main": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 39,
         "context": [],
         "selector": ".status-comment-main"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 93,
         "context": [],
         "selector": ".status-comment-main:has(> .status-comment-meta > .status-reply-details[open]) > .status-reply-form-container"
@@ -8371,13 +8371,13 @@
     ],
     "status-comment-meta": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 58,
         "context": [],
         "selector": ".status-comment-meta"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 93,
         "context": [],
         "selector": ".status-comment-main:has(> .status-comment-meta > .status-reply-details[open]) > .status-reply-form-container"
@@ -8385,7 +8385,7 @@
     ],
     "status-comment-replies": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 98,
         "context": [],
         "selector": ".status-comment-replies"
@@ -8393,7 +8393,7 @@
     ],
     "status-comment-submit": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 177,
         "context": [],
         "selector": ".status-comment-submit"
@@ -8401,7 +8401,7 @@
     ],
     "status-comments": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 16,
         "context": [],
         "selector": ".status-comments"
@@ -8409,7 +8409,7 @@
     ],
     "status-comments-thread": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 14,
         "context": [],
         "selector": ".status-comments-thread"
@@ -8417,25 +8417,25 @@
     ],
     "status-compose-actions": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 40,
         "context": [],
         "selector": ".status-compose-actions"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 47,
         "context": [],
         "selector": ".status-compose-actions .status-image-field"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 51,
         "context": [],
         "selector": ".status-compose-actions .status-image-preview"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 60,
         "context": [],
         "selector": ".status-compose-actions .status-image-preview img"
@@ -8443,13 +8443,13 @@
     ],
     "status-compose-counter": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 26,
         "context": [],
         "selector": ".status-compose-counter"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 34,
         "context": [],
         "selector": ".status-compose-counter .status-editor-meta"
@@ -8457,7 +8457,7 @@
     ],
     "status-compose-footer": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 19,
         "context": [],
         "selector": ".status-compose-footer"
@@ -8465,19 +8465,19 @@
     ],
     "status-compose-main": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 10,
         "context": [],
         "selector": ".status-compose-main"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 15,
         "context": [],
         "selector": ".status-compose-main .btn"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 56,
         "context": [],
         "selector": ".status-compose-main .status-image-picker"
@@ -8485,13 +8485,13 @@
     ],
     "status-compose-row": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-avatars.css",
+        "source": "modules/Social/assets/status/styles/status-avatars.css",
         "line": 1,
         "context": [],
         "selector": ".status-compose-row > .avatar"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-content-mobile.css",
+        "source": "modules/Social/assets/status/styles/status-content-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -8499,7 +8499,7 @@
         "selector": ".status-compose-row"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 3,
         "context": [],
         "selector": ".status-compose-row"
@@ -8517,19 +8517,19 @@
     ],
     "status-editor-counter": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 105,
         "context": [],
         "selector": ".status-editor-counter"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 111,
         "context": [],
         "selector": ".status-editor-counter.is-warning"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 115,
         "context": [],
         "selector": ".status-editor-counter.is-limit"
@@ -8537,19 +8537,19 @@
     ],
     "status-editor-input": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 160,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 171,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input:focus"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/mobile.css",
+        "source": "modules/Social/assets/content/styles/mobile.css",
         "line": 11,
         "context": [
           "@media (max-width: 899px)"
@@ -8557,25 +8557,25 @@
         "selector": ".status-editor-input"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 69,
         "context": [],
         "selector": ".status-editor-input"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 87,
         "context": [],
         "selector": ".status-editor-input:focus"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 92,
         "context": [],
         "selector": ".status-editor-input:empty::before"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 69,
         "context": [],
         "selector": ".status-modal-form .status-editor-input"
@@ -8583,13 +8583,13 @@
     ],
     "status-editor-meta": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 98,
         "context": [],
         "selector": ".status-editor-meta"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 34,
         "context": [],
         "selector": ".status-compose-counter .status-editor-meta"
@@ -8597,7 +8597,7 @@
     ],
     "status-editor-shell": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 65,
         "context": [],
         "selector": ".status-editor-shell"
@@ -8605,25 +8605,25 @@
     ],
     "status-editor-suggestion": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 139,
         "context": [],
         "selector": ".status-editor-suggestion"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 155,
         "context": [],
         "selector": ".status-editor-suggestion:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 155,
         "context": [],
         "selector": ".status-editor-suggestion:focus"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 155,
         "context": [],
         "selector": ".status-editor-suggestion.is-active"
@@ -8631,13 +8631,13 @@
     ],
     "status-editor-suggestion-avatar": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 162,
         "context": [],
         "selector": ".status-editor-suggestion-avatar"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 178,
         "context": [],
         "selector": "img.status-editor-suggestion-avatar"
@@ -8645,7 +8645,7 @@
     ],
     "status-editor-suggestion-text": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 182,
         "context": [],
         "selector": ".status-editor-suggestion-text"
@@ -8653,13 +8653,13 @@
     ],
     "status-editor-suggestions": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 119,
         "context": [],
         "selector": ".status-editor-suggestions"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 135,
         "context": [],
         "selector": ".status-editor-suggestions[hidden]"
@@ -8667,7 +8667,7 @@
     ],
     "status-embed-preview": [
       {
-        "source": "App/Modules/Social/assets/status/styles/embed-preview.css",
+        "source": "modules/Social/assets/status/styles/embed-preview.css",
         "line": 1,
         "context": [],
         "selector": ".status-embed-preview"
@@ -8675,19 +8675,19 @@
     ],
     "status-feed": [
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed.css",
+        "source": "modules/Social/assets/status/styles/home-feed.css",
         "line": 7,
         "context": [],
         "selector": ".home-feed-section .status-feed"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/home-feed.css",
+        "source": "modules/Social/assets/status/styles/home-feed.css",
         "line": 7,
         "context": [],
         "selector": ".profile-main .status-feed"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-feed-mobile.css",
+        "source": "modules/Social/assets/status/styles/status-feed-mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -8695,7 +8695,7 @@
         "selector": ".status-feed"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-feed.css",
+        "source": "modules/Social/assets/status/styles/status-feed.css",
         "line": 1,
         "context": [],
         "selector": ".status-feed"
@@ -8703,7 +8703,7 @@
     ],
     "status-feed-more": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-feed.css",
+        "source": "modules/Social/assets/status/styles/status-feed.css",
         "line": 12,
         "context": [],
         "selector": ".status-feed-more"
@@ -8711,7 +8711,7 @@
     ],
     "status-feed-spacer": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-feed.css",
+        "source": "modules/Social/assets/status/styles/status-feed.css",
         "line": 7,
         "context": [],
         "selector": ".status-feed-spacer"
@@ -8719,7 +8719,7 @@
     ],
     "status-field": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 51,
         "context": [],
         "selector": ".status-field"
@@ -8727,7 +8727,7 @@
     ],
     "status-header": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-header.css",
+        "source": "modules/Social/assets/status/styles/status-header.css",
         "line": 1,
         "context": [],
         "selector": ".status-header"
@@ -8735,13 +8735,13 @@
     ],
     "status-image": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 28,
         "context": [],
         "selector": ".status-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 37,
         "context": [],
         "selector": ".status-image img"
@@ -8749,7 +8749,7 @@
     ],
     "status-image-alt-wrap": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 16,
         "context": [],
         "selector": ".status-image-alt-wrap[hidden]"
@@ -8757,19 +8757,19 @@
     ],
     "status-image-field": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 1,
         "context": [],
         "selector": ".status-image-field"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 16,
         "context": [],
         "selector": ".status-image-field[hidden]"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 47,
         "context": [],
         "selector": ".status-compose-actions .status-image-field"
@@ -8777,7 +8777,7 @@
     ],
     "status-image-link": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 45,
         "context": [],
         "selector": ".status-image-link"
@@ -8785,7 +8785,7 @@
     ],
     "status-image-picker": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 56,
         "context": [],
         "selector": ".status-compose-main .status-image-picker"
@@ -8793,31 +8793,31 @@
     ],
     "status-image-preview": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 6,
         "context": [],
         "selector": ".status-image-preview"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 16,
         "context": [],
         "selector": ".status-image-preview[hidden]"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 22,
         "context": [],
         "selector": ".status-image-preview img"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 51,
         "context": [],
         "selector": ".status-compose-actions .status-image-preview"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 60,
         "context": [],
         "selector": ".status-compose-actions .status-image-preview img"
@@ -8857,7 +8857,7 @@
     ],
     "status-inline-link": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-inline-link.css",
+        "source": "modules/Social/assets/status/styles/status-inline-link.css",
         "line": 1,
         "context": [],
         "selector": ".status-inline-link"
@@ -8865,19 +8865,19 @@
     ],
     "status-like-icon-filled": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 1,
         "context": [],
         "selector": ".status-like-icon-filled"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 10,
         "context": [],
         "selector": ".status-reaction.is-active .status-like-icon-filled"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 10,
         "context": [],
         "selector": ".status-comment-like-button.is-active .status-like-icon-filled"
@@ -8885,13 +8885,13 @@
     ],
     "status-like-icon-outline": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 5,
         "context": [],
         "selector": ".status-reaction.is-active .status-like-icon-outline"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 5,
         "context": [],
         "selector": ".status-comment-like-button.is-active .status-like-icon-outline"
@@ -8899,7 +8899,7 @@
     ],
     "status-link-account": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 236,
         "context": [],
         "selector": ".status-link-account"
@@ -8907,7 +8907,7 @@
     ],
     "status-link-card": [
       {
-        "source": "App/Modules/Social/assets/content/styles/mobile.css",
+        "source": "modules/Social/assets/content/styles/mobile.css",
         "line": 2,
         "context": [
           "@media (max-width: 899px)"
@@ -8915,115 +8915,115 @@
         "selector": ".status-link-card.has-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 7,
         "context": [],
         "selector": ".status-link-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 16,
         "context": [],
         "selector": ".status-link-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 26,
         "context": [],
         "selector": ".status-link-card.has-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 32,
         "context": [],
         "selector": ".status-link-card:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 32,
         "context": [],
         "selector": ".status-link-card:focus"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 75,
         "context": [],
         "selector": ".status-link-card.is-image-ready .status-link-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 79,
         "context": [],
         "selector": ".status-link-card.is-image-ready .status-link-fallback-icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 83,
         "context": [],
         "selector": ".status-link-card.is-image-missing .status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 94,
         "context": [],
         "selector": ".status-link-card.has-image .status-link-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 212,
         "context": [],
         "selector": ".status-link-card.has-image .status-link-provider"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 221,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"]"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 244,
         "context": [],
         "selector": ".status-social-link > .status-link-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 254,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] .status-link-copy strong"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 258,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] .status-link-copy small"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 266,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] .status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 273,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] > .status-link-icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 277,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"].is-image-missing .status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 281,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"audio\"]"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 335,
         "context": [],
         "selector": ".status-audio-card > .status-link-card"
@@ -9031,55 +9031,55 @@
     ],
     "status-link-copy": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 87,
         "context": [],
         "selector": ".status-link-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 94,
         "context": [],
         "selector": ".status-link-card.has-image .status-link-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 99,
         "context": [],
         "selector": ".status-link-copy strong"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 107,
         "context": [],
         "selector": ".status-link-copy span"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 117,
         "context": [],
         "selector": ".status-link-copy small"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 249,
         "context": [],
         "selector": ".status-social-link > .status-link-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 254,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] .status-link-copy strong"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 258,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] .status-link-copy small"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 262,
         "context": [],
         "selector": ".status-social-link > .status-link-copy span"
@@ -9087,13 +9087,13 @@
     ],
     "status-link-fallback-icon": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 69,
         "context": [],
         "selector": ".status-link-fallback-icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 79,
         "context": [],
         "selector": ".status-link-card.is-image-ready .status-link-fallback-icon"
@@ -9101,13 +9101,13 @@
     ],
     "status-link-icon": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 38,
         "context": [],
         "selector": ".status-link-icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 273,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] > .status-link-icon"
@@ -9115,13 +9115,13 @@
     ],
     "status-link-image": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 58,
         "context": [],
         "selector": ".status-link-media .status-link-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 75,
         "context": [],
         "selector": ".status-link-card.is-image-ready .status-link-image"
@@ -9129,7 +9129,7 @@
     ],
     "status-link-media": [
       {
-        "source": "App/Modules/Social/assets/content/styles/mobile.css",
+        "source": "modules/Social/assets/content/styles/mobile.css",
         "line": 6,
         "context": [
           "@media (max-width: 899px)"
@@ -9137,31 +9137,31 @@
         "selector": ".status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 48,
         "context": [],
         "selector": ".status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 58,
         "context": [],
         "selector": ".status-link-media .status-link-image"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 83,
         "context": [],
         "selector": ".status-link-card.is-image-missing .status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 266,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"] .status-link-media"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 277,
         "context": [],
         "selector": ".status-link-card[data-card-kind=\"social\"].is-image-missing .status-link-media"
@@ -9169,25 +9169,25 @@
     ],
     "status-link-provider": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 202,
         "context": [],
         "selector": ".status-link-provider"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 212,
         "context": [],
         "selector": ".status-link-card.has-image .status-link-provider"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 216,
         "context": [],
         "selector": ".status-link-provider .icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 229,
         "context": [],
         "selector": ".status-social-link > .status-link-provider"
@@ -9195,7 +9195,7 @@
     ],
     "status-manage": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 359,
         "context": [],
         "selector": ".status-manage"
@@ -9203,19 +9203,19 @@
     ],
     "status-manage-icon": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 380,
         "context": [],
         "selector": ".status-manage-icon"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 387,
         "context": [],
         "selector": ".status-manage-icon:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 387,
         "context": [],
         "selector": ".status-manage-icon:focus"
@@ -9223,7 +9223,7 @@
     ],
     "status-manage-menu": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-menu.css",
+        "source": "modules/Social/assets/status/styles/status-menu.css",
         "line": 1,
         "context": [],
         "selector": ".status-manage-menu > summary"
@@ -9231,13 +9231,13 @@
     ],
     "status-manage-top": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 371,
         "context": [],
         "selector": ".status-manage-top"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 376,
         "context": [],
         "selector": ".status-manage-top form"
@@ -9245,19 +9245,19 @@
     ],
     "status-modal-form": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 65,
         "context": [],
         "selector": ".status-modal-form"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 67,
         "context": [],
         "selector": ".status-modal-form > .label"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-editing.css",
+        "source": "modules/Social/assets/status/styles/status-editing.css",
         "line": 69,
         "context": [],
         "selector": ".status-modal-form .status-editor-input"
@@ -9265,13 +9265,13 @@
     ],
     "status-post-modal-content": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 18,
         "context": [],
         "selector": ".status-post-modal-content"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 23,
         "context": [],
         "selector": ".status-post-modal-content .status-body"
@@ -9279,25 +9279,25 @@
     ],
     "status-reaction": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 5,
         "context": [],
         "selector": ".status-reaction.is-active .status-like-icon-outline"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-content.css",
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
         "line": 10,
         "context": [],
         "selector": ".status-reaction.is-active .status-like-icon-filled"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 392,
         "context": [],
         "selector": ".status-reaction.is-active"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 398,
         "context": [],
         "selector": ".status-reaction"
@@ -9305,13 +9305,13 @@
     ],
     "status-reactions": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 359,
         "context": [],
         "selector": ".status-reactions"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 367,
         "context": [],
         "selector": ".status-reactions"
@@ -9319,25 +9319,25 @@
     ],
     "status-reply-details": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 70,
         "context": [],
         "selector": ".status-reply-details"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 75,
         "context": [],
         "selector": ".status-reply-details summary"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 81,
         "context": [],
         "selector": ".status-reply-details summary::-webkit-details-marker"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 93,
         "context": [],
         "selector": ".status-comment-main:has(> .status-comment-meta > .status-reply-details[open]) > .status-reply-form-container"
@@ -9345,13 +9345,13 @@
     ],
     "status-reply-form-container": [
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 86,
         "context": [],
         "selector": ".status-reply-form-container"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+        "source": "modules/Social/assets/content/styles/discussion-editing.css",
         "line": 93,
         "context": [],
         "selector": ".status-comment-main:has(> .status-comment-meta > .status-reply-details[open]) > .status-reply-form-container"
@@ -9359,31 +9359,31 @@
     ],
     "status-social-link": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 7,
         "context": [],
         "selector": ".status-social-link"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 229,
         "context": [],
         "selector": ".status-social-link > .status-link-provider"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 244,
         "context": [],
         "selector": ".status-social-link > .status-link-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 249,
         "context": [],
         "selector": ".status-social-link > .status-link-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 262,
         "context": [],
         "selector": ".status-social-link > .status-link-copy span"
@@ -9391,13 +9391,13 @@
     ],
     "status-tags": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 45,
         "context": [],
         "selector": ".status-tags"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 51,
         "context": [],
         "selector": ".status-tags > span"
@@ -9405,43 +9405,43 @@
     ],
     "status-tags-overflow": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 16,
         "context": [],
         "selector": ".status-tags-overflow > summary:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 16,
         "context": [],
         "selector": ".status-tags-overflow > summary:focus-visible"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 24,
         "context": [],
         "selector": ".status-tags-overflow"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 31,
         "context": [],
         "selector": ".status-tags-overflow > summary"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 41,
         "context": [],
         "selector": ".status-tags-overflow > summary::-webkit-details-marker"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 55,
         "context": [],
         "selector": ".status-tags-overflow[open]"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 59,
         "context": [],
         "selector": ".status-tags-overflow .tag-link"
@@ -9449,13 +9449,13 @@
     ],
     "status-textarea": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 56,
         "context": [],
         "selector": ".status-textarea"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-editing.css",
+        "source": "modules/Social/assets/content/styles/status-editing.css",
         "line": 61,
         "context": [],
         "selector": ".status-textarea[hidden]"
@@ -9463,19 +9463,19 @@
     ],
     "status-time-button": [
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 1,
         "context": [],
         "selector": ".status-time-button"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 9,
         "context": [],
         "selector": ".status-time-button:hover"
       },
       {
-        "source": "App/Modules/Social/assets/status/styles/status-detail.css",
+        "source": "modules/Social/assets/status/styles/status-detail.css",
         "line": 9,
         "context": [],
         "selector": ".status-time-button:focus"
@@ -9483,13 +9483,13 @@
     ],
     "status-translation": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 69,
         "context": [],
         "selector": ".status-translation"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 91,
         "context": [],
         "selector": ".status-translation [role=\"status\"]"
@@ -9497,19 +9497,19 @@
     ],
     "status-translation-link": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 73,
         "context": [],
         "selector": ".status-translation-link"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 81,
         "context": [],
         "selector": ".status-translation-link:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 86,
         "context": [],
         "selector": ".status-translation-link:disabled"
@@ -9517,7 +9517,7 @@
     ],
     "status-translation-output": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 96,
         "context": [],
         "selector": ".status-translation-output"
@@ -9525,25 +9525,25 @@
     ],
     "status-video-card": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 7,
         "context": [],
         "selector": ".status-video-card"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 318,
         "context": [],
         "selector": ".status-video-card[data-card-kind=\"reel\"]"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 323,
         "context": [],
         "selector": ".status-video-card[data-card-kind=\"reel\"] .status-video-placeholder"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 323,
         "context": [],
         "selector": ".status-video-card[data-card-kind=\"reel\"] .status-video-frame"
@@ -9551,31 +9551,31 @@
     ],
     "status-video-copy": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 87,
         "context": [],
         "selector": ".status-video-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 99,
         "context": [],
         "selector": ".status-video-copy strong"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 117,
         "context": [],
         "selector": ".status-video-copy small"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 182,
         "context": [],
         "selector": ".status-video-copy"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 191,
         "context": [],
         "selector": ".status-video-copy small"
@@ -9583,19 +9583,19 @@
     ],
     "status-video-frame": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 195,
         "context": [],
         "selector": ".status-video-frame"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 323,
         "context": [],
         "selector": ".status-video-card[data-card-kind=\"reel\"] .status-video-frame"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 355,
         "context": [],
         "selector": ".status-audio-card .status-video-frame"
@@ -9603,31 +9603,31 @@
     ],
     "status-video-placeholder": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 127,
         "context": [],
         "selector": ".status-video-placeholder"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 144,
         "context": [],
         "selector": ".status-video-placeholder:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 144,
         "context": [],
         "selector": ".status-video-placeholder:focus"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 323,
         "context": [],
         "selector": ".status-video-card[data-card-kind=\"reel\"] .status-video-placeholder"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 345,
         "context": [],
         "selector": ".status-audio-card .status-video-placeholder"
@@ -9635,19 +9635,19 @@
     ],
     "status-video-play": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 163,
         "context": [],
         "selector": ".status-video-thumb + .status-video-play"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 167,
         "context": [],
         "selector": ".status-video-play"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 350,
         "context": [],
         "selector": ".status-audio-card .status-video-play"
@@ -9655,7 +9655,7 @@
     ],
     "status-video-provider": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 286,
         "context": [],
         "selector": ".status-video-provider"
@@ -9663,19 +9663,19 @@
     ],
     "status-video-source": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 299,
         "context": [],
         "selector": ".status-video-source"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 309,
         "context": [],
         "selector": ".status-video-source:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 313,
         "context": [],
         "selector": ".status-video-source .icon"
@@ -9683,19 +9683,19 @@
     ],
     "status-video-thumb": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 149,
         "context": [],
         "selector": ".status-video-thumb"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 156,
         "context": [],
         "selector": ".status-video-thumb img"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-content.css",
+        "source": "modules/Social/assets/content/styles/status-content.css",
         "line": 163,
         "context": [],
         "selector": ".status-video-thumb + .status-video-play"
@@ -10091,25 +10091,25 @@
     ],
     "tag-link": [
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 8,
         "context": [],
         "selector": ".tag-link"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 16,
         "context": [],
         "selector": ".tag-link:hover"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 16,
         "context": [],
         "selector": ".tag-link:focus-visible"
       },
       {
-        "source": "App/Modules/Social/assets/content/styles/status-text.css",
+        "source": "modules/Social/assets/content/styles/status-text.css",
         "line": 59,
         "context": [],
         "selector": ".status-tags-overflow .tag-link"
@@ -10345,7 +10345,7 @@
     ],
     "topic-list": [
       {
-        "source": "App/Modules/Social/assets/site/styles/sidebar-lists.css",
+        "source": "modules/Social/assets/site/styles/sidebar-lists.css",
         "line": 1,
         "context": [],
         "selector": ".topic-list"
@@ -10353,7 +10353,7 @@
     ],
     "topic-name": [
       {
-        "source": "App/Modules/Social/assets/site/styles/sidebar-lists.css",
+        "source": "modules/Social/assets/site/styles/sidebar-lists.css",
         "line": 6,
         "context": [],
         "selector": ".topic-name"
@@ -11540,7 +11540,7 @@
         {
           "selector": ".status-comment-history-diff",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 22,
           "declarations": [
             [
@@ -11564,7 +11564,7 @@
         {
           "selector": ".status-comment-history-diff",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 227,
           "declarations": [
             [
@@ -11586,7 +11586,7 @@
         {
           "selector": ".status-comment-diff-removed",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 30,
           "declarations": [
             [
@@ -11606,7 +11606,7 @@
         {
           "selector": ".status-comment-diff-removed",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 38,
           "declarations": [
             [
@@ -11622,7 +11622,7 @@
         {
           "selector": ".status-comment-diff-removed",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 233,
           "declarations": [
             [
@@ -11640,7 +11640,7 @@
         {
           "selector": ".status-comment-diff-added",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 30,
           "declarations": [
             [
@@ -11660,7 +11660,7 @@
         {
           "selector": ".status-comment-diff-added",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/discussion-editing.css",
+          "source": "modules/Social/assets/content/styles/discussion-editing.css",
           "line": 44,
           "declarations": [
             [
@@ -11686,7 +11686,7 @@
         {
           "selector": ".status-link-card",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 7,
           "declarations": [
             [
@@ -11710,7 +11710,7 @@
         {
           "selector": ".status-link-card",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 16,
           "declarations": [
             [
@@ -11752,7 +11752,7 @@
         {
           "selector": ".status-video-copy",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 87,
           "declarations": [
             [
@@ -11772,7 +11772,7 @@
         {
           "selector": ".status-video-copy",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 182,
           "declarations": [
             [
@@ -11810,7 +11810,7 @@
         {
           "selector": ".status-video-copy small",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 117,
           "declarations": [
             [
@@ -11842,7 +11842,7 @@
         {
           "selector": ".status-video-copy small",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 191,
           "declarations": [
             [
@@ -11860,7 +11860,7 @@
         {
           "selector": ".status-reactions",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 359,
           "declarations": [
             [
@@ -11884,7 +11884,7 @@
         {
           "selector": ".status-reactions",
           "context": [],
-          "source": "App/Modules/Social/assets/content/styles/status-content.css",
+          "source": "modules/Social/assets/content/styles/status-content.css",
           "line": 367,
           "declarations": [
             [
@@ -11902,7 +11902,7 @@
         {
           "selector": ".archive-actions .archive-filter > summary",
           "context": [],
-          "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+          "source": "modules/Social/assets/site/styles/public-list-header.css",
           "line": 15,
           "declarations": [
             [
@@ -11914,7 +11914,7 @@
         {
           "selector": ".archive-actions .archive-filter > summary",
           "context": [],
-          "source": "App/Modules/Social/assets/site/styles/public-list-header.css",
+          "source": "modules/Social/assets/site/styles/public-list-header.css",
           "line": 18,
           "declarations": [
             [
@@ -11961,7 +11961,19 @@
       "methods": [
         {
           "name": "current",
-          "line": 95
+          "line": 92
+        },
+        {
+          "name": "current",
+          "line": 106
+        },
+        {
+          "name": "error",
+          "line": 119
+        },
+        {
+          "name": "finish",
+          "line": 125
         }
       ]
     },
@@ -12099,6 +12111,10 @@
       ]
     },
     {
+      "source": "App/Core/Ui/assets/descriptions.js",
+      "methods": []
+    },
+    {
       "source": "App/Core/Ui/assets/dialog-history.js",
       "methods": [
         {
@@ -12186,35 +12202,35 @@
       "methods": [
         {
           "name": "data",
-          "line": 31
+          "line": 46
         },
         {
           "name": "validate",
-          "line": 32
+          "line": 47
         },
         {
           "name": "setSubmitGuard",
-          "line": 36
+          "line": 51
         },
         {
           "name": "canSubmit",
-          "line": 37
+          "line": 52
         },
         {
           "name": "request",
-          "line": 38
+          "line": 53
         },
         {
           "name": "cancel",
-          "line": 66
+          "line": 75
         },
         {
           "name": "dispose",
-          "line": 67
+          "line": 76
         },
         {
           "name": "bind",
-          "line": 68
+          "line": 104
         }
       ]
     },
@@ -12231,6 +12247,10 @@
       "methods": []
     },
     {
+      "source": "App/Core/Ui/assets/image-selection.js",
+      "methods": []
+    },
+    {
       "source": "App/Core/Ui/assets/image-uploads.js",
       "methods": []
     },
@@ -12242,22 +12262,30 @@
       "source": "App/Core/Ui/assets/list-navigation.js",
       "methods": [
         {
+          "name": "preserve",
+          "line": 36
+        },
+        {
           "name": "register",
-          "line": 12
+          "line": 60
         },
         {
           "name": "isRead",
-          "line": 17
+          "line": 66
         },
         {
           "name": "result",
-          "line": 20
+          "line": 69
         },
         {
           "name": "url",
-          "line": 31
+          "line": 80
         }
       ]
+    },
+    {
+      "source": "App/Core/Ui/assets/page-load.js",
+      "methods": []
     },
     {
       "source": "App/Core/Ui/assets/popovers.js",
@@ -12301,11 +12329,11 @@
       "methods": [
         {
           "name": "dispose",
-          "line": 96
+          "line": 97
         },
         {
           "name": "init",
-          "line": 97
+          "line": 98
         }
       ]
     }
@@ -12320,7 +12348,7 @@
     "App/Core/Ui/templates/head.php",
     "App/Core/Ui/templates/public-footer.php",
     "App/Core/Ui/templates/public-shell.php",
-    "App/Modules/Social/templates/status/embed.php"
+    "modules/Social/templates/status/embed.php"
   ],
   "php_renderers": [
     {
@@ -12367,7 +12395,7 @@
   ],
   "additional_css": [
     {
-      "source": "App/Modules/Social/assets/embed/embed.css",
+      "source": "modules/Social/assets/embed/embed.css",
       "classes": [
         "embed-card",
         "share-code",
@@ -13030,69 +13058,69 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/content/styles/discussion-content.css": [
+    "modules/Social/assets/content/styles/discussion-content.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/content/styles/discussion-editing.css": [
+    "modules/Social/assets/content/styles/discussion-editing.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/content/styles/discussion-mobile.css": [
+    "modules/Social/assets/content/styles/discussion-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/content/styles/hashtags.css": [
+    "modules/Social/assets/content/styles/hashtags.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/content/styles/mobile.css": [
+    "modules/Social/assets/content/styles/mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
-        "routes": []
-      },
-      {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
-        "routes": []
-      }
-    ],
-    "App/Modules/Social/assets/content/styles/status-content.css": [
-      {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/content/styles/status-editing.css": [
+    "modules/Social/assets/content/styles/status-content.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
+        "routes": []
+      },
+      {
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/content/styles/status-text.css": [
+    "modules/Social/assets/content/styles/status-editing.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": []
       }
     ],
-    "App/Modules/Social/assets/site/styles/home-feed-toolbar.css": [
+    "modules/Social/assets/content/styles/status-text.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
+        "routes": []
+      }
+    ],
+    "modules/Social/assets/site/styles/home-feed-toolbar.css": [
+      {
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13102,9 +13130,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-content-meta.css": [
+    "modules/Social/assets/site/styles/public-content-meta.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13114,9 +13142,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-layout-desktop.css": [
+    "modules/Social/assets/site/styles/public-layout-desktop.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13126,9 +13154,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-layout.css": [
+    "modules/Social/assets/site/styles/public-layout.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13138,9 +13166,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-list-header-inset-mobile.css": [
+    "modules/Social/assets/site/styles/public-list-header-inset-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13150,9 +13178,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-list-header-mobile.css": [
+    "modules/Social/assets/site/styles/public-list-header-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13162,9 +13190,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-list-header.css": [
+    "modules/Social/assets/site/styles/public-list-header.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13174,9 +13202,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-sidebar-footer.css": [
+    "modules/Social/assets/site/styles/public-sidebar-footer.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13186,9 +13214,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/public-sidebar.css": [
+    "modules/Social/assets/site/styles/public-sidebar.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13198,9 +13226,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/sidebar-lists.css": [
+    "modules/Social/assets/site/styles/sidebar-lists.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13210,9 +13238,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/site/styles/sidebar-sticky.css": [
+    "modules/Social/assets/site/styles/sidebar-sticky.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13222,9 +13250,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/author-meta.css": [
+    "modules/Social/assets/status/styles/author-meta.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13235,15 +13263,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/comment-menu.css": [
+    "modules/Social/assets/status/styles/comment-menu.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13254,15 +13282,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/composer-loading.css": [
+    "modules/Social/assets/status/styles/composer-loading.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13273,9 +13301,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/embed-preview.css": [
+    "modules/Social/assets/status/styles/embed-preview.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13286,9 +13314,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/feedback-mobile.css": [
+    "modules/Social/assets/status/styles/feedback-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13299,9 +13327,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/home-feed-mobile.css": [
+    "modules/Social/assets/status/styles/home-feed-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13312,9 +13340,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/home-feed-switch-mobile.css": [
+    "modules/Social/assets/status/styles/home-feed-switch-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13325,9 +13353,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/home-feed.css": [
+    "modules/Social/assets/status/styles/home-feed.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13338,9 +13366,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-avatars.css": [
+    "modules/Social/assets/status/styles/status-avatars.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13351,15 +13379,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-content-mobile.css": [
+    "modules/Social/assets/status/styles/status-content-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13370,15 +13398,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-detail.css": [
+    "modules/Social/assets/status/styles/status-detail.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13389,15 +13417,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-editing.css": [
+    "modules/Social/assets/status/styles/status-editing.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13408,21 +13436,21 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/bots"
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-feed-mobile.css": [
+    "modules/Social/assets/status/styles/status-feed-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13433,9 +13461,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-feed.css": [
+    "modules/Social/assets/status/styles/status-feed.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13446,9 +13474,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-header.css": [
+    "modules/Social/assets/status/styles/status-header.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13459,15 +13487,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-inline-link.css": [
+    "modules/Social/assets/status/styles/status-inline-link.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13478,15 +13506,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-menu.css": [
+    "modules/Social/assets/status/styles/status-menu.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13497,15 +13525,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/status/styles/status-text.css": [
+    "modules/Social/assets/status/styles/status-text.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13516,15 +13544,15 @@
         ]
       },
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/admin/social/moderation"
         ]
       }
     ],
-    "App/Modules/Social/assets/users/styles/following-mobile.css": [
+    "modules/Social/assets/users/styles/following-mobile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13534,9 +13562,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/users/styles/profile-avatar.css": [
+    "modules/Social/assets/users/styles/profile-avatar.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13546,9 +13574,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/users/styles/profile-details.css": [
+    "modules/Social/assets/users/styles/profile-details.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13558,9 +13586,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/users/styles/profile-layout-desktop.css": [
+    "modules/Social/assets/users/styles/profile-layout-desktop.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13570,9 +13598,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/users/styles/profile-main-desktop.css": [
+    "modules/Social/assets/users/styles/profile-main-desktop.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13582,9 +13610,9 @@
         ]
       }
     ],
-    "App/Modules/Social/assets/users/styles/profile.css": [
+    "modules/Social/assets/users/styles/profile.css": [
       {
-        "manifest": "App/Modules/Social/assets/module.json",
+        "manifest": "modules/Social/assets/module.json",
         "routes": [
           "/",
           "/social",
@@ -13635,10 +13663,11 @@
     {
       "source": "App/Core/Identity/assets/avatar-editor.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Identity/assets/controller.js",
         "App/Core/Ui/assets/dialogs.js",
-        "App/Core/Ui/assets/image-uploads.js",
+        "App/Core/Ui/assets/image-selection.js",
         "App/Core/Ui/assets/toasts.js"
       ],
       "entries": [],
@@ -13705,10 +13734,14 @@
     {
       "source": "App/Core/Identity/assets/email-availability.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/descriptions.js",
+        "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/component-builders.js",
-        "App/Core/Ui/assets/form-state.js"
+        "App/Core/Ui/assets/form-state.js",
+        "App/Core/Ui/assets/form-constraints.js"
       ],
       "entries": [],
       "standalone": false
@@ -13813,6 +13846,7 @@
     {
       "source": "App/Core/Notifications/assets/polling.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Notifications/assets/controller.js",
         "App/Core/Ui/assets/popovers.js"
       ],
@@ -14092,6 +14126,14 @@
       "standalone": false
     },
     {
+      "source": "App/Core/Ui/assets/descriptions.js",
+      "imports": [
+        "App/Core/Ui/assets/runtime/dom.js"
+      ],
+      "entries": [],
+      "standalone": false
+    },
+    {
       "source": "App/Core/Ui/assets/dialog-history.js",
       "imports": [
         "App/Core/Ui/assets/runtime/navigation.js",
@@ -14158,7 +14200,7 @@
       "imports": [
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
-        "App/Core/Ui/assets/runtime/navigation.js"
+        "App/Core/Ui/assets/runtime/urls.js"
       ],
       "entries": [],
       "standalone": false
@@ -14166,6 +14208,7 @@
     {
       "source": "App/Core/Ui/assets/form-state.js",
       "imports": [
+        "App/Core/Ui/assets/descriptions.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/runtime/navigation.js",
@@ -14178,7 +14221,8 @@
     {
       "source": "App/Core/Ui/assets/global-search.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/request-lifecycle.js",
+        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/dates.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
@@ -14209,8 +14253,18 @@
       "standalone": false
     },
     {
+      "source": "App/Core/Ui/assets/image-selection.js",
+      "imports": [
+        "App/Core/Ui/assets/image-uploads.js"
+      ],
+      "entries": [],
+      "standalone": false
+    },
+    {
       "source": "App/Core/Ui/assets/image-uploads.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/form-requests.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/toasts.js"
@@ -14234,6 +14288,16 @@
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/lifecycle.js"
+      ],
+      "entries": [],
+      "standalone": false
+    },
+    {
+      "source": "App/Core/Ui/assets/page-load.js",
+      "imports": [
+        "App/Core/Ui/assets/runtime/request-lifecycle.js",
+        "App/Core/Ui/assets/runtime/api-client.js",
+        "App/Core/Ui/assets/component-builders.js"
       ],
       "entries": [],
       "standalone": false
@@ -14311,10 +14375,26 @@
       "standalone": false
     },
     {
+      "source": "App/Core/Ui/assets/runtime/deferred-request.js",
+      "imports": [
+        "App/Core/Ui/assets/runtime/request-lifecycle.js"
+      ],
+      "entries": [],
+      "standalone": false
+    },
+    {
       "source": "App/Core/Ui/assets/runtime/deferred.js",
       "imports": [
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/runtime/modules.js"
+      ],
+      "entries": [],
+      "standalone": false
+    },
+    {
+      "source": "App/Core/Ui/assets/runtime/dom-scope.js",
+      "imports": [
+        "App/Core/Ui/assets/runtime/dom.js"
       ],
       "entries": [],
       "standalone": false
@@ -14356,6 +14436,7 @@
     {
       "source": "App/Core/Ui/assets/runtime/navigation.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/urls.js",
         "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
@@ -14424,6 +14505,8 @@
     {
       "source": "App/Core/Ui/assets/tooltips.js",
       "imports": [
+        "App/Core/Ui/assets/descriptions.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/lifecycle.js"
       ],
       "entries": [
@@ -14453,7 +14536,7 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/bots/controller.js",
+      "source": "modules/Social/assets/bots/controller.js",
       "imports": [
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/list-navigation.js",
@@ -14467,22 +14550,22 @@
         "App/Core/Ui/assets/form-state.js",
         "App/Core/Ui/assets/form-requests.js",
         "App/Core/Ui/assets/toasts.js",
-        "App/Modules/Social/assets/bots/source-preview.js",
-        "App/Modules/Social/assets/bots/workspace.js"
+        "modules/Social/assets/bots/source-preview.js",
+        "modules/Social/assets/bots/workspace.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/bots/index.js",
+      "source": "modules/Social/assets/bots/index.js",
       "imports": [
         "App/Core/Ui/assets/runtime/modules.js",
-        "App/Modules/Social/assets/bots/controller.js",
+        "modules/Social/assets/bots/controller.js",
         "App/Core/Ui/assets/list-navigation.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/admin/social/bots"
           ]
@@ -14491,7 +14574,7 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/bots/source-preview.js",
+      "source": "modules/Social/assets/bots/source-preview.js",
       "imports": [
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
@@ -14502,7 +14585,7 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/bots/workspace.js",
+      "source": "modules/Social/assets/bots/workspace.js",
       "imports": [
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/list-navigation.js",
@@ -14516,68 +14599,72 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/comments.js",
+      "source": "modules/Social/assets/content/comments.js",
       "imports": [
+        "modules/Social/assets/content/reactions.js",
         "App/Core/Ui/assets/component-builders.js",
         "App/Core/Ui/assets/runtime/dates.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dom.js",
-        "App/Modules/Social/assets/content/runtime.js",
+        "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/dialogs.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": []
         }
       ],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/discussion.js",
+      "source": "modules/Social/assets/content/discussion.js",
       "imports": [
         "App/Core/Ui/assets/runtime/modules.js",
         "App/Core/Ui/assets/component-builders.js",
         "App/Core/Ui/assets/content-updates.js",
-        "App/Modules/Social/assets/content/comments.js",
-        "App/Modules/Social/assets/content/editor-entry.js"
+        "modules/Social/assets/content/comments.js",
+        "modules/Social/assets/content/editor-entry.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": []
         }
       ],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/editor-entry.js",
+      "source": "modules/Social/assets/content/editor-entry.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/modules.js",
-        "App/Modules/Social/assets/content/editor.js",
-        "App/Modules/Social/assets/content/media.js"
+        "modules/Social/assets/content/editor.js",
+        "modules/Social/assets/content/media.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/admin/social/bots"
           ]
         },
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": []
         }
       ],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/editor.js",
+      "source": "modules/Social/assets/content/editor.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/navigation.js",
-        "App/Modules/Social/assets/content/runtime.js",
+        "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/avatar-rendering.js",
         "App/Core/Ui/assets/component-builders.js"
       ],
@@ -14585,63 +14672,73 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/index.js",
+      "source": "modules/Social/assets/content/index.js",
       "imports": [
-        "App/Modules/Social/assets/content/presentation.js"
+        "modules/Social/assets/content/presentation.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/media-preview.js",
+      "source": "modules/Social/assets/content/media-preview.js",
       "imports": [
         "App/Core/Ui/assets/runtime/modules.js",
-        "App/Modules/Social/assets/content/media.js"
+        "modules/Social/assets/content/media.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/admin/social/moderation"
           ]
         },
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": []
         }
       ],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/media.js",
+      "source": "modules/Social/assets/content/media.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/navigation.js",
-        "App/Modules/Social/assets/content/runtime.js",
-        "App/Core/Ui/assets/image-uploads.js",
+        "modules/Social/assets/content/runtime.js",
+        "App/Core/Ui/assets/image-selection.js",
         "App/Core/Ui/assets/toasts.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/presentation.js",
+      "source": "modules/Social/assets/content/presentation.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/modules.js",
-        "App/Modules/Social/assets/content/media.js",
-        "App/Modules/Social/assets/content/translation.js"
+        "modules/Social/assets/content/media.js",
+        "modules/Social/assets/content/translation.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": []
         }
       ],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/runtime.js",
+      "source": "modules/Social/assets/content/reactions.js",
+      "imports": [
+        "modules/Social/assets/content/runtime.js"
+      ],
+      "entries": [],
+      "standalone": false
+    },
+    {
+      "source": "modules/Social/assets/content/runtime.js",
       "imports": [
         "App/Core/Ui/assets/runtime/dom.js"
       ],
@@ -14649,29 +14746,30 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/content/translation.js",
+      "source": "modules/Social/assets/content/translation.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/icons.js",
-        "App/Modules/Social/assets/content/runtime.js"
+        "modules/Social/assets/content/runtime.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/embed/embed-frame.js",
+      "source": "modules/Social/assets/embed/embed-frame.js",
       "imports": [],
       "entries": [],
       "standalone": true
     },
     {
-      "source": "App/Modules/Social/assets/embed/embed.js",
+      "source": "modules/Social/assets/embed/embed.js",
       "imports": [],
       "entries": [],
       "standalone": true
     },
     {
-      "source": "App/Modules/Social/assets/moderation/controller.js",
+      "source": "modules/Social/assets/moderation/controller.js",
       "imports": [
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dates.js",
@@ -14684,15 +14782,15 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/moderation/index.js",
+      "source": "modules/Social/assets/moderation/index.js",
       "imports": [
         "App/Core/Ui/assets/runtime/modules.js",
-        "App/Modules/Social/assets/moderation/controller.js",
+        "modules/Social/assets/moderation/controller.js",
         "App/Core/Ui/assets/list-navigation.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/admin/social/moderation"
           ]
@@ -14701,19 +14799,19 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/site/index.js",
+      "source": "modules/Social/assets/site/index.js",
       "imports": [
         "App/Core/Ui/assets/runtime/modules.js",
         "App/Core/Ui/assets/analytics.js",
-        "App/Modules/Social/assets/site/sidebar-data.js",
-        "App/Modules/Social/assets/site/sticky-sidebars.js",
-        "App/Modules/Social/assets/site/views.js",
-        "App/Modules/Social/assets/site/page-navigation.js",
+        "modules/Social/assets/site/sidebar-data.js",
+        "modules/Social/assets/site/sticky-sidebars.js",
+        "modules/Social/assets/site/views.js",
+        "modules/Social/assets/site/page-navigation.js",
         "App/Core/Ui/assets/language-suggestion.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/",
             "/social",
@@ -14726,7 +14824,7 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/site/page-navigation.js",
+      "source": "modules/Social/assets/site/page-navigation.js",
       "imports": [
         "App/Core/Ui/assets/document-navigation.js",
         "App/Core/Ui/assets/runtime/page-navigation.js",
@@ -14739,19 +14837,20 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/site/sidebar-data.js",
+      "source": "modules/Social/assets/site/sidebar-data.js",
       "imports": [
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
-        "App/Modules/Social/assets/site/views.js"
+        "modules/Social/assets/site/views.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/site/sticky-sidebars.js",
+      "source": "modules/Social/assets/site/sticky-sidebars.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/lifecycle.js"
       ],
@@ -14759,7 +14858,7 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/site/views.js",
+      "source": "modules/Social/assets/site/views.js",
       "imports": [
         "App/Core/Ui/assets/runtime/component-renderer.js"
       ],
@@ -14767,13 +14866,14 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/comment-pagination.js",
+      "source": "modules/Social/assets/status/comment-pagination.js",
       "imports": [
-        "App/Modules/Social/assets/status/comments.js"
+        "App/Core/Ui/assets/page-load.js",
+        "modules/Social/assets/status/comments.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/",
             "/social",
@@ -14787,19 +14887,19 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/comments.js",
+      "source": "modules/Social/assets/status/comments.js",
       "imports": [
-        "App/Modules/Social/assets/content/comments.js",
-        "App/Modules/Social/assets/status/controller.js"
+        "modules/Social/assets/content/comments.js",
+        "modules/Social/assets/status/controller.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/controller.js",
+      "source": "modules/Social/assets/status/controller.js",
       "imports": [
-        "App/Modules/Social/assets/content/comments.js",
-        "App/Modules/Social/assets/content/runtime.js",
+        "modules/Social/assets/content/comments.js",
+        "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dates.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
@@ -14810,27 +14910,27 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/dialog-controller.js",
+      "source": "modules/Social/assets/status/dialog-controller.js",
       "imports": [
-        "App/Modules/Social/assets/content/comments.js",
-        "App/Modules/Social/assets/content/runtime.js",
+        "modules/Social/assets/content/comments.js",
+        "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dates.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/component-builders.js",
-        "App/Modules/Social/assets/status/controller.js",
-        "App/Modules/Social/assets/status/form-actions.js"
+        "modules/Social/assets/status/controller.js",
+        "modules/Social/assets/status/form-actions.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/admin/social/bots"
           ]
         },
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/",
             "/social",
@@ -14844,8 +14944,10 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/feed-loader.js",
+      "source": "modules/Social/assets/status/feed-loader.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/page-load.js",
         "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dom.js",
@@ -14853,7 +14955,7 @@
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/runtime/navigation.js",
-        "App/Modules/Social/assets/status/controller.js",
+        "modules/Social/assets/status/controller.js",
         "App/Core/Ui/assets/dialogs.js",
         "App/Core/Ui/assets/component-builders.js",
         "App/Core/Ui/assets/toasts.js"
@@ -14862,18 +14964,20 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/form-actions.js",
+      "source": "modules/Social/assets/status/form-actions.js",
       "imports": [
+        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "modules/Social/assets/content/reactions.js",
         "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/runtime/navigation.js",
-        "App/Modules/Social/assets/status/comments.js",
-        "App/Modules/Social/assets/status/feed-loader.js",
-        "App/Modules/Social/assets/status/form-context.js",
-        "App/Modules/Social/assets/status/controller.js",
+        "modules/Social/assets/status/comments.js",
+        "modules/Social/assets/status/feed-loader.js",
+        "modules/Social/assets/status/form-context.js",
+        "modules/Social/assets/status/controller.js",
         "App/Core/Ui/assets/confirm-actions.js",
         "App/Core/Ui/assets/dialogs.js",
         "App/Core/Ui/assets/form-state.js",
@@ -14884,33 +14988,34 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/form-context.js",
+      "source": "modules/Social/assets/status/form-context.js",
       "imports": [
         "App/Core/Ui/assets/runtime/dom.js",
-        "App/Modules/Social/assets/status/controller.js"
+        "modules/Social/assets/status/controller.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/index.js",
+      "source": "modules/Social/assets/status/index.js",
       "imports": [
-        "App/Modules/Social/assets/content/index.js",
-        "App/Modules/Social/assets/status/media-navigation.js",
+        "App/Core/Ui/assets/list-navigation.js",
+        "modules/Social/assets/content/index.js",
+        "modules/Social/assets/status/media-navigation.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/modules.js",
         "App/Core/Ui/assets/runtime/navigation.js",
-        "App/Modules/Social/assets/status/form-actions.js",
-        "App/Modules/Social/assets/status/comments.js",
-        "App/Modules/Social/assets/status/feed-loader.js",
-        "App/Modules/Social/assets/status/form-context.js",
-        "App/Modules/Social/assets/content/media.js",
-        "App/Modules/Social/assets/status/controller.js",
-        "App/Modules/Social/assets/content/translation.js"
+        "modules/Social/assets/status/form-actions.js",
+        "modules/Social/assets/status/comments.js",
+        "modules/Social/assets/status/feed-loader.js",
+        "modules/Social/assets/status/form-context.js",
+        "modules/Social/assets/content/media.js",
+        "modules/Social/assets/status/controller.js",
+        "modules/Social/assets/content/translation.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/",
             "/social",
@@ -14921,7 +15026,7 @@
           ]
         },
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/admin/social/bots"
           ]
@@ -14930,16 +15035,16 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/status/media-navigation.js",
+      "source": "modules/Social/assets/status/media-navigation.js",
       "imports": [
-        "App/Modules/Social/assets/content/media.js",
-        "App/Modules/Social/assets/status/controller.js"
+        "modules/Social/assets/content/media.js",
+        "modules/Social/assets/status/controller.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/users/controller.js",
+      "source": "modules/Social/assets/users/controller.js",
       "imports": [
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
@@ -14949,13 +15054,14 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/users/following.js",
+      "source": "modules/Social/assets/users/following.js",
       "imports": [
+        "App/Core/Ui/assets/page-load.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/i18n.js",
-        "App/Modules/Social/assets/users/controller.js",
+        "modules/Social/assets/users/controller.js",
         "App/Core/Ui/assets/component-builders.js",
         "App/Core/Ui/assets/form-requests.js",
         "App/Core/Ui/assets/toasts.js"
@@ -14964,23 +15070,23 @@
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/users/index.js",
+      "source": "modules/Social/assets/users/index.js",
       "imports": [
         "App/Core/Identity/assets/index.js",
-        "App/Modules/Social/assets/users/controller.js"
+        "modules/Social/assets/users/controller.js"
       ],
       "entries": [],
       "standalone": false
     },
     {
-      "source": "App/Modules/Social/assets/users/public.js",
+      "source": "modules/Social/assets/users/public.js",
       "imports": [
-        "App/Modules/Social/assets/users/index.js",
-        "App/Modules/Social/assets/users/following.js"
+        "modules/Social/assets/users/index.js",
+        "modules/Social/assets/users/following.js"
       ],
       "entries": [
         {
-          "manifest": "App/Modules/Social/assets/module.json",
+          "manifest": "modules/Social/assets/module.json",
           "routes": [
             "/",
             "/social",

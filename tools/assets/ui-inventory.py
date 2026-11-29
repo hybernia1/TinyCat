@@ -3,13 +3,18 @@ import collections
 import json
 from pathlib import Path
 import re
-import posixpath
+import os
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def rel(path):
-    return path.relative_to(ROOT).as_posix()
+    relative = path.relative_to(ROOT).as_posix()
+    prefix = 'App/Modules/'
+    if relative.startswith(prefix) and (ROOT / 'modules' / relative[len(prefix):]).exists():
+        return 'modules/' + relative[len(prefix):]
+    return relative
 
 
 def walk(value):
@@ -92,16 +97,16 @@ def generate():
     for path in sorted(list((ROOT / 'assets').rglob('module.json')) + list((ROOT / 'App').rglob('assets/**/module.json'))):
         for feature in json.loads(path.read_text(encoding='utf-8')):
             for css in feature.get('styles', []):
-                ownership[css].append(dict(manifest=rel(path), routes=feature['routes']))
+                ownership[rel((ROOT / css).resolve())].append(dict(manifest=rel(path), routes=feature['routes']))
             for entry in feature.get('entries', []):
-                js_entries[entry].append(dict(manifest=rel(path), routes=feature['routes']))
-            js_standalone.update(feature.get('standalone', []))
+                js_entries[rel((ROOT / entry).resolve())].append(dict(manifest=rel(path), routes=feature['routes']))
+            js_standalone.update(rel((ROOT / entry).resolve()) for entry in feature.get('standalone', []))
     javascript = []
     for path in sorted(list((ROOT / 'assets').rglob('*.js')) + list((ROOT / 'App').rglob('assets/**/*.js'))):
         if 'build' in path.relative_to(ROOT).parts:
             continue
         source = path.read_text(encoding='utf-8')
-        dependencies = [posixpath.normpath(posixpath.join(posixpath.dirname(rel(path)), target)) for target in re.findall(r'^import\s+["\']([^"\']+)["\'];[ \t]*$', source, re.M)]
+        dependencies = [rel((path.parent / target).resolve()) for target in re.findall(r'^import\s+["\']([^"\']+)["\'];[ \t]*$', source, re.M)]
         javascript.append(dict(source=rel(path), imports=dependencies, entries=js_entries.get(rel(path), []), standalone=rel(path) in js_standalone))
     data = dict(scope='Current working tree; static source audit, not visual verification. CSS repeated selectors are candidates, not proven defects.',
         components=components, duplicate_component_names=sorted(n for n, count in names.items() if count > 1),
@@ -143,4 +148,5 @@ def generate():
 
 
 if __name__ == '__main__':
+    subprocess.run([os.environ.get('TINYCAT_TEST_PHP', 'php'), str(ROOT / 'tools/modules/prepare.php')], cwd=ROOT, check=True)
     generate()

@@ -4,7 +4,18 @@
     {
       "id": "tinycat.social",
       "name": "Social",
-      "source": "../App/Modules/Social/module.json"
+      "source": "Social/module.json",
+      "description": "Reference social publishing module with profiles, posts, discussions, feeds and moderation.",
+      "releases": [
+        {
+          "version": "9.2.0",
+          "minimum_core": "9.1.0",
+          "minimum_php": "8.4.0",
+          "url": "https://github.com/hybernia1/TinyCat/releases/download/v9.2.0/tinycat.social-9.2.0.zip",
+          "sha256": "64250b9319d43a5bc724c4ab565aec689e8a990487a57654c6701a8e524d2944",
+          "bytes": 352870
+        }
+      ]
     }
   ]
 }

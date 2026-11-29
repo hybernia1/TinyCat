@@ -19,6 +19,8 @@ $compile = static function (): array {
 
 // The source test runtime needs the same installed inventory as a deployment.
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ && in_array('--publish', $argv, true)) {
+    require_once __DIR__ . '/../support/module-sources.php';
+    \TinyCat\Tools\ModuleSources::prepare(dirname(__DIR__, 2));
     define('TINYCAT', true);
     require_once __DIR__ . '/../../App/Core/Runtime/autoload.php';
     \TinyCat\Support\AssetCompiler::publish();

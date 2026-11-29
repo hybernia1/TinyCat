@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../tools/support/workspace.php';
+require_once __DIR__ . '/../../tools/support/module-sources.php';
+\TinyCat\Tools\ModuleSources::prepare(dirname(__DIR__, 2));
 
 // Test failures must remain visible even when a fixture boots production debug=off.
 if (PHP_SAPI === 'cli') {

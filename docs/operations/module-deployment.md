@@ -3,6 +3,12 @@
 TinyCat odděluje povinný framework od funkčních modulů. Social je jeden
 volitelný modul. Core není součástí aktivačního seznamu.
 
+Kanonické zdroje referenčních modulů jsou v repozitáři pod `modules/<Name>/`,
+Social tedy pod `modules/Social/`. Vývojový checkout je připraví příkazem
+`php tools/modules/prepare.php`; builder samostatného ZIPu přijímá
+`--module=modules/Social`. Instalátor a runtime nadále používají výhradně
+`App/Modules/<Name>/`. Core build zdroje modulů ani vývojovou přípravu nepotřebuje.
+
 Současné vývojové aktualizace vyžadují dokončenou 9.0.5 nebo novější bez tabulky
 `module_installations`. Samotná verze nedokládá dokončení přechodu. Pokud tabulka
 zůstala, obnov přerušené operace a dokonči explicitní lifecycle původních zdrojů
@@ -269,8 +275,8 @@ zůstávají stejné. Neúspěch využívá společnou obnovu updateru.
 `App/module-packages.json` vlastní lokální registr. Podepsaný descriptor
 distribuce zůstává nedotčený. Aktualizace core zachová lokální moduly a odmítne
 kolizi jejich souborů. Modul dodávaný distribucí se aktualizuje spolu
-s distribucí, dokud neproběhne níže popsané oddělení core. Online instalace z katalogu a odstranění dat při
-odinstalaci nejsou součástí této etapy.
+s distribucí, dokud neproběhne níže popsané oddělení core. Odstranění dat při
+odinstalaci není součástí tohoto rozhraní.
 
 ZIP není podpis autora: instaluj pouze důvěryhodný PHP kód. Kontrola ověřuje
 checksumy, verze, cesty, vlastnictví a závislosti; nenahrazuje kontrolu zdroje.
@@ -280,8 +286,8 @@ Nižší limity `upload_max_filesize`, `post_max_size` nebo webserveru platí i 
 
 Nejprve vydej a nainstaluj podepsaný přechodový release v **původním**
 produktovém kanálu (pro Social `tinycat.social`, artefakty `tinycat`). Musí
-obsahovat příkaz `core-separate` a nové vyhledávání releasů. Současný kód je
-přípravou tohoto dosud nevydaného releasu; již publikované tagy se nemění.
+obsahovat příkaz `core-separate` a nové vyhledávání releasů. Pro Social tuto
+podporu přinesl podepsaný release 9.2.0; již publikované tagy se nemění.
 Samotné nahrání core ZIPu starému updateru přechod neprovede.
 
 Po dokončení bridge aktualizace, v novém CLI procesu nasazené instalace:
@@ -307,8 +313,32 @@ jej nenahradí další deployment operace. Metadata nepřepisuj ručně.
 
 Další core aktualizace už používají `tinycat.core` a nepřibalují Social.
 Moduly se nadále instalují a aktualizují do `App/Modules/<Name>/`.
-Kořenový [katalog](../../modules/README.md) je pouze metadata repozitáře;
-není instalační adresář ani nový runtime inventář.
+Kořenový [katalog](../../modules/README.md) obsahuje zdroje referenčních modulů
+a metadata stažení; není instalační adresář ani nový runtime inventář.
+
+### Online katalog modulů
+
+V `/admin/modules` otevři **Katalog modulů**. Teprve tato akce načte katalog;
+běžné otevření stránky žádný vzdálený katalog nestahuje. Core ověří Ed25519
+podpis nad `tinycat.module-catalog.v1` + LF a přesnými bajty JSON. Výchozí
+zdroj je `https://raw.githubusercontent.com/hybernia1/TinyCat/main/modules/catalog.json`
+a sousední `catalog.sig`. Vlastní zdroj a veřejný klíč lze nastavit přes
+`modules.catalog_url` a `modules.catalog_public_key`; platí stejná omezení
+HTTPS, veřejných adres a GitHub hostitelů jako při stahování aktualizací.
+
+Server nabídne nejnovější kompatibilní verzi. Potvrzená instalace posílá jen
+ID, verzi a revizi, nikdy klientskou URL. Před instalací se katalog znovu
+ověří a porovná se revize katalogu i instalace; instalace se znovu kontroluje
+pod společným deployment zámkem. Změna vyžaduje nové otevření katalogu.
+Kontrola staženého ZIPu ověřuje podepsaný hash a délku, identitu, verzi
+a minimální core/PHP. Metadata mají limit 1 MiB a ZIP 32 MiB.
+
+Modul se rozbalí výhradně do `App/Modules/<Name>/`. První instalace jej
+nezapíná; aktualizace zachová aktivaci a data. Modul vlastněný distribucí,
+neřízená lokální složka ani stejná či starší verze se online nepřepisují.
+Chyba podpisu nebo sítě se odmítne; ruční nahrání důvěryhodného ZIPu zůstává
+dostupné. Online katalog je nová funkce vývojových zdrojů po vydání 9.2.0;
+nemění již publikované instalační balíčky tohoto releasu.
 
 ### Completing a fresh installation
 

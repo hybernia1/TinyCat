@@ -20,6 +20,14 @@ foreach (['' => 401, 'user' => 403] as $role => $expectedStatus) {
     [$status] = $request('GET', '/api/scheduler/configuration', null, $role);
     $assert($status === $expectedStatus, 'Only administrators may read scheduler connection credentials.');
 }
+foreach (['', 'user'] as $role) {
+    [$catalogStatus] = $request('GET', '/api/modules/catalog', null, $role);
+    $assert(in_array($catalogStatus, [401, 403], true), 'Remote module catalog is administrator-only.');
+    [$installStatus] = $request('POST', '/api/modules/catalog/install', ['id' => 'fixture.notes', 'version' => '1.0.0', 'revision' => str_repeat('a', 64)], $role, $csrf);
+    $assert(in_array($installStatus, [401, 403], true), 'Remote module installation is administrator-only.');
+}
+[$catalogCsrf] = $request('POST', '/api/modules/catalog/install', ['id' => 'fixture.notes', 'version' => '1.0.0', 'revision' => str_repeat('a', 64)], 'admin');
+$assert($catalogCsrf === 403, 'Remote module installation requires CSRF before any download.');
 [$status, $configuration] = $request('GET', '/api/scheduler/configuration', null, 'admin');
 $assert($status === 200 && $configuration['data']['token'] === '' && (int) $systemDb->query("SELECT COUNT(*) FROM settings WHERE setting_key = 'cron.token'")->fetchColumn() === 0, 'Opening connection details is read-only and never creates credentials.');
 $assert(array_column($configuration['data']['tasks'], 'id') === ['feeds', 'cleanup', 'site-health'] && !isset($configuration['data']['tasks'][0]['title_label']), 'Connection resources expose canonical task IDs and commands while captions stay in owner catalogs.');

@@ -1,5 +1,9 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
+# Detached signatures cover exact catalog bytes on every checkout platform.
+modules/catalog.json -text
+modules/catalog.sig -text
+
 # Vendored codec provenance pins exact bytes across Windows/Linux checkouts.
 App/Core/Exports/ThirdParty/tfpdf/** -text -whitespace

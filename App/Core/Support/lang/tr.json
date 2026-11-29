@@ -228,6 +228,18 @@
     "needed_by": "Gerektiren: {modules}",
     "confirm": "Değişiklik uygulansın mı? Bağımlılıklar kontrol edilir ve veriler korunur.",
     "module": "Modül",
+    "catalog": {
+      "title": "Modül kataloğu",
+      "empty": "Kullanılabilir modül yok.",
+      "failed": "Katalog veya modül doğrulanamadı ya da kurulamadı.",
+      "installed": "Yüklü sürüm",
+      "update": "Güncelle",
+      "unavailable": "Yüklü bir dağıtım gerekli.",
+      "bundled": "Dağıtımla birlikte sağlanır.",
+      "unmanaged": "Bu kimlik zaten yerel bir modüle ait.",
+      "incompatible": "Uyumlu sürüm yok.",
+      "current": "Zaten güncel."
+    },
     "packages": {
       "upload": "Modül yükle",
       "file": "ZIP paketi (en fazla 32 MiB)",

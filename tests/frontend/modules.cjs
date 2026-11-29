@@ -116,6 +116,15 @@ loadPlayer();
 check(playerRoot.querySelector("iframe").src.startsWith("https://www.youtube.com/embed/abc123?"), "The external player is created only after clicking.");
 check(playerRoot.querySelector("a") === playerSource, "Loading a player preserves the original source link.");
 T.components.register(definitions);
+// Catalog resources render only after the shared modal loader requests them.
+const originalCatalogDialog = T.ui.dialog;
+T.ui.dialog = (id, title, content) => content;
+const catalogDialog = T.modules.modal(new URL('https://tinycat.test/api/modules/catalog'), {data: {revision: 'rev', items: [{id: 'fixture.notes', name: '<b>Notes</b>', description: '<img src=x>', selected_version: '1.0.0', installed_version: null, action: 'install', reason: ''}]}}, 'catalog');
+check(catalogDialog.textContent.includes('<b>Notes</b>') && !catalogDialog.querySelector('img'), 'Catalog metadata is rendered as literal text.');
+const catalogForm = catalogDialog.querySelector('form');
+check(catalogForm && catalogForm.getAttribute('action') === '/api/modules/catalog/install' && catalogForm.querySelector('[name="id"]').value === 'fixture.notes' && catalogForm.querySelector('[name="version"]').value === '1.0.0' && catalogForm.querySelector('[name="revision"]').value === 'rev', 'Catalog install submits only the selected identity, version and revision.');
+check(!!catalogForm.dataset.confirm && !catalogForm.querySelector('[name="url"]'), 'Catalog install requires confirmation and supplies no client URL.');
+T.ui.dialog = originalCatalogDialog;
 let filterMenuFixture = T.components.render('ui/filter-trigger', { id: 'filter-panel-fixture' });
 document.body.appendChild(filterMenuFixture);
 filterMenuFixture.querySelector('[data-filter-panel="filter-panel-fixture"]').parentElement = filterMenuFixture;

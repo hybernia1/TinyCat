@@ -228,6 +228,18 @@
     "needed_by": "Requis par : {modules}",
     "confirm": "Appliquer la modification ? Les dépendances sont vérifiées et les données conservées.",
     "module": "Module",
+    "catalog": {
+      "title": "Catalogue des modules",
+      "empty": "Aucun module disponible.",
+      "failed": "Le catalogue ou le module ne peut pas être vérifié ou installé.",
+      "installed": "Version installée",
+      "update": "Mettre à jour",
+      "unavailable": "Une distribution installée est requise.",
+      "bundled": "Fourni par la distribution.",
+      "unmanaged": "Un module local possède déjà cette identité.",
+      "incompatible": "Aucune version compatible disponible.",
+      "current": "Déjà à jour."
+    },
     "packages": {
       "upload": "Importer un module",
       "file": "Paquet ZIP (32 Mio maximum)",

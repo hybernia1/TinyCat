@@ -11,6 +11,7 @@ require_once __DIR__ . '/support/cache-isolation.php';
 $root = dirname(__DIR__);
 require_once __DIR__ . '/support/execution.php';
 $tests = [
+    'Canonical module source preparation' => 'tests/tools/module-sources.php',
     'Module catalog and legacy composition' => 'tests/quality/module-catalog.php',
     'File-based module availability and activation' => 'tests/quality/module-availability.php',
     'Unified module resources and selection' => 'tests/quality/module-resources.php',

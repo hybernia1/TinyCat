@@ -11,6 +11,8 @@ if (PHP_VERSION_ID < 80400) {
 }
 
 $root = dirname(__DIR__);
+require_once $root . '/tools/support/module-sources.php';
+\TinyCat\Tools\ModuleSources::prepare($root);
 require_once $root . '/tests/support/execution.php';
 require_once $root . '/App/Core/Support/Version.php';
 $version = \TinyCat\Support\Version::CURRENT;

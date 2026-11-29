@@ -228,6 +228,18 @@
     "needed_by": "Benötigt von: {modules}",
     "confirm": "Modulauswahl ändern? Abhängigkeiten werden geprüft und Daten bleiben erhalten.",
     "module": "Modul",
+    "catalog": {
+      "title": "Modulkatalog",
+      "empty": "Keine Module verfügbar.",
+      "failed": "Der Katalog oder das Modul konnte nicht geprüft oder installiert werden.",
+      "installed": "Installierte Version",
+      "update": "Aktualisieren",
+      "unavailable": "Eine installierte Distribution ist erforderlich.",
+      "bundled": "Teil der Distribution.",
+      "unmanaged": "Ein lokales Modul besitzt bereits diese Identität.",
+      "incompatible": "Keine kompatible Version verfügbar.",
+      "current": "Bereits aktuell."
+    },
     "packages": {
       "upload": "Modul hochladen",
       "file": "ZIP-Paket (bis 32 MiB)",

@@ -28,20 +28,21 @@ final class Administration
             foreach ($active as $other) { if (in_array($id, $definitions[$other]->requires ?? $plan['requires'][$other] ?? [], true)) { $dependents[] = $other; } }
             $rows[] = ['id' => $id, 'name' => self::name($id), 'available' => isset($present[$id]), 'running' => $available->catalog->has($id), 'package_version' => (($packages[$id]['version'] ?? '') === '0.0.0' ? '' : (string) ($packages[$id]['version'] ?? '')), 'active' => in_array($id, $active, true), 'installed' => in_array($id, $state['installed'] ?? $active, true), 'required' => in_array($id, $required, true), 'requires' => $dependencies, 'dependents' => $dependents];
         }
-        return ['items' => $rows, 'manageable' => $plan !== null, 'problems' => $inventory['errors'], 'revision' => self::revision($plan, $state, $inventory['definitions'])];
+        return ['items' => $rows, 'manageable' => $plan !== null, 'problems' => $inventory['errors'], 'revision' => self::revision($plan, $state, $inventory['definitions'], $packages)];
     }
 
     /** @param array<string, mixed>|null $plan
      * @param array<string, mixed>|null $state
-     * @param array<string, Definition> $present */
-    private static function revision(?array $plan, ?array $state, array $present): string { return hash('sha256', json_encode([$plan, $state, $present, \TinyCat\Support\Version::CURRENT], JSON_THROW_ON_ERROR)); }
+     * @param array<string, Definition> $present
+     * @param array<string, array<string, mixed>> $packages */
+    private static function revision(?array $plan, ?array $state, array $present, array $packages): string { return hash('sha256', json_encode([$plan, $state, $present, $packages, \TinyCat\Support\Version::CURRENT], JSON_THROW_ON_ERROR)); }
 
     /** @return array<string, mixed> */
     public static function change(string $id, bool $enable, string $revision): array
     {
         $root = Paths::basePath(); $plan = Distribution::read($root) ?? throw new \DomainException('modules.unavailable', 422);
-        $state = Deployment::read($root);
-        if (!hash_equals(self::revision($plan, $state, SourceModules::inventory($root)['definitions']), $revision)) { throw new \DomainException('modules.stale', 409); }
+        $state = Deployment::read($root); $packages = PackageRegistry::read($root);
+        if (!hash_equals(self::revision($plan, $state, SourceModules::inventory($root)['definitions'], $packages), $revision)) { throw new \DomainException('modules.stale', 409); }
         try {
             if ($enable) { $plan = Distribution::withDiscovered($root, $plan, [$id]); }
             $ids = Distribution::activationIds($plan, [$id], $enable);

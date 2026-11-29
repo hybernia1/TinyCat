@@ -13,6 +13,10 @@ Výsledek přestavby, kompatibilitu a měřené ověření zachycuje
 [zápis etapy z 12. 11. 2026](../audits/framework-and-social-rebuild-2026-11-12.md).
 
 ```text
+modules/
+  catalog.json                  # Podepsaný katalog publikovaných ZIPů
+  catalog.sig
+  Social/                       # Kanonické verzované zdroje Socialu
 App/
   Console.php
   modules.php                    # Výchozí výběr Socialu
@@ -40,7 +44,7 @@ App/
       Admin/                     # Společný rám administrace a navigace
       templates/
     Support/
-  Modules/
+  Modules/                       # Instalace; v checkoutu ignorovaná vývojová kopie
     Social/
       module.json                # Jediná aktivace celého Socialu
       src/

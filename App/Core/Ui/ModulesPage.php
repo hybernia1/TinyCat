@@ -26,6 +26,21 @@ final class ModulesPage
             ));
             return ['active' => $result['active'], 'backup' => $result['backup'] ?? '', 'redirect' => '/admin/modules'];
         }, 'admin');
+        $api->get('/modules/catalog', static function (): array {
+            try { $catalog = \TinyCat\Core\Modules\RemoteCatalog::read(); }
+            catch (\Throwable $error) { \TinyCat\Core\Runtime\Failure::report($error); Response::error(Localization::t('modules.catalog.failed'), 503, 'module_catalog_unavailable'); }
+            $listing = \TinyCat\Core\Modules\RemoteCatalog::presentation($catalog);
+            return ['items' => $listing['items'], 'revision' => $listing['revision']];
+        }, 'admin');
+        $api->post('/modules/catalog/install', static function (Request $request): array {
+            $request->validated(['id' => 'required|string|max:190', 'version' => 'required|string|max:64', 'revision' => 'required|string|max:64']);
+            if (array_diff(array_keys($request->input()), ['id', 'version', 'revision']) !== []) { Response::error(Localization::t('modules.catalog.failed'), 422, 'module_catalog_invalid'); }
+            try {
+                $result = \TinyCat\Http\Session::withoutLock(static fn (): array => \TinyCat\Core\Modules\RemoteCatalog::install((string) $request->input('id'), (string) $request->input('version'), (string) $request->input('revision')));
+            } catch (\DomainException $error) { Response::error(Localization::t('modules.stale'), 409, 'module_catalog_stale'); }
+            catch (\Throwable $error) { \TinyCat\Core\Runtime\Failure::report($error); Response::error(Localization::t('modules.catalog.failed'), 422, 'module_catalog_rejected'); }
+            return $result + ['redirect' => '/admin/modules'];
+        }, 'admin');
         $api->get('/modules/packages/creation', static fn (): array => ['limits' => ['bytes' => \TinyCat\Core\Modules\ModulePackage::MAX_BYTES], 'permissions' => ['install' => Administration::snapshot()['manageable']]], 'admin');
         $api->post('/modules/packages', static function (): array {
             $file = $_FILES['package'] ?? null;
@@ -55,6 +70,6 @@ final class ModulesPage
             $rows[] = $item;
         }
         $content = Components::render('ui/modules-page', ['snapshot' => $snapshot, 'rows' => $rows]);
-        Page::render(['title' => Localization::t('modules.title'), 'current' => '/admin/modules', 'actions' => $snapshot['manageable'] ? AdminViews::modalAction('modal-modules-packages-creation', Localization::t('modules.packages.upload'), 'plus', '/api/modules/packages/creation') : ''], AdminViews::listCard(Localization::t('modules.title'), 'settings', 'modules-list', '', new Markup($content), primary: true));
+        Page::render(['title' => Localization::t('modules.title'), 'current' => '/admin/modules', 'actions' => $snapshot['manageable'] ? AdminViews::modalAction('modal-modules-catalog', Localization::t('modules.catalog.title'), 'search', '/api/modules/catalog') . AdminViews::modalAction('modal-modules-packages-creation', Localization::t('modules.packages.upload'), 'plus', '/api/modules/packages/creation') : ''], AdminViews::listCard(Localization::t('modules.title'), 'settings', 'modules-list', '', new Markup($content), primary: true));
     }
 }

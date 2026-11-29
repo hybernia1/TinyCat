@@ -34,8 +34,6 @@ class Manager extends Package
     private const int MAX_PACKAGE_BYTES = 104857600;
     private const int MAX_PACKAGE_FILES = 5000;
 
-    // Release verification key. May be overridden by updates.public_key.
-    private const string DEFAULT_PUBLIC_KEY = 'wyxVDrFHXjYsEY/xCfGQAw8G+wSR9+uLKz7fGcCf/Xs=';
 
     private function __construct()
     {
@@ -703,21 +701,12 @@ class Manager extends Package
             throw new RuntimeException('The Sodium extension is required to verify TinyCat updates.');
         }
 
-        $publicKeyEncoded = trim((string) self::option('updates.public_key', self::DEFAULT_PUBLIC_KEY));
-        $publicKey = base64_decode($publicKeyEncoded, true);
-        $signatureRaw = base64_decode(trim($signature), true);
-
-        if (!is_string($publicKey) || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
-            throw new RuntimeException('The TinyCat update signing key is not configured.');
+        $key = trim((string) self::option('updates.public_key', \TinyCat\Core\Security\SignedMetadata::TINYCAT_PUBLIC_KEY));
+        try { $valid = \TinyCat\Core\Security\SignedMetadata::verify($manifest, $signature, $key); }
+        catch (\InvalidArgumentException $error) {
+            throw new RuntimeException($error->getMessage() === 'Invalid signing key.' ? 'The TinyCat update signing key is not configured.' : 'The update manifest signature is invalid.', 0, $error);
         }
-
-        if (!is_string($signatureRaw) || strlen($signatureRaw) !== SODIUM_CRYPTO_SIGN_BYTES) {
-            throw new RuntimeException('The update manifest signature is invalid.');
-        }
-
-        if (!sodium_crypto_sign_verify_detached($signatureRaw, $manifest, $publicKey)) {
-            throw new RuntimeException('The update manifest signature could not be verified.');
-        }
+        if (!$valid) { throw new RuntimeException('The update manifest signature could not be verified.'); }
     }
 
     /**

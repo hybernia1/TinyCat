@@ -1,0 +1,114 @@
+<?php
+declare(strict_types=1);
+namespace TinyCat\Tools;
+
+require_once __DIR__ . '/workspace.php';
+
+/** Explicit development-only preparation; installed applications never load this tool. */
+final class ModuleSources
+{
+    /** @return array<string, string> Prepared ID => runtime-relative manifest. */
+    public static function prepare(string $root): array
+    {
+        $root = realpath($root) ?: throw new \RuntimeException('Missing source checkout.');
+        $sources = $root . '/modules';
+        if (!is_dir($sources)) { return []; }
+        if (is_file($root . '/App/distribution.json')) { throw new \RuntimeException('Prepare module sources only in a source checkout, never an installed distribution.'); }
+        // These declarations only parse metadata/paths. Do not boot the runtime,
+        // define TINYCAT, register providers or include any module PHP here.
+        $codeRoot = dirname(__DIR__, 2);
+        require_once $codeRoot . '/App/Core/Updates/Package.php';
+        require_once $codeRoot . '/App/Core/Modules/ModulePackage.php';
+        require_once $codeRoot . '/App/Core/Modules/Definition.php';
+        require_once $codeRoot . '/App/Core/Modules/ModuleAutoload.php';
+        if (is_link($sources) || !\TinyCat\Core\Modules\ModuleAutoload::inside(realpath($sources) ?: '', $root)) { throw new \RuntimeException('Canonical module sources must stay inside the checkout.'); }
+        $stateDirectory = $root === realpath(dirname(__DIR__, 2)) ? Workspace::directory('modules') : $root . '/.work/modules';
+        self::directory($stateDirectory);
+        $lock = fopen($stateDirectory . '/prepare.lock', 'c+');
+        if (!is_resource($lock) || !flock($lock, LOCK_EX | LOCK_NB)) { if (is_resource($lock)) { fclose($lock); } throw new \RuntimeException('Module source preparation is already running.'); }
+        try {
+            $stateFile = $stateDirectory . '/sources.json';
+            $previous = is_file($stateFile) ? json_decode((string) file_get_contents($stateFile), true, 64, JSON_THROW_ON_ERROR) : ['format' => 1, 'modules' => []];
+            if (!is_array($previous) || ($previous['format'] ?? null) !== 1 || !is_array($previous['modules'] ?? null)) { throw new \RuntimeException('Invalid development module source inventory.'); }
+            $next = []; $selection = []; $copies = []; $deletions = [];
+            foreach (new \DirectoryIterator($sources) as $entry) {
+                if ($entry->isDot() || !$entry->isDir() || !is_file($entry->getPathname() . '/module.json')) { continue; }
+                $name = $entry->getFilename();
+                if ($entry->isLink() || preg_match('/^[A-Za-z][A-Za-z0-9]*$/D', $name) !== 1) { throw new \RuntimeException('Invalid canonical module directory: ' . $name); }
+                $definition = \TinyCat\Core\Modules\Definition::fromManifest($entry->getPathname() . '/module.json');
+                if (isset($selection[$definition->id])) { throw new \RuntimeException('Duplicate canonical source module ID.'); }
+                $target = $root . '/App/Modules/' . $name;
+                self::assertTarget($root, $name);
+                $files = self::files($entry->getPathname());
+                $old = $previous['modules'][$name] ?? null;
+                if ($old !== null && (!is_array($old) || ($old['id'] ?? null) !== $definition->id || !is_array($old['files'] ?? null))) { throw new \RuntimeException('Development module ownership changed: ' . $name); }
+                $present = is_dir($target) ? self::files($target) : [];
+                foreach ($present as $path => $hash) {
+                    $known = $old['files'][$path] ?? null;
+                    $desired = $files[$path] ?? null;
+                    if ($hash !== $known && $hash !== $desired) { throw new \RuntimeException('Refusing to overwrite an unowned or modified development module file: ' . $name . '/' . $path); }
+                }
+                foreach ($old['files'] ?? [] as $path => $hash) {
+                    \TinyCat\Core\Modules\ModulePackage::path($path);
+                    if (!isset($files[$path]) && isset($present[$path])) { $deletions[] = $target . '/' . $path; }
+                }
+                foreach ($files as $path => $hash) {
+                    if (($present[$path] ?? null) !== $hash) { $copies[] = [$entry->getPathname() . '/' . $path, $target . '/' . $path, $hash]; }
+                }
+                $next[$name] = ['id' => $definition->id, 'files' => $files];
+                $selection[$definition->id] = 'App/Modules/' . $name . '/module.json';
+            }
+            if (array_diff(array_keys($previous['modules']), array_keys($next)) !== []) { throw new \RuntimeException('A recorded canonical module source is missing; restore it before preparing the checkout.'); }
+            // Validate every destination before changing any prepared file.
+            foreach ($copies as [$source, $target, $hash]) {
+                $bytes = file_get_contents($source);
+                if (!is_string($bytes) || hash('sha256', $bytes) !== $hash) { throw new \RuntimeException('Canonical module changed during preparation; retry.'); }
+                self::write($target, $bytes);
+            }
+            foreach ($deletions as $path) { if (!unlink($path)) { throw new \RuntimeException('Cannot retire a prepared module file.'); } }
+            ksort($next); ksort($selection);
+            $record = json_encode(['format' => 1, 'modules' => $next], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+            if (!is_file($stateFile) || file_get_contents($stateFile) !== $record) { self::write($stateFile, $record); }
+            return $selection;
+        } finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    /** @return array<string, string> */
+    private static function files(string $directory): array
+    {
+        $files = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST) as $file) {
+            if ($file->isLink()) { throw new \RuntimeException('Module sources cannot contain symbolic links.'); }
+            if (!$file->isFile()) { continue; }
+            $path = str_replace('\\', '/', substr($file->getPathname(), strlen($directory) + 1));
+            \TinyCat\Core\Modules\ModulePackage::path($path);
+            $files[$path] = hash_file('sha256', $file->getPathname()) ?: throw new \RuntimeException('Cannot hash module source.');
+        }
+        ksort($files);
+        return $files;
+    }
+
+    private static function assertTarget(string $root, string $name): void
+    {
+        foreach ([$root . '/App', $root . '/App/Modules', $root . '/App/Modules/' . $name] as $path) {
+            if (is_link($path) || (file_exists($path) && !is_dir($path))) { throw new \RuntimeException('Invalid prepared module destination.'); }
+            $resolved = realpath($path);
+            if ($resolved !== false && !\TinyCat\Core\Modules\ModuleAutoload::inside($resolved, $root)) { throw new \RuntimeException('Prepared module destination escapes its source checkout.'); }
+        }
+    }
+
+    private static function directory(string $path): void
+    {
+        if (!is_dir($path) && !mkdir($path, 0700, true) && !is_dir($path)) { throw new \RuntimeException('Cannot create module preparation directory.'); }
+    }
+
+    private static function write(string $path, string $bytes): void
+    {
+        self::directory(dirname($path));
+        $temporary = tempnam(dirname($path), '.module-source-');
+        if ($temporary === false) { throw new \RuntimeException('Cannot prepare source file.'); }
+        try {
+            if (file_put_contents($temporary, $bytes, LOCK_EX) !== strlen($bytes) || !rename($temporary, $path)) { throw new \RuntimeException('Cannot publish prepared module source.'); }
+        } finally { if (is_file($temporary)) { unlink($temporary); } }
+    }
+}

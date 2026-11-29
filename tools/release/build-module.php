@@ -7,8 +7,15 @@ $root = dirname(__DIR__, 2);
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
 $options = getopt('', ['module:', 'version:', 'output:', 'minimum-core:', 'minimum-php:']);
 $module = realpath($root . '/' . (string) ($options['module'] ?? ''));
+$canonicalBase = realpath($root . '/modules');
+if ($module !== false && $canonicalBase !== false && dirname($module) === $canonicalBase) {
+    if (is_link($module)) { throw new InvalidArgumentException('Canonical modules cannot be symbolic links.'); }
+    require_once __DIR__ . '/../support/module-sources.php';
+    \TinyCat\Tools\ModuleSources::prepare($root);
+    $module = realpath($root . '/App/Modules/' . basename($module));
+}
 $base = realpath($root . '/App/Modules');
-if ($module === false || $base === false || dirname($module) !== $base || is_link($module)) { throw new InvalidArgumentException('Use --module=App/Modules/Name --version=X.Y.Z [--output=directory].'); }
+if ($module === false || $base === false || dirname($module) !== $base || is_link($module)) { throw new InvalidArgumentException('Use --module=modules/Name (or a local App/Modules/Name) --version=X.Y.Z [--output=directory].'); }
 $definition = \TinyCat\Core\Modules\Definition::fromManifest($module . '/module.json');
 $selection = \TinyCat\Core\Modules\SourceModules::selection($root, $definition->id);
 $loader = \TinyCat\Core\Modules\Loader::fromSelection($root, $selection);

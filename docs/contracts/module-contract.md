@@ -1,5 +1,11 @@
 # Kontrakt funkčního modulu
 
+Kanonické zdroje referenčních modulů tohoto repozitáře jsou v
+`modules/<Name>/`. Instalační a runtime cesta zůstává `App/Modules/<Name>/`;
+stejně se jmenuje ignorovaná vývojová kopie vytvářená explicitním
+`tools/modules/prepare.php`. Následující pravidla vlastnictví a vnitřní struktury
+platí pro obě podoby. Přesun zdrojů nemění ID, namespace ani migrační checksumy.
+
 Tato pravidla platí pro Social i nové aplikace nad TinyCat. Praktický postup a
 manifest ukazuje [manuál autora](../development/module-authoring.md).
 

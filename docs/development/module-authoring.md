@@ -1,5 +1,12 @@
 # Jak vytvořit modul TinyCat
 
+V tomto repozitáři vytvářej zdroje do `modules/<Name>/` (například
+`modules/Social/`). Příklady `App/Modules/<Name>/` níže označují instalační a
+runtime podobu modulu. `php tools/modules/prepare.php` ji připraví jako
+ignorovanou vývojovou kopii pro stávající nástroje; upravuj zdroje v `modules/`.
+Builder přijímá přímo `--module=modules/<Name>`. Instalační ZIP a runtime se
+nadále řídí cestami `App/Modules/<Name>/`, včetně assetových cest manifestů.
+
 Vstupní manuál pro autora funkčního modulu. Začni hranicí jeho odpovědnosti,
 pak manifestem, registrací a stránkou. Další schopnosti přidávej podle potřeby.
 Závazná pravidla shrnuje [kontrakt modulu](../contracts/module-contract.md).
@@ -530,7 +537,9 @@ Novější ZIP se stejným ID, adresářem a namespace aktualizuje samostatný m
 zachová jeho aktivaci a data a provede nové migrace již instalovaného schématu.
 Historické migrace nesmí změnit. Aktualizace používá společný zámek, údržbu,
 journal a obnovitelnou zálohu jako updater. Vypnutí zachová data; destruktivní
-odinstalace ani online katalog zatím nejsou součástí správce.
+odinstalace není součástí správce. Online katalog používá stejnou instalaci
+a obnovu; postup a podpisová pravidla popisuje
+[provozní návod](../operations/module-deployment.md#online-katalog-modulů).
 
 Lokální registr `App/module-packages.json` doplňuje podepsanou distribuci;
 neupravuj ho ručně. Aktualizace core samostatné moduly zachovává a odmítne

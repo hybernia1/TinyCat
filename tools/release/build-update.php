@@ -81,6 +81,10 @@ $allowedRoots = ['App', 'Public', 'assets', 'docs', 'lang'];
 if (!defined('TINYCAT')) { define('TINYCAT', true); }
 require_once $root . '/App/Core/Runtime/autoload.php';
 $assembly = (string) ($options['assembly'] ?? 'core');
+if ($assembly !== 'core') {
+    require_once __DIR__ . '/../support/module-sources.php';
+    \TinyCat\Tools\ModuleSources::prepare($root);
+}
 $selection = match ($assembly) {
     'core' => [],
     'source' => require $root . '/App/modules.php',

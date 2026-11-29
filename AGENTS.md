@@ -20,6 +20,17 @@ konkrétní funkci od registrace po data a UI. Vrstva `Composition` ani
 produktové aplikační starty neexistují. Konfigurace instalace vybírá moduly,
 nikoli PHP adaptéry propojující domény.
 
+V repozitáři jsou kanonické zdroje referenčních modulů v `modules/<Name>/`,
+Social tedy v `modules/Social/`. `App/Modules/<Name>/` je instalační a runtime
+cesta; zdejší vývojová kopie je ignorovaná Gitem. Upravuj kanonické zdroje,
+ne tuto kopii. `php tools/modules/prepare.php` připraví kopii pro stávající
+loader, testy a nástroje; odmítne přepsat nezávislé lokální změny a nikdy
+nepracuje s instalovaným deploymentem. Testovací runnery a ne-core distribuční
+buildy přípravu provedou samy. Výchozí core build zdroje modulů nepotřebuje.
+Při synchronizaci na lokální web mapuj `modules/<Name>/` na
+`E:/laragon/www/tinycat/App/Modules/<Name>/`. Kořenové zdroje `modules/` ani
+vývojové nástroje nekopíruj do produkční distribuce.
+
 - Povinný framework registruje `Core/services.json` přes `Core/Runtime/Framework`
   bez modulových manifestů a aktivačních přepínačů. Identita, pošta,
   notifikace, nastavení, plánovač, diagnostika, instalace a aktualizace patří do core.

@@ -228,6 +228,18 @@
     "needed_by": "Needed by: {modules}",
     "confirm": "Apply this module change? Dependencies are checked and existing data is retained.",
     "module": "Module",
+    "catalog": {
+      "title": "Module catalog",
+      "empty": "No modules are available.",
+      "failed": "The catalog or module could not be verified or installed.",
+      "installed": "Installed version",
+      "update": "Update",
+      "unavailable": "An installed distribution is required.",
+      "bundled": "Supplied by the distribution.",
+      "unmanaged": "A local module already owns this identity.",
+      "incompatible": "No compatible release is available.",
+      "current": "Already up to date."
+    },
     "packages": {
       "upload": "Upload module",
       "file": "ZIP package (up to 32 MiB)",

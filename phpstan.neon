@@ -2,6 +2,7 @@ parameters:
     level: 8
     paths:
         - App
+        - modules
         - index.php
         - scheduled-tasks.php
     tmpDir: .work/cache/phpstan
@@ -9,6 +10,7 @@ parameters:
     treatPhpDocTypesAsCertain: true
     excludePaths:
         analyse:
+            - App/Modules
             - config.php (?)
             - App/Core/Exports/ThirdParty/tfpdf/tfpdf.php
             - App/Core/Exports/ThirdParty/tfpdf/font/unifont/ttfonts.php

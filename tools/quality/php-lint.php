@@ -8,12 +8,14 @@ if (PHP_SAPI !== 'cli') {
 
 $root = dirname(__DIR__, 2);
 $files = [];
-foreach (['App', 'Public', 'migrations', 'tests', 'tools'] as $directory) {
+foreach (['App', 'Public', 'migrations', 'modules', 'tests', 'tools'] as $directory) {
     $path = $root . DIRECTORY_SEPARATOR . $directory;
     if (!is_dir($path)) continue;
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
         if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'php') {
+            $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+            if (is_dir($root . '/modules') && str_starts_with($relative, 'App/Modules/')) { continue; }
             $files[] = $file->getPathname();
         }
     }

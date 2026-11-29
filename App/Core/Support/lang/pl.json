@@ -228,6 +228,18 @@
     "needed_by": "Wymagany przez: {modules}",
     "confirm": "Zastosować zmianę? Zależności zostaną sprawdzone, a dane zachowane.",
     "module": "Moduł",
+    "catalog": {
+      "title": "Katalog modułów",
+      "empty": "Brak dostępnych modułów.",
+      "failed": "Nie udało się zweryfikować ani zainstalować katalogu lub modułu.",
+      "installed": "Zainstalowana wersja",
+      "update": "Aktualizuj",
+      "unavailable": "Wymagana jest zainstalowana dystrybucja.",
+      "bundled": "Dostarczany przez dystrybucję.",
+      "unmanaged": "Lokalny moduł ma już tę tożsamość.",
+      "incompatible": "Brak zgodnej wersji.",
+      "current": "Wersja jest aktualna."
+    },
     "packages": {
       "upload": "Prześlij moduł",
       "file": "Pakiet ZIP (do 32 MiB)",

@@ -107,13 +107,13 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
     }
 
     /** @return array<string, mixed> */
-    public static function install(string $archive): array
+    public static function install(string $archive, ?string $revision = null): array
     {
-        return self::workspace(static fn (): array => self::installUnlocked($archive));
+        return self::workspace(static fn (): array => self::installUnlocked($archive, $revision));
     }
 
     /** @return array<string, mixed> */
-    private static function installUnlocked(string $archive): array
+    private static function installUnlocked(string $archive, ?string $revision): array
     {
         $root = Paths::basePath();
         $baseFile = $root . '/App/distribution.json';
@@ -165,7 +165,8 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
                 if ($installed) { ModuleSchemas::synchronize(Connection::get(), Distribution::schemas($effective, $root, $state['installed'])); }
                 Deployment::write($root, $effective, $state['active'], $state['installed'], \TinyCat\Support\Version::CURRENT);
                 return ['id' => $id, 'version' => $package['version'], 'active' => in_array($id, $state['active'], true)];
-            }, $installed && ($package['schemas'] !== [] || ModuleSchemas::pending(Connection::get(), [])), static function () use ($root, $fingerprint, $baseFile, $installed, $stagedPlan, $mapped, $id): void {
+            }, $installed && ($package['schemas'] !== [] || ModuleSchemas::pending(Connection::get(), [])), static function () use ($root, $fingerprint, $baseFile, $installed, $stagedPlan, $mapped, $id, $revision): void {
+                if ($revision !== null && !hash_equals((string) Administration::snapshot()['revision'], $revision)) { throw new \DomainException('modules.stale', 409); }
                 $now = [PackageRegistry::read($root), Deployment::read($root), self::decodeJson((string) file_get_contents($baseFile), 'distribution')];
                 if (!hash_equals($fingerprint, hash('sha256', json_encode($now, JSON_THROW_ON_ERROR)))) { throw new \RuntimeException('Module catalog changed; retry installation.'); }
                 if ($installed) { ModuleSchemas::pending(Connection::get(), Distribution::schemas($stagedPlan, $mapped, [$id])); }
@@ -240,7 +241,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
         } finally { flock($lock, LOCK_UN); fclose($lock); }
     }
 
-    private static function cleanup(string $stage): void
+    public static function cleanup(string $stage): void
     {
         $base = realpath(Storage::path('modules/staging')); $resolved = realpath($stage);
         if ($base === false || $resolved === false || !ModuleAutoload::inside($resolved, $base) || dirname($resolved) !== $base) { return; }

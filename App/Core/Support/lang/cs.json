@@ -228,6 +228,18 @@
     "needed_by": "Vyžadují: {modules}",
     "confirm": "Provést změnu modulů? Závislosti se ověří a existující data zůstanou zachována.",
     "module": "Modul",
+    "catalog": {
+      "title": "Katalog modulů",
+      "empty": "Nejsou dostupné žádné moduly.",
+      "failed": "Katalog nebo modul se nepodařilo ověřit či nainstalovat.",
+      "installed": "Nainstalovaná verze",
+      "update": "Aktualizovat",
+      "unavailable": "Je vyžadována nainstalovaná distribuce.",
+      "bundled": "Modul je součástí distribuce.",
+      "unmanaged": "Tuto identitu již vlastní místní modul.",
+      "incompatible": "Není dostupná kompatibilní verze.",
+      "current": "Již máte aktuální verzi."
+    },
     "packages": {
       "upload": "Nahrát modul",
       "file": "Balíček ZIP (nejvýše 32 MiB)",

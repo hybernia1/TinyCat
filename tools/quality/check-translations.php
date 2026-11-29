@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../support/module-sources.php';
+\TinyCat\Tools\ModuleSources::prepare(dirname(__DIR__, 2));
+
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This tool is available only from the command line.\n");
     exit(1);

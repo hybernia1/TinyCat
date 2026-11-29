@@ -9,6 +9,13 @@ release builds default to core only. Social is optional; core provides the found
 applications. Modules follow the [module contract](docs/contracts/module-contract.md)
 and share the [module lifecycle](docs/operations/module-deployment.md).
 
+Reference module sources live in the repository's [modules directory](modules/),
+with [Social](modules/Social/) as the first module. Production modules still
+install under `App/Modules/<Name>/`. Prepare a source checkout with
+`php tools/modules/prepare.php` before running it or working directly with its
+runtime asset tools; canonical test runners prepare it automatically. Edit the
+sources under `modules/`, rather than the ignored development copy.
+
 The application runs without Composer packages, a JavaScript package manager, or Node-based build tools. Release packages include compiled assets; source deployments build them with `php App/Console.php assets`. PHP, MySQL-compatible storage, and the files in this repository are the complete runtime.
 
 TinyCat defines the [authoritative core contract for API, UI and validation](docs/contracts/core-application-contract.md). Modules retain their domain rules and extend the common platform through its declared interfaces.

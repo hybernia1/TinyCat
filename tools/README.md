@@ -1,5 +1,26 @@
 # Nástroje TinyCat
 
+## Zdroje referenčních modulů
+
+`php tools/modules/prepare.php` připraví ignorovanou vývojovou kopii z
+`modules/<Name>/` do `App/Modules/<Name>/`. Zachová bajty souborů včetně
+migračních checksumů, odmítá přepsat vlastní lokální úpravy a nespouští PHP
+modulu. Kanonické zdroje patří do `modules/`; runtime i instalátor používají
+nadále `App/Modules/`. Runnery testů a ne-core distribuční buildy používají
+stejnou přípravu. Core build zůstává nezávislý na dostupnosti modulů.
+
+`php tools/release/build-module.php --module=modules/Social --version=X.Y.Z`
+sestaví samostatný ZIP. Výslovně zadaný lokální `App/Modules/Name` je také
+podporovaný vstup. ZIP obsahuje instalační cesty a metadata pro existující
+runtime, nikoli kořenovou vývojovou složku.
+
+`php tools/modules/sign-catalog.php` podepíše přesné bajty `modules/catalog.json`
+privátním Ed25519 klíčem z chráněného vývojového úložiště. Výstup
+`modules/catalog.sig` je veřejný. Volby `--catalog`, `--key`, `--output` mění
+vstupy/výstup; klíč lze předat také `TINYCAT_UPDATE_SIGNING_KEY`. Podpis má
+vlastní kontext `tinycat.module-catalog.v1` + LF, aby se nesměšoval s podpisy
+aktualizačních manifestů. Privátní klíče nepatří do katalogu ani Git historie.
+
 `tools/release/release-update-rehearsal.php --artifact=PATH` ověřuje podepsaný
 update a rollback proti publikovanému tagu `v<baseline-version>`. Pro ověření
 řetězce přes dosud nevydaný přemosťovací kandidát lze navíc zadat
