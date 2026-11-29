@@ -638,3 +638,13 @@ Translation-source ownership uses `<module-id>/translations` and
 may both end their namespace with `Billing`. Their actual message keys must
 still have distinct ownership and keep the translation-contract locale parity.
 This internal source identity does not rename application or email message keys.
+
+## File attachments
+
+See the [file capabilities and lazy owner purposes](../contracts/files.md) for attachment policy, private documents, reference protection and module examples.
+
+## Export definitions
+
+Owners declare lazy `Contributions(exports: [...])` entries using `ExportDefinition`.
+Core supplies PDF/CSV/XLSX generation and download/temporary/stored output lifetimes;
+see the [export contract and module example](../contracts/exports.md).

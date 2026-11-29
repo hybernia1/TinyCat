@@ -31,6 +31,7 @@ final class Module implements
     public static function contributions(): Core\Contributions
     {
         return new Core\Contributions(
+            filePurposes: [new Core\FilePurpose('social.post-images', static fn () => Posts\ImageStorage::create())],
             sitemaps: [
                 new Core\SitemapSection(
                     'authors',

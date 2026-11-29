@@ -181,3 +181,13 @@ ani nepřepisuje staré modalové fragmenty a historii. Používej kanonické od
 `/admin/social/...`. Jeho `legacyReadRoutes` obsahuje pouze dvě trvalé GET adresy
 resolverů odkazů příspěvků a komentářů pod `/api/statuses/.../links/...`, které
 jsou uložené v obsahu a feedech. Obecná registrace přesných čtecích adres zůstává.
+
+## File attachments
+
+See the [file capabilities and lazy owner purposes](files.md) for attachment policy, private documents, reference protection and module examples.
+
+## Export definitions
+
+Owners declare lazy `Contributions(exports: [...])` entries using `ExportDefinition`.
+Core supplies PDF/CSV/XLSX generation and download/temporary/stored output lifetimes;
+see the [export contract and module example](exports.md).

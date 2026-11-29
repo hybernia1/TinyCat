@@ -388,3 +388,10 @@ references, rollback on write failures, process-death recovery, concurrent row
 locking, Unicode/XML initials and immutable name URLs. HTTP tests retain
 upload/removal, authorization, CSRF and image validators; the retired appearance
 PATCH endpoint must remain absent.
+
+`tests/infrastructure/exports.php` verifies structured PDF/CSV/XLSX generation,
+private output lifetimes, references and binary HTTP downloads in an isolated
+core copy. Its single HTTP fixture worker is `tests/fixtures/exports/http-worker.php`;
+the group stays exclusive (no audited parallel reservation). It uses no database
+or live installation. Representative PDF/XLSX files remain under its `.work/tests/exports-*`
+workspace for independent reader and visual checks.

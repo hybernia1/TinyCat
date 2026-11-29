@@ -24,6 +24,8 @@ final readonly class Contributions
      * @param list<EmbedSource> $embeds
      * @param list<ComponentLookup> $componentLookups
      * @param list<DashboardStats> $statistics
+     * @param list<ExportDefinition> $exports
+     * @param list<FilePurpose> $filePurposes
      * @param list<PlayerOrigins> $playerOrigins */
     public function __construct(
         public array $tasks = [],
@@ -48,5 +50,7 @@ final readonly class Contributions
         public array $componentLookups = [],
         public array $statistics = [],
         public array $playerOrigins = [],
+        public array $filePurposes = [],
+        public array $exports = [],
     ) {}
 }

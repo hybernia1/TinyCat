@@ -10,3 +10,5 @@ parameters:
     excludePaths:
         analyse:
             - config.php (?)
+            - App/Core/Exports/ThirdParty/tfpdf/tfpdf.php
+            - App/Core/Exports/ThirdParty/tfpdf/font/unifont/ttfonts.php

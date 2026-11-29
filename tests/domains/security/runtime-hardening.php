@@ -41,12 +41,12 @@ $assert(
 );
 
 $safeImage = [0 => 640, 1 => 480, 'mime' => 'image/png'];
-$assert(\TinyCat\Core\Security\Images::image_source_error($safeImage, 4096, 4096, ['image/png'], 8192, 8192, 16_777_216) === '', 'Safe raster metadata was rejected.');
-$assert(\TinyCat\Core\Security\Images::image_source_error($safeImage, 4096, 2048, ['image/png'], 8192, 8192, 16_777_216) === 'size', 'Reported and actual upload sizes may disagree.');
-$assert(\TinyCat\Core\Security\Images::image_source_error($safeImage, 4096, 4096, ['image/jpeg'], 8192, 8192, 16_777_216) === 'mime', 'Raster MIME allowlist was not enforced.');
-$assert(\TinyCat\Core\Security\Images::image_source_error([0 => 9000, 1 => 1, 'mime' => 'image/png'], 10, 10, ['image/png'], 100, 8192, 16_777_216) === 'dimensions', 'Raster dimension limit was not enforced.');
-$assert(\TinyCat\Core\Security\Images::image_source_error([0 => 4096, 1 => 4097, 'mime' => 'image/png'], 10, 10, ['image/png'], 100, 8192, 16_777_216) === 'dimensions', 'Raster pixel-memory limit was not enforced.');
-$assert(\TinyCat\Core\Security\Images::image_source_error(false, 10, 10, ['image/png'], 100, 8192, 16_777_216) === 'not_image', 'Malformed raster header was accepted.');
+$assert(\TinyCat\Core\Files\Images::image_source_error($safeImage, 4096, 4096, ['image/png'], 8192, 8192, 16_777_216) === '', 'Safe raster metadata was rejected.');
+$assert(\TinyCat\Core\Files\Images::image_source_error($safeImage, 4096, 2048, ['image/png'], 8192, 8192, 16_777_216) === 'size', 'Reported and actual upload sizes may disagree.');
+$assert(\TinyCat\Core\Files\Images::image_source_error($safeImage, 4096, 4096, ['image/jpeg'], 8192, 8192, 16_777_216) === 'mime', 'Raster MIME allowlist was not enforced.');
+$assert(\TinyCat\Core\Files\Images::image_source_error([0 => 9000, 1 => 1, 'mime' => 'image/png'], 10, 10, ['image/png'], 100, 8192, 16_777_216) === 'dimensions', 'Raster dimension limit was not enforced.');
+$assert(\TinyCat\Core\Files\Images::image_source_error([0 => 4096, 1 => 4097, 'mime' => 'image/png'], 10, 10, ['image/png'], 100, 8192, 16_777_216) === 'dimensions', 'Raster pixel-memory limit was not enforced.');
+$assert(\TinyCat\Core\Files\Images::image_source_error(false, 10, 10, ['image/png'], 100, 8192, 16_777_216) === 'not_image', 'Malformed raster header was accepted.');
 
 $assert(
     \TinyCat\Core\Identity\Avatars::user_avatar_url(['id' => 7, 'avatar_exists' => 1, 'updated_at' => '2026-08-11 12:00:00']) === '/uploads/avatars/7.webp?v=2026-08-11%2012%3A00%3A00',
@@ -90,7 +90,7 @@ if (extension_loaded('gd')) {
         });
 
         try {
-            $decoded = \TinyCat\Core\Security\Images::image_open($fixture, 'image/png');
+            $decoded = \TinyCat\Core\Files\Images::image_open($fixture, 'image/png');
             $assert($decoded === false, 'The shared decoder accepted malformed PNG data.');
         } finally {
             restore_error_handler();
@@ -110,23 +110,23 @@ if (extension_loaded('gd') && function_exists('imagewebp')) {
     imagefilledrectangle($source, 500, 200, 700, 400, imagecolorallocatealpha($source, 255, 0, 0, 0));
     try {
         $avatar = (new ReflectionMethod(\TinyCat\Core\Identity\Avatar::class, 'resizeSquare'))->invoke(null, $source);
-        $post = (new ReflectionMethod(\TinyCat\Social\Posts\ImageStorage::class, 'resize'))->invoke(null, $source);
+        $post = (new ReflectionMethod(\TinyCat\Core\Files\RasterStorage::class, 'resize'))->invoke(\TinyCat\Social\Posts\ImageStorage::create(), $source);
         $assert(imagesx($avatar) === 200 && imagesy($avatar) === 200, 'Avatar resampling preserves its square profile.');
         $assert(imagesx($post) === 800 && imagesy($post) === 400, 'Post resampling preserves its size bound and aspect ratio.');
         $assert(imagecolorsforindex($avatar, imagecolorat($avatar, 0, 0))['alpha'] === 127, 'Shared resampling preserves transparent corners.');
         $target = $rasterDirectory . '/image.webp';
-        \TinyCat\Core\Security\Images::image_write_webp($avatar, $target);
+        \TinyCat\Core\Files\Images::image_write_webp($avatar, $target);
         $encoded = imagecreatefromwebp($target);
         $assert(imagesx($encoded) === 200 && imagecolorsforindex($encoded, imagecolorat($encoded, 0, 0))['alpha'] === 127, 'The shared WebP writer preserves dimensions and transparency.');
         imagedestroy($encoded);
         $hash = hash_file('sha256', $target);
         try {
-            \TinyCat\Core\Security\Images::image_write_webp($post, $target, [82, 40], 1);
+            \TinyCat\Core\Files\Images::image_write_webp($post, $target, [82, 40], 1);
             $assert(false, 'An impossible output byte limit must reject the image.');
         } catch (LengthException) {
             $assert(hash_file('sha256', $target) === $hash, 'Compression failure leaves an existing image untouched.');
         }
-        \TinyCat\Core\Security\Images::image_write_webp($post, $target, keepExisting: true);
+        \TinyCat\Core\Files\Images::image_write_webp($post, $target, keepExisting: true);
         $assert(hash_file('sha256', $target) === $hash, 'Preview caching preserves an image already published by another writer.');
         $assert((glob($rasterDirectory . '/.image-*') ?: []) === [], 'The shared writer cleans up encoding and publication temporary files.');
         imagedestroy($avatar); imagedestroy($post);

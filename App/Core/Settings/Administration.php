@@ -266,7 +266,7 @@ final class Administration
 
         if (is_array($uploadedFile) && (int) ($uploadedFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             \TinyCat\Core\Security\RequestLimits::requireAllowed('upload', (int) (\TinyCat\Core\Identity\Authentication::auth()['id'] ?? 0));
-            $uploaded = \TinyCat\Core\Security\Images::site_image_upload($uploadedFile, $variant, $variant);
+            $uploaded = \TinyCat\Core\Ui\BrandingUpload::upload($uploadedFile, $variant, $variant);
 
             return [(string) ($uploaded['url'] ?? ''), 'string', (string) ($uploaded['path'] ?? '')];
         }

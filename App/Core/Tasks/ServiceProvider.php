@@ -31,6 +31,7 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
             navigation: [new \TinyCat\Core\Modules\NavigationItem('tinycat.scheduler.admin', static fn (): array => self::adminNavigation(), 50)],
             health: $probes,
             maintenance: [
+                new \TinyCat\Core\Modules\MaintenanceTask('expired_export_files', static fn (int $batch): array => \TinyCat\Core\Exports\Temporary::cleanup($batch), 79),
                 new \TinyCat\Core\Modules\MaintenanceTask('expired_cache_files', static fn (int $batch): array => \TinyCat\Support\Cache::cleanupExpired($batch), 80),
                 new \TinyCat\Core\Modules\MaintenanceTask('old_debug_logs', \TinyCat\Core\Runtime\Debug::cleanupLogs(...), 88),
                 new \TinyCat\Core\Modules\MaintenanceTask('temporary_files', static fn (int $batch): array => Files::temporary($batch), 60),

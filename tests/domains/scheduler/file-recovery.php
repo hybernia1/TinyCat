@@ -100,42 +100,82 @@ $relative = '2027/11/' . str_repeat('c', 32) . '.webp';
 $outside = $sibling . '/11/' . str_repeat('c', 32) . '.webp'; file_put_contents($outside, 'protected');
 if (@symlink($sibling, $base . '/2027')) {
     try {
-        TinyCat\Core\Files\RasterStorage::delete($relative);
+        (new TinyCat\Core\Files\FileStorage('uploads/images', '/uploads/images', 'raster-images:uploads/images', 'webp'))->delete($relative);
         $assert(is_file($outside), 'Raster deletion rejects a symlink into a sibling prefix');
     } finally { unlink($base . '/2027'); }
 } else { echo "SKIP raster sibling-prefix regression: directory symlinks unavailable.\n"; }
 mkdir($base . '/2027/11', 0700, true); file_put_contents($base . '/' . $relative, 'orphan');
-TinyCat\Core\Files\RasterStorage::delete($relative);
+(new TinyCat\Core\Files\FileStorage('uploads/images', '/uploads/images', 'raster-images:uploads/images', 'webp'))->delete($relative);
 $assert(!is_file($base . '/' . $relative), 'Raster deletion still removes an unreferenced file inside its base');
 
-final class RecoveryRemoteRaster extends TinyCat\Core\Files\RasterStorage
-{
-    protected static function allowedRemote(string $url): bool { return !str_ends_with($url, '/denied'); }
-}
+$rasterFiles = new TinyCat\Core\Files\FileStorage('uploads/images', '/uploads/images', 'raster-images:uploads/images', 'webp');
+$raster = new TinyCat\Core\Files\RasterStorage($rasterFiles, new TinyCat\Core\Files\ImagePolicy(
+    true, 10_485_760, 8192, 16_777_216, ['image/jpeg', 'image/png', 'image/webp'], 800, 102400,
+    [82, 76, 70, 64, 58, 52, 46, 40], static fn (string $url): bool => !str_ends_with($url, '/denied'),
+));
 $remote = 'https://93.184.216.34/raster';
 $beforeTemporary = glob(sys_get_temp_dir() . '/tinycat-image-*') ?: [];
 $beforeDownload = glob(sys_get_temp_dir() . '/.download-*') ?: [];
 $GLOBALS['sourceImageFixtures'][$remote] = 'invalid image';
 if (extension_loaded('gd') && function_exists('imagewebp')) {
-    try { RecoveryRemoteRaster::fromRemote($remote); $assert(false, 'Malformed remote images must fail'); }
+    try { $raster->fromRemote($remote); $assert(false, 'Malformed remote images must fail'); }
     catch (TinyCat\Core\Files\InvalidImage) {}
     $canvas = imagecreatetruecolor(4, 3); ob_start(); imagepng($canvas); $GLOBALS['sourceImageFixtures'][$remote] = ob_get_clean(); imagedestroy($canvas);
-    $image = RecoveryRemoteRaster::fromRemote($remote);
+    $image = $raster->fromRemote($remote);
     $assert($image['width'] === 4 && $image['height'] === 3 && is_file($base . '/' . $image['path']), 'Streamed remote raster passes normal validation and WebP publication');
-    RecoveryRemoteRaster::delete($image['path']);
+    $rasterFiles->delete($image['path']);
 } else { echo "SKIP remote raster validation and WebP conversion: GD/WebP unavailable.\n"; }
 $GLOBALS['sourceImageHeaders'] = ['HTTP/1.1 302 Found', 'Location: /denied'];
 $denied = false;
-try { RecoveryRemoteRaster::fromRemote($remote); }
+try { $raster->fromRemote($remote); }
 catch (RuntimeException) { $denied = true; }
 $assert($denied && !in_array('https://93.184.216.34/denied', $GLOBALS['sourceImageRequests'], true), 'Remote policy checks redirect destinations before transfer');
 unset($GLOBALS['sourceImageHeaders']);
 $GLOBALS['sourceImageFixtures'][$remote] = str_repeat('x', 10_485_761);
 $oversized = false;
-try { RecoveryRemoteRaster::fromRemote($remote); }
+try { $raster->fromRemote($remote); }
 catch (RuntimeException $exception) { $oversized = !$exception instanceof TinyCat\Core\Files\InvalidImage; }
 $assert($oversized, 'Transfer limit rejects oversized input before decoding');
 $assert(array_diff(glob(sys_get_temp_dir() . '/tinycat-image-*') ?: [], $beforeTemporary) === [], 'Remote success and failures clean raster temporary files');
 $assert(array_diff(glob(sys_get_temp_dir() . '/.download-*') ?: [], $beforeDownload) === [], 'Remote success and failures clean download temporary files');
+
+// Document capability stores opaque private bytes without inventing a media domain.
+$documents = new TinyCat\Core\Files\FileStorage('storage/documents', '', 'fixture.files', 'bin');
+$documentStore = new TinyCat\Core\Files\DocumentStorage($documents, 4096, ['application/pdf']);
+$documentSource = $root . '/input.pdf'; $pdf = "%PDF-1.4\nopaque fixture\n%%EOF\n"; file_put_contents($documentSource, $pdf);
+$document = $documentStore->storeFile($documentSource, strlen($pdf));
+$documentPath = $root . '/storage/documents/' . $document['path'];
+$assert(file_get_contents($documentPath) === $pdf && $document['mime'] === 'application/pdf' && $documents->url($document['path']) === '', 'Private documents preserve bytes without rendering or a public URL');
+$db->prepare('INSERT INTO fixture_files(path) VALUES (?)')->execute([$document['path']]);
+$documents->delete($document['path']);
+$assert(is_file($documentPath), 'Installed inactive document owner prevents deletion');
+$db->prepare('DELETE FROM fixture_files WHERE path = ?')->execute([$document['path']]);
+$documents->delete($document['path']);
+$assert(!is_file($documentPath), 'Released document reference permits deletion');
+foreach ([strlen($pdf) + 1, 0, 4097] as $size) {
+    try { $documentStore->storeFile($documentSource, $size); $assert(false, 'Invalid document length was accepted'); }
+    catch (TinyCat\Core\Files\InvalidDocument) {}
+}
+file_put_contents($documentSource, '<?php echo "untrusted";');
+try { $documentStore->storeFile($documentSource, (int) filesize($documentSource)); $assert(false, 'Executable MIME was accepted as PDF'); }
+catch (TinyCat\Core\Files\InvalidDocument) {}
+try { $documentStore->upload(['error' => UPLOAD_ERR_CANT_WRITE]); $assert(false, 'Server upload failure was accepted'); }
+catch (RuntimeException $error) { $assert(!$error instanceof TinyCat\Core\Files\InvalidDocument, 'Operational document failures remain distinct from invalid input'); }
+try { $documentStore->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $documentSource]); $assert(false, 'Untrusted local path was accepted as HTTP upload'); }
+catch (TinyCat\Core\Files\InvalidDocument) {}
+try { new TinyCat\Core\Files\DocumentStorage($rasterFiles, 4096, ['application/pdf']); $assert(false, 'Public document storage was accepted'); }
+catch (InvalidArgumentException) {}
+$failedTarget = '';
+try {
+    $documents->publish(static function (string $target) use (&$failedTarget): void { $failedTarget = $target; file_put_contents($target, 'partial'); throw new RuntimeException('injected writer failure'); });
+    $assert(false, 'Writer failure was swallowed');
+} catch (RuntimeException $error) { $assert($error->getMessage() === 'injected writer failure' && !is_file($failedTarget), 'Publication failure preserves the cause and removes only its preparation'); }
+file_put_contents($documentSource, str_repeat('x', 4097));
+try { $documentStore->storeFile($documentSource, 4097); $assert(false, 'Oversized actual document was accepted'); }
+catch (TinyCat\Core\Files\InvalidDocument) {}
+try { $documentStore->storeFile($root . '/missing-document', 12); $assert(false, 'Missing input was accepted'); }
+catch (RuntimeException $error) { $assert(!$error instanceof TinyCat\Core\Files\InvalidDocument, 'Missing trusted source is an operational failure'); }
+$assert((glob(dirname($failedTarget) . '/.file-*') ?: []) === [] && (glob(dirname($failedTarget) . '/.tinycat-write-*') ?: []) === [], 'File publication leaves no reservation or copy preparations');
+$assert($documents->url('../escape') === '', 'Invalid file identities cannot produce a URL');
 
 echo "PASS installed inactive file owners and branding recovery ($checks checks); workspace: $root\n";

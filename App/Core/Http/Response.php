@@ -16,6 +16,32 @@ final class Response
     /** @var array<string, true> */
     private static array $validatedKeys = [];
 
+    /** Stream a trusted owner-authorized file; HEAD still executes the completion callback.
+     * @param (callable(): void)|null $onFinish */
+    public static function downloadFile(string $path, string $filename, string $mime, ?callable $onFinish = null): never
+    {
+        if ($filename === '' || preg_match('~[\x00-\x1F\x7F/\\\\]~', $filename) === 1 || !mb_check_encoding($filename, 'UTF-8')
+            || preg_match('~^[a-z0-9.+-]+/[a-z0-9.+-]+(?:; charset=utf-8)?$~D', $mime) !== 1) { throw new InvalidArgumentException('Invalid download metadata.'); }
+        try {
+            $stream = @fopen($path, 'rb');
+            if ($stream === false) { throw new \RuntimeException('Could not open download.'); }
+            try {
+                $stat = fstat($stream);
+                if ($stat === false) { throw new \RuntimeException('Could not inspect download.'); }
+                $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
+                header('Content-Type: ' . $mime);
+                header('Content-Disposition: attachment; filename="' . $fallback . '"; filename*=UTF-8\'\'' . rawurlencode($filename));
+                header('Content-Length: ' . $stat['size']);
+                header('X-Content-Type-Options: nosniff');
+                header('Cache-Control: private, no-store, max-age=0');
+                if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'HEAD') {
+                    if (fpassthru($stream) !== $stat['size']) { throw new \RuntimeException('Could not stream complete download.'); }
+                }
+            } finally { fclose($stream); }
+        } finally { if ($onFinish !== null) { $onFinish(); } }
+        exit;
+    }
+
     /** CLI uses the same resource envelope and explicit process exit codes. */
     public static function cli(mixed $data, string $code = 'ok', int $status = 200, int $exitCode = 0): never
     {

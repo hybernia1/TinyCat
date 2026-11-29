@@ -89,7 +89,7 @@ final class LinkImages
             $cropHeight = $height;
         }
 
-        $canvas = \TinyCat\Core\Security\Images::image_resample($source, $targetWidth, $targetHeight, $sourceX, $sourceY, $cropWidth, $cropHeight);
+        $canvas = \TinyCat\Core\Files\Images::image_resample($source, $targetWidth, $targetHeight, $sourceX, $sourceY, $cropWidth, $cropHeight);
         imagedestroy($source);
 
         if (!\TinyCat\Support\Storage::ensureDirectory($directory)) {
@@ -98,7 +98,7 @@ final class LinkImages
         }
 
         try {
-            \TinyCat\Core\Security\Images::image_write_webp($canvas, $target, [$variant === 'card' ? 62 : 78], keepExisting: true);
+            \TinyCat\Core\Files\Images::image_write_webp($canvas, $target, [$variant === 'card' ? 62 : 78], keepExisting: true);
             return $localUrl;
         } catch (RuntimeException) {
             return '';

@@ -1,5 +1,28 @@
 # TinyCat updates
 
+## Upgrading to 9.1.0
+
+Requires completed **9.0.5** or newer with no `module_installations` table,
+PHP 8.4 and matching Core/Social packages. Published migrations/checksums and
+existing upload paths remain unchanged. No database migration is introduced.
+The development export demonstration and local test-installation repairs are
+not release content.
+
+Core provides owner-declared file purposes and structured PDF/CSV/XLSX exports.
+Existing Social images retain their paths, metadata and transactional lifecycle.
+See [file purposes](../contracts/files.md) and [export authoring](../contracts/exports.md).
+PDF bundles its licensed codec/fonts; XLSX additionally requires PHP ZipArchive.
+Uploaded opaque document storage does not promise parsing or previews.
+
+Internal PHP integrations using `Core/Security/Images` or subclassing the former
+static `RasterStorage` must adopt the new composed file/image capabilities.
+Install the matching Social module ZIP when Social is independently managed;
+do not leave an older Social implementation running against the new core file
+API. For independent deployments, keep the site unavailable to visitors while
+applying Core first and then Social through the CLI, and reopen it after both
+are installed. Combined Social install/update ZIPs contain the matched pair.
+New Social modules require Core 9.1.0. Existing public/API URLs remain unchanged.
+
 ## Upgrading to 9.0.7
 
 Requires completed **9.0.5** or newer, PHP 8.4 and the retirement prerequisite
@@ -1758,7 +1781,7 @@ PHP files from surviving an overlay update.
 
 Release tools use **9.0.5** as the minimum direct update
 source, defined by `TinyCat\Support\Version::MINIMUM_UPDATE`. CURRENT is
-9.0.7 for this release. Version alone does not
+9.1.0 for this release. Version alone does not
 prove schema retirement: before deployment, verify that `module_installations`
 is absent. If it remains, restore interrupted operations first, then use the
 original signed 9.0.5 sources and explicit upgrade lifecycle with its database

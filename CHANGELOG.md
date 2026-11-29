@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.1.0 - 2026-11-29
+
+- Add lazy owner-declared file purposes with composed raster and private document storage. Social owns post-image limits and remote admission; existing image URLs, data, transaction boundaries and inactive-owner reference protection are retained.
+- Separate generic raster operations in Core/Files from branding upload and favicon policy. Keep typed invalid-input failures distinct from operational errors.
+- Add structured Unicode PDF, CSV and typed single-sheet XLSX generation through lazy module export definitions. Owners choose authorization, data, filename and download, temporary or stored lifetime; core supplies private publication, safe attachment delivery and bounded expiry cleanup.
+- Bundle the licensed PDF codec and fonts without a production Composer installation. XLSX generation requires PHP ZipArchive. Publish matching Core and Social packages; modules using the former static raster subclass API must adopt the documented composition contract.
+- Preserve published schema history, migrations, accounts and uploads. No database migration, new product screen or demonstration module is included.
+
 ## 9.0.7 - 2026-11-29
 
 - Share form submission, overlapping control locks, debounced request ownership, list loading and cursor pagination across Core and Social. Cancel stale work when editors, lists, previews and polling owners are disposed.

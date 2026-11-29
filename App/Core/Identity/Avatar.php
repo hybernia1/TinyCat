@@ -74,7 +74,7 @@ final class Avatar
         clearstatcache(true, $tmpName);
         $actualSize = @filesize($tmpName);
         $info = @getimagesize($tmpName);
-        $sourceError = \TinyCat\Core\Security\Images::image_source_error(
+        $sourceError = \TinyCat\Core\Files\Images::image_source_error(
             $info,
             (int) ($file['size'] ?? 0),
             is_int($actualSize) ? $actualSize : 0,
@@ -99,7 +99,7 @@ final class Avatar
 
         $mime = strtolower((string) $info['mime']);
 
-        $source = \TinyCat\Core\Security\Images::image_open($tmpName, $mime);
+        $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
 
         if (!$source instanceof GdImage) {
             throw new RuntimeException('Uploaded avatar could not be read.');
@@ -120,7 +120,7 @@ final class Avatar
         // The shared writer publishes to a fresh path on Windows as well as Unix.
         if (!@unlink($temporary)) { imagedestroy($canvas); throw new RuntimeException('Could not stage avatar.'); }
         try {
-            \TinyCat\Core\Security\Images::image_write_webp($canvas, $temporary, [self::QUALITY]);
+            \TinyCat\Core\Files\Images::image_write_webp($canvas, $temporary, [self::QUALITY]);
             return $temporary;
         } finally {
             imagedestroy($canvas);
@@ -211,7 +211,7 @@ final class Avatar
         $crop = min($sourceWidth, $sourceHeight);
         $sourceX = (int) floor(($sourceWidth - $crop) / 2);
         $sourceY = (int) floor(($sourceHeight - $crop) / 2);
-        return \TinyCat\Core\Security\Images::image_resample($source, self::SIZE, self::SIZE, $sourceX, $sourceY, $crop, $crop);
+        return \TinyCat\Core\Files\Images::image_resample($source, self::SIZE, self::SIZE, $sourceX, $sourceY, $crop, $crop);
     }
 
     /** @return array{changed: int, has_more: bool} */

@@ -95,3 +95,7 @@ Historii vydání udržuje [CHANGELOG](../CHANGELOG.md).
 Distribuční balíčky obsahují pouze `reference/api.md`, `operations/updates.md`
 a `operations/module-deployment.md`.
 Ostatní dokumentace slouží práci se zdrojovým repozitářem.
+
+See the [file capabilities and lazy owner purposes](contracts/files.md) for attachment policy, private documents, reference protection and module examples.
+
+- [Structured exports, module declarations and output lifetimes](contracts/exports.md).

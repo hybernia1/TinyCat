@@ -45,9 +45,11 @@ Cache retains its private namespaces, configured directory, TTL, Memcached fallb
 
 New filesystem consumers should use these primitives. Format, retention, cleanup predicates and domain validation stay with the owning module. Developer tooling with explicit external output destinations remains independent.
 
-Raster conversion is shared by `Core/Files/RasterStorage`; domain subclasses
-provide paths and upload/URL policies. `ProvidesFileReferences` contributes lazy
-retention queries to `Core/Files/References`, including installed inactive owners.
+File publication and reference-aware recovery are composed through
+`Core/Files/FileStorage`. Raster and opaque private document capabilities compose
+it; owners declare lazy `FilePurpose` contributions and supply their own policy.
+See the [file contract and module example](../contracts/files.md).
+`ProvidesFileReferences` retains lazy queries for installed inactive owners.
 The core file layer has no publication SQL. Delete superseded files only after
 commit and check retained references before unlinking. Legacy physical paths do
 not imply shared database ownership; see [domain storage](domain-storage.md).
@@ -186,3 +188,10 @@ files are preserved. `Assets` only resolves owned source paths through the build
 and its operational namespaces. Test bootstrap additionally sets
 `TINYCAT_RUNTIME_ASSET_DIRECTORY` to isolate retirement of legacy public-cache
 files. It is a fixture override, not a production asset relocation setting.
+
+## Generated exports
+
+Core export preparations and expiry-named outputs live in private `storage/exports`.
+`expired_export_files` performs bounded Tasks cleanup. Stored exports belong in
+the declaring owner's private `FileStorage`, with its references and transactional
+lifecycle. See [export lifetimes](../contracts/exports.md).

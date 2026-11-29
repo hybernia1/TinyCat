@@ -2540,5 +2540,8 @@
     "migrations/20261112_002_publication_kinds.php",
     "migrations/20261112_003_core_task_history.php",
     "migrations/20261113_001_shared_interactions.php"
+  ],
+  "9.1.0": [
+    "App/Core/Security/Images.php"
   ]
 }

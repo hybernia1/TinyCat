@@ -19,6 +19,7 @@ $tests = [
     'Module infrastructure boundaries' => 'tests/quality/module-boundaries.php',
     'Class dependency boundaries' => 'tests/quality/dependencies.php',
     'UI component and stylesheet contracts' => 'tests/quality/ui-contracts.php',
+    'Structured exports and output lifecycle' => 'tests/infrastructure/exports.php',
     'Filesystem storage' => 'tests/infrastructure/storage.php',
     'Bounded session ownership' => 'tests/infrastructure/session.php',
     'Runtime debug modes' => 'tests/infrastructure/debug.php',

@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Vendored codec provenance pins exact bytes across Windows/Linux checkouts.
+App/Core/Exports/ThirdParty/tfpdf/** -text -whitespace

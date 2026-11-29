@@ -50,6 +50,8 @@ final readonly class Registries
             statistics: self::collect($modules, 'statistics', DashboardStats::class, 'dashboard-stats', $owners),
             embeds: self::collect($modules, 'embeds', EmbedSource::class, 'embed', $owners),
             componentLookups: self::collect($modules, 'componentLookups', ComponentLookup::class, 'component-lookup', $owners),
+            exports: self::collect($modules, 'exports', ExportDefinition::class, 'export', $owners),
+            filePurposes: self::collect($modules, 'filePurposes', FilePurpose::class, 'file-purpose', $owners),
             playerOrigins: self::collect($modules, 'playerOrigins', PlayerOrigins::class, 'player-origins', $owners),
             configOverrides: $configOverrides, notificationInbox: $notificationInbox, mailDelivery: $mailDelivery,
         );
@@ -79,7 +81,7 @@ final readonly class Registries
         return $this->entries->maintenance[0]->id ?? '';
     }
 
-    /** @template T of NotificationType|PlayerOrigins|ComponentLookup|ScheduledTask|NavigationItem|HealthProbe|MaintenanceTask|TemporaryDirectory|EntryPage|SettingsSection|SitemapSection|SearchSource|CrawlerHint|LocalizedRoute|InformationSection|DashboardWidget|DashboardStats|EmbedSource
+    /** @template T of ExportDefinition|FilePurpose|NotificationType|PlayerOrigins|ComponentLookup|ScheduledTask|NavigationItem|HealthProbe|MaintenanceTask|TemporaryDirectory|EntryPage|SettingsSection|SitemapSection|SearchSource|CrawlerHint|LocalizedRoute|InformationSection|DashboardWidget|DashboardStats|EmbedSource
      * @param array<string, Contributions> $modules
      * @param class-string<T> $type
      * @param array<string, string> $owners
