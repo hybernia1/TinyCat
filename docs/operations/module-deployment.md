@@ -337,8 +337,8 @@ Modul se rozbalí výhradně do `App/Modules/<Name>/`. První instalace jej
 nezapíná; aktualizace zachová aktivaci a data. Modul vlastněný distribucí,
 neřízená lokální složka ani stejná či starší verze se online nepřepisují.
 Chyba podpisu nebo sítě se odmítne; ruční nahrání důvěryhodného ZIPu zůstává
-dostupné. Online katalog je nová funkce vývojových zdrojů po vydání 9.2.0;
-nemění již publikované instalační balíčky tohoto releasu.
+dostupné. Online katalog je funkce core od vydání 9.3.0;
+nemění již publikované instalační balíčky 9.2.0.
 
 ### Completing a fresh installation
 

@@ -1,5 +1,21 @@
 # TinyCat updates
 
+## Upgrading to 9.3.0
+
+This is a core-only release. Requires completed **9.0.5** or newer without
+`module_installations` and PHP 8.4. No schema or published migration changes.
+Independent Social 9.2.0 remains compatible and is not republished.
+
+The module manager offers a lazy, signed online catalog. Catalog metadata and
+package bytes are verified before installation into `App/Modules/<Name>/`.
+First installation leaves a module inactive; updates retain activation and data.
+Changed catalog or installation revisions require reopening the catalog, including
+concurrent package-only updates detected under the deployment lock.
+
+Existing combined Social distributions first install the immutable **9.2.0**
+bridge and complete its explicit core separation below. They cannot directly
+apply the core artifact. See [online catalog operation](module-deployment.md#online-katalog-modulů).
+
 ## Upgrading to 9.2.0
 
 Requires completed **9.0.5** or newer with no `module_installations` table and
@@ -1951,7 +1967,7 @@ Existing `tinycat.social` installations first need a signed bridge containing
 `tinycat` artifact trio. Build that transitional distribution explicitly with
 `--assembly=platform`, verify its signed update/rollback against the supported
 Social baseline, and publish it before directing those installations to core.
-The new code has not yet been published as a bridge. After the bridge update,
+The signed 9.2.0 Social bridge provides this support. After the bridge update,
 start a new CLI process and follow [core separation](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
 The explicit operation transfers all distributed functional modules into the
 local package registry and changes product identity under the existing deployment
@@ -1959,7 +1975,8 @@ lock, maintenance and recovery journal. Normal updates still cannot change produ
 or discard installed owners. Later core releases need no Social artifact.
 
 Module packages continue to install into `App/Modules/<Name>/`. The repository's
-root module catalog is metadata only and is not a runtime search or install path.
+root module catalog contains reference sources and signed download metadata;
+it is not a runtime search or install path.
 
 Custom applications declare their artifact stem in their distribution profile.
 Verification uses `--product=vendor.application` and discovers that product's local

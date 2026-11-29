@@ -25,7 +25,12 @@ final class ModuleSources
         $stateDirectory = $root === realpath(dirname(__DIR__, 2)) ? Workspace::directory('modules') : $root . '/.work/modules';
         self::directory($stateDirectory);
         $lock = fopen($stateDirectory . '/prepare.lock', 'c+');
-        if (!is_resource($lock) || !flock($lock, LOCK_EX | LOCK_NB)) { if (is_resource($lock)) { fclose($lock); } throw new \RuntimeException('Module source preparation is already running.'); }
+        if (!is_resource($lock)) { throw new \RuntimeException('Cannot open module source preparation lock.'); }
+        $deadline = hrtime(true) + 10000000000;
+        while (!flock($lock, LOCK_EX | LOCK_NB)) {
+            if (hrtime(true) >= $deadline) { fclose($lock); throw new \RuntimeException('Module source preparation is already running.'); }
+            usleep(20000);
+        }
         try {
             $stateFile = $stateDirectory . '/sources.json';
             $previous = is_file($stateFile) ? json_decode((string) file_get_contents($stateFile), true, 64, JSON_THROW_ON_ERROR) : ['format' => 1, 'modules' => []];
