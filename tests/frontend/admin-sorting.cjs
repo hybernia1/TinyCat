@@ -17,12 +17,14 @@ const T = {
   modules: { result(_source, response, target) { applied.push(response.data.url); return [target]; } }, toasts: { show() {} }
 };
 T.forms.request = (_source, url, options) => T.api.request(url, options);
+const formServices = T.forms;
 const window = {
   TinyCat: T, location: new URL("https://tinycat.test/admin/users?q=old&sort=username&direction=asc&page=3"),
   history: { pushState(_state, _title, url) { window.location = new URL(url, window.location); } }, addEventListener() {}
 };
 const context = vm.createContext({ window, document, URL, FormData, AbortController });
-for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/list-navigation.js", "App/Core/Ui/assets/ajax-bindings.js"]) {
+for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/urls.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/list-navigation.js", "App/Core/Ui/assets/form-requests.js", "App/Core/Ui/assets/ajax-bindings.js"]) {
+  if (file.endsWith("ajax-bindings.js")) Object.assign(T.forms, formServices);
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../..", file), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
 }
 T.lists.register("/admin/users", { target: "#users-list", keepQuery: ["sort", "direction"], url: () => "/api/users" + window.location.search, apply: (target, data) => T.modules.result({}, data, target) });
