@@ -187,6 +187,7 @@ try {
 
     $copyTree($root . '/tools/release/build-update.php', $candidateRoot . '/tools/release/build-update.php');
     $copyTree($root . '/tools/support/workspace.php', $candidateRoot . '/tools/support/workspace.php');
+    $copyTree($root . '/tools/support/module-sources.php', $candidateRoot . '/tools/support/module-sources.php');
     $copyTree($root . '/tools/release/zip-timestamps.php', $candidateRoot . '/tools/release/zip-timestamps.php');
     $copyTree($root . '/tools/release/publish-artifact.php', $candidateRoot . '/tools/release/publish-artifact.php');
     $copyTree($root . '/tools/assets/compile-assets.php', $candidateRoot . '/tools/assets/compile-assets.php');
