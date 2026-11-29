@@ -520,6 +520,15 @@ binder's empty-value behavior. Interactive custom-constraint checks target the
 changed control or its canonical editor source. Hydration and submission retain
 whole-form validation; the byte encoder is reused.
 
+Custom validity is composed by `TinyCat.forms.setValidity(control, source, message)`
+in the shared constraints service. Each owner clears only its own source with an
+empty message. Visual `clearErrors` does not clear blocking validity. Native and
+live field errors share `applyErrors`; advisory statuses do not become field
+errors. Live checks do not move focus or reveal another tab; submission uses the
+shared native error/focus flow. Reset resynchronizes constraints after native
+values are restored, and asynchronous owners cancel their pending work.
+
+
 Status badges, notices and toasts share a neutral surface and readable text.
 Severity belongs to the coloured square symbol; its foreground uses the shared
 `--on-status-symbol` token in both colour schemes. Badges use the compact symbol;

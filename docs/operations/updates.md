@@ -1,5 +1,20 @@
 # TinyCat updates
 
+## Upgrading to 9.0.7
+
+Requires completed **9.0.5** or newer, PHP 8.4 and the retirement prerequisite
+in [Supported update baseline](#supported-update-baseline). Deploy matching Core
+and Social packages, including the standalone Social module ZIP when installed
+independently. No database migration or API path change is introduced.
+
+Shared client services now own form submission, loading locks, deferred requests,
+list pagination and disposed image previews. Live email errors use the same inline
+renderer as native and server validation; source-specific custom validity preserves
+Unicode/byte limits. Identity shares email evaluation while retaining optional
+addresses, ignore-self, permissions, rate limits and existing issue codes. Live
+availability remains advisory; the server write remains authoritative. Reload
+open pages after deployment to load the matching compiled assets.
+
 ## Upgrading to 9.0.6
 
 Requires completed **9.0.5**, PHP 8.4 and the retirement prerequisite in
@@ -1742,8 +1757,8 @@ listed by target version in `tools/release/update-deletions.json`; this prevents
 PHP files from surviving an overlay update.
 
 Release tools use **9.0.5** as the minimum direct update
-source, defined by `TinyCat\Support\Version::MINIMUM_UPDATE`. CURRENT remains
-9.0.6 for this release. Version alone does not
+source, defined by `TinyCat\Support\Version::MINIMUM_UPDATE`. CURRENT is
+9.0.7 for this release. Version alone does not
 prove schema retirement: before deployment, verify that `module_installations`
 is absent. If it remains, restore interrupted operations first, then use the
 original signed 9.0.5 sources and explicit upgrade lifecycle with its database

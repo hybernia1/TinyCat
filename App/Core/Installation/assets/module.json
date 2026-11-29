@@ -9,9 +9,7 @@
     "uses": ["ui.form-constraints"],
     "components": [],
     "styles": [],
-    "translations": [
-      "common.request_failed"
-    ],
+    "translations": [],
     "messages": {}
   }
 ]

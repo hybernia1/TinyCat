@@ -1,3 +1,4 @@
+import "../../../../Core/Ui/assets/list-navigation.js";
 import "../content/index.js";
 import "./media-navigation.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
@@ -29,7 +30,7 @@ import "../content/translation.js";
     return C.actions.handleStatusJsonResponse(source, response).then(function (roots) { C.actions.prepareForms(source); return roots; });
   };
   TinyCat.modules.register("status", TinyCat.status);
-  TinyCat.navigation.register("/", {
+  TinyCat.lists.register("/", {
     target: ".home-feed-section", url: function () { return "/api/social/statuses" + window.location.search; },
     apply: function (target, response) { TinyCat.status.feed(target, response); }
   });

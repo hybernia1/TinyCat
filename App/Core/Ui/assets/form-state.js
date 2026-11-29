@@ -1,3 +1,4 @@
+import "./descriptions.js";
 import "./runtime/dom.js";
 import "./runtime/lifecycle.js";
 import "./runtime/navigation.js";
@@ -12,22 +13,11 @@ import "./tabs.js";
     qsa('[aria-invalid="true"], [data-tinycat-field-error-id]', form).forEach(function (field) {
       if (name && (field.name || field.dataset.validationFor) !== name) { return; }
       var errorId = field.dataset.tinycatFieldErrorId || "";
-      var describedBy;
 
       field.removeAttribute("aria-invalid");
 
       if (errorId) {
-        describedBy = String(field.getAttribute("aria-describedby") || "")
-          .split(/\s+/)
-          .filter(function (id) {
-            return id && id !== errorId;
-          });
-
-        if (describedBy.length > 0) {
-          field.setAttribute("aria-describedby", describedBy.join(" "));
-        } else {
-          field.removeAttribute("aria-describedby");
-        }
+        TinyCat.dom.describedBy(field, errorId, false);
 
         delete field.dataset.tinycatFieldErrorId;
       }
@@ -37,7 +27,7 @@ import "./tabs.js";
       if (!name || error.dataset.fieldError === name) { error.remove(); }
     });
   }
-  function applyErrors(form, errors) {
+  function applyErrors(form, errors, reveal) {
     var firstInvalid = null, fallback = null;
 
     if (!errors || typeof errors !== "object") {
@@ -47,20 +37,14 @@ import "./tabs.js";
     Object.keys(errors).forEach(function (name) {
       clearErrors(form, name);
       var field = form.elements.namedItem(name) || form.elements.namedItem(name.replace(/\.([^.[\]]+)/g, "[$1]"));
-      var fields;
-      var input;
-      var message;
-      var error;
-      var container;
-
-      fields = !field ? [] : field instanceof RadioNodeList ? Array.prototype.slice.call(field) : [field];
-      input = fields.find(function (control) { return control && control.type !== "hidden" && !control.disabled; });
+      var fields = !field ? [] : field instanceof RadioNodeList ? Array.prototype.slice.call(field) : [field];
+      var input = fields.find(function (control) { return control && control.type !== "hidden" && !control.disabled; });
       if (input) {
         if (input.name !== name) clearErrors(form, input.name);
         var proxy = qsa("[data-validation-for]", form).find(function (control) { return control.dataset.validationFor === input.name; });
         if (proxy) { fields.push(proxy); input = proxy; }
       }
-      message = Array.isArray(errors[name]) ? errors[name][0] : errors[name];
+      var message = Array.isArray(errors[name]) ? errors[name][0] : errors[name];
 
       if (!input) {
         var summary = document.createElement("div");
@@ -73,41 +57,30 @@ import "./tabs.js";
       }
 
       fieldErrorCounterId += 1;
-      error = document.createElement("span");
+      var error = document.createElement("span");
       error.id = "field-error-" + fieldErrorCounterId;
       error.className = "field-error";
+      error.setAttribute("role", "alert");
       error.dataset.fieldError = input.name || input.dataset.validationFor || name;
       error.textContent = String(message || "");
 
       fields.filter(Boolean).forEach(function (control) {
-        var describedBy = String(control.getAttribute("aria-describedby") || "")
-          .split(/\s+/)
-          .filter(Boolean);
-
         control.setAttribute("aria-invalid", "true");
         control.dataset.tinycatFieldErrorId = error.id;
 
-        if (describedBy.indexOf(error.id) === -1) {
-          describedBy.push(error.id);
-          control.setAttribute("aria-describedby", describedBy.join(" "));
-        }
+        TinyCat.dom.describedBy(control, error.id, true);
       });
 
-      container = input.closest("[data-captcha], .field");
+      var container = input.closest("[data-captcha], .field");
 
-      if (container) {
-        container.appendChild(error);
-      } else if (input.closest(".check-line")) {
-        input.closest(".check-line").insertAdjacentElement("afterend", error);
-      } else {
-        input.insertAdjacentElement("afterend", error);
-      }
+      if (container) { container.appendChild(error); }
+      else { (input.closest(".check-line") || input).insertAdjacentElement("afterend", error); }
 
       if (!firstInvalid) firstInvalid = input;
     });
 
     firstInvalid = firstInvalid || fallback;
-    if (firstInvalid) TinyCat.tabs.reveal(firstInvalid);
+    if (firstInvalid && reveal !== false) TinyCat.tabs.reveal(firstInvalid);
     return firstInvalid;
   }
   function focusInvalid(field) {

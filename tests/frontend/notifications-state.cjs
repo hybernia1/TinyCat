@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
-const source = ["controller.js", "polling.js"].map(file => fs.readFileSync(path.join(__dirname, "../../App/Core/Notifications/assets", file), "utf8").replace(/^import .*;\r?\n/gm, "")).join("\n");
+const source = ["Ui/assets/runtime/dom.js", "Ui/assets/runtime/dom-scope.js", "Ui/assets/runtime/lifecycle.js", "Notifications/assets/controller.js", "Notifications/assets/polling.js"].map(file => fs.readFileSync(path.join(__dirname, "../../App/Core", file), "utf8").replace(/^import .*;\r?\n/gm, "")).join("\n");
 function harness() {
   const classes = initial => { const s = new Set(initial); return { contains: n => s.has(n), remove: n => s.delete(n), toggle(n, on) { if (on) { s.add(n); } else { s.delete(n); } } }; };
   const action = () => ({ removed: false, remove() { this.removed = true; }, closest() { return this; } });
@@ -71,7 +71,11 @@ function harness() {
   const detached = p.count(); p.button.isConnected = false; await p.timers[0]();
   assert.equal(p.count(), detached, "Detached buttons issue no further requests");
   assert.equal(p.timers[0], null); assert.equal(p.handlers.visibilitychange.length, 0); assert.ok(p.observers[0].stopped);
-  const disposed = harness(); disposed.T.notifications.init(); disposed.T.notifications.dispose(disposed.document);
+  const disposed = harness(); disposed.T.notifications.init();
+  const disposedPoll = disposed.timers[0]();
+  disposed.T.lifecycle.dispose(disposed.document);
+  disposed.resolve({ data: { unread_count: 99, latest_id: 99, items: [] } }); await disposedPoll;
+  assert.equal(disposed.button.dataset.notificationUnread, "2", "A connected disposed button rejects late polling results");
   assert.equal(disposed.timers[0], null, "Lifecycle disposal releases polling immediately");
   // Exercise the same form-request lifecycle used by notification actions.
   const field = { disabled: false }, fixed = { disabled: true }, loading = new Set(), attrs = {};

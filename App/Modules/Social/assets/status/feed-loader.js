@@ -1,3 +1,5 @@
+import "../../../../Core/Ui/assets/runtime/dom-scope.js";
+import "../../../../Core/Ui/assets/page-load.js";
 import "../../../../Core/Ui/assets/runtime/request-lifecycle.js";
 import "../../../../Core/Ui/assets/content-updates.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
@@ -341,10 +343,6 @@ import "../../../../Core/Ui/assets/toasts.js";
     var target = statusFeedTarget(control);
     var url = control ? control.dataset.statusFeedUrl : "";
     var button = qs("[data-status-feed-load]", control);
-    var state = qs(".load-more-state", control);
-    var data;
-    var payload;
-    var template;
     var request;
 
     if (!control || !target || !url || !control.isConnected || control.dataset.statusFeedBusy === "true") {
@@ -358,58 +356,24 @@ import "../../../../Core/Ui/assets/toasts.js";
     }
 
     control.dataset.statusFeedBusy = "true";
-    control.classList.add("is-loading");
-    control.setAttribute("aria-busy", "true");
-
-    if (button) {
-      button.disabled = true;
-    }
-
-    if (state) {
-      state.hidden = false;
-    }
-
     try {
-      data = await TinyCat.api.request(url, { method: "GET", signal: request.lease.signal });
-      payload = statusFeedPayload(data);
-
-      if (!statusFeedRequestActive(target, request) || !control.isConnected) {
-        return;
-      }
-
-      if (Array.isArray(payload.items)) {
-        template = statusFeedFragment(target, payload.items);
-        var inserted = appendStatusFeedItems(target, template);
-        pruneStatusFeed(target, url);
-        inserted.forEach(function (node) { if (node.isConnected !== false) { hydrateDynamic(node); } });
-      }
-
-      if (!payload.next_url || payload.done === true) {
-        if (target.dataset.statusFeedPruned === "true") {
-          control.hidden = true;
-          return;
-        }
-
-        removeControl(control);
-        return;
-      }
-
-      control.dataset.statusFeedUrl = String(payload.next_url || "");
-    } catch (error) {
-      if (error.name !== "AbortError" && statusFeedRequestActive(target, request)) { TinyCat.toasts.show((error.data && error.data.message) || error.message || uiText("requestFailed", "Request failed"), "danger"); }
+      await TinyCat.ui.loadPage({
+        button: button, control: control, url: url, request: request.lease,
+        current: function () { return statusFeedRequestActive(target, request) && control.isConnected && control.dataset.statusFeedUrl === url; },
+        append: function (data) {
+          var payload = statusFeedPayload(data);
+          if (Array.isArray(payload.items)) {
+            var inserted = appendStatusFeedItems(target, statusFeedFragment(target, payload.items));
+            pruneStatusFeed(target, url);
+            inserted.forEach(function (node) { if (node.isConnected !== false) hydrateDynamic(node); });
+          }
+        },
+        next: function (next) { control.dataset.statusFeedUrl = next; },
+        done: function () { if (target.dataset.statusFeedPruned === "true") control.hidden = true; else removeControl(control); },
+        error: function (error) { TinyCat.toasts.show((error.data && error.data.message) || error.message || uiText("requestFailed", "Request failed"), "danger"); }
+      });
     } finally {
       delete control.dataset.statusFeedBusy;
-      control.classList.remove("is-loading");
-      control.removeAttribute("aria-busy");
-
-      if (button) {
-        button.disabled = false;
-      }
-
-      if (state) {
-        state.hidden = true;
-      }
-
       statusFeedFinishRequest(target, request);
       maybeRefreshPrunedStatusFeeds();
     }
@@ -432,8 +396,7 @@ import "../../../../Core/Ui/assets/toasts.js";
     statusFeedAutoLoadQueued.forEach(function (timer, target) {
       if (root === target || (root.contains && root.contains(target))) { window.clearTimeout(timer); statusFeedAutoLoadQueued.delete(target); }
     });
-    var controls = qsa("[data-status-feed-more]", root);
-    if (root.matches && root.matches("[data-status-feed-more]")) { controls.push(root); }
+    var controls = TinyCat.dom.includingRoot("[data-status-feed-more]", root);
     controls.forEach(function (control) {
       if (TinyCat.__statusFeedObserver) { TinyCat.__statusFeedObserver.unobserve(control); }
       delete control.dataset.statusFeedReady;
@@ -455,7 +418,7 @@ import "../../../../Core/Ui/assets/toasts.js";
     return (scope ? qs("[data-status-feed]", scope) : null) || qs("[data-status-feed]");
   }
   function initStatusFeedLazy (scope) {
-    qsa("[data-status-feed-more]", scope || document).forEach(function (control) {
+    TinyCat.dom.includingRoot("[data-status-feed-more]", scope).forEach(function (control) {
       if (control.dataset.statusFeedReady === "true") {
         return;
       }

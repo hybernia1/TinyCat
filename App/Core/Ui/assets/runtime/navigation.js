@@ -1,3 +1,4 @@
+import "./urls.js";
 import "./request-lifecycle.js";
 import "./dom.js";
 import "./api-client.js";
@@ -6,42 +7,8 @@ import "./lifecycle.js";
   "use strict";
   var T = window.TinyCat, routes = new Map(), helpUrl = null, pageRoute = null, overlay = null, beforeLeave = function () { return true; };
   var initial = new URL(window.location.href), renderedPage = initial.pathname + initial.search;
-  function urlWithFormData(action, formData, omit, keepEmpty) {
-    var url = new URL(action || window.location.href, window.location.href);
-    var ignored = omit || [];
-    new Set(formData.keys()).forEach(function (key) { url.searchParams.delete(key); });
-    formData.forEach(function (value, key) {
-      var text = String(value || "");
-      if (!ignored.includes(key) && (keepEmpty || text !== "")) { url.searchParams.append(key, text); }
-    });
-    return T.navigation.compact(url);
-  }
-  function historyUrl(source, fallback, formData) {
-    var setting = source && source.dataset ? source.dataset.history : "";
-
-    if (!setting || setting === "false") {
-      return "";
-    }
-
-    if (formData) {
-      return urlWithFormData(setting === "true" ? fallback : setting, formData, ["api", "view", "_csrf"]);
-    }
-
-    return setting === "true" ? fallback : setting;
-  }
-  function currentAjaxUrl(trigger) {
-    var current = new URL(window.location.href);
-    var source = new URL(trigger.dataset.url || trigger.getAttribute("href") || window.location.href, window.location.href);
-
-    source.searchParams.forEach(function (value, key) {
-      current.searchParams.set(key, value);
-    });
-
-    return T.navigation.compact(current);
-  }
   T.navigation = {
-    formUrl: urlWithFormData, historyUrl: historyUrl, currentAjaxUrl: currentAjaxUrl,
-    compact: function (url) { return url.origin === window.location.origin ? url.pathname + url.search + url.hash : url.toString(); },
+    compact: T.urls.compact,
     push: function (url) { if (url && window.history && window.history.pushState) { window.history.pushState({}, "", url); var page = new URL(url, window.location.href); renderedPage = page.pathname + page.search; } },
     guard: function (check) { beforeLeave = check; },
     help: function (url) { helpUrl = url; },
@@ -66,20 +33,15 @@ import "./lifecycle.js";
       }
       var route = routes.get(page.pathname), target = route && document.querySelector(route.target);
       if (!target) { return false; }
-      var request = T.requests.begin(target);
-      try {
-        var data = await T.api.request(route.url(), { method: "GET", signal: request.signal });
-        if (!request.current()) { return; }
-        route.apply(target, data); T.lifecycle.hydrate(target); renderedPage = page.pathname + page.search; return true;
-      } catch (error) {
-        if (error.name !== "AbortError" && request.current()) { T.dom.emit(document, "tinycat:navigation-error", { error: error }); }
-      } finally { request.finish(); }
-      return false;
+      var restored = await route.load(target);
+      if (restored) { renderedPage = page.pathname + page.search; }
+      return restored;
     },
     restore: async function (event) {
       var handled = overlay && overlay.restore(event);
-      if (handled && await handled) return;
-      return T.navigation.restorePage(event);
+      var result = handled && await handled ? undefined : await T.navigation.restorePage(event);
+      if (pageRoute && pageRoute.afterRestore) { pageRoute.afterRestore(); }
+      return result;
     }
   };
   T.lifecycle.register("navigation", { init: function () {

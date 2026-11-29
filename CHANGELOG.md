@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.0.7 - 2026-11-29
+
+- Share form submission, overlapping control locks, debounced request ownership, list loading and cursor pagination across Core and Social. Cancel stale work when editors, lists, previews and polling owners are disposed.
+- Reuse image selection and preview cancellation for avatars and Social attachments; share description handling and reaction button presentation. Preserve drafts, navigation history and accessible controls.
+- Render live email errors and native/server validation through one inline error path. Compose custom validity by source so async and Unicode/byte limits cannot clear each other. Share Identity email evaluation while preserving optional addresses, ignore-self, authorization, rate limits and API issue codes.
+- Keep the installer within existing asset budgets with its small native-focus feedback path and shared redirect handling. No database migration or API path change is introduced.
+- Scope source verification by affected behavior, audit parallel test reservations and isolate fixture caches. Keep process-budget failure diagnostics visible even when PHP error display is disabled.
+
 ## 9.0.4 - 2026-11-28
 
 - Unify backup, public build, compiled PHP and legacy asset-cache retirement in one deployment cleanup. Keep the current build and one verified rollback snapshot; retire superseded managed backups and unreferenced assets without a separate age-based grace period.

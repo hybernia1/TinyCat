@@ -1,16 +1,15 @@
+import "../../../../Core/Ui/assets/runtime/dom-scope.js";
 import "../../../../Core/Ui/assets/runtime/i18n.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/navigation.js";
 import "./runtime.js";
-import "../../../../Core/Ui/assets/image-uploads.js";
+import "../../../../Core/Ui/assets/image-selection.js";
 import "../../../../Core/Ui/assets/toasts.js";
 (function () {
   "use strict";
   var TinyCat = window.TinyCat, uploads = new WeakMap();
   var qs = TinyCat.dom.find;
   var compactUrl = TinyCat.navigation.compact;
-  var prepareClientImageInput = TinyCat.images.prepare;
-  var replaceImageInputFile = TinyCat.images.replace;
   function markStatusLinkImage(image, ready) {
     if (!image) return;
     var media = image.closest ? image.closest("[data-status-link-media]") : null;
@@ -120,14 +119,11 @@ import "../../../../Core/Ui/assets/toasts.js";
     });
   }
   function disposeImages(root) {
-    var images = TinyCat.dom.all("[data-status-image]", root);
-    if (root.matches && root.matches("[data-status-image]")) { images.push(root); }
+    var images = TinyCat.dom.includingRoot("[data-status-image]", root);
     images.forEach(function (image) { var cleanup = uploads.get(image); if (cleanup) { cleanup(); uploads.delete(image); } });
   }
   function dispose(root) {
-    var players = TinyCat.dom.all("audio.status-audio-player", root);
-    if (root.matches && root.matches("audio.status-audio-player")) players.push(root);
-    players.forEach(function (player) {
+    var players = TinyCat.dom.includingRoot("audio.status-audio-player", root);players.forEach(function (player) {
       player.pause();
       player.removeAttribute("src");
       player.load();
@@ -143,24 +139,13 @@ import "../../../../Core/Ui/assets/toasts.js";
     var altWrap = qs("[data-status-image-alt-wrap]", root);
     var originalSrc = preview ? String(preview.getAttribute("src") || "") : "";
     var originalAlt = preview ? String(preview.getAttribute("alt") || "") : "";
-    var previewRequestId = 0;
-    var selectionRequestId = 0, pendingReader = null, disposed = false;
-    function current() { return !disposed && root.isConnected !== false; }
 
     if (!input || !preview || root.dataset.statusImageReady === "true") {
       return;
     }
 
     root.dataset.statusImageReady = "true";
-    uploads.set(root, function () { disposed = true; selectionRequestId++; previewRequestId++; if (pendingReader) { pendingReader.abort(); pendingReader = null; } });
-
-    function revokePreview() {
-      previewRequestId++;
-      if (pendingReader) { pendingReader.abort(); pendingReader = null; }
-    }
-
     function showOriginal() {
-      revokePreview();
       previewWrap.hidden = !originalSrc;
       preview.hidden = !originalSrc;
       if (originalSrc) {
@@ -177,12 +162,7 @@ import "../../../../Core/Ui/assets/toasts.js";
       }
     }
 
-    function showFile(file) {
-      var reader;
-      var requestId;
-
-      revokePreview();
-      requestId = previewRequestId;
+    function showFile() {
       preview.removeAttribute("src");
       preview.alt = "";
       preview.hidden = false;
@@ -197,65 +177,29 @@ import "../../../../Core/Ui/assets/toasts.js";
         picker.hidden = true;
       }
 
-      reader = new FileReader(); pendingReader = reader;
-      reader.addEventListener("load", function () {
-        if (!current() || requestId !== previewRequestId || typeof reader.result !== "string") {
-          return;
-        }
-
-        preview.src = reader.result;
-        preview.alt = originalAlt;
-      });
-      reader.addEventListener("error", function () {
-        if (current() && requestId === previewRequestId) {
-          preview.hidden = true;
-          previewWrap.hidden = true;
-          if (picker) {
-            picker.hidden = false;
-          }
-        }
-      });
-      reader.readAsDataURL(file);
     }
-
-    input.addEventListener("change", async function () {
-      var file = input.files && input.files[0] ? input.files[0] : null;
-      var requestId = ++selectionRequestId;
-      var prepared;
-
-      if (!file) {
-        showOriginal();
-        return;
-      }
-
-      if (["image/jpeg", "image/png", "image/webp"].indexOf(file.type) === -1) {
-        input.value = "";
-        TinyCat.toasts.show(TinyCat.i18n.t("account.messages.status_image_invalid", { size: Math.round(Number(input.dataset.clientImageMaxBytes || 26214400) / 1024) }), "danger");
-        showOriginal();
-        return;
-      }
-
-      try {
-        prepared = await prepareClientImageInput(input, file);
-        if (!current() || requestId !== selectionRequestId) {
-          return;
-        }
-        replaceImageInputFile(input, prepared);
-        showFile(prepared);
-      } catch (error) {
-        if (!current() || requestId !== selectionRequestId) {
-          return;
-        }
-        input.value = "";
-        TinyCat.toasts.show(TinyCat.i18n.t("account.messages.status_image_invalid", { size: Math.round(Number(input.dataset.clientImageMaxBytes || 26214400) / 1024) }), "danger");
-        showOriginal();
-      }
+    function invalid() {
+      input.value = "";
+      TinyCat.toasts.show(TinyCat.i18n.t("account.messages.status_image_invalid", { size: Math.round(Number(input.dataset.clientImageMaxBytes || 26214400) / 1024) }), "danger");
+      showOriginal();
+    }
+    var selection = TinyCat.images.selection(input, root, {
+      empty: showOriginal, invalid: invalid, error: invalid, ready: showFile,
+      preview: function (src) { preview.src = src; preview.alt = originalAlt; },
+      previewError: function () { preview.hidden = true; previewWrap.hidden = true; if (picker) picker.hidden = false; }
     });
+    var form = root.closest("form"), resetTimer;
+    function reset() {
+      selection.cancel();
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(showOriginal, 0);
+    }
+    if (form) form.addEventListener("reset", reset);
+    uploads.set(root, function () { selection.dispose(); window.clearTimeout(resetTimer); if (form) form.removeEventListener("reset", reset); });
 
     if (removeButton) {
       removeButton.addEventListener("click", function () {
-        selectionRequestId++;
-        revokePreview();
+        selection.cancel();
         input.value = "";
         preview.removeAttribute("src");
         preview.hidden = true;
@@ -272,11 +216,7 @@ import "../../../../Core/Ui/assets/toasts.js";
       });
     }
 
-    if (root.closest("form")) {
-      root.closest("form").addEventListener("reset", function () {
-        window.setTimeout(function () { if (current()) { showOriginal(); } }, 0);
-      });
-    }
+
   }
   TinyCat.publishing.controllers.media = { dispose: dispose, disposeImages: disposeImages, markStatusLinkImageMissing: linkImageMissing, markStatusLinkImageReady: linkImageReady, initStatusLinkImageRoot: initStatusLinkImageRoot, allowedStatusVideoUrl: allowedStatusVideoUrl, initStatusVideoRoot: initStatusVideoRoot, initStatusImageRoot: initStatusImageRoot };
 }());

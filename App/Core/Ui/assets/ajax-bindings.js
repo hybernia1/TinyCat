@@ -24,10 +24,9 @@ import "./toasts.js";
   var resetForm = TinyCat.forms.reset;
   var markFormClean = TinyCat.forms.markClean;
   var setLoading = TinyCat.forms.loading;
-  var urlWithFormData = TinyCat.navigation.formUrl;
-  var historyUrl = TinyCat.navigation.historyUrl;
+  var historyUrl = TinyCat.lists.historyUrl;
   var pushHistory = TinyCat.navigation.push;
-  var currentAjaxUrl = TinyCat.navigation.currentAjaxUrl;
+  var currentAjaxUrl = TinyCat.lists.currentAjaxUrl;
   var uiText = TinyCat.i18n.label;
   var resultErrors = TinyCat.api.errors;
   var confirmAction = TinyCat.actions.confirm;
@@ -37,8 +36,7 @@ import "./toasts.js";
   }
   async function handleResult(source, data, target) {
     var payload = data.data;
-    var filterState = TinyCat.filters ? TinyCat.filters.capture(source) : null;
-    var menuState = TinyCat.popovers && TinyCat.popovers.capture ? TinyCat.popovers.capture(source) : null;
+    var restoreState = TinyCat.lists.preserve(source);
     var modalToClose = source && source.dataset && source.dataset.modalCloseOnSuccess === "true"
       ? source.closest(".modal")
       : null;
@@ -66,8 +64,7 @@ import "./toasts.js";
       roots = Array.from(new Set(roots)).filter(function (root) { return root && root.isConnected !== false; });
       roots.filter(function (root) { return !roots.some(function (parent) { return parent !== root && parent.contains(root); }); }).forEach(hydrateDynamic);
     } else if (roots === true) { hydrateDynamic(target || document); }
-    if (filterState) { TinyCat.filters.restore(filterState); }
-    if (menuState) { TinyCat.popovers.restore(menuState); }
+    restoreState();
     resetForm(source);
     markFormClean(source);
 
@@ -101,52 +98,35 @@ import "./toasts.js";
       var form = event.target.closest && event.target.closest("form[data-ajax-form]");
       if (!form) { return; }
       event.preventDefault();
-      if (!TinyCat.forms.validate(form)) { return; }
-      if (form.dataset.apiBusy === "true") { return; }
-      form.dataset.apiBusy = "true";
       var target = form.dataset.ajaxTarget ? qs(form.dataset.ajaxTarget) : null;
-      var request = null, invalidField = null;
-      try {
-        if ((form.dataset.ajaxTarget && !target) || !connected(form, target)) { return; }
-        if (!await TinyCat.forms.canSubmit(form)) { return; }
-        var method = (form.dataset.apiMethod || form.getAttribute("method") || "POST").toUpperCase();
-        var action = form.dataset.ajaxAction || form.getAttribute("action") || window.location.href;
-        var body = TinyCat.forms.data(form, event.submitter);
-        method = String(form.dataset.apiMethod || body.get("_method") || method).toUpperCase();
-        body.delete("_method");
-        var url = action, nextHistory = "";
-        if (method === "GET") {
-          url = urlWithFormData(action, body, []);
-          nextHistory = historyUrl(form, action, body);
-          body = null;
+      var request = null, invalidField = null, nextHistory = "";
+      if ((form.dataset.ajaxTarget && !target) || !connected(form, target)) { return; }
+      await TinyCat.forms.submit(form, event.submitter, {
+        method: form.dataset.apiMethod, url: form.dataset.ajaxAction || form.getAttribute("action"), keepEmpty: false,
+        current: function () { return connected(form, target) && (!request || request.current()); },
+        prepare: async function (submission) {
+          nextHistory = submission.method === "GET" ? TinyCat.lists.url(historyUrl(form, submission.url, submission.body), target) : "";
+          submission.url = TinyCat.lists.url(submission.url, target);
+          if (submission.method === "GET" || submission.method === "HEAD") { request = beginRequest(form, target, submission.method); }
+          if (form.dataset.confirm && !await confirmAction(form)) { return false; }
+          if (!connected(form, target) || (request && !request.current())) { return false; }
+          clearErrors(form);
+          if (!request) { request = beginRequest(form, target, submission.method); }
+          submission.signal = request.signal;
+          emit(form, "tinycat:before", { target: target });
+        },
+        apply: async function (_payload, data) { await handleResult(form, data, target); pushHistory(nextHistory); },
+        error: function (error, errors) {
+          refreshFormCaptcha(form, error.data);
+          if (errors) { invalidField = applyErrors(form, errors); }
+          TinyCat.toasts.show((error.data && error.data.message) || error.message || uiText("requestFailed", "Request failed"), "danger");
+          emit(form, "tinycat:error", { error: error, target: target });
+        },
+        finish: function () {
+          if (invalidField && connected(form, target) && (!request || request.current())) { TinyCat.forms.focusInvalid(invalidField); }
+          if (request) { request.finish(); }
         }
-        url = TinyCat.lists.url(url, target);
-        nextHistory = TinyCat.lists.url(nextHistory, target);
-        if (method === "GET" || method === "HEAD") { request = beginRequest(form, target, method); }
-        if (form.dataset.confirm && !await confirmAction(form)) { return; }
-        if (!connected(form, target) || (request && !request.current())) { return; }
-        clearErrors(form);
-        if (!request) { request = beginRequest(form, target, method); }
-        var options = { method: method, headers: {} };
-        if (request.signal) { options.signal = request.signal; }
-        if (body) { options.body = body; }
-        emit(form, "tinycat:before", { target: target });
-        var data = await TinyCat.forms.request(form, url, options);
-        if (!request.current()) { return; }
-        await handleResult(form, data, target);
-        pushHistory(nextHistory);
-      } catch (error) {
-        if (error.name === "AbortError" || !connected(form, target) || (request && !request.current())) { return; }
-        var errors = resultErrors(error);
-        refreshFormCaptcha(form, error.data);
-        if (errors) { invalidField = applyErrors(form, errors); }
-        TinyCat.toasts.show((error.data && error.data.message) || error.message || uiText("requestFailed", "Request failed"), "danger");
-        emit(form, "tinycat:error", { error: error, target: target });
-      } finally {
-        delete form.dataset.apiBusy;
-        if (invalidField && connected(form, target) && (!request || request.current())) { TinyCat.forms.focusInvalid(invalidField); }
-        if (request) { request.finish(); }
-      }
+      });
     });
 
     document.addEventListener("click", async function (event) {

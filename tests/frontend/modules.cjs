@@ -17,7 +17,7 @@ class Node {
     this.style = { setProperty() {}, removeProperty() {} };
     this.tag = tag; this.attributes = {}; this.children = []; this.value = ""; this._text = text;
     this.dataset = new Proxy({}, { get: (_, key) => this.getAttribute("data-" + String(key).replace(/[A-Z]/g, c => "-" + c.toLowerCase())), set: (_, key, value) => { this.setAttribute("data-" + String(key).replace(/[A-Z]/g, c => "-" + c.toLowerCase()), value); return true; }, deleteProperty: (_, key) => { this.removeAttribute("data-" + String(key).replace(/[A-Z]/g, c => "-" + c.toLowerCase())); return true; } });
-    this.classList = { add: value => { this.className += " " + value; }, toggle: (value, enabled) => { const names = this.className.split(/\s+/).filter(x => x !== value); if (enabled) names.push(value); this.className = names.join(" "); } };
+    this.classList = { contains: name => this.className.split(/\s+/).includes(name), add: value => { this.className += " " + value; }, toggle: (value, enabled) => { const names = this.className.split(/\s+/).filter(x => x !== value); if (enabled) names.push(value); this.className = names.join(" "); } };
   }
   set className(value) { this.setAttribute("class", value); }
   set id(value) { this.setAttribute("id", value); }
@@ -88,6 +88,13 @@ contextFixture.cases.forEach((item, index) => {
 });
 // Minimal DOM fixture covers filter data; native popover interaction has its own browser suite.
 T.popovers.open = menu => { menu.open = true; };
+const reactionButton = new Node('button'), reactionIndicator = new Node('span');
+reactionButton.dataset.likeLabel = 'Like'; reactionButton.dataset.unlikeLabel = 'Unlike';
+T.publishing.reactionButtons([reactionButton, reactionIndicator], true);
+check(reactionButton.classList.contains('is-active') && reactionButton.getAttribute('aria-pressed') === 'true' && reactionButton.getAttribute('aria-label') === 'Unlike' && reactionButton.getAttribute('title') === 'Unlike', 'Active reactions synchronize state and accessible button labels.');
+check(reactionIndicator.classList.contains('is-active') && reactionIndicator.getAttribute('aria-pressed') === null && reactionIndicator.getAttribute('aria-label') === null, 'Non-button reaction indicators retain their distinct accessibility semantics.');
+T.publishing.reactionButtons([reactionButton, reactionIndicator], false);
+check(!reactionButton.classList.contains('is-active') && reactionButton.getAttribute('aria-pressed') === 'false' && reactionButton.getAttribute('title') === 'Like', 'Removing a reaction restores its inactive label and state.');
 const mediaController = T.publishing.controllers.media;
 check(mediaController.allowedStatusVideoUrl("https://www.youtube.com/embed/abc123", "https://www.youtube.com") !== "", "Players use the origin supplied by central provider rules.");
 check(mediaController.allowedStatusVideoUrl("https://evil.example/embed/abc123", "https://www.youtube.com") === "", "A player cannot change the server-approved origin.");

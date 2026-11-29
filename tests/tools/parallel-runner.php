@@ -17,7 +17,7 @@ foreach (['tests/run.php', 'tools/preflight.php'] as $script) {
     foreach ([['--jobs=0'], ['--jobs=4'], ['--jobs'], ['--jobs=1', '--jobs=2'], ['--only']] as $arguments) {
         $log = $directory . '/invalid-' . bin2hex(random_bytes(4)) . '.log';
         $process = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/' . $script, ...$arguments],
-            [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']], $pipes);
+            [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes);
         if (!is_resource($process)) { throw new RuntimeException('Cannot start CLI validation regression.'); }
         $exit = proc_close($process); $output = (string) file_get_contents($log);
         $assert($exit !== 0 && !str_contains($output, 'Measured report:') && !str_contains($output, 'Source test asset build')
@@ -30,8 +30,8 @@ foreach (['parallel', 'weighted', 'failure', 'skip', 'serial', 'inherited', 'ove
     $environment['TINYCAT_TEST_PROCESS_DEPTH'] = in_array($scenario, ['inherited', 'overbudget'], true) ? '2' : '1';
     if ($scenario === 'no-capacity') { $environment['TINYCAT_TEST_PROCESS_DEPTH'] = '3'; }
     $log = $case . '/driver.log';
-    $process = proc_open([PHP_BINARY, __DIR__ . '/../fixtures/execution/driver.php', $case, $scenario],
-        [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']], $pipes, null, $environment);
+    $process = proc_open([PHP_BINARY, '-d', 'display_errors=0', '-d', 'log_errors=0', __DIR__ . '/../fixtures/execution/driver.php', $case, $scenario],
+        [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]], $pipes, null, $environment);
     if (!is_resource($process)) { throw new RuntimeException('Cannot start scheduler regression.'); }
     $exit = proc_close($process); $output = (string) file_get_contents($log);
     $rejectedBudget = in_array($scenario, ['overbudget', 'no-capacity'], true);

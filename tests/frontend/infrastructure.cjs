@@ -11,8 +11,9 @@ const check = (value, message) => { checks++; assert.ok(value, message); };
 class Element extends EventTarget {
   constructor(tag) {
     super(); this.tag = tag; this.attributes = {}; this.children = []; this.textContent = "";
-    this.dataset = new Proxy({}, { get: (_, key) => this.getAttribute("data-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase())), set: (_, key, value) => { this.setAttribute("data-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase()), value); return true; } });
-    this.classList = { add() {}, remove() {}, toggle() {} };
+    this.dataset = new Proxy({}, { deleteProperty: (_, key) => { this.removeAttribute("data-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase())); return true; }, get: (_, key) => this.getAttribute("data-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase())), set: (_, key, value) => { this.setAttribute("data-" + key.replace(/[A-Z]/g, c => "-" + c.toLowerCase()), value); return true; } });
+    const classes = new Set();
+    this.classList = { contains: name => classes.has(name), add: name => classes.add(name), remove: name => classes.delete(name), toggle: (name, active) => active ? classes.add(name) : classes.delete(name) };
     this.style = { removeProperty(name) { delete this[name]; }, setProperty(name, value) { this[name] = value; } };
   }
   setAttribute(name, value) { this.attributes[name] = value; }
@@ -47,6 +48,8 @@ const response = (data, status = data.status) => new Response(JSON.stringify(dat
 const context = vm.createContext({ window, document, URL, Headers, FormData: TestFormData, Blob, URLSearchParams, AbortController, CustomEvent, Node: Element, Element, console, fetch: async (url, options) => { calls.push({ url, options }); return response(envelope()); } });
 const coreAssets = JSON.parse(require("node:child_process").execFileSync(process.env.TINYCAT_TEST_PHP || "php", [path.join(root, "tests/presentation/fixtures/asset-graph-fixture.php"), "--core"], { encoding: "utf8", maxBuffer: 8e6 }));
 for (const asset of coreAssets) vm.runInContext(asset.source, context, { filename: asset.path });
+vm.runInContext(fs.readFileSync(path.join(root, "App/Core/Ui/assets/list-navigation.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
+for (const file of ['runtime/dom-scope.js', 'descriptions.js']) vm.runInContext(fs.readFileSync(path.join(root, 'App/Core/Ui/assets', file), 'utf8').replace(/^import .*;\r?\n/gm, ''), context);
 window.TinyCat.components.register(definitions);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
@@ -98,6 +101,20 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   await assert.rejects(api.request("/api/example", { signal: controller.signal }), { name: "AbortError" }); checks++;
 
   const dom = window.TinyCat.dom;
+  const first = new Element("div"), child = new Element("div"), sibling = new Element("div");
+  first.appendChild(child);
+  const scope = { querySelectorAll: () => [first, sibling] };
+  check(dom.includingRoot("div", first)[0] === first, "An element scope includes itself before descendants.");
+  check(dom.all("div", first).every(node => node !== first), "The existing descendant-only selection stays unchanged.");
+  check(dom.includingRoot("div", scope).length === 2, "Document/fragment scopes need no matches method.");
+  check(dom.includingRoot(".absent", null).length === 0, "Null scopes default to the document.");
+  first.setAttribute("aria-describedby", "original original second");
+  dom.describedBy(first, "error", true); dom.describedBy(first, "error", true); dom.describedBy(first, "tooltip", true);
+  check(first.getAttribute("aria-describedby") === "original second error tooltip", "Descriptions add one token while preserving and deduplicating other references.");
+  dom.describedBy(first, "error", false); dom.describedBy(first, "tooltip", false);
+  check(first.getAttribute("aria-describedby") === "original second", "Removing owned tokens preserves original accessible descriptions.");
+  dom.describedBy(first, "original", false); dom.describedBy(first, "second", false);
+  check(first.getAttribute("aria-describedby") === null, "Removing the last description removes the empty attribute.");
   check(dom.element("span", {}, "<img onerror=alert(1)>").textContent === "<img onerror=alert(1)>", "User content remains literal text.");
   for (const operation of [() => dom.element("script"), () => dom.element("a", { href: "javascript:alert(1)" }), () => dom.element("div", { onclick: "unsafe" })]) {
     assert.throws(operation); checks++;
@@ -171,6 +188,17 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   disposeGuarded(); approveGuard(true); await tick();
   check(calls.length===guardedCount,"Disposal while awaiting an owner guard cannot start a mutation later.");
   window.TinyCat.forms.setSubmitGuard(form,null);
+  const staleSubmits = [], appliedSubmits = [];
+  window.TinyCat.api.request = () => new Promise(resolve => staleSubmits.push(resolve));
+  form.method = "POST";
+  window.TinyCat.forms.bind(form, { apply: () => appliedSubmits.push("old") });
+  form.dispatchEvent(new Event("submit", { cancelable: true })); await tick();
+  window.TinyCat.forms.bind(form, { apply: () => appliedSubmits.push("new") });
+  form.dispatchEvent(new Event("submit", { cancelable: true })); await tick();
+  staleSubmits[0](envelope()); await tick();
+  check(form.dataset.apiBusy === "true" && footerSave.disabled, "A disposed binding cannot clear the replacement submit's busy state.");
+  staleSubmits[1](envelope()); await tick();
+  check(appliedSubmits.join() === "new", "Only the replacement binding can apply a late transport result.");
   const pending = [];
   window.TinyCat.api.request = () => new Promise(resolve => pending.push(resolve));
   const cancelled = window.TinyCat.forms.request(form, "/first", {});
@@ -180,6 +208,23 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   check(buttons[0].disabled && form.getAttribute("aria-busy") === "true", "A cancelled request cannot unlock a newer form submission.");
   pending[1](envelope()); await replacement;
   check(!buttons[0].disabled && buttons[1].disabled, "Replacement requests restore the original disabled states.");
+  for (const imageFirst of [true, false]) {
+    const releaseImage = window.TinyCat.forms.lock(form, [inputControl, footerSave], false);
+    window.TinyCat.forms.loading(form, true);
+    const overlapping = window.TinyCat.forms.request(form, "/overlap", {});
+    if (imageFirst) { releaseImage(); }
+    window.TinyCat.forms.loading(form, false);
+    check(inputControl.disabled && footerSave.disabled, "An unfinished request keeps image and external footer controls locked.");
+    pending.at(-1)(envelope()); await overlapping;
+    check(inputControl.disabled === !imageFirst && footerSave.disabled === !imageFirst, "The last overlapping owner controls unlock timing in either completion order.");
+    releaseImage(); releaseImage();
+    check(!inputControl.disabled && !footerSave.disabled && buttons[1].disabled, "Releasing locks restores initial controls and tolerates repeated cleanup.");
+  }
+  form.classList.add("is-loading"); form.setAttribute("aria-busy", "mixed");
+  const restoreBusy = window.TinyCat.forms.lock(form, form.elements, true);
+  window.TinyCat.forms.loading(form, true); restoreBusy(); window.TinyCat.forms.loading(form, false);
+  check(form.classList.contains("is-loading") && form.getAttribute("aria-busy") === "mixed", "Nested busy owners preserve pre-existing loading and aria-busy values.");
+  form.classList.remove("is-loading"); form.removeAttribute("aria-busy");
   let externalSignal, completeExternal;
   const owner = new AbortController();
   window.TinyCat.api.request = (_url, options) => { externalSignal = options.signal; return new Promise(resolve => { completeExternal = resolve; }); };
@@ -199,14 +244,15 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const inFlight = T.forms.request(form, "/dispose", {});
   T.lifecycle.dispose(form);
   check(disposed === 1 && !buttons[0].disabled, "Disposal cancels form work and restores its controls.");
-  pending[2](envelope()); await inFlight;
+  pending.at(-1)(envelope()); await inFlight;
   const target = new Element("section"), restores = [];
   target.setAttribute("id", "restore-target");
+  target.contains = () => false;
   const originalQuery = document.querySelector;
   document.querySelector = selector => selector === "#restore-target" ? target : originalQuery(selector);
   T.api.request = (_url, options) => new Promise(resolve => restores.push({ resolve, signal: options.signal }));
   let rendered = null;
-  T.navigation.register("/admin", { target: "#restore-target", url: () => "/api/test", apply: (_target, result) => { rendered = result.data.id; } });
+  T.lists.register("/admin", { target: "#restore-target", url: () => "/api/test", apply: (_target, result) => { rendered = result.data.id; } });
   const oldRestore = T.navigation.restore(), newRestore = T.navigation.restore();
   check(restores[0].signal.aborted, "New history navigation aborts the preceding read.");
   restores[1].resolve(envelope(200, { id: 2 })); await newRestore;
@@ -275,5 +321,19 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   check(blocked === 1 && !T.lifecycle.preparing(), "Shared dialog creation rejects eager hydration and restores the lifecycle phase.");
   await assert.rejects(T.dialog.openResource("foreign", "https://other.test/api/example"), /same-origin API URL/);
   await assert.rejects(T.dialog.openResource("non-api", "/page"), /same-origin API URL/);
+  {
+    let service, options;
+    const visits=[], notices=[], email=new Element('input');
+    const form={elements:{namedItem:name=>name==='email'?email:null}};
+    const installation={dom:{all:()=>[form]},forms:{bind:(_form,settings)=>{options=settings;}},urls:T.urls,i18n:{t:key=>key},toasts:{show:(...args)=>notices.push(args)},lifecycle:{register:(_name,hooks)=>{service=hooks;}}};
+    const installationContext=vm.createContext({window:{TinyCat:installation,location:{assign:url=>visits.push(url)}}});
+    vm.runInContext(fs.readFileSync(path.join(root,'App/Core/Installation/assets/index.js'),'utf8').replace(/^import .*;$/mg,''),installationContext);
+    service.init();options.error(new Error('Invalid'),{email:['Invalid email']});
+    check(document.activeElement===email&&notices[0][0]==='Invalid email','Installer retains native field focus and its small validation feedback path');
+    options.error(new Error('Offline'),{});check(notices.at(-1)[0]==='Offline','Installer retains generic request failures');
+    const count=notices.length;options.error({data:{data:{redirect:'/install/recovery'}}},{});
+    check(visits.at(-1)==='/install/recovery'&&notices.length===count,'Installation recovery redirects before rendering errors');
+    options.apply({redirect:'/install/admin'});check(visits.at(-1)==='/install/admin','Successful installation steps retain their local redirect');
+  }
   console.log(`PASS JSON AJAX client and UI primitives (${checks} checks)`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

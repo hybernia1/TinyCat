@@ -4,7 +4,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function setup() {
   const handlers = {}, services = {}, pending = [], applied = [], toasts = [], history = [], loading = [], errors = [], focused = [];
   const confirmation = { run: async () => true };
-  const target = { id: "users-list", dataset: {}, isConnected: true };
+  const target = { contains: () => false, id: "users-list", dataset: {}, isConnected: true };
   const document = { querySelector: () => target, addEventListener: (name, fn) => { handlers[name] = fn; } };
   class FormData extends Map { constructor(form) { super(form.fields || []); } }
   const T = {
@@ -18,11 +18,14 @@ function setup() {
   T.forms.validate = () => true;
 T.forms.canSubmit = () => true;
   const window = { TinyCat: T, location: new URL("https://tinycat.test/admin/users"), history: { pushState: (_, __, url) => { history.push(url); } }, addEventListener() {} };
+  const formServices = T.forms;
   const context = vm.createContext({ window, document, URL, FormData, AbortController });
-  for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/list-navigation.js", "App/Core/Ui/assets/ajax-bindings.js"]) {
+  for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/urls.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/list-navigation.js", "App/Core/Ui/assets/form-requests.js", "App/Core/Ui/assets/ajax-bindings.js"]) {
+    if (file.endsWith("ajax-bindings.js")) { Object.assign(T.forms, formServices); }
     const absolute = path.resolve(__dirname, "../..", file);
     vm.runInContext(fs.readFileSync(absolute, "utf8").replace(/^import .*;\r?\n/gm, ""), context);
   }
+  Object.assign(T.forms, formServices);
   T.ajax.init();
   const link = (url, method = "GET", attrs = {}) => ({ dataset: { ajaxTarget: "#users-list", history: "/admin/users?" + url.split("?")[1], method, ...attrs }, isConnected: true, getAttribute: name => name === "href" ? url : null });
   const click = source => handlers.click({ target: { closest: () => source }, preventDefault() {} });
@@ -90,7 +93,7 @@ T.forms.canSubmit = () => true;
   confirmations[0](true); await beforeConfirm;
   assert.equal(s.pending.length, 1, "A GET form waiting for confirmation cannot supersede a newer navigation intent.");
 
-  s = setup(); s.T.navigation.register("/admin/users", { target: "#users-list", url: () => "/api/users", apply: (_, response) => s.applied.push(response.data) });
+  s = setup(); s.T.lists.register("/admin/users", { target: "#users-list", url: () => "/api/users", apply: (_, response) => s.applied.push(response.data) });
   const restoring = s.T.navigation.restorePage(); await tick();
   const filtered = s.click(s.link("/api/users?q=filtered")); await tick();
   assert.equal(s.pending[0].options.signal.aborted, true, "History and AJAX links share the region's read ownership.");

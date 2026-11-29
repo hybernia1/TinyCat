@@ -20,6 +20,15 @@ final class Email
         return strlen($email) <= self::maxLength() && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
+    /** Canonical domain reason; empty optional addresses never query storage. */
+    public static function issue(string $email, ?int $ignoreId = null, bool $validate = true): ?string
+    {
+        $email = self::normalize($email);
+        if ($email === '') { return null; }
+        if ($validate && !self::valid($email)) { return 'email_invalid'; }
+        return self::taken($email, $ignoreId) ? 'email_taken' : null;
+    }
+
     public static function taken(string $email, ?int $ignoreId = null): bool
     {
         $email = self::normalize($email);

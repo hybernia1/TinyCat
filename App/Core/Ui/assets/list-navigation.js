@@ -8,10 +8,59 @@ import "./runtime/lifecycle.js";
   function definition(target) {
     return target && Array.from(definitions.values()).find(function (item) { return document.querySelector(item.target) === target; });
   }
+  function historyUrl(source, fallback, formData) {
+    var setting = source && source.dataset ? source.dataset.history : "";
+
+    if (!setting || setting === "false") {
+      return "";
+    }
+
+    if (formData) {
+      return T.urls.formUrl(setting === "true" ? fallback : setting, formData, ["api", "view", "_csrf"]);
+    }
+
+    return setting === "true" ? fallback : setting;
+  }
+  function currentAjaxUrl(trigger) {
+    var current = new URL(window.location.href);
+    var source = new URL(trigger.dataset.url || trigger.getAttribute("href") || window.location.href, window.location.href);
+
+    source.searchParams.forEach(function (value, key) {
+      current.searchParams.set(key, value);
+    });
+
+    return T.navigation.compact(current);
+  }
   T.lists = {
+    historyUrl: historyUrl, currentAjaxUrl: currentAjaxUrl,
+    preserve: function (source) {
+      var filter = T.filters && T.filters.capture(source), menu = T.popovers && T.popovers.capture(source);
+      return function () {
+        if (filter) { T.filters.restore(filter); }
+        if (menu) { T.popovers.restore(menu); }
+      };
+    },
+
+    load: async function (target, route, options) {
+      options = options || {};
+      var url = route.url(), page = window.location.pathname + window.location.search;
+      var request = T.requests.begin(target);
+      function current() { return request.current() && route.url() === url && page === window.location.pathname + window.location.search && (!options.current || options.current()); }
+      try {
+        var data = await T.api.request(url, { method: "GET", cache: "no-store", signal: request.signal });
+        if (!current() || (options.changed && !options.changed(data))) { return false; }
+        var restore = T.lists.preserve(target.contains(document.activeElement) ? document.activeElement : target);
+        route.apply(target, data); T.lifecycle.hydrate(target); restore();
+        return true;
+      } catch (error) {
+        if (!options.silent && error.name !== "AbortError" && current()) { T.dom.emit(document, "tinycat:navigation-error", { error: error }); }
+        return false;
+      } finally { request.finish(); }
+    },
+
     register: function (path, item) {
       if (definitions.has(item.target)) { throw new TypeError("Duplicate list: " + item.target); }
-      T.navigation.register(path, item);
+      T.navigation.register(path, { target: item.target, load: function (target) { return T.lists.load(target, item); } });
       definitions.set(item.target, item);
     },
     isRead: function (source) {
@@ -41,23 +90,7 @@ import "./runtime/lifecycle.js";
     refresh: async function (target) {
       var item = definition(target);
       if (!item || target.isConnected === false) { return false; }
-      var url = item.url(), page = window.location.pathname + window.location.search;
-      var request = T.requests.begin(target);
-      function current() { return request.current() && item.url() === url && page === window.location.pathname + window.location.search; }
-      try {
-        var response = await T.api.request(url, { method: "GET", cache: "no-store", signal: request.signal });
-        if (!current()) { return false; }
-        var source = target.contains(document.activeElement) ? document.activeElement : target;
-        var filter = T.filters && T.filters.capture(source), menu = T.popovers && T.popovers.capture(source);
-        item.apply(target, response);
-        T.lifecycle.hydrate(target);
-        if (filter) { T.filters.restore(filter); }
-        if (menu) { T.popovers.restore(menu); }
-        return true;
-      } catch (error) {
-        if (error.name !== "AbortError" && current()) { T.dom.emit(document, "tinycat:navigation-error", { error: error }); }
-        return false;
-      } finally { request.finish(); }
+      return T.lists.load(target, item);
     }
   };
 }());

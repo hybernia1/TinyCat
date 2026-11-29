@@ -1,3 +1,4 @@
+import "../../../../Core/Ui/assets/runtime/dom-scope.js";
 import "../../../../Core/Ui/assets/runtime/i18n.js";
 import "../../../../Core/Ui/assets/runtime/icons.js";
 import "./runtime.js";
@@ -25,7 +26,7 @@ import "./runtime.js";
   }
   function hydrate(root) {
     if (!supported()) { return; }
-    T.dom.all(".status-body", root).forEach(function (body) {
+    T.dom.includingRoot(".status-body", root).forEach(function (body) {
       if (body.closest(".status-translation") || body.dataset.translationReady || !body.textContent.trim()) { return; }
       var sample = meaningfulText(body);
       if ((sample.match(/\p{L}/gu) || []).length < 4) { return; }
@@ -137,8 +138,7 @@ import "./runtime.js";
   document.addEventListener("pointerdown", prepareDetection, { once: true });
   document.addEventListener("keydown", prepareDetection, { once: true });
   T.publishing.controllers.translation = { hydrate: hydrate, dispose: function (root) {
-    var nodes = T.dom.all(".status-body", root);
-    if (root.matches && root.matches(".status-body")) { nodes.push(root); }
+    var nodes = T.dom.includingRoot(".status-body", root);
     nodes.forEach(function (node) { var cleanup = cleanups.get(node); if (cleanup) { cleanup(); cleanups.delete(node); } });
   } };
 }());

@@ -1,3 +1,5 @@
+import "./runtime/dom-scope.js";
+import "./form-requests.js";
 import "./runtime/dom.js";
 import "./runtime/lifecycle.js";
 import "./toasts.js";
@@ -5,7 +7,7 @@ import "./toasts.js";
   "use strict";
   var TinyCat = window.TinyCat = window.TinyCat || {};
   TinyCat.images = {};
-  var qsa = TinyCat.dom.all, inputs = new WeakMap();
+  var inputs = new WeakMap();
   function clientImageFile(file, maxDimension, maxBytes) {
     return new Promise(function (resolve, reject) {
       var bitmapPromise;
@@ -79,32 +81,6 @@ import "./toasts.js";
     transfer.items.add(file);
     input.files = transfer.files;
   }
-  function clientImagePreparing(input, preparing) {
-    var form = input.form;
-    var active;
-
-    input.disabled = preparing;
-
-    if (!form) {
-      return;
-    }
-
-    active = Math.max(0, parseInt(form.dataset.clientImagePreparing || "0", 10) || 0) + (preparing ? 1 : -1);
-    form.dataset.clientImagePreparing = String(active);
-    qsa('button[type="submit"], input[type="submit"]', form).forEach(function (button) {
-      if (preparing) {
-        if (button.dataset.clientImageWasDisabled === undefined) {
-          button.dataset.clientImageWasDisabled = button.disabled ? "1" : "0";
-        }
-        button.disabled = true;
-      } else if (active === 0) {
-        if (button.dataset.clientImageWasDisabled !== "1") {
-          button.disabled = false;
-        }
-        delete button.dataset.clientImageWasDisabled;
-      }
-    });
-  }
   function prepareClientImageInput(input, file) {
     var maxDimension = parseInt(input.dataset.clientImageMaxDimension || "0", 10) || 0;
     var maxBytes = parseInt(input.dataset.clientImageMaxBytes || "0", 10) || 0;
@@ -113,9 +89,10 @@ import "./toasts.js";
       return Promise.resolve(file);
     }
 
-    clientImagePreparing(input, true);
+    var fields = input.form ? TinyCat.forms.controls(input.form).filter(function (field) { return field.type === "submit"; }) : [];
+    var release = TinyCat.forms.lock(input, [input].concat(fields), false);
     return clientImageFile(file, maxDimension, maxBytes).finally(function () {
-      clientImagePreparing(input, false);
+      release();
     });
   }
   function initClientImageInput(input) {
@@ -152,10 +129,9 @@ import "./toasts.js";
       }
     });
   }
-  Object.assign(TinyCat.images, { prepare: prepareClientImageInput, replace: replaceImageInputFile, hydrate: function (root) { qsa("[data-client-image-input]", root).forEach(initClientImageInput); } });
+  Object.assign(TinyCat.images, { prepare: prepareClientImageInput, replace: replaceImageInputFile, hydrate: function (root) { TinyCat.dom.includingRoot("[data-client-image-input]", root).forEach(initClientImageInput); } });
   TinyCat.lifecycle.register("images", { hydrate: TinyCat.images.hydrate, dispose: function (root) {
-    var nodes = qsa("[data-client-image-input]", root);
-    if (root.matches && root.matches("[data-client-image-input]")) { nodes.push(root); }
+    var nodes = TinyCat.dom.includingRoot("[data-client-image-input]", root);
     nodes.forEach(function (input) { var cleanup = inputs.get(input); if (cleanup) { cleanup(); inputs.delete(input); } });
   } });
 }());

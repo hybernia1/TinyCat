@@ -65,6 +65,12 @@ $assert($user['password'] !== $password && password_verify($password, $user['pas
 $assert(!Authentication::authAttempt(['username' => 'New.Member', 'password' => $password]), 'Waiting registration cannot authenticate');
 $duplicate = Registration::input($input);
 $assert(isset($duplicate['field_errors']['username'], $duplicate['field_errors']['email']), 'Existing identifiers are rejected before insertion');
+$assert(Email::issue(' MEMBER@EXAMPLE.TEST ') === 'email_taken' && Email::issue(' MEMBER@EXAMPLE.TEST ', $userId) === null, 'Canonical email evaluation normalizes and excludes the edited account');
+$assert(Email::issue('') === null && Email::issue('broken') === 'email_invalid', 'Optional empty addresses and malformed addresses have distinct domain results');
+$pdo->exec('RENAME TABLE users TO validation_users');
+try {
+    $assert(Email::issue('') === null && Email::issue('broken') === 'email_invalid', 'Empty and malformed addresses are evaluated before SQL');
+} finally { $pdo->exec('RENAME TABLE validation_users TO users'); }
 $assert(!Email::taken('MEMBER@EXAMPLE.TEST', $userId) && !Usernames::taken('new.member', $userId), 'Identifier checks can exclude the current account');
 $active = Registration::create($anonymous, true, 'en');
 $activeId = (int) $active['user_id'];

@@ -1,9 +1,11 @@
+import "./descriptions.js";
+import "./runtime/dom.js";
 import "./runtime/lifecycle.js";
 (function () {
   "use strict";
   var source = null, tip = null, opening = null, closing = null, helpSequence = 0;
   function uniqueId(prefix) { var id; do { id = prefix + (++helpSequence); } while (document.getElementById(id)); return id; }
-  function describe(element, id) { var ids = (element.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean); if (!ids.includes(id)) ids.push(id); element.setAttribute("aria-describedby", ids.join(" ")); }
+  var describe = window.TinyCat.dom.describedBy;
   function expanded(element) { return source === element && tip && !tip.hidden; }
   function toggle(element) { element = prepare(element); if (!element) return; if (expanded(element)) hide(); else show(element); }
   function prepare(element) {
@@ -22,7 +24,7 @@ import "./runtime/lifecycle.js";
           var label = caption && caption.firstChild && caption.firstChild.nodeType === 3 ? caption.firstChild.textContent.trim() : "";
           field.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(function (control) {
             if (control.closest(".field") !== field && control.closest("label") !== field) return;
-            describe(control, description.id);
+            describe(control, description.id, true);
             if (field.tagName === "LABEL" && label && !control.hasAttribute("aria-label") && !control.hasAttribute("aria-labelledby")) control.setAttribute("aria-label", label);
           });
         }
@@ -49,12 +51,11 @@ import "./runtime/lifecycle.js";
   }
   function hide() {
     window.clearTimeout(opening); window.clearTimeout(closing);
-    if (source && source.hasAttribute("data-help")) {
-      source.setAttribute("aria-expanded", "false"); source.removeAttribute("aria-controls");
-    }
-    if (source && tip) {
-      var ids = (source.getAttribute("aria-describedby") || "").split(/\s+/).filter(function (id) { return id && id !== tip.id; });
-      if (ids.length) source.setAttribute("aria-describedby", ids.join(" ")); else source.removeAttribute("aria-describedby");
+    if (source) {
+      if (source.hasAttribute("data-help")) {
+        source.setAttribute("aria-expanded", "false"); source.removeAttribute("aria-controls");
+      }
+      if (tip) describe(source, tip.id, false);
     }
     if (tip) {
       if (tip.hidePopover && tip.matches(":popover-open")) tip.hidePopover();
@@ -75,7 +76,7 @@ import "./runtime/lifecycle.js";
     tip.textContent = source.dataset.tooltip;
     if (source.hasAttribute("data-help")) { source.setAttribute("aria-expanded", "true"); source.setAttribute("aria-controls", tip.id); }
     tip.hidden = false;
-    describe(source, tip.id);
+    describe(source, tip.id, true);
     if (tip.showPopover) tip.showPopover();
     var viewport = window.visualViewport;
     var left = viewport ? viewport.offsetLeft : 0, top = viewport ? viewport.offsetTop : 0;

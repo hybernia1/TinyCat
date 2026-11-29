@@ -1,15 +1,14 @@
+import "../../Ui/assets/runtime/dom-scope.js";
 import "./controller.js";
 import "../../Ui/assets/popovers.js";
 (function () {
   "use strict";
-  var T = window.TinyCat, pollingBindings = new WeakMap(), dispose = T.notifications.dispose;
+  var T = window.TinyCat, pollingBindings = new WeakMap();
   function qsa(selector, root) { return Array.from((root || document).querySelectorAll(selector)); }
-  T.notifications.dispose = function (root) {
-    dispose(root);
-    var buttons = qsa("[data-notification-button]", root);
-    if (root.matches && root.matches("[data-notification-button]")) { buttons.push(root); }
+  T.lifecycle.register("notification-polling", { dispose: function (root) {
+    var buttons = T.dom.includingRoot("[data-notification-button]", root);
     buttons.forEach(function (button) { var stop = pollingBindings.get(button); if (stop) { stop(); } });
-  };
+  } });
   T.notifications.init = function () {
     qsa("[data-notification-button]").forEach(function (button) {
       var api;
@@ -74,14 +73,14 @@ import "../../Ui/assets/popovers.js";
             method: "GET",
             cache: "no-store"
           });
-          if (requestRevision !== T.notifications.revision() || button.isConnected === false) { return; }
+          if (disposed || requestRevision !== T.notifications.revision() || button.isConnected === false) { return; }
           state = state.data || {};
           nextLatestId = Math.max(0, parseInt((state && state.latest_id) || "0", 10) || 0);
           nextUnread = Math.max(0, parseInt((state && (state.unread_count !== undefined ? state.unread_count : state.unread)) || "0", 10) || 0);
           if (!preview && (previewRequested || isOpen() || nextLatestId !== latestId || nextUnread !== unread)) {
             previewRequested = false;
             var refreshed = await T.api.request(api + "/preview", { method: "GET", cache: "no-store" });
-            if (requestRevision !== T.notifications.revision() || button.isConnected === false) { return; }
+            if (disposed || requestRevision !== T.notifications.revision() || button.isConnected === false) { return; }
             state = refreshed.data || {};
             nextLatestId = Math.max(0, parseInt(state.latest_id || "0", 10) || 0);
             nextUnread = Math.max(0, parseInt((state.unread_count !== undefined ? state.unread_count : state.unread) || "0", 10) || 0);
@@ -100,7 +99,7 @@ import "../../Ui/assets/popovers.js";
           first = false;
         } finally {
           polling = false;
-          if (previewRequested && isOpen() && !document.hidden && button.isConnected !== false) { poll(true); }
+          if (!disposed && previewRequested && isOpen() && !document.hidden && button.isConnected !== false) { poll(true); }
         }
       }
 

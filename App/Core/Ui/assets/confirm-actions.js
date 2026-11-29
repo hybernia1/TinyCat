@@ -30,7 +30,7 @@ import "./dialogs.js";
       && event.keyCode !== 229;
   }
   function submitForm(form) {
-    if (!form || form.dataset.statusBusy === "true") {
+    if (!form || form.dataset.apiBusy === "true" || form.getAttribute("aria-busy") === "true") {
       return;
     }
 
@@ -72,7 +72,7 @@ import "./dialogs.js";
     });
 
     document.addEventListener("submit", async function (event) {
-      var form = event.target.closest && event.target.closest("form[data-confirm]:not([data-ajax-form]):not([data-status-form])");
+      var form = event.target.closest && event.target.closest("form[data-confirm]:not([data-ajax-form])");
 
       if (!form) {
         return;

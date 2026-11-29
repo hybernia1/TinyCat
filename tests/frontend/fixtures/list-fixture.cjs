@@ -33,7 +33,7 @@ module.exports = function setup(adminDefinitions = null) {
   const lifecycleSpy = T.lifecycle;
   load("App/Core/Ui/assets/runtime/lifecycle.js");
   Object.assign(T.lifecycle, lifecycleSpy);
-  for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/runtime/modules.js", "App/Core/Ui/assets/list-navigation.js", "App/Core/Ui/assets/content-updates.js", "App/Core/Ui/assets/ajax-bindings.js", "App/Core/Identity/assets/controller.js", "App/Modules/Social/assets/users/controller.js", "App/Modules/Social/assets/bots/controller.js", "App/Modules/Social/assets/moderation/controller.js", "App/Core/Tasks/assets/controller.js"]) load(file);
+  for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/urls.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/runtime/modules.js", "App/Core/Ui/assets/list-navigation.js", "App/Core/Ui/assets/content-updates.js", "App/Core/Ui/assets/ajax-bindings.js", "App/Core/Identity/assets/controller.js", "App/Modules/Social/assets/users/controller.js", "App/Modules/Social/assets/bots/controller.js", "App/Modules/Social/assets/moderation/controller.js", "App/Core/Tasks/assets/controller.js"]) load(file);
   T.accounts.avatarUpload = { hydrate() {} };
   if (Object.keys(adminDefinitions).length) load('App/Core/Ui/assets/admin-resources.js');
   for (const source of ["App/Core/Identity/assets/index.js", "App/Core/Identity/assets/admin.js", "App/Modules/Social/assets/users/index.js", "App/Modules/Social/assets/bots/index.js", "App/Modules/Social/assets/moderation/index.js", "App/Core/Tasks/assets/index.js"]) load(source);

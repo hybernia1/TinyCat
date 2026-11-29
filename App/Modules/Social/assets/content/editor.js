@@ -1,3 +1,5 @@
+import "../../../../Core/Ui/assets/runtime/dom-scope.js";
+import "../../../../Core/Ui/assets/runtime/deferred-request.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/api-client.js";
 import "../../../../Core/Ui/assets/runtime/navigation.js";
@@ -220,12 +222,7 @@ import "../../../../Core/Ui/assets/component-builders.js";
     root.__tinycatStatusToken = null;
     root.__tinycatStatusSuggestionIndex = 0;
     root.__tinycatStatusSuggestFingerprint = "";
-    window.clearTimeout(root.__tinycatStatusSuggestTimer);
-
-    if (root.__tinycatStatusSuggestAbort) {
-      root.__tinycatStatusSuggestAbort.abort();
-      root.__tinycatStatusSuggestAbort = null;
-    }
+    TinyCat.requests.cancel(root);
 
     if (box) {
       box.hidden = true;
@@ -305,10 +302,8 @@ import "../../../../Core/Ui/assets/component-builders.js";
     var suggestUrl = getSuggestUrl(root);
     var fingerprint;
 
-    window.clearTimeout(root.__tinycatStatusSuggestTimer);
+    TinyCat.requests.cancel(root);
     root.__tinycatStatusSuggestFingerprint = "";
-    if (root.__tinycatStatusSuggestAbort) root.__tinycatStatusSuggestAbort.abort();
-    root.__tinycatStatusSuggestAbort = null;
 
     if (!suggestUrl || !token || !token.query || (token.type === "tag" && /^\p{N}+$/u.test(token.query))) {
       return;
@@ -317,11 +312,8 @@ import "../../../../Core/Ui/assets/component-builders.js";
     fingerprint = token.type + ":" + token.start + ":" + token.end + ":" + token.query;
     root.__tinycatStatusSuggestFingerprint = fingerprint;
 
-    root.__tinycatStatusSuggestTimer = window.setTimeout(function () {
+    TinyCat.requests.defer(root, 120, function (request) {
       var url = new URL(suggestUrl, window.location.href);
-      var controller = window.AbortController ? new AbortController() : null;
-
-      root.__tinycatStatusSuggestAbort = controller;
       url.searchParams.set("type", token.type);
       url.searchParams.set("q", token.query);
       url.searchParams.set("limit", "8");
@@ -329,13 +321,13 @@ import "../../../../Core/Ui/assets/component-builders.js";
       TinyCat.api.request(compactUrl(url), {
         method: "GET",
         cache: "no-store",
-        signal: controller ? controller.signal : undefined
+        signal: request.signal
       })
         .then(function (response) {
           var data = unwrapResult(response) || {};
           var items = token.type === "user" ? data.users : data.tags;
 
-          if ((controller && controller.signal.aborted) || root.isConnected === false || root.__tinycatStatusSuggestFingerprint !== fingerprint) {
+          if (!request.current() || root.__tinycatStatusSuggestFingerprint !== fingerprint) {
             return;
           }
 
@@ -544,7 +536,7 @@ import "../../../../Core/Ui/assets/component-builders.js";
     hideSuggestions(root);
   }
   function hydrate (scope) {
-    qsa("[data-status-editor]", scope || document).forEach(initRoot);
+    TinyCat.dom.includingRoot("[data-status-editor]", scope).forEach(initRoot);
   }
   TinyCat.publishing.controllers.editor = { username, getSource, getInput, getBox, getText, setText, activeToken, sync, hideSuggestions, reset, hydrate };
 }());

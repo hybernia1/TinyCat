@@ -98,11 +98,10 @@ final class Api
         header('Cache-Control: no-store, max-age=0');
         \TinyCat\Core\Security\RequestLimits::requireAllowed('email-check');
         Request::current()->validated(['email' => 'required|string']);
-        $email = \TinyCat\Core\Identity\Email::normalize((string) Request::current()->input('email', ''));
-        if (!\TinyCat\Core\Identity\Email::valid($email)) {
-            Response::validation(['email' => [Response::issue('email_invalid', \TinyCat\Support\Localization::t('account.messages.email_invalid'))]]);
-        }
-        return ['available' => !\TinyCat\Core\Identity\Email::taken($email, $ignoreId)];
+        $email = Email::normalize((string) Request::current()->input('email', ''));
+        $issue = $email === '' ? 'email_invalid' : Email::issue($email, $ignoreId);
+        if ($issue === 'email_invalid') { Response::validation(['email' => [Actions::emailIssue($issue)]]); }
+        return ['available' => $issue === null];
     }
 
     /**

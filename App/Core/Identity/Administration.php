@@ -171,8 +171,8 @@ final class Administration
 
     private static function requireEmail(string $email, ?int $id): void
     {
-        if ($email !== '' && !Email::valid($email)) { throw new ValidationException(['email' => ['account.messages.email_invalid']]); }
-        if ($email !== '' && Email::taken($email, $id)) { throw new ValidationException(['email' => ['account.messages.email_taken']]); }
+        $issue = Email::issue($email, $id);
+        if ($issue !== null) { throw new ValidationException(['email' => ['account.messages.' . $issue]]); }
     }
 
     /** @param array<mixed> $user */

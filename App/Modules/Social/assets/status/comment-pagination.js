@@ -1,3 +1,4 @@
+import "../../../../Core/Ui/assets/page-load.js";
 import "./comments.js";
 (function () {
   "use strict";
@@ -24,23 +25,25 @@ import "./comments.js";
       var thread = button.closest(".status-comments-thread"), parent = Number(button.dataset.commentParent || 0), url = button.dataset.commentPage;
       var root = parent ? button.closest(".status-comment") : null;
       if (!thread || !url || (parent && !root)) return;
-      button.disabled = true;
-      try {
-        var response = await TinyCat.api.request(url, { method: "GET" });
-        var modal = thread.closest(".modal");
-        if (!button.isConnected || !thread.isConnected || button.dataset.commentPage !== url || (root && !root.isConnected) || (modal && modal.dataset.open !== "true")) return;
-        var list = parent ? ensureCommentReplies(root) : qs("[data-status-comment-list]", thread);
-        if (!list) return;
-        (response.data.items || []).forEach(function (item) { var node = insertComment(list, item, thread.closest(".modal") ? "modal" : "", response.data.viewer); if (node) TinyCat.lifecycle.hydrate(node); });
-        var next = TinyCat.ui.pagination(response).next_url || "";
-        if (next) button.dataset.commentPage = next;
-        else {
+      var list;
+      await TinyCat.ui.loadPage({
+        button: button, url: url,
+        current: function () {
+          var modal = thread.closest(".modal");
+          return thread.isConnected && button.dataset.commentPage === url && (!root || root.isConnected) && (!modal || modal.dataset.open === "true");
+        },
+        append: function (response) {
+          list = parent ? ensureCommentReplies(root) : qs("[data-status-comment-list]", thread);
+          if (!list) return false;
+          (response.data.items || []).forEach(function (item) { var node = insertComment(list, item, thread.closest(".modal") ? "modal" : "", response.data.viewer); if (node) TinyCat.lifecycle.hydrate(node); });
+        },
+        next: function (next) { button.dataset.commentPage = next; },
+        done: function () {
           if (document.activeElement === button) { list.setAttribute("tabindex", "-1"); list.focus(); }
           TinyCat.content.remove(button);
-        }
-      } catch (error) {
-        if (button.isConnected) TinyCat.toasts.show(error.message, "danger");
-      } finally { button.disabled = false; }
+        },
+        error: function (error) { TinyCat.toasts.show(error.message, "danger"); }
+      });
     });
   }
   comments.removeStatusComment = function (id) {

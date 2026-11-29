@@ -110,9 +110,8 @@ final class Profile
     /** @return array<string, list<string>> */
     private static function emailIssues(string $email, int $id, bool $validate): array
     {
-        if ($validate && $email !== '' && !Email::valid($email)) { return ['email' => ['account.messages.email_invalid']]; }
-        if ($email !== '' && Email::taken($email, $id)) { return ['email' => ['account.messages.email_taken']]; }
-        return [];
+        $issue = Email::issue($email, $id, $validate);
+        return $issue === null ? [] : ['email' => ['account.messages.' . $issue]];
     }
 
     /** @param array<mixed> $input

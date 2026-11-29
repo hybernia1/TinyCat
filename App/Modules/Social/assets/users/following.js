@@ -1,3 +1,4 @@
+import "../../../../Core/Ui/assets/page-load.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/api-client.js";
 import "../../../../Core/Ui/assets/runtime/request-lifecycle.js";
@@ -19,43 +20,18 @@ import "../../../../Core/Ui/assets/toasts.js";
     var modal = button ? button.closest(".modal") : null;
     var grid = modal ? qs(".following-modal-grid", modal) : null;
     var url = button ? button.dataset.followingUrl : "";
-    var control = button && button.closest(".load-more"), state = control && qs(".load-more-state", control);
-    var data;
-    var payload;
-
-    if (!button || !grid || !url || button.dataset.followingBusy === "true") {
-      return;
-    }
-
-    var request = TinyCat.requests.begin(button);
-    button.dataset.followingBusy = "true";
-    button.disabled = true;
-    if (control) { control.classList.add("is-loading"); control.setAttribute("aria-busy", "true"); }
-    if (state) state.hidden = false;
-
-    try {
-      data = await TinyCat.api.request(url, { method: "GET", signal: request.signal });
-      if (!request.current() || !grid.isConnected || !button.isConnected) return;
-      payload = data.data;
-      payload = Object.assign({}, payload, TinyCat.ui.pagination(data));
-      if (payload.items.length) grid.appendChild(TinyCat.components.render("users/following-profiles", { items: payload.items }));
-
-      if (payload && payload.next_url && payload.done !== true) {
-        button.dataset.followingUrl = String(payload.next_url);
-        button.disabled = false;
-      } else {
-        (control || button).remove();
-      }
-    } catch (error) {
-      if (request.current() && button.isConnected && error.name !== "AbortError") TinyCat.toasts.show((error.data && error.data.message) || error.message || uiText("requestFailed", "Request failed"), "danger");
-      button.disabled = false;
-    } finally {
-      request.finish();
-      delete button.dataset.followingBusy;
-      if (control) { control.classList.remove("is-loading"); control.removeAttribute("aria-busy"); }
-      if (state) state.hidden = true;
-    }
+    if (!button || !grid || !url || button.disabled) return;
+    var control = button.closest(".load-more");
+    await TinyCat.ui.loadPage({
+      button: button, control: control, url: url,
+      current: function () { return grid.isConnected && button.dataset.followingUrl === url; },
+      append: function (data) { if (data.data.items.length) grid.appendChild(TinyCat.components.render("users/following-profiles", { items: data.data.items })); },
+      next: function (next) { button.dataset.followingUrl = next; },
+      done: function () { (control || button).remove(); },
+      error: function (error) { TinyCat.toasts.show((error.data && error.data.message) || error.message || uiText("requestFailed", "Request failed"), "danger"); }
+    });
   }
+
   function updateFollowResult(form, data) {
     var payload = unwrapResult(data) || {};
     var authorId = payload.author_id ? String(payload.author_id) : (form ? form.dataset.authorId : "");

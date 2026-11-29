@@ -4,7 +4,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../../App/Modules/Social/assets/status/feed-loader.js"), "utf8").replace(/^import .*;\r?\n/gm, "");
+async function paginationOperation() {
+  let resolve, applied=0, finished=0;
+  const T={dom:{find:()=>null},ui:{pagination:response=>response.meta.pagination},lifecycle:{register(){}},api:{request:()=>new Promise(yes=>{resolve=yes;})}};
+  const context=vm.createContext({window:{TinyCat:T},AbortController});
+  for(const file of ['runtime/request-lifecycle.js','page-load.js']) vm.runInContext(fs.readFileSync(path.join(__dirname,'../../App/Core/Ui/assets',file),'utf8').replace(/^import .*;\r?\n/gm,''),context);
+  const button={dataset:{},isConnected:true}, options={button,url:'/page',append(){applied++;},next(){applied++;},done(){finished++;},error(){throw Error('stale error');}};
+  const stale=T.ui.loadPage(options);assert.equal(button.disabled,true);T.requests.cancel(button);resolve({data:{},meta:{pagination:{next_url:'/next'}}});await stale;
+  assert.equal(applied,0,'Cancelled pagination cannot append or change its next URL');assert.equal(button.disabled,false);
+  const last=T.ui.loadPage(options);resolve({data:{},meta:{pagination:{next_url:'/ignored',done:true}}});await last;
+  assert.equal(finished,1,'An explicit terminal page wins over a next URL');assert.equal(applied,1);
+}
 (async function () {
+  await paginationOperation();
   let checks = 0;
   for (const kind of ["posts", "entities"]) {
     const errors = [], renders = [];
@@ -17,7 +29,11 @@ const source = fs.readFileSync(path.join(__dirname, "../../App/Modules/Social/as
     const window = { TinyCat: T, location: new URL("https://tinycat.test/search"), innerHeight: 800 };
     T.content = { remove: node => node.remove() };
     const context = vm.createContext({ window, document: {}, URL, console, AbortController });
+const originalDom = T.dom;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/dom-scope.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
+  Object.assign(T.dom, originalDom);
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/request-lifecycle.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/page-load.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
     vm.runInContext(source, context, { filename: "feed.js" });
     const feed = T.status.controllers.feed;
     await feed.loadStatusFeedMore(control);

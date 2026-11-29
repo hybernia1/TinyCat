@@ -16,20 +16,15 @@ import "../../Ui/assets/component-builders.js";
     if (!definition) { return; }
     var target = document.querySelector(definition.target);
     if (!target || pending || editing(target)) { return; }
-    var view = target.firstElementChild, generation = target.dataset.apiGeneration;
-    var url = T.scheduler.listUrl();
-    var controller = new AbortController(); pending = controller;
-    try {
-      var response = await T.api.request(url, { method: "GET", cache: "no-store", signal: controller.signal });
-      if (!target.isConnected || target.firstElementChild !== view || target.dataset.apiGeneration !== generation ||
-          url !== T.scheduler.listUrl() || editing(target)) { return; }
-      var data = Object.assign({}, response.data, { pagination: T.ui.pagination(response) });
-      if (JSON.stringify(data) === JSON.stringify(JSON.parse(view.dataset.schedulerState))) { return; }
-      T.scheduler.list(target, response);
-      T.lifecycle.hydrate(target);
-    } catch (_error) {
-      // Keep the current history visible; the next poll retries transient failures.
-    } finally { if (pending === controller) { pending = null; } }
+    var view = target.firstElementChild;
+    pending = T.lists.load(target, { url: T.scheduler.listUrl, apply: T.scheduler.list }, {
+      silent: true,
+      current: function () { return target.firstElementChild === view && !editing(target); },
+      changed: function (response) {
+        return JSON.stringify(Object.assign({}, response.data, { pagination: T.ui.pagination(response) })) !== JSON.stringify(JSON.parse(view.dataset.schedulerState));
+      }
+    });
+    try { await pending; } finally { pending = null; }
   }
   T.scheduler = {
     listUrl: function () {
@@ -50,7 +45,7 @@ import "../../Ui/assets/component-builders.js";
       var target = document.querySelector(definition.target);
       if (target && (root === target || root.contains(target))) {
         window.clearInterval(timer); timer = null;
-        if (pending) { pending.abort(); pending = null; }
+        if (pending) { T.requests.cancel(target); }
       }
     },
     modal: function (url, response, id) {

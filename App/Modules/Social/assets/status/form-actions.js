@@ -1,3 +1,5 @@
+import "../../../../Core/Ui/assets/runtime/dom-scope.js";
+import "../content/reactions.js";
 import "../../../../Core/Ui/assets/content-updates.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/api-client.js";
@@ -43,18 +45,7 @@ import "../../../../Core/Ui/assets/toasts.js";
       }
     });
 
-    qsa(dataSelector("data-status-id", id) + " [data-status-like-button]").forEach(function (button) {
-      var liked = Boolean(summary.liked);
-      var label = liked ? button.dataset.unlikeLabel : button.dataset.likeLabel;
-
-      button.classList.toggle("is-active", liked);
-      button.setAttribute("aria-pressed", liked ? "true" : "false");
-
-      if (label) {
-        button.setAttribute("aria-label", label);
-        button.setAttribute("title", label);
-      }
-    });
+    TinyCat.publishing.reactionButtons(qsa(dataSelector("data-status-id", id) + " [data-status-like-button]"), summary.liked);
 
   }
   function removeStatusCard(statusId, form) {
@@ -103,8 +94,7 @@ import "../../../../Core/Ui/assets/toasts.js";
     return roots;
   }
   function prepareForms(root) {
-    var forms = qsa("form[data-status-form]", root);
-    if (root && root.matches && root.matches("form[data-status-form]")) { forms.push(root); }
+    var forms = TinyCat.dom.includingRoot("form[data-status-form]", root);
     forms.forEach(function (form) {
       if (form.dataset.submitController && form.dataset.submitController !== "social") { return; }
       var action = TinyCat.status.controllers.forms.statusFormAction(form);

@@ -242,6 +242,17 @@ final class Actions
         return self::accountWrite($write);
     }
 
+    /** @return array<string, mixed> */
+    public static function emailIssue(string $code): array
+    {
+        $key = match ($code) {
+            'email_invalid' => 'account.messages.email_invalid',
+            'email_taken' => 'account.messages.email_taken',
+            default => throw new \LogicException('Unknown email issue.'),
+        };
+        return \TinyCat\Http\Response::issue($code, \TinyCat\Support\Localization::t($key));
+    }
+
     /** @template T
      * @param callable(): T $write
      * @return T */
@@ -252,14 +263,16 @@ final class Actions
             $errors = [];
             foreach ($exception->issues as $field => $keys) {
                 foreach ($keys as $key) {
+                    if ($key === 'account.messages.email_invalid' || $key === 'account.messages.email_taken') {
+                        $errors[$field][] = self::emailIssue(substr($key, strlen('account.messages.')));
+                        continue;
+                    }
                     $code = match ($key) {
                         'users.messages.username_invalid' => 'user_username_invalid',
                         'users.messages.username_taken' => 'user_username_taken',
                         'users.validation.password_required' => 'user_password_required',
                         'users.messages.super_admin_protected' => 'user_super_admin_protected',
                         'settings.messages.invalid_language' => 'settings_invalid_language',
-                        'account.messages.email_invalid' => 'email_invalid',
-                        'account.messages.email_taken' => 'email_taken',
                         'account.messages.current_password_invalid' => 'current_password_invalid',
                         default => 'invalid_value',
                     };

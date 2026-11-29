@@ -20,11 +20,8 @@ final class Registration
             $fieldErrors['username'][] = \TinyCat\Support\Localization::t('account.messages.username_taken');
         }
 
-        if (isset($input['email']) && !is_string($input['email']) || $email !== '' && !Email::valid($email)) {
-            $fieldErrors['email'][] = \TinyCat\Support\Localization::t('account.messages.email_invalid');
-        } elseif ($email !== '' && Email::taken($email)) {
-            $fieldErrors['email'][] = \TinyCat\Support\Localization::t('account.messages.email_taken');
-        }
+        $emailIssue = isset($input['email']) && !is_string($input['email']) ? 'email_invalid' : Email::issue($email);
+        if ($emailIssue !== null) { $fieldErrors['email'][] = \TinyCat\Support\Localization::t('account.messages.' . $emailIssue); }
 
         $fieldErrors = array_merge(
             $fieldErrors,

@@ -41,7 +41,10 @@ import "./lifecycle.js";
   }
   T.navigation.createPageRoute = function (route) {
     provider = route;
-    return { accepts: route.accepts, visit: visitPage, restore: async function (event, page) {
+    return { accepts: route.accepts, visit: visitPage, afterRestore: function () {
+      var state = window.history && window.history.state || {}, modal = state.tinycatModal;
+      if (!pendingPage && modal && Array.isArray(modal.stack) && !modal.stack.length && T.navigation.pageUrl() === window.location.pathname + window.location.search) { restoreScroll(state); }
+    }, restore: async function (event, page) {
       if (rollback) { rollback = false; return false; }
       var state = event && event.state || window.history.state || {};
       if (!(await T.navigation.canLeave())) {
@@ -51,12 +54,6 @@ import "./lifecycle.js";
       }
       return visitPage(page, state);
     } };
-  };
-  var restore = T.navigation.restore;
-  T.navigation.restore = async function (event) {
-    var result = await restore(event), state = window.history && window.history.state || {}, modal = state.tinycatModal;
-    if (provider && !pendingPage && modal && Array.isArray(modal.stack) && !modal.stack.length && T.navigation.pageUrl() === window.location.pathname + window.location.search) { restoreScroll(state); }
-    return result;
   };
   T.lifecycle.register("page-navigation", { init: function () {
     if (!provider || !document.querySelector(provider.target)) { return; }

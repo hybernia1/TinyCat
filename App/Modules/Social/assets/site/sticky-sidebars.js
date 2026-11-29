@@ -1,3 +1,4 @@
+import "../../../../Core/Ui/assets/runtime/dom-scope.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/lifecycle.js";
 (function () {
@@ -32,15 +33,7 @@ import "../../../../Core/Ui/assets/runtime/lifecycle.js";
     });
   }
   function stickySidebarNodes(scope) {
-    var root = scope || document;
-    var selector = ".public-sidebar, .profile-sidebar-stack";
-    var nodes = qsa(selector, root);
-
-    if (root.nodeType === 1 && root.matches(selector)) {
-      nodes.unshift(root);
-    }
-
-    return nodes;
+    return TinyCat.dom.includingRoot(".public-sidebar, .profile-sidebar-stack", scope);
   }
   function refreshStickySidebars(direction) {
     var topOffset = 76;

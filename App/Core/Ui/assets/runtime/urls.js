@@ -27,5 +27,15 @@
     language = language || prefix();
     return language ? "/" + language + (parts.path === "/" ? "/" : parts.path) + match[2] : url;
   }
-  T.urls = { local: local, split: split, prefix: prefix };
+  function urlWithFormData(action, formData, omit, keepEmpty) {
+    var url = new URL(action || window.location.href, window.location.href);
+    var ignored = omit || [];
+    new Set(formData.keys()).forEach(function (key) { url.searchParams.delete(key); });
+    formData.forEach(function (value, key) {
+      var text = String(value || "");
+      if (!ignored.includes(key) && (keepEmpty || text !== "")) { url.searchParams.append(key, text); }
+    });
+    return T.urls.compact(url);
+  }
+  T.urls = { formUrl: urlWithFormData, compact: function (url) { return url.origin === window.location.origin ? url.pathname + url.search + url.hash : url.toString(); }, local: local, split: split, prefix: prefix };
 }());

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../../support/cache-isolation.php';
 require_once __DIR__ . '/../../support/execution.php';
 $directory = $argv[1]; $scenario = $argv[2];
 $specifications = match ($scenario) {

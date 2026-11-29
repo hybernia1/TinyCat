@@ -1,3 +1,4 @@
+import "./reactions.js";
 import "../../../../Core/Ui/assets/component-builders.js";
 import "../../../../Core/Ui/assets/runtime/dates.js";
 import "../../../../Core/Ui/assets/content-updates.js";
@@ -126,21 +127,7 @@ import "../../../../Core/Ui/assets/dialogs.js";
       node.textContent = String(payload.likes_count || 0);
     });
 
-    qsa("[data-comment-like-button]" + dataSelector("data-comment-id", id)).forEach(function (button) {
-      var liked = Boolean(payload.liked);
-      var label = liked ? button.dataset.unlikeLabel : button.dataset.likeLabel;
-
-      button.classList.toggle("is-active", liked);
-
-      if (button.matches("button")) {
-        button.setAttribute("aria-pressed", liked ? "true" : "false");
-
-        if (label) {
-          button.setAttribute("aria-label", label);
-          button.setAttribute("title", label);
-        }
-      }
-    });
+    TinyCat.publishing.reactionButtons(qsa("[data-comment-like-button]" + dataSelector("data-comment-id", id)), payload.liked);
   }
   function ensureCommentReplies(parent) {
     var list = qs("[data-comment-replies]", parent);

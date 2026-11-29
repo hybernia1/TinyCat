@@ -1,4 +1,5 @@
-import "./runtime/request-lifecycle.js";
+import "./runtime/dom-scope.js";
+import "./runtime/deferred-request.js";
 import "./runtime/dates.js";
 import "./runtime/dom.js";
 import "./runtime/api-client.js";
@@ -18,7 +19,6 @@ import "./popovers.js";
   var createElement = TinyCat.dom.create;
   var hydrateDynamic = TinyCat.lifecycle.hydrate;
   var qs = TinyCat.dom.find;
-  var qsa = TinyCat.dom.all;
   var unwrapResult = TinyCat.api.unwrap;
   function globalSearchInput(root) {
     return qs("[data-global-search-input]", root);
@@ -40,7 +40,6 @@ import "./popovers.js";
     TinyCat.popovers.open(box.parentElement);
   }
   function invalidateGlobalSearch(root) {
-    window.clearTimeout(root.__tinycatSearchTimer);
     TinyCat.requests.cancel(root);
     root.removeAttribute("aria-busy");
   }
@@ -201,6 +200,7 @@ import "./popovers.js";
 
     return modal.querySelector(".modal-panel");
   }
+  function searchContext() { return document.documentElement.lang + ":" + (document.body.dataset.currentUserId || "0") + ":" + (document.body.dataset.applicationVersion || ""); }
   function runGlobalSearch(root) {
     var input = globalSearchInput(root);
     var query = input ? input.value.trim() : "";
@@ -220,7 +220,7 @@ import "./popovers.js";
     }
 
     var cache = root.__tinycatSearchCache = root.__tinycatSearchCache || new Map();
-    var context = document.documentElement.lang + ":" + (document.body.dataset.currentUserId || "0") + ":" + (document.body.dataset.applicationVersion || "");
+    var context = searchContext();
     var cached = cache.get(cacheKey);
     if (cached && cached.context === context && cached.expires > Date.now()) {
       cache.delete(cacheKey); cache.set(cacheKey, cached);
@@ -229,7 +229,7 @@ import "./popovers.js";
     if (cached) { cache.delete(cacheKey); }
 
     var request = TinyCat.requests.begin(root);
-    function current() { return request.current() && input && input.value.trim() === query && context === document.documentElement.lang + ":" + (document.body.dataset.currentUserId || "0") + ":" + (document.body.dataset.applicationVersion || ""); }
+    function current() { return request.current() && input && input.value.trim() === query && context === searchContext(); }
     url = new URL(root.dataset.searchApi || "/api/search", window.location.href);
     url.searchParams.set("q", query);
     url = compactUrl(url);
@@ -258,9 +258,7 @@ import "./popovers.js";
           return;
         }
 
-        if (current()) {
-          globalSearchShowMessage(root, (error && error.data && error.data.message) || TinyCat.i18n.label("requestFailed", "Request failed"), "danger");
-        }
+        globalSearchShowMessage(root, (error && error.data && error.data.message) || TinyCat.i18n.label("requestFailed", "Request failed"), "danger");
       })
       .finally(function () {
         if (current()) {
@@ -280,9 +278,9 @@ import "./popovers.js";
 
     input.addEventListener("input", function () {
       globalSearchHide(root);
-      root.__tinycatSearchTimer = window.setTimeout(function () {
+      TinyCat.requests.defer(root, 220, function () {
         runGlobalSearch(root);
-      }, 220);
+      });
     });
 
     input.addEventListener("focus", function () {
@@ -303,13 +301,12 @@ import "./popovers.js";
     });
   }
   TinyCat.search.hydrate = function (scope) {
-    qsa("[data-global-search]", scope || document).forEach(initGlobalSearchRoot);
+    TinyCat.dom.includingRoot("[data-global-search]", scope).forEach(initGlobalSearchRoot);
 
   };
   TinyCat.search.close = globalSearchHide;
   TinyCat.search.dispose = function (root) {
-    var nodes = qsa("[data-global-search]", root);
-    if (root.matches && root.matches("[data-global-search]")) { nodes.push(root); }
+    var nodes = TinyCat.dom.includingRoot("[data-global-search]", root);
     nodes.forEach(function (node) { globalSearchHide(node); if (node.__tinycatSearchCache) { node.__tinycatSearchCache.clear(); } });
   };
 }());

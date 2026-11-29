@@ -4,6 +4,46 @@
   const pause = () => new Promise(resolve => setTimeout(resolve, 25));
   async function wait(test, message) { for (let i=0;i<100 && !test();i++) await pause(); check(test(), message); }
   const mode = new URL(location.href).searchParams.get('case');
+  if (mode === 'email-validation') {
+    T.lifecycle.start();
+    const form=document.createElement('form');
+    form.innerHTML='<div class="field"><span id="email-original">Original description</span><input type="email" name="email" aria-describedby="email-original" data-email-check-url="/api/users/registrations/email-checks"></div><button type="submit">Submit</button>';
+    document.body.append(form); T.lifecycle.hydrate(form);
+    const input=form.elements.email; let submissions=0;
+    form.addEventListener('submit',event=>{event.preventDefault();submissions++;});
+    T.api.request=async()=>({data:{available:false}});
+    input.value='taken@example.test';input.dispatchEvent(new Event('input',{bubbles:true}));
+    await wait(()=>input.validity.customError,'Live availability rejects the occupied address');
+    form.requestSubmit(); await pause();
+    check(form.querySelectorAll('.field-error').length===1,'Live error followed by native submit has exactly one inline message');
+    check(document.activeElement===input&&submissions===0,'Native submit focuses the error and prevents submission');
+    check(input.getAttribute('aria-describedby').split(/\s+/).includes('email-original'),'Validation preserves the existing description');
+    const pending=[]; T.api.request=()=>new Promise(resolve=>pending.push(resolve));
+    input.value='fresh@example.test';input.dispatchEvent(new Event('input',{bubbles:true}));
+    await wait(()=>pending.length===1,'A live check may remain pending');
+    input.dataset.maxBytes='4';T.forms.syncConstraints(input);
+    const lengthError=input.validationMessage;
+    pending.shift()({data:{available:false}});await pause();
+    T.forms.setValidity(input,'email','');
+    check(input.validationMessage===lengthError,'Clearing async validity preserves the byte limit');
+    T.forms.setValidity(input,'email','Occupied');input.dataset.maxBytes='254';T.forms.syncConstraints(input);
+    check(input.validationMessage==='Occupied','Clearing constraints preserves the async error');
+    input.dataset.maxBytes='254';T.forms.syncConstraints(input);
+    T.forms.clearErrors(form);check(input.validity.customError,'Clearing visual errors does not authorize a custom-invalid value');
+    form.reset();await pause();check(!input.validity.customError&&!form.querySelector('.field-error'),'Reset clears async errors and resynchronizes default constraints');
+    const unicode=document.createElement('input');unicode.name='unicode';unicode.dataset.maxLength='1';unicode.value='\u{1f600}\u{1f600}';form.append(unicode);T.forms.syncConstraints(unicode);
+    T.forms.setValidity(unicode,'live','Live error');unicode.value='\u{1f600}';T.forms.syncConstraints(unicode);
+    check(unicode.validationMessage==='Live error','Unicode code point limits release only their own error');
+    T.forms.setValidity(unicode,'live','');check(unicode.validity.valid,'Each field has independent validity ownership');
+    input.value='reset@example.test';input.dispatchEvent(new Event('input',{bubbles:true}));await wait(()=>pending.length===1,'Reset race check starts');
+    form.reset();pending.shift()({data:{available:false}});await pause();
+    check(!input.validity.customError&&!form.querySelector('.field-error'),'A reply after reset cannot restore errors');
+    input.value='dispose@example.test';input.dispatchEvent(new Event('input',{bubbles:true}));await wait(()=>pending.length===1,'Dispose race check starts');
+    T.lifecycle.dispose(form);pending.shift()({data:{available:false}});await pause();
+    check(!input.validity.customError&&input.getAttribute('aria-describedby')==='email-original','Disposal rejects stale replies and restores the original description');
+    form.remove();
+    document.getElementById('validation-test-results').textContent=JSON.stringify({ok:true,mode,checks}); return;
+  }
   if (mode === 'auth-switch') {
     const reads = [], opener = T.dom.element('button',{type:'button'},'Login'), confirm = T.dialog.confirm;
     document.body.append(opener);
@@ -212,6 +252,26 @@
     check(T.api.csrfToken() === 'test' && T.status.method(form,'update') === 'PATCH', 'Queue editing retains CSRF and its update method');
     check(dialog.querySelector('[data-status-editor-input]') && dialog.querySelector('input[type="file"]'), 'The delivered editor contains its rich text and image controls');
     const editor = dialog.querySelector('[data-status-editor-input]'), button = dialog.querySelector('button[type="submit"]'), panel = dialog.querySelector('.modal-panel'), modalBody = dialog.querySelector('.modal-body');
+    const editorRoot = editor.closest('[data-status-editor]'), controller = T.publishing.controllers.editor;
+    const fragment = document.createDocumentFragment(), parent = document.createElement('div'), child = document.createElement('div');
+    parent.dataset.auditScope = ''; child.dataset.auditScope = ''; parent.append(child); fragment.append(parent);
+    check(T.dom.includingRoot('[data-audit-scope]', parent)[0] === parent && T.dom.includingRoot('[data-audit-scope]', parent)[1] === child, 'Element traversal includes the root first and descendants once');
+    check(T.dom.includingRoot('[data-audit-scope]', fragment).length === 2 && !T.dom.all('[data-audit-scope]', parent).includes(parent), 'Fragments retain document order and dom.all remains descendant-only');
+    check(T.dom.includingRoot('body', document)[0] === document.body && T.dom.includingRoot('body', null)[0] === document.body, 'Document and null scopes use the actual document');
+    const originalRequest = T.api.request, suggestions = [];
+    T.api.request = (url, options) => new Promise(resolve => { suggestions.push({resolve, options}); });
+    function suggest(text) { controller.setText(editor, text, text.length); editor.dispatchEvent(new Event('input', {bubbles:true})); }
+    editor.focus(); suggest('@alpha'); await wait(() => suggestions.length === 1, 'The editor issues its delayed suggestion request');
+    suggest('@beta'); check(suggestions[0].options.signal.aborted, 'Typing a new token aborts the old editor request');
+    suggestions[0].resolve({data:{users:[{type:'user',value:'alpha',title:'Alpha'}]}}); await pause();
+    check(!controller.getBox(editorRoot).textContent.includes('Alpha'), 'A stale token response cannot reopen editor suggestions');
+    await wait(() => suggestions.length === 2, 'The new token retains its own debounce');
+    suggestions[1].resolve({data:{users:[{type:'user',value:'beta',title:'Beta'}]}});
+    await wait(() => controller.getBox(editorRoot).textContent.includes('Beta'), 'Current editor suggestions render normally');
+    suggest('@gamma'); await wait(() => suggestions.length === 3, 'A final suggestion request starts before disposal');
+    T.lifecycle.dispose(editorRoot); suggestions[2].resolve({data:{users:[{type:'user',value:'gamma',title:'Gamma'}]}}); await pause();
+    check(controller.getBox(editorRoot).hidden && !controller.getBox(editorRoot).textContent, 'Disposing the editor root cancels and hides its pending suggestions');
+    T.api.request = originalRequest; controller.setText(editor, data.item.editable_body, data.item.editable_body.length); controller.sync(editorRoot);
     const before = [editor.getBoundingClientRect().height,button.getBoundingClientRect().height,parseFloat(getComputedStyle(modalBody).paddingTop)];
     for (const scale of ['1.25','1.5','2']) {
       document.documentElement.style.setProperty('--ui-scale',scale);
