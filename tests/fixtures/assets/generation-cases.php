@@ -30,3 +30,5 @@ $invoke('missing-module');
 foreach (['release', 'missing-client-scope', 'old-version', 'legacy', 'mismatch', 'missing-script', 'missing-asset-entry', 'missing-style', 'missing-variant', 'missing-deferred-script', 'missing-deferred-style', 'missing-component', 'missing-catalog', 'corrupt-index', 'packages', 'nested-snapshot', 'metadata-components-late-locale', 'client-late-locale', 'components-late-client', 'catalog-late-components', 'error-document', 'missing-dependency', 'missing-font', 'invalid-client-url', 'canonical-paths'] as $mode) { $invoke($mode); }
 $invoke('rebuild');
 echo 'Generation fixture: ' . $fixture . "\n";
+
+$invoke('rebuild-cleanup-convergence');

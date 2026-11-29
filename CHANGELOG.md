@@ -6,6 +6,7 @@
 - Separate generic raster operations in Core/Files from branding upload and favicon policy. Keep typed invalid-input failures distinct from operational errors.
 - Add structured Unicode PDF, CSV and typed single-sheet XLSX generation through lazy module export definitions. Owners choose authorization, data, filename and download, temporary or stored lifetime; core supplies private publication, safe attachment delivery and bounded expiry cleanup.
 - Bundle the licensed PDF codec and fonts without a production Composer installation. XLSX generation requires PHP ZipArchive. Publish matching Core and Social packages; modules using the former static raster subclass API must adopt the documented composition contract.
+- Confirm a fresh stable cleanup pass after manual asset rebuilding, even when a saved filesystem cursor started before new unreferenced files were added. Preserve the bounded pass ceiling and report remaining work.
 - Preserve published schema history, migrations, accounts and uploads. No database migration, new product screen or demonstration module is included.
 
 ## 9.0.7 - 2026-11-29

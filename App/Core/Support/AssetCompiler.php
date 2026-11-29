@@ -39,10 +39,14 @@ final class AssetCompiler
         // The build committed and released deployment admission; use the same
         // bounded retirement as scheduled cleanup, never prune a failed build.
         $cleanup = ['changed' => 0, 'has_more' => true];
+        // A saved numeric cursor may finish after files were inserted before it.
+        // Confirm a full pass from the reset cursor, and settle any removals.
+        $verifyFullPass = true;
         for ($pass = 0; $pass < 20 && $cleanup['has_more']; $pass++) {
             $batch = \TinyCat\Core\Updates\Cleanup::run(5000);
             $cleanup['changed'] += $batch['changed'];
-            $cleanup['has_more'] = $batch['has_more'];
+            $cleanup['has_more'] = $batch['has_more'] || $batch['changed'] > 0 || $verifyFullPass;
+            if (!$batch['has_more']) { $verifyFullPass = false; }
         }
         return $result + ['cleanup' => $cleanup];
     }

@@ -158,6 +158,15 @@ switch ($mode) {
     case 'invalid-client-url':
         $manifest['clients']['/']['runtime']['raw'] = 'https://outside.invalid/unowned.js';
         $rewrite(); break;
+    case 'rebuild-cleanup-convergence':
+        require __DIR__ . '/cleanup-double.php';
+        $result = AssetCompiler::regenerate();
+        $assert(TinyCat\Core\Updates\Cleanup::$calls === 2 && $result['cleanup'] === ['changed' => 1, 'has_more' => false], 'Manual regeneration confirms a complete stable pass after the old cursor finishes.');
+        TinyCat\Core\Updates\Cleanup::$calls = 0;
+        TinyCat\Core\Updates\Cleanup::$continuousChanges = true;
+        $result = AssetCompiler::regenerate();
+        $assert(TinyCat\Core\Updates\Cleanup::$calls === 20 && $result['cleanup'] === ['changed' => 20, 'has_more' => true], 'Manual regeneration retains its pass ceiling and reports unsettled work.');
+        echo "PASS manual cleanup convergence and bounded pending work\n"; exit;
     case 'rebuild':
         $before = file_get_contents($root . '/assets/build/manifest.json');
         AssetCompiler::rebuild();
