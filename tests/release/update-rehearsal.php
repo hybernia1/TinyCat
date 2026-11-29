@@ -218,7 +218,7 @@ try {
     $build = escapeshellarg(PHP_BINARY)
         . ' ' . escapeshellarg($candidateRoot . '/tools/release/build-update.php')
         . ' --version=' . escapeshellarg($candidateVersion)
-        . ' --allow-dirty --without-migrations'
+        . ' --allow-dirty --without-migrations --assembly=source'
         . ' --output=' . escapeshellarg($artifactRoot)
         . ' --key=' . escapeshellarg($signingKey);
     exec($build . ' 2>&1', $buildOutput, $buildExit);

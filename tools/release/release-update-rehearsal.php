@@ -15,7 +15,10 @@ $root = dirname(__DIR__, 2);
 require_once $root . '/App/Core/Support/Version.php';
 $version = \TinyCat\Support\Version::CURRENT;
 $baselineVersion = \TinyCat\Support\Version::MINIMUM_UPDATE;
-$options = getopt('', ['artifact::', 'key::', 'baseline-version::', 'baseline-ref::', 'direct-web', 'cached-autoload', 'snapshot::', 'platform-baseline', 'asset-worker-no-ctype']);
+$options = getopt('', ['artifact::', 'product:', 'key::', 'baseline-version::', 'baseline-ref::', 'direct-web', 'cached-autoload', 'snapshot::', 'platform-baseline', 'asset-worker-no-ctype']);
+$product = (string) ($options['product'] ?? 'tinycat.social');
+if (!in_array($product, ['tinycat.core', 'tinycat.social'], true)) { throw new InvalidArgumentException('Use --product=tinycat.core or tinycat.social.'); }
+$coreOnly = $product === 'tinycat.core';
 $cachedAutoload = array_key_exists('cached-autoload', $options);
 $directWeb = array_key_exists('direct-web', $options);
 $baselineVersion = (string) ($options['baseline-version'] ?? $baselineVersion);
@@ -44,7 +47,7 @@ $removeTree = static function (string $path) use (&$removeTree, $temporaryRoot):
     $temporary = realpath($temporaryRoot);
     $resolved = realpath($path);
 
-    if (!is_string($temporary) || !is_string($resolved) || !str_starts_with($resolved, $temporary)) {
+    if (!is_string($temporary) || !is_string($resolved) || ($resolved !== $temporary && !str_starts_with($resolved, $temporary . DIRECTORY_SEPARATOR))) {
         return;
     }
 
@@ -118,27 +121,16 @@ $inventory = static function (string $base): array {
 };
 $databaseFingerprint = static function (PDO $pdo): array {
     $names = ['content' => 'social_posts', 'content_comments' => 'social_comments', 'content_likes' => 'social_post_likes', 'comment_likes' => 'social_comment_likes', 'terms' => 'social_terms', 'content_tags' => 'social_post_tags', 'content_links' => 'social_post_links'];
-    $sql = static fn (string $query): string => (string) preg_replace_callback('/\b(?:' . implode('|', array_keys($names)) . ')\b/', static fn (array $match): string => $names[$match[0]], $query);
-    $tables = [
-        'users', 'content', 'content_comments', 'content_likes', 'comment_likes', 'user_followers',
-        'notifications', 'content_tags', 'terms', 'content_links', 'settings', 'migrations',
-    ];
+    $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+    sort($tables);
     $counts = [];
-
-    foreach ($tables as $table) {
-        $counts[$table] = (int) $pdo->query($sql("SELECT COUNT(*) FROM `{$table}`"))->fetchColumn();
-    }
-
     $samples = [];
-
-    foreach ([
-        'SELECT id, username, role, status FROM users ORDER BY id',
-        'SELECT id, author_id, body, published_at FROM content ORDER BY id',
-        'SELECT id, content_id, user_id, parent_id, body FROM content_comments ORDER BY id',
-        'SELECT setting_key, setting_value, setting_type FROM settings ORDER BY setting_key',
-        'SELECT kind, stream, migration, sequence, release_version, checksum, applied_at FROM migrations ORDER BY kind, stream, migration',
-    ] as $query) {
-        $samples[] = $pdo->query($sql($query))->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($tables as $table) {
+        $quoted = '`' . str_replace('`', '``', $table) . '`';
+        $counts[array_search($table, $names, true) ?: $table] = (int) $pdo->query('SELECT COUNT(*) FROM ' . $quoted)->fetchColumn();
+        $rows = array_map(static fn (array $row): string => json_encode($row, JSON_THROW_ON_ERROR), $pdo->query('SELECT * FROM ' . $quoted)->fetchAll(PDO::FETCH_ASSOC));
+        sort($rows);
+        $samples[$table] = $rows;
     }
 
     $schema = $pdo->query(
@@ -176,9 +168,11 @@ try {
         throw new RuntimeException('Release artifact directory is missing.');
     }
 
-    $manifestPath = $artifactRoot . '/tinycat-update.json';
-    $signaturePath = $artifactRoot . '/tinycat-update.sig';
+    $stem = $coreOnly ? 'tinycat.core' : 'tinycat';
+    $manifestPath = $artifactRoot . '/' . $stem . '-update.json';
+    $signaturePath = $artifactRoot . '/' . $stem . '-update.sig';
     $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+    if (($manifest['distribution']['product'] ?? null) !== $product) { throw new RuntimeException('Signed rehearsal product does not match the selected channel.'); }
     $version = (string) $manifest['version'];
     if (version_compare($baselineVersion, $version, '>=')) { throw new InvalidArgumentException('The published baseline must be older than the signed artifact.'); }
     $retiredContracts = array_values(array_intersect([
@@ -257,6 +251,7 @@ try {
     exec('git -C ' . escapeshellarg($root) . ' archive --format=zip --output=' . escapeshellarg($baselineArchive) . ' ' . escapeshellarg($baselineRef), $archiveOutput, $archiveExit);
     if ($archiveExit !== 0) { throw new RuntimeException('Cannot extract the published supported baseline.'); }
     $extractZip($baselineArchive, $installRoot);
+    if ($coreOnly && is_dir($installRoot . '/App/Modules')) { $removeTree($installRoot . '/App/Modules'); }
     $retiredContracts = array_values(array_filter($retiredContracts, static fn (string $relative): bool => is_file($installRoot . '/' . $relative)));
     $installConfig = $baseConfig;
     $installConfig['database'] = [...$databaseConfig, 'name' => $databaseName];
@@ -282,9 +277,10 @@ try {
 require_once __ROOT__ . '/App/Core/Runtime/autoload.php';
 if (class_exists(TinyCat\Core\Modules\Distribution::class)) {
     $sourceSelection = is_file(__ROOT__ . '/App/available-modules.php') ? require __ROOT__ . '/App/available-modules.php' : TinyCat\Core\Modules\SourceModules::selection(__ROOT__);
-    $available = TinyCat\Core\Modules\Distribution::describe(__ROOT__, 'tinycat.social', $sourceSelection);
+    if (__CORE_ONLY__) { $sourceSelection = []; }
+    $available = TinyCat\Core\Modules\Distribution::describe(__ROOT__, __PRODUCT__, $sourceSelection);
     file_put_contents(__ROOT__ . '/storage/baseline-schemas.json', json_encode($available['schemas'], JSON_THROW_ON_ERROR));
-    $plan = TinyCat\Core\Modules\Distribution::describe(__ROOT__, 'tinycat.social', __PLATFORM_BASELINE__ ? $sourceSelection : require __ROOT__ . '/App/modules.php');
+    $plan = TinyCat\Core\Modules\Distribution::describe(__ROOT__, __PRODUCT__, (__CORE_ONLY__ || __PLATFORM_BASELINE__) ? $sourceSelection : require __ROOT__ . '/App/modules.php');
     file_put_contents(__ROOT__ . '/App/distribution.json', json_encode($plan, JSON_THROW_ON_ERROR));
     // A Git archive excludes generated outputs; prepare the baseline exactly
     // as its release builder does before booting the installed application.
@@ -301,7 +297,7 @@ TinyCat\Core\Installation\Installer::default_settings(['locale' => 'en']);
 if (isset($plan) && !$plan['legacy']) { TinyCat\Core\Modules\Deployment::write(__ROOT__, $plan, $plan['active'], $plan['active'], TinyCat\Support\Version::CURRENT); }
 } catch (Throwable $error) { fwrite(STDERR, $error->getMessage() . "\n"); exit(1); }
 PHP;
-    [$installExit, $installOutput] = $run(str_replace(['__ROOT__', '__PLATFORM_BASELINE__'], [var_export($installRoot, true), array_key_exists('platform-baseline', $options) ? 'true' : 'false'], $installRunner));
+    [$installExit, $installOutput] = $run(str_replace(['__ROOT__', '__PLATFORM_BASELINE__', '__CORE_ONLY__', '__PRODUCT__'], [var_export($installRoot, true), array_key_exists('platform-baseline', $options) ? 'true' : 'false', $coreOnly ? 'true' : 'false', var_export($product, true)], $installRunner));
     if ($installExit !== 0) {
         throw new RuntimeException('Baseline installer failed (exit ' . $installExit . '): ' . implode(' ', $installOutput));
     }
@@ -328,7 +324,7 @@ PHP;
         require_once $root . '/App/Core/Database/Snapshots.php';
         \TinyCat\Database\Snapshots::restore($database, (string) $options['snapshot']);
         $assert(true, 'Supplied snapshot is restored only into the isolated rehearsal database.');
-    } else {
+    } elseif (!$coreOnly) {
         (require $root . '/tests/fixtures/releases/seed-shared-social.php')($database, true);
         $assert(true, 'Representative shared-storage users, posts, comments, reactions, tags, links and notifications are seeded.');
     }
@@ -384,7 +380,7 @@ PHP;
     if ($directWeb) {
         $releaseSource = $temporaryRoot . '/github-release.json'; $network = [];
         $release = ['html_url' => 'https://github.com/hybernia1/TinyCat/releases/tag/v' . $version, 'published_at' => '2026-11-14T00:00:00Z', 'body' => 'Signed release fixture', 'assets' => []];
-        foreach (['tinycat-update.json' => $manifestPath, 'tinycat-update.sig' => $signaturePath, basename($packagePath) => $packagePath] as $name => $file) {
+        foreach ([basename($manifestPath) => $manifestPath, basename($signaturePath) => $signaturePath, basename($packagePath) => $packagePath] as $name => $file) {
             $url = 'https://github.com/hybernia1/TinyCat/releases/download/v' . $version . '/' . $name;
             $release['assets'][] = ['name' => $name, 'browser_download_url' => $url]; $network[$url] = realpath($file);
         }
@@ -409,10 +405,10 @@ foreach (['Locale', 'Readiness', 'GeneratedAvatar'] as $identityClass) {
 $cachedAccountSchema = method_exists(TinyCat\Core\Identity\ServiceProvider::class, 'schemas')
     ? TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']
     : TinyCat\Core\Identity\ServiceProvider::schema();
-$cachedSocialSchemas = TinyCat\Social\Module::schemas();
+$cachedSocialSchemas = __CORE_ONLY__ ? [] : TinyCat\Social\Module::schemas();
 $cachedSchemaParameters = (new ReflectionMethod(TinyCat\Core\Modules\ModuleSchema::class, '__construct'))->getNumberOfParameters();
 $cachedAccountInterfaces = class_implements(TinyCat\Core\Identity\ServiceProvider::class);
-$cachedSocialInterfaces = class_implements(TinyCat\Social\Module::class);
+$cachedSocialInterfaces = __CORE_ONLY__ ? [] : class_implements(TinyCat\Social\Module::class);
 $retiredContracts = __RETIRED_CONTRACTS__;
 foreach ($retiredContracts as $relative) {
     if (!is_file(__ROOT__ . '/' . $relative)) { throw new RuntimeException('The original contract must exist before update: ' . $relative); }
@@ -425,11 +421,11 @@ foreach ($retiredContracts as $relative) {
 }
 if ($cachedSchemaParameters !== (new ReflectionMethod(TinyCat\Core\Modules\ModuleSchema::class, '__construct'))->getNumberOfParameters()
     || $cachedAccountInterfaces !== class_implements(TinyCat\Core\Identity\ServiceProvider::class)
-    || $cachedSocialInterfaces !== class_implements(TinyCat\Social\Module::class)
+    || (!__CORE_ONLY__ && $cachedSocialInterfaces !== class_implements(TinyCat\Social\Module::class))
     || $cachedAccountSchema->version !== (method_exists(TinyCat\Core\Identity\ServiceProvider::class, 'schemas')
         ? TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']
         : TinyCat\Core\Identity\ServiceProvider::schema())->version
-    || array_keys($cachedSocialSchemas) !== array_keys(TinyCat\Social\Module::schemas())) {
+    || (!__CORE_ONLY__ && array_keys($cachedSocialSchemas) !== array_keys(TinyCat\Social\Module::schemas()))) {
     throw new RuntimeException('The updater must finish with the original schema classes and provider contracts still loaded.');
 }
 $operation = json_decode((string) file_get_contents(__ROOT__ . '/storage/updates/operation.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -439,8 +435,8 @@ echo json_encode(['backup' => $backup, 'pending_migrations' => isset($metadata['
 PHP;
     }
     $updateRunner = str_replace(
-        ['__ROOT__', '__MANIFEST__', '__SIGNATURE__', '__PACKAGE__', '__CACHED_AUTOLOAD__', '__RETIRED_CONTRACTS__'],
-        [var_export($installRoot, true), var_export($manifestPath, true), var_export($signaturePath, true), var_export($packagePath, true), $cachedAutoload ? 'true' : 'false', var_export($retiredContracts, true)],
+        ['__ROOT__', '__MANIFEST__', '__SIGNATURE__', '__PACKAGE__', '__CACHED_AUTOLOAD__', '__RETIRED_CONTRACTS__', '__CORE_ONLY__'],
+        [var_export($installRoot, true), var_export($manifestPath, true), var_export($signaturePath, true), var_export($packagePath, true), $cachedAutoload ? 'true' : 'false', var_export($retiredContracts, true), $coreOnly ? 'true' : 'false'],
         $updateRunner
     );
     if (array_key_exists('asset-worker-no-ctype', $options)) {
@@ -487,7 +483,7 @@ PHP;
     $afterDeployment = json_decode((string) file_get_contents($installRoot . '/storage/deployment.json'), true, 512, JSON_THROW_ON_ERROR);
     $assert($afterDeployment['installed'] === $installedOwners && $afterDeployment['active'] === $beforeDeployment['active'], 'A platform package preserves installed and active owners without activating an uninstalled module.');
     $assert(($update['applied_migrations'] ?? null) === $expectedPending, 'Only migrations absent from the baseline run.');
-    foreach (['users'=>'users','content'=>'social_posts','content_comments'=>'social_comments','content_likes'=>'social_post_likes','comment_likes'=>'social_comment_likes','user_followers'=>'user_followers','notifications'=>'notifications','content_tags'=>'social_post_tags','terms'=>'social_terms','content_links'=>'social_post_links'] as $old => $table) {
+    foreach (['users'=>'users', 'notifications'=>'notifications', ...($coreOnly ? [] : ['content'=>'social_posts','content_comments'=>'social_comments','content_likes'=>'social_post_likes','comment_likes'=>'social_comment_likes','user_followers'=>'user_followers','content_tags'=>'social_post_tags','terms'=>'social_terms','content_links'=>'social_post_links'])] as $old => $table) {
         $assert((int) $database->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn() === $beforeDatabase['counts'][$old], 'Update preserves representative records in ' . $table);
     }
     foreach ((array) ($manifest['migrations'] ?? []) as $path) {
@@ -508,12 +504,12 @@ PHP;
     }
 
     $newBootRunner = "define('TINYCAT', true); require " . var_export($installRoot . '/App/Core/Runtime/autoload.php', true)
-        . "; \TinyCat\Core\Runtime\Application::start(); if (TinyCat\\Support\\Version::CURRENT !== " . var_export($version, true) . " || !class_exists('TinyCat\\\\Social\\\\Bots\\\\Importer') || class_exists('TinyCat\\\\Extension\\\\Loader')) exit(2);";
+        . "; \TinyCat\Core\Runtime\Application::start(); if (TinyCat\\Support\\Version::CURRENT !== " . var_export($version, true) . " || " . ($coreOnly ? "class_exists('TinyCat\\\\Social\\\\Bots\\\\Importer')" : "!class_exists('TinyCat\\\\Social\\\\Bots\\\\Importer')") . " || class_exists('TinyCat\\\\Extension\\\\Loader')) exit(2);";
     $newBootRunner .= "; if (!TinyCat\\Database\\Schema::app_db_ready() || (TinyCat\\Core\\Modules\\Distribution::read(" . var_export($installRoot, true) . ")[\"format\"] ?? null) !== " . (int) $manifest['distribution']['format'] . ") exit(3);";
     $newBootRunner .= "; if (TinyCat\\Support\\Languages::language_packages() === []) exit(4);";
     $newBootRunner = str_replace('; if (TinyCat', '; echo json_encode(["status" => TinyCat\\Database\\Schema::app_db_status(), "activation" => TinyCat\\Core\\Modules\\Deployment::read(' . var_export($installRoot, true) . '), "states" => TinyCat\\Database\\Connection::all("SELECT stream, MAX(sequence) AS version FROM migrations WHERE kind=\'schema\' GROUP BY stream")]); if (TinyCat', $newBootRunner);
     [$newBootExit, $newBootOutput] = $run($newBootRunner);
-    $assert($newBootExit === 0, 'Updated runtime boots with built-in Bots: ' . implode(' ', $newBootOutput));
+    $assert($newBootExit === 0, 'Updated runtime boots with the selected product: ' . implode(' ', $newBootOutput));
 
     $backup = is_array($update) ? (string) ($update['backup'] ?? '') : '';
     $metadata = json_decode((string) @file_get_contents($backup . '/backup.json'), true);
@@ -538,6 +534,32 @@ PHP;
     $assert($clearCacheExit === 0, 'Rollback invalidates settings cached by the updated runtime: ' . implode(' ', $clearCacheOutput));
     [$oldBootExit, $oldBootOutput] = $run($probeRunner);
     $assert($oldBootExit === 0, 'Rolled-back compatibility runtime boots: ' . implode(' ', $oldBootOutput));
+
+    // Exercise the bridge with real Social data after proving the original
+    // signed update rollback. The handoff has its own latest-operation backup.
+    if (!$coreOnly && isset($manifest['files']['App/Core/Modules/CoreSeparation.php'])) {
+        [$bridgeExit, $bridgeOutput] = $run($updateRunner);
+        if ($bridgeExit !== 0) { throw new RuntimeException('Cannot reinstall the bridge candidate: ' . implode(' ', $bridgeOutput)); }
+        $bridgeDatabase = $databaseFingerprint($database);
+        $bridgeBytes = [];
+        foreach (['App/distribution.json', 'App/module-packages.json', 'storage/deployment.json', 'assets/build/manifest.json'] as $path) {
+            $bridgeBytes[$path] = is_file($installRoot . '/' . $path) ? file_get_contents($installRoot . '/' . $path) : null;
+        }
+        $bridgeModules = array_filter($inventory($installRoot), static fn (string $path): bool => str_starts_with($path, 'App/Modules/'), ARRAY_FILTER_USE_KEY);
+        $separateRunner = '$argv = ["console.php", "core-separate", ' . var_export($product, true) . ']; require ' . var_export($rescue['file'], true) . ';';
+        [$separateExit, $separateOutput] = $run($separateRunner);
+        if ($separateExit !== 0) { throw new RuntimeException('Social bridge separation failed: ' . implode(' ', $separateOutput)); }
+        $separation = json_decode(implode("\n", $separateOutput), true, 512, JSON_THROW_ON_ERROR);
+        $assert(($separation['product'] ?? null) === 'tinycat.core', 'The actual Social bridge changes its channel through explicit separation.');
+        $assert($databaseFingerprint($database) === $bridgeDatabase, 'Social separation preserves every table, record and migration.');
+        $assert(array_filter($inventory($installRoot), static fn (string $path): bool => str_starts_with($path, 'App/Modules/'), ARRAY_FILTER_USE_KEY) === $bridgeModules, 'Social separation preserves every module source byte.');
+        [$restoreExit, $restoreOutput] = $run('$argv = ["console.php", "rollback", ' . var_export($separation['backup'], true) . ']; require ' . var_export($rescue['file'], true) . ';');
+        $assert($restoreExit === 0, 'The actual Social separation supports standard rollback: ' . implode(' ', $restoreOutput));
+        foreach ($bridgeBytes as $path => $bytes) {
+            $assert((is_file($installRoot . '/' . $path) ? file_get_contents($installRoot . '/' . $path) : null) === $bytes, 'Social separation rollback restores original metadata bytes: ' . $path);
+        }
+        $assert($databaseFingerprint($database) === $bridgeDatabase, 'Social separation rollback restores its exact database snapshot.');
+    }
 
     echo json_encode([
         'version' => (string) ($manifest['version'] ?? ''),

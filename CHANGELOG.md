@@ -1,5 +1,13 @@
 # Changelog
 
+## 9.2.0 - 2026-11-29
+
+- Default release builds to core without functional modules. Discover complete signed update assets for the installed product across a bounded set of stable releases, so newer module-only releases do not block core updates. Invalid signatures and manifests still stop discovery.
+- Add an explicit `core-separate ORIGINAL_PRODUCT` CLI handoff after installing the signed bridge through the original distribution channel. Preserve distributed modules as independently managed packages without moving their sources, changing activation or rewriting migration history.
+- Protect the handoff with the existing deployment lock, maintenance, database snapshot, metadata/file backups and exact rollback. Keep ordinary update checks against cross-product changes and removal of installed owners.
+- Add a repository-only reference module catalog. Module installation and discovery remain under `App/Modules/<Name>/`; the root catalog does not execute or install code.
+- Verify signed core and Social updates and rollback with the original updater classes cached, plus handoff recovery, independent module updates and bounded release discovery. No database migration is introduced.
+
 ## 9.1.0 - 2026-11-29
 
 - Add lazy owner-declared file purposes with composed raster and private document storage. Social owns post-image limits and remote admission; existing image URLs, data, transaction boundaries and inactive-owner reference protection are retained.

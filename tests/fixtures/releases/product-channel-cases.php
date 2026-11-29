@@ -82,10 +82,68 @@ return static function (string $root, string $temporary, string $version, string
     copy($channel . '/tinycat.core-update.json', $channel . '/duplicate-update.json');
     $run(['verify' => $channel, 'product' => 'tinycat.core'], false); unlink($channel . '/duplicate-update.json');
     $releaseBytes = (string) file_get_contents($release);
-    $missing = json_decode($releaseBytes, true, 512, JSON_THROW_ON_ERROR);
-    $missing['assets'] = array_values(array_filter($missing['assets'], static fn (array $asset): bool => !in_array($asset['name'], ['tinycat.core-update.json', 'tinycat.core-update.sig'], true)));
-    file_put_contents($release, json_encode($missing, JSON_THROW_ON_ERROR));
-    if (!str_contains($run(['network' => $network], false), 'latest release does not contain')) { throw new RuntimeException('A missing core channel did not fail explicitly.'); }
+    $complete = json_decode($releaseBytes, true, 512, JSON_THROW_ON_ERROR);
+    $list = $temporary . '/product-releases.json';
+    $network['https://api.github.com/repos/hybernia1/TinyCat/releases?per_page=30&page=1'] = $list;
+    $coreNames = ['tinycat.core-update.json', 'tinycat.core-update.sig', $core['package']];
+    $moduleOnly = $complete;
+    $moduleOnly['assets'] = array_values(array_filter($complete['assets'], static fn (array $asset): bool => !in_array($asset['name'], $coreNames, true)));
+    file_put_contents($release, json_encode($moduleOnly, JSON_THROW_ON_ERROR));
+    file_put_contents($list, json_encode([$moduleOnly, $complete], JSON_THROW_ON_ERROR));
+    $checked = json_decode($run(['network' => $network]), true, 512, JSON_THROW_ON_ERROR);
+    if (!$checked['available'] || !$checked['compatible'] || $checked['product'] !== 'tinycat.core') { throw new RuntimeException('Module-only latest blocked the core channel.'); }
+
+    // Search beyond the first page, ignore draft/prerelease candidates, and
+    // stop after the documented three pages even when every page is full.
+    $secondPage = $temporary . '/product-releases-page2.json';
+    $thirdPage = $temporary . '/product-releases-page3.json';
+    $network['https://api.github.com/repos/hybernia1/TinyCat/releases?per_page=30&page=2'] = $secondPage;
+    $network['https://api.github.com/repos/hybernia1/TinyCat/releases?per_page=30&page=3'] = $thirdPage;
+    $draft = $complete; $draft['draft'] = true;
+    $prerelease = $complete; $prerelease['prerelease'] = true;
+    file_put_contents($list, json_encode(array_fill(0, 30, $moduleOnly), JSON_THROW_ON_ERROR));
+    file_put_contents($secondPage, json_encode([$draft, $prerelease, ...array_fill(0, 28, $moduleOnly)], JSON_THROW_ON_ERROR));
+    file_put_contents($thirdPage, json_encode([$complete], JSON_THROW_ON_ERROR));
+    $checked = json_decode($run(['network' => $network]), true, 512, JSON_THROW_ON_ERROR);
+    if (!$checked['compatible'] || $checked['product'] !== 'tinycat.core') { throw new RuntimeException('Core channel was not found on the third release page.'); }
+    file_put_contents($thirdPage, json_encode(array_fill(0, 30, $moduleOnly), JSON_THROW_ON_ERROR));
+    $boundedError = $run(['network' => $network], false);
+    if (!str_contains($boundedError, 'No complete signed update')) { throw new RuntimeException('Release search did not stop at its documented bound or included a draft/prerelease: ' . $boundedError); }
+
+    // Partial metadata and a missing signed ZIP are skipped, never mixed
+    // across releases. The matching complete release is selected instead.
+    foreach (['tinycat.core-update.json', 'tinycat.core-update.sig', $core['package']] as $missingName) {
+        $partial = $complete;
+        $partial['assets'] = array_values(array_filter($complete['assets'], static fn (array $asset): bool => $asset['name'] !== $missingName));
+        file_put_contents($release, json_encode($partial, JSON_THROW_ON_ERROR));
+        file_put_contents($list, json_encode([$partial, $complete], JSON_THROW_ON_ERROR));
+        $checked = json_decode($run(['network' => $network]), true, 512, JSON_THROW_ON_ERROR);
+        if (!$checked['compatible'] || $checked['product'] !== 'tinycat.core') { throw new RuntimeException('Partial release blocked the complete core channel: ' . $missingName); }
+        file_put_contents($list, json_encode([$partial], JSON_THROW_ON_ERROR));
+        if (!str_contains($run(['network' => $network], false), 'No complete signed update')) { throw new RuntimeException('Incomplete core channel did not fail explicitly: ' . $missingName); }
+    }
+    file_put_contents($release, json_encode($moduleOnly, JSON_THROW_ON_ERROR));
+    file_put_contents($list, json_encode([$moduleOnly], JSON_THROW_ON_ERROR));
+    if (!str_contains($run(['network' => $network], false), 'No complete signed update')) { throw new RuntimeException('Missing core channel did not fail explicitly.'); }
+
+    // A complete metadata pair with a bad signature is fatal, even when a
+    // valid older release exists or the package is missing in this release.
+    $badSignature = $temporary . '/bad-channel.sig';
+    file_put_contents($badSignature, base64_encode(str_repeat("x", SODIUM_CRYPTO_SIGN_BYTES)));
+    $coreUrl = 'https://github.com/hybernia1/TinyCat/releases/download/v' . $version . '/tinycat.core-update';
+    foreach ([$complete, $partial] as $invalid) {
+        foreach ($invalid['assets'] as &$asset) {
+            if ($asset['name'] === 'tinycat.core-update.sig') {
+                $asset['browser_download_url'] = 'https://github.com/hybernia1/TinyCat/releases/download/newer/bad.sig';
+            }
+        }
+        unset($asset);
+        $network['https://github.com/hybernia1/TinyCat/releases/download/newer/bad.sig'] = $badSignature;
+        file_put_contents($release, json_encode($invalid, JSON_THROW_ON_ERROR));
+        file_put_contents($list, json_encode([$complete], JSON_THROW_ON_ERROR));
+        $error = $run(['network' => $network], false);
+        if (!str_contains(strtolower($error), 'signature')) { throw new RuntimeException('Invalid signature did not fail closed: ' . $error); }
+    }
     file_put_contents($release, $releaseBytes);
     // A genuine Social signature under a Core asset name must never change product identity.
     $coreUrl = 'https://github.com/hybernia1/TinyCat/releases/download/v' . $version . '/tinycat.core-update';

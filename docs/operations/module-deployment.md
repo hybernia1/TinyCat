@@ -54,8 +54,8 @@ Z kořene zdrojů s připraveným podpisovým klíčem:
 php tools/release/build-update.php --assembly=platform --version=X.Y.Z --both --key=C:/private/signing.key --output=dist/releases/platform
 ```
 
-Výchozí `--assembly=source` používá explicitní `App/modules.php`.
-`--assembly=core` vytvoří framework bez volitelných modulů.
+Výchozí `--assembly=core` vytvoří framework bez volitelných modulů.
+Výslovné `--assembly=source` používá výběr `App/modules.php`.
 `--assembly=platform` načte produkční manifesty `App/Modules/*/module.json`
 přes `SourceModules::production()`, bez modulů s `development: true`.
 `--assembly=development` zahrne i vývojové moduly. Nový modul nevyžaduje zápis do centrálního seznamu.
@@ -268,13 +268,47 @@ zůstávají stejné. Neúspěch využívá společnou obnovu updateru.
 
 `App/module-packages.json` vlastní lokální registr. Podepsaný descriptor
 distribuce zůstává nedotčený. Aktualizace core zachová lokální moduly a odmítne
-kolizi jejich souborů. Modul dodávaný distribucí se zatím aktualizuje spolu
-s distribucí, nikoli samostatným ZIPem. Online katalog a odstranění dat při
+kolizi jejich souborů. Modul dodávaný distribucí se aktualizuje spolu
+s distribucí, dokud neproběhne níže popsané oddělení core. Online instalace z katalogu a odstranění dat při
 odinstalaci nejsou součástí této etapy.
 
 ZIP není podpis autora: instaluj pouze důvěryhodný PHP kód. Kontrola ověřuje
 checksumy, verze, cesty, vlastnictví a závislosti; nenahrazuje kontrolu zdroje.
 Nižší limity `upload_max_filesize`, `post_max_size` nebo webserveru platí i zde.
+
+### Přechod existující distribuce na samostatný core
+
+Nejprve vydej a nainstaluj podepsaný přechodový release v **původním**
+produktovém kanálu (pro Social `tinycat.social`, artefakty `tinycat`). Musí
+obsahovat příkaz `core-separate` a nové vyhledávání releasů. Současný kód je
+přípravou tohoto dosud nevydaného releasu; již publikované tagy se nemění.
+Samotné nahrání core ZIPu starému updateru přechod neprovede.
+
+Po dokončení bridge aktualizace, v novém CLI procesu nasazené instalace:
+
+```sh
+php App/Console.php status
+php App/Console.php core-separate tinycat.social
+```
+
+Argument je očekávané původní ID produktu. Operace vyžaduje dokončený deployment
+odpovídající běžícím zdrojům a připravená instalovaná schémata. Zachová všechny
+distribuční moduly jako samostatné balíčky, včetně vypnutých a dosud neaktivovaných.
+Existující samostatné balíčky, aktivační seznamy, data a migrační historie zůstávají.
+Počáteční balíčková verze převzatých modulů odpovídá verzi bridge; další modulový
+ZIP musí mít vyšší verzi. Minimální core převzatého balíčku je rovněž bridge verze.
+
+Pod společným zámkem a údržbou se pořídí DB snapshot a záloha původního
+descriptoru, registru balíčků, deploymentu a manifestu assetů. Teprve potom se
+publikuje core descriptor a registr, sestaví společné assety a uloží deployment.
+Při chybě zůstane údržba a journal; obnov celou zaznamenanou operaci pomocí
+`rollback BACKUP_ID`. Stejný rollback je dostupný i po úspěšném převodu, dokud
+jej nenahradí další deployment operace. Metadata nepřepisuj ručně.
+
+Další core aktualizace už používají `tinycat.core` a nepřibalují Social.
+Moduly se nadále instalují a aktualizují do `App/Modules/<Name>/`.
+Kořenový [katalog](../../modules/README.md) je pouze metadata repozitáře;
+není instalační adresář ani nový runtime inventář.
 
 ### Completing a fresh installation
 
@@ -293,5 +327,7 @@ The updater uses that stored stem even when the module declaring the original
 profile is inactive. A custom application therefore keeps its asset identity
 without a hardcoded core product list. Configure its repository and public signing
 key through `updates.repository` and `updates.public_key` when using a separate
-channel. A shared release must contain a complete signed asset trio for every
-supported product. See [product update channels](updates.md#product-update-channels).
+channel. Each product needs a complete signed asset trio within one release;
+product releases may be independent. Existing installations first require the
+bridge and explicit core separation above. See
+[product update channels](updates.md#product-update-channels).

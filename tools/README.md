@@ -7,6 +7,12 @@ update a rollback proti publikovanému tagu `v<baseline-version>`. Pro ověřen�
 Jde o vstup do stejného izolovaného runneru, nikoli o vytvoření nebo publikaci tagu.
 Takový výsledek vždy označ jako ověření kandidáta, ne publikované verze.
 
+`--product=tinycat.core` ověří samostatný podepsaný core update a rollback.
+Výchozí historická varianta je `tinycat.social`; `--direct-web --cached-autoload`
+platí pro obě. Core baseline neobsahuje žádné zdroje funkčních modulů. Builder
+`tools/release/build-update.php` nyní bez `--assembly` vytváří core; původní
+produktový bridge vyžaduje explicitní `--assembly=platform`.
+
 `--asset-worker-no-ctype` ponechá ctype v původním updateru, ale ověřeně je
 vypne jeho novým PHP procesům. Reprodukuje rozdílné konfigurace webového a CLI
 PHP při sestavení assetů během podepsané aktualizace.

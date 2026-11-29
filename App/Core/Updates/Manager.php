@@ -334,32 +334,11 @@ class Manager extends Package
 
         self::requireRuntimeExtensions(false);
 
-        $apiUrl = 'https://api.github.com/repos/' . self::repository() . '/releases/latest';
-        $releaseJson = self::requestText($apiUrl, self::MAX_MANIFEST_BYTES, 'application/vnd.github+json');
-        $release = self::decodeJson($releaseJson, 'GitHub release response');
-        $assets = self::releaseAssets($release);
         $plan = \TinyCat\Core\Modules\Distribution::read(\TinyCat\Support\Paths::basePath());
         $product = $plan['product'] ?? array_key_first(\TinyCat\Core\Modules\Distribution::profiles(\TinyCat\Core\Modules\Loader::load(\TinyCat\Support\Paths::basePath())));
         if (!is_string($product)) { throw new RuntimeException('No distribution profile is configured.'); }
         $stem = \TinyCat\Core\Modules\Distribution::stem($product, $plan);
-        $manifestUrl = $assets[$stem . '-update.json'] ?? '';
-        $signatureUrl = $assets[$stem . '-update.sig'] ?? '';
-
-        if ($manifestUrl === '' || $signatureUrl === '') {
-            throw new RuntimeException('The latest release does not contain a TinyCat update manifest and signature.');
-        }
-
-        $manifestJson = self::requestText($manifestUrl, self::MAX_MANIFEST_BYTES, 'application/octet-stream');
-        $signature = self::requestText($signatureUrl, 4096, 'application/octet-stream');
-        self::verifyManifestSignature($manifestJson, $signature);
-
-        $manifest = self::validateManifest(self::decodeJson($manifestJson, 'update manifest'));
-        $packageName = (string) $manifest['package'];
-        $packageUrl = $assets[$packageName] ?? '';
-
-        if ($packageUrl === '') {
-            throw new RuntimeException('The package declared by the update manifest is missing from the release.');
-        }
+        [$release, $manifest, $packageUrl] = self::findProductRelease($stem);
 
         $version = (string) $manifest['version'];
         $compatible = version_compare(\TinyCat\Support\Version::CURRENT, (string) $manifest['minimum_version'], '>=')
@@ -525,6 +504,54 @@ class Manager extends Package
         if (is_file($file) && !@unlink($file)) {
             throw new RuntimeException('Unable to disable maintenance mode.');
         }
+    }
+
+    /**
+     * Search a bounded number of stable releases in GitHub's published order.
+     * A complete signed metadata pair is authoritative: bad signatures or
+     * malformed manifests fail closed even if an older release is usable.
+     *
+     * @return array{array<mixed>, array<mixed>, string}
+     */
+    private static function findProductRelease(string $stem): array
+    {
+        $base = 'https://api.github.com/repos/' . self::repository() . '/releases';
+        $latest = self::decodeJson(self::requestText($base . '/latest', self::MAX_MANIFEST_BYTES, 'application/vnd.github+json'), 'GitHub release response');
+        $selected = self::productRelease($latest, $stem);
+        if ($selected !== null) { return $selected; }
+
+        // At most 90 releases and three bounded metadata responses. Never
+        // follow an untrusted pagination link from a remote response.
+        for ($page = 1; $page <= 3; $page++) {
+            $url = $base . '?per_page=30&page=' . $page;
+            $releases = self::decodeJson(self::requestText($url, self::MAX_MANIFEST_BYTES, 'application/vnd.github+json'), 'GitHub releases response');
+            if (!array_is_list($releases) || count($releases) > 30) { throw new RuntimeException('Invalid GitHub releases response.'); }
+            foreach ($releases as $release) {
+                if (!is_array($release)) { throw new RuntimeException('Invalid GitHub release response.'); }
+                $selected = self::productRelease($release, $stem);
+                if ($selected !== null) { return $selected; }
+            }
+            if (count($releases) < 30) { break; }
+        }
+        throw new RuntimeException('No complete signed update for the installed product was found in the recent releases.');
+    }
+
+    /** @param array<mixed> $release
+     * @return array{array<mixed>, array<mixed>, string}|null */
+    private static function productRelease(array $release, string $stem): ?array
+    {
+        if (!empty($release['draft']) || !empty($release['prerelease'])) { return null; }
+        $assets = self::releaseAssets($release);
+        $manifestUrl = $assets[$stem . '-update.json'] ?? '';
+        $signatureUrl = $assets[$stem . '-update.sig'] ?? '';
+        if ($manifestUrl === '' || $signatureUrl === '') { return null; }
+
+        $manifestJson = self::requestText($manifestUrl, self::MAX_MANIFEST_BYTES, 'application/octet-stream');
+        $signature = self::requestText($signatureUrl, 4096, 'application/octet-stream');
+        self::verifyManifestSignature($manifestJson, $signature);
+        $manifest = self::validateManifest(self::decodeJson($manifestJson, 'update manifest'));
+        $packageUrl = $assets[(string) $manifest['package']] ?? '';
+        return $packageUrl === '' ? null : [$release, $manifest, $packageUrl];
     }
 
     /**

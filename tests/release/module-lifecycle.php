@@ -299,6 +299,7 @@ try {
     if ($registry === null) { unlink($registryPath); } else { file_put_contents($registryPath, $registry); }
     $assert(!$pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME= 'interrupted_module'")->fetchColumn() && $pdo->query('SELECT body FROM lifecycle_notes')->fetchColumn() === $body, 'Rollback removes introduced tables and preserves original bytes');
     $assert(!is_file($root . '/storage/maintenance.json') && hash_file('sha256', $root . '/config.php') === $configHash, 'Recovery clears maintenance and leaves private configuration unchanged');
+    require $fixture . '/separation-cases.php';
     echo "PASS signed product distribution, module activation, inactive upgrades, tasks and recovery ({$checks} checks)\n";
 } finally {
     if (is_resource($http)) { proc_terminate($http); proc_close($http); }

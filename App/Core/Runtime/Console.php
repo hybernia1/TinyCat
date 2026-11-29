@@ -21,7 +21,7 @@ final class Console
             \TinyCat\Support\Config::load();
             if (!in_array($command, ['help', 'rescue', 'rollback', 'finish-deployment'], true) && \TinyCat\Core\Updates\Manager::installationPending()) { throw new \RuntimeException('Installation recovery is required.'); }
             if ($command === 'help') {
-                echo "php App/Console.php status|install|upgrade|assets|rescue|activate ID...|deactivate ID...|task ID [name=integer ...]|module-install ZIP|update MANIFEST SIGNATURE ZIP|rollback BACKUP_ID|finish-deployment BACKUP_ID\n";
+                echo "php App/Console.php status|install|upgrade|assets|rescue|activate ID...|deactivate ID...|task ID [name=integer ...]|module-install ZIP|core-separate ORIGINAL_PRODUCT|update MANIFEST SIGNATURE ZIP|rollback BACKUP_ID|finish-deployment BACKUP_ID\n";
                 echo "Install reads the selected setup providers' JSON input from stdin. Configure config.php first.\n";
                 echo "Installation recovery: rollback BACKUP_ID --installation-stdin reads a database JSON object from private stdin.\n";
                 return 0;
@@ -54,6 +54,10 @@ final class Console
                 if (count($arguments) !== 3) { throw new \TinyCat\Http\HttpException('Finishing deployment requires a backup ID.'); }
                 \TinyCat\Core\Updates\Manager::finishCommittedOperation($arguments[2]);
                 $result = ['finished' => true, 'backup' => $arguments[2]];
+            }
+            elseif ($command === 'core-separate') {
+                if (count($arguments) !== 3) { throw new \InvalidArgumentException('Core separation requires the installed original product ID.'); }
+                $result = \TinyCat\Core\Modules\CoreSeparation::apply($arguments[2]);
             }
             elseif ($command === 'module-install') {
                 if (count($arguments) !== 3) { throw new \TinyCat\Http\HttpException('Module installation requires a ZIP path.'); }

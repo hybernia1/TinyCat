@@ -80,7 +80,7 @@ if (!is_string($secretKey) || strlen($secretKey) !== SODIUM_CRYPTO_SIGN_SECRETKE
 $allowedRoots = ['App', 'Public', 'assets', 'docs', 'lang'];
 if (!defined('TINYCAT')) { define('TINYCAT', true); }
 require_once $root . '/App/Core/Runtime/autoload.php';
-$assembly = (string) ($options['assembly'] ?? 'source');
+$assembly = (string) ($options['assembly'] ?? 'core');
 $selection = match ($assembly) {
     'core' => [],
     'source' => require $root . '/App/modules.php',

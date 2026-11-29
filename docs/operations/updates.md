@@ -1,5 +1,34 @@
 # TinyCat updates
 
+## Upgrading to 9.2.0
+
+Requires completed **9.0.5** or newer with no `module_installations` table and
+PHP 8.4. No database migration or published checksum changes are introduced.
+Release builds now default to core. This release also supplies the transitional
+combined Social artifacts through the original `tinycat` channel and a standalone
+Social module ZIP for independently managed installations.
+
+An existing `tinycat.social` distribution must install the matching combined
+9.2.0 bridge update first. Then start a new CLI process in that installation:
+
+```sh
+php App/Console.php core-separate tinycat.social
+```
+
+The handoff preserves activation, module sources, data and migration history,
+registers the distributed modules at bridge version 9.2.0 and selects the core
+channel. Subsequent core releases need not include Social. See the
+[handoff and recovery procedure](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
+Do not apply a core artifact directly to a Social distribution or edit its
+product/registry files manually.
+
+Already independent core installations use the `tinycat.core` update artifacts;
+they do not run the handoff. When upgrading independent Social sources older
+than 9.1.0, retain maintenance while installing core first and then the supplied
+Social ZIP, as required by the 9.1.0 file API transition. Standalone modules still
+install into `App/Modules/<Name>/`. Future module versions must exceed their
+recorded package version and satisfy their declared minimum core version.
+
 ## Upgrading to 9.1.0
 
 Requires completed **9.0.5** or newer with no `module_installations` table,
@@ -1781,7 +1810,7 @@ PHP files from surviving an overlay update.
 
 Release tools use **9.0.5** as the minimum direct update
 source, defined by `TinyCat\Support\Version::MINIMUM_UPDATE`. CURRENT is
-9.1.0 for this release. Version alone does not
+9.2.0 for this release. Version alone does not
 prove schema retirement: before deployment, verify that `module_installations`
 is absent. If it remains, restore interrupted operations first, then use the
 original signed 9.0.5 sources and explicit upgrade lifecycle with its database
@@ -1885,31 +1914,52 @@ Every installation selects its update assets using the `product` and `artifact`
 from its installed signed distribution. A repository may publish several products
 in one GitHub release, but each needs its own update ZIP, manifest and signature.
 The updater never substitutes another product when its assets are missing.
+The updater first checks the latest stable release. If it lacks the installed
+product's manifest, signature, or the ZIP named by the signed manifest, it scans
+up to the 90 most recent releases in GitHub's release order (three pages of 30),
+skipping drafts and prereleases. Files must belong to the same release. A present
+manifest and signature are verified before continuing the search; an invalid
+signature or malformed manifest stops the check instead of falling back to an
+older release. A missing channel within this bounded window is an error. GitHub
+API or download errors are also reported rather than treated as missing assets.
 An app may configure `updates.repository` and `updates.public_key` in its local
 configuration for its own GitHub release channel and signing authority.
 
-The standard TinyCat release must include both the core-only and production Social
-variants. Build each selection with the existing builder, from the same clean
-release commit and version, and keep their outputs separate:
+New TinyCat installations use the independent core channel. The builder defaults
+to `--assembly=core`; Social and other functional modules are separate packages.
+Build and verify the core installation and update from the same clean release
+commit. The product/channel separation procedure below is required for existing
+Social distributions; publishing core alone does not migrate them.
 
 ```sh
 php tools/release/build-update.php --version=X.Y.Z --assembly=core --both --output=.work/releases/release-X.Y.Z/core
-php tools/release/build-update.php --version=X.Y.Z --assembly=platform --both --output=.work/releases/release-X.Y.Z/social
 php tools/release/verify-update.php .work/releases/release-X.Y.Z/core/update --product=tinycat.core
 php tools/release/verify-update.php .work/releases/release-X.Y.Z/core/install --product=tinycat.core --fresh-install
-php tools/release/verify-update.php .work/releases/release-X.Y.Z/social/update
-php tools/release/verify-update.php .work/releases/release-X.Y.Z/social/install --fresh-install
 php tools/release/artifact-preflight.php --artifact=.work/releases/release-X.Y.Z/core/update --product=tinycat.core
 php tools/release/artifact-preflight.php --artifact=.work/releases/release-X.Y.Z/core/install --product=tinycat.core --fresh-install
-php tools/release/artifact-preflight.php --artifact=.work/releases/release-X.Y.Z/social/update
-php tools/release/artifact-preflight.php --artifact=.work/releases/release-X.Y.Z/social/install --fresh-install
+php tools/release/release-update-rehearsal.php --artifact=.work/releases/release-X.Y.Z/core/update --product=tinycat.core --baseline-version=9.0.5 --direct-web --cached-autoload
 ```
 
-Publish all twelve ZIP/JSON/SIG files in the same matching release. Core files use
-`tinycat.core` and Social files use `tinycat`; names do not collide. Never upload
+Publish the six core ZIP/JSON/SIG files in the matching core release. Core files use
+`tinycat.core`. Never upload
 `.build.lock`, extracted installations, keys or evidence reports. Existing signed
-releases remain immutable; add the core channel in the next release rather than
+releases remain immutable; introduce the new flow in a new version rather than
 replacing or extending a published release retroactively.
+
+Existing `tinycat.social` installations first need a signed bridge containing
+`core-separate` and product-aware release discovery, delivered as their original
+`tinycat` artifact trio. Build that transitional distribution explicitly with
+`--assembly=platform`, verify its signed update/rollback against the supported
+Social baseline, and publish it before directing those installations to core.
+The new code has not yet been published as a bridge. After the bridge update,
+start a new CLI process and follow [core separation](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
+The explicit operation transfers all distributed functional modules into the
+local package registry and changes product identity under the existing deployment
+lock, maintenance and recovery journal. Normal updates still cannot change products
+or discard installed owners. Later core releases need no Social artifact.
+
+Module packages continue to install into `App/Modules/<Name>/`. The repository's
+root module catalog is metadata only and is not a runtime search or install path.
 
 Custom applications declare their artifact stem in their distribution profile.
 Verification uses `--product=vendor.application` and discovers that product's local

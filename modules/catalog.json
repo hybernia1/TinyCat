@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "modules": [
+    {
+      "id": "tinycat.social",
+      "name": "Social",
+      "source": "../App/Modules/Social/module.json"
+    }
+  ]
+}

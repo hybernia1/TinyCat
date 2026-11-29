@@ -62,7 +62,7 @@ try {
     $command = escapeshellarg(PHP_BINARY)
         . ' ' . escapeshellarg($root . '/tools/release/build-update.php')
         . ' --version=' . escapeshellarg($version)
-        . ' --allow-dirty'
+        . ' --allow-dirty --assembly=source'
         . (in_array('--fresh-install', $argv, true) ? ' --fresh-install' : ' --without-migrations')
         . ' --output=' . escapeshellarg($output)
         . ' --key=' . escapeshellarg($keyPath);
