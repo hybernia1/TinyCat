@@ -84,6 +84,34 @@ $result = Administration::change('fixture.dependent', true, $snapshot['revision'
 $assert(in_array('fixture.localnotes', $result['active'], true) && in_array('fixture.dependent', $result['active'], true) && Loader::load($root)->catalog->has('fixture.localnotes'), 'Explicit activation registers and enables a copied module');
 $assert(isset(PackageRegistry::read($root)['fixture.localnotes']), 'Activation retains local ownership for updates and rollback');
 $pdo->exec("INSERT INTO local_notes VALUES (1, 'Keep this record')");
+$savedState = file_get_contents($root . '/storage/deployment.json');
+$savedPackages = file_get_contents($root . '/' . PackageRegistry::FILE);
+$manifest = file_get_contents($directory . '/module.json');
+$selection = Deployment::selection($root, []);
+$incompatible = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
+$incompatible['format'] = 1;
+file_put_contents($directory . '/module.json', json_encode($incompatible, JSON_THROW_ON_ERROR));
+try { Loader::fromSelection($root, $selection); $assert(false, 'Explicit invalid selections must remain strict'); }
+catch (InvalidArgumentException) { $assert(true, 'The removed manifest format is still rejected'); }
+// Model a parent updater that selected modules before replacing core sources.
+// The fresh worker must resolve availability itself, just like HTTP boot.
+\TinyCat\Support\AssetCompiler::rebuild($selection, \TinyCat\Support\Version::CURRENT);
+$build = json_decode(file_get_contents($root . '/assets/build/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+$runtime = Loader::load($root);
+$assert(!$runtime->catalog->has('fixture.localnotes') && !$runtime->catalog->has('fixture.dependent'), 'Incompatible owners and dependents are suspended together');
+\TinyCat\Core\Modules\Resources::withCatalog($runtime->catalog, static function () use ($assert, $build): void {
+    $assert($build['selection'] === \TinyCat\Core\Modules\Resources::fingerprint(), 'Fresh asset worker and runtime use the same available selection');
+}, $root);
+$assert(file_get_contents($root . '/storage/deployment.json') === $savedState && file_get_contents($root . '/' . PackageRegistry::FILE) === $savedPackages, 'Suspension preserves activation and package records byte for byte');
+$assert($pdo->query('SELECT body FROM local_notes')->fetchColumn() === 'Keep this record', 'Suspension preserves owner data');
+file_put_contents($directory . '/module.json', $manifest);
+\TinyCat\Support\AssetCompiler::rebuild($selection, \TinyCat\Support\Version::CURRENT);
+$runtime = Loader::load($root);
+$build = json_decode(file_get_contents($root . '/assets/build/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+\TinyCat\Core\Modules\Resources::withCatalog($runtime->catalog, static function () use ($assert, $build): void {
+    $assert($build['selection'] === \TinyCat\Core\Modules\Resources::fingerprint(), 'Replacing compatible sources restores the matching build');
+}, $root);
+$assert($runtime->catalog->has('fixture.localnotes') && $runtime->catalog->has('fixture.dependent') && file_get_contents($root . '/storage/deployment.json') === $savedState, 'Compatible owners and dependents resume their saved activation');
 rename($directory, $root . '/removed-notes');
 $snapshot = Administration::snapshot();
 $item = array_values(array_filter($snapshot['items'], static fn (array $item): bool => $item['id'] === 'fixture.localnotes'))[0];

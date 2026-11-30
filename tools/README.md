@@ -163,12 +163,13 @@ For a release, `php tools/release/build-update.php --version=X.Y.Z --both --outp
 prepares signed update/install variants from one compilation. `release/zip-timestamps.php`
 and `release/publish-artifact.php` are internal build helpers, not standalone commands.
 
-New packages require completed TinyCat 9.0.5 or newer across all assemblies,
+New 10.0.1 packages require completed TinyCat 9.3.1 or newer across all assemblies,
 with `module_installations` absent. The builder
 rejects older minimum versions and the retired `--legacy-upgrade` option.
-`release-update-rehearsal.php --baseline-version=9.0.5 --direct-web --cached-autoload`
-checks a supplied successor artifact against the completed published 9.0.5 baseline
-in a disposable MySQL database. Older installations first follow the immutable
+`release-update-rehearsal.php --baseline-version=9.3.1 --direct-web --cached-autoload`
+checks the successor against the completed bridge in a disposable MySQL database;
+use its full candidate `--baseline-ref` before bridge publication. The 9.3.1 bridge
+itself is also checked from completed 9.0.5. Older installations first follow the immutable
 signed bridge chain described in the [update procedure](../docs/operations/updates.md#supported-update-baseline).
 Before a historical update from 6.0.10, refresh inherited rescue launchers with
 that installation's original CLI
@@ -239,8 +240,16 @@ GitHub release without adding product-specific branches to the verifier.
 The [release procedure](../docs/operations/updates.md#product-update-channels)
 requires core and Social assets for standard TinyCat releases.
 
-The existing release update rehearsal also accepts paired `--baseline-module=ZIP`
-and `--module-update=ZIP` with `--product=tinycat.core`. It exercises the published
-Social package on its old core, deactivation, core update, module replacement,
-reactivation and independent latest-operation rollback checks. See the 10.0.0 upgrade sequence in the update
-guide; these ZIPs are consumed only inside the disposable rehearsal installation.
+The existing release update rehearsal accepts `--baseline-module=ZIP` with
+`--product=tinycat.core` and optionally `--module-update=ZIP`. Add
+`--baseline-module-active` to keep the published module active during the core
+transition; omission explicitly exercises the deactivation workaround. Use the
+active case for the 9.3.1 bridge and the following corrected core transition.
+Replacement verifies matching runtime/assets and saved activation, alongside
+independent latest-operation rollback. A failed core update reports its original
+error and verifies rescue recovery before failing the rehearsal. ZIPs and data
+are consumed only inside the disposable installation. See the
+[upgrade sequence](../docs/operations/updates.md#upgrading-to-1000).
+`--reject-artifact=PATH` additionally exercises a signed successor requiring a
+newer baseline through the original updater before the ordinary rehearsal.
+It must reject the jump without changing files, data, activation or journal.

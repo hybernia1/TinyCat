@@ -201,7 +201,9 @@ záznam nepotřebuje. Starší weby nejprve projdou neměnným podepsaným řet�
 až na 9.0.5. Instalace 6.0.10–8.0.13 nejprve převádí reader bridge 8.0.14, který přijímá nová
 HTTP metadata modulů před jejich vynucením. Starší podporované weby nejprve
 převádí neměnný podepsaný release 6.0.10 přes jeho podporované předchůdce.
-Historické kroky zachovej; aktuální přímý update ověřuj z dokončené 9.0.5.
+Historické kroky zachovej; bridge 9.3.1 ověřuj z dokončené 9.0.5 a nový přímý
+update z dokončené 9.3.1 s aktivním publikovaným modulem. Bridge opravuje původní
+asset worker před změnou modulového kontraktu; současný core legacy manifesty nečte.
 Před historickým updatem z 6.0.10 obnov privátní rescue launcher
 příkazem `php App/Console.php rescue` a ověř jeho `help`; starší launchery ve
 storage mohou stále načítat odstraněné `App/autoload.php`. Publikovaný updater
@@ -356,6 +358,15 @@ ověření nebylo dostupné, výslovně to uveď; průchod statické kontroly je
   Již úspěšné CI stejného commitu lze využít pro stejný rozsah a prostředí;
   další běh kvůli tagu sám o sobě nepřidává pokrytí, pokud se nemění vstupy.
   Vyžadované release kontroly a pravidla publikace zachovej.
+- Při změně modulových kontraktů ověř skutečný publikovaný pár core/modul,
+  nejen fixture se současným PHP a testovacími čísly verzí. Stávající rollback
+  obnovuje pouze poslední operaci, nikoli zásobník starších záloh. Dílčí obnovy
+  testuj samostatně bez přepisování journalu; pro návrat celé vícekrokové
+  aktualizace musí existovat ověřená úplná záloha aplikace a databáze.
+- Aktivní modul při rehearsal nevypínej jen proto, aby prošel update. Ověř
+  skutečně nabízenou cestu s původními třídami updateru včetně asset workeru.
+  Oprava v novém souboru nenahradí již načtenou starou PHP třídu; nutný bridge
+  vynuť minimální verzí podepsaného následného balíčku před první změnou souborů.
 - Malý hotfix se nestává plošnou změnou pouhým zvýšením verze. Projdi celý
   diff od poslední ověřené verze, zaznamenej dopad a vyber regrese příslušných
   konzumentů. `composer preflight -- --tests=ID1,ID2` spojuje všechny levné

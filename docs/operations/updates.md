@@ -17,7 +17,8 @@ apply those packages from their original signed releases, not today's builder.
 
 ## Supported update baseline
 
-Current packages require completed **9.0.5 or newer**, PHP 8.4 and
+Current packages require completed **9.3.1 or newer**,
+PHP 8.4 and
 MySQL/MariaDB through `pdo_mysql`. The release builder takes the minimum from
 `TinyCat\Support\Version::MINIMUM_UPDATE` and rejects a lower minimum or
 `--legacy-upgrade`. A version label alone does not prove completion.
@@ -41,7 +42,8 @@ For older sites, use the immutable signed releases in this order:
 | Completed 6.0.8–6.0.9 | Signed 6.0.10. |
 | Completed 6.0.10–8.0.13 | Prepare the [rescue launcher](#retiring-the-autoload-facade) on 6.0.10, then install the signed 8.0.14 HTTP metadata reader bridge. |
 | Completed 8.0.14–9.0.4 | Matching signed Core/Social 9.0.5 and its explicit retirement lifecycle. |
-| Completed 9.0.5 or newer | Current artifact for the same product; observe the Social/core handoff and matching module requirements below. |
+| Completed 9.0.5–9.3.0 | The signed 9.3.1 bridge before 10.0.1. Observe the Social/core handoff below. |
+| Completed 9.3.1 or newer | Current artifact for the same product and compatible module replacements. |
 
 If a historical 9.0.2 asset transition stopped with `Asset transition failed`
 and an undefined `ctype_*` function, retain maintenance, restore the backup
@@ -52,8 +54,9 @@ generated assets or maintenance manually to bypass the failed transition.
 Installed owners, including inactive modules, must remain represented throughout
 the chain. Historical Blog installations are blocked by current distributions;
 do not erase ownership or data to force an update. They require a separate
-retirement procedure. Keep each bridge backup until the whole sequence is verified;
-roll back dependent packages in reverse order.
+retirement procedure. Keep each bridge backup until the whole sequence is verified.
+Standard rollback restores only the latest operation; a full application/database
+backup is required to return an entire multi-step sequence.
 
 The only schema journal is `migrations`. Preserve stream names, IDs, sequences,
 LF-normalized checksums, opaque version labels (up to 190 characters) and original
@@ -68,7 +71,7 @@ finish updating all PHP workers/nodes before resuming it: old path-scoped and ne
 database-scoped task locks cannot coordinate a mixed rollout. Scheduler Bearer
 and Basic hosting clients require HTTPS; use the current [API contract](../reference/api.md).
 
-Current artifact rehearsals use the published 9.0.5 baseline in disposable MySQL
+Artifact rehearsals use each signed package's supported baseline in disposable MySQL
 and include original updater classes already loaded, long historical labels,
 signed update, interruption recovery and exact rollback. An isolated
 `--baseline-ref=FULL_COMMIT_HASH` can select an exact candidate bridge commit.
@@ -76,6 +79,13 @@ Historical builders and bridge commands belong to their original source tags;
 they are not supported options of today's tools.
 
 ## Upgrading to 10.0.0
+
+The published 10.0.0 updater transition fails with an active format-1 module
+when the original updater's asset compiler is already loaded. Do not retry that
+path after a failure: restore the recorded backup through rescue first. The
+deactivation sequence below is the supported workaround for that immutable
+release. A successful rehearsal of that workaround does not verify the active
+module transition.
 
 This is a major module-contract release. Core still accepts a completed 9.0.5
 or newer database without `module_installations` and requires PHP 8.4. Published
@@ -98,6 +108,38 @@ For an independent Social installation, use this explicit sequence:
    The new module requires Core 10.0.0; do not install it on the old core first.
 4. Reactivate Social, then compatible dependents, and reload existing browser
    clients. Keep the core and module backups until the whole sequence is verified.
+
+### Upgrading through the 9.3.1 bridge to 10.0.1
+
+The original updater holds its PHP classes until the request ends. Changing only
+the successor's asset compiler cannot repair that already-running process. The
+minimal 9.3.1 maintenance branch therefore retains the original 9.3.0 contracts
+and moves the availability decision into its fresh asset worker. This is a
+separate bridge release, not a legacy parser in the current core.
+
+The corrected successor requires 9.3.1 or newer in its signed minimum-version
+metadata. Older updaters can enforce that requirement before changing files;
+an unsupported direct jump must never be advertised as a supported transition.
+Completed 10.0.0 installations already satisfy this minimum and update directly
+to 10.0.1; do not downgrade them to the bridge.
+Use this sequence:
+
+1. Take a verified full application and database backup. Install the signed
+   9.3.1 core bridge on the original supported core, keeping module activation.
+2. Finish that request, then update to the corrected 10.0.1 core. The fresh
+   worker suspends incompatible modules and their dependents using the runtime
+   availability rule; saved activation, package records and owner data remain.
+3. Replace those modules with compatible packages. Previously active modules
+   resume automatically as their sources and dependencies become available;
+   previously inactive modules remain inactive. No extra activation is needed.
+4. Check public/admin surfaces and reload clients. Module features remain
+   temporarily unavailable between the core and module replacement operations;
+   this is not an atomic multi-package update or a promise of zero downtime.
+
+Each operation has its own latest-operation rollback. Keep the full backup for
+returning the entire sequence; never edit journals to emulate a backup stack.
+The bridge cannot retrofit an already-cached compiler inside the same request:
+rehearsals must exercise it as a completed baseline for the following update.
 
 Old format-1 sources remain unavailable on the new core until replaced; their
 presence does not authorize their PHP to run. Third-party modules need matching
@@ -122,6 +164,18 @@ core rollback first, then replays the core transition and independently verifies
 latest-operation module and activation rollback. It does not bypass the journal
 guard or claim a stack of historical rollbacks. All operations use
 isolated MySQL databases and application trees, never the configured installation.
+
+For the corrected bridge path, keep the old module active explicitly. First
+rehearse the 9.3.1 artifact against published 9.3.0 with
+`--baseline-module=/path/to/tinycat.social-9.2.0.zip --baseline-module-active`.
+Then rehearse the 10.0.1 artifact against completed 9.3.1 with those same flags
+and `--module-update=/path/to/tinycat.social-10.0.0.zip`. Both runs use
+`--product=tinycat.core --direct-web --cached-autoload`. Before bridge publication,
+use its exact full candidate commit with `--baseline-ref=FULL_COMMIT_HASH`.
+Do not replace the published 9.3.0 baseline's PHP with test fixture code.
+When rehearsing the 9.3.1 bridge from 9.3.0, add
+`--reject-artifact=/path/to/core-10.0.1/update` to verify the original updater
+rejects the signed direct jump before changing files, data, activation or journal.
 
 ## Upgrading to 9.3.0
 
@@ -524,12 +578,16 @@ Social distributions; publishing core alone does not migrate them.
 
 ```sh
 php tools/release/build-update.php --version=X.Y.Z --assembly=core --both --output=.work/releases/release-X.Y.Z/core
-php tools/release/verify-update.php .work/releases/release-X.Y.Z/core/update --product=tinycat.core
-php tools/release/verify-update.php .work/releases/release-X.Y.Z/core/install --product=tinycat.core --fresh-install
 php tools/release/artifact-preflight.php --artifact=.work/releases/release-X.Y.Z/core/update --product=tinycat.core
 php tools/release/artifact-preflight.php --artifact=.work/releases/release-X.Y.Z/core/install --product=tinycat.core --fresh-install
-php tools/release/release-update-rehearsal.php --artifact=.work/releases/release-X.Y.Z/core/update --product=tinycat.core --baseline-version=9.0.5 --direct-web --cached-autoload
+php tools/release/release-update-rehearsal.php --artifact=.work/releases/release-X.Y.Z/core/update --product=tinycat.core --baseline-version=9.3.1 --direct-web --cached-autoload --baseline-module=/path/to/tinycat.social-9.2.0.zip --baseline-module-active --module-update=/path/to/tinycat.social-10.0.0.zip
 ```
+
+`artifact-preflight.php` already verifies signatures and extracted inventory;
+running `verify-update.php` separately over unchanged bytes duplicates that step.
+Use the artifact's actual minimum supported baseline: the 9.3.1 bridge itself
+also needs a rehearsal from completed 9.0.5, while the corrected 10.0.1 transition
+requires the completed bridge and an active published module.
 
 Publish the six core ZIP/JSON/SIG files in the matching core release. Core files use
 `tinycat.core`. Never upload

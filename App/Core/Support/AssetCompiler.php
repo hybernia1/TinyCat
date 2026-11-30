@@ -64,7 +64,8 @@ final class AssetCompiler
         $input = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
         if ($input['version'] !== null && $input['version'] !== \TinyCat\Support\Version::CURRENT) { throw new \RuntimeException('Asset build version does not match installed sources.'); }
         if ($input['selection'] !== null) {
-            $modules = \TinyCat\Core\Modules\Loader::fromSelection($argv[1], $input['selection']);
+            $selection = \TinyCat\Core\Modules\Loader::availableSelection($argv[1], $input['selection']);
+            $modules = \TinyCat\Core\Modules\Loader::fromSelection($argv[1], $selection);
             \TinyCat\Core\Modules\Resources::configure($modules->catalog);
         }
         try { \TinyCat\Support\AssetCompiler::publish(); }

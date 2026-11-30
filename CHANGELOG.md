@@ -1,5 +1,11 @@
 # Changelog
 
+## 10.0.1 - 2026-11-30
+
+- Resolve module availability inside the fresh asset worker, matching runtime suspension and preserving saved activation and data. Remove the redundant availability check from its parent deployment process.
+- Require the 9.3.1 updater bridge before crossing from older core releases. Its original module contracts remain isolated in that maintenance release; current core still rejects legacy manifests. Updating a suspended module restores its saved activation without an extra activation operation.
+- Rehearse actual active published modules, matching runtime/assets after replacement, and exact rescue recovery when an update fails. Keep the existing latest-operation rollback guard.
+
 ## 10.0.0 - 2026-11-30
 
 - Require functional module manifest format 2 with one registration entry, conventional resources and declarative administration/menu definitions. Remove legacy provider maps and add the development module create/check command.
