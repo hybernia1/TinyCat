@@ -51,4 +51,3 @@ curl -X POST -H "Authorization: Bearer TOKEN" "https://example.test/api/schedule
 For URL-only hosting schedulers such as Webglobe, use `https://example.test/api/scheduler/triggers/cleanup` with HTTP Basic authentication: username `scheduler`, password equal to the cron token. HTTPS is required. GET runs the selected task with default options; HEAD only verifies availability. The token never belongs in the URL.
 
 An authenticated `GET /api/scheduler/health` checks connectivity without running a task. HTTP calls require the `Authorization: Bearer TOKEN` header. Query-string tokens are not accepted. The old HTTP `/scheduled-tasks.php` endpoint returns 410; the file remains the CLI entry point. CLI output uses the same JSON envelope as the API.
-
