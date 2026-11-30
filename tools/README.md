@@ -242,5 +242,5 @@ requires core and Social assets for standard TinyCat releases.
 The existing release update rehearsal also accepts paired `--baseline-module=ZIP`
 and `--module-update=ZIP` with `--product=tinycat.core`. It exercises the published
 Social package on its old core, deactivation, core update, module replacement,
-reactivation and reverse rollback. See the 10.0.0 upgrade sequence in the update
+reactivation and independent latest-operation rollback checks. See the 10.0.0 upgrade sequence in the update
 guide; these ZIPs are consumed only inside the disposable rehearsal installation.

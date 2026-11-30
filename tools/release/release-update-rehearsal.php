@@ -539,29 +539,6 @@ PHP;
     $assert(!$needsDatabaseRestore || is_file($backup . '/database.sql'), 'Schema-changing updates include a MySQL snapshot.');
 
 
-    if ($moduleUpdate !== null) {
-        $beforeModule = $databaseFingerprint($database);
-        $moduleRunner = <<<'PHP'
-        define('TINYCAT', true);
-        require __ROOT__ . '/App/Core/Runtime/autoload.php'; TinyCat\Core\Runtime\Application::start();
-        $module = TinyCat\Core\Modules\ModulePackage::install(__MODULE__);
-        $state = TinyCat\Core\Modules\Deployment::read(__ROOT__);
-        if (in_array('tinycat.social', $state['active'], true)) { throw new RuntimeException('Package replacement must preserve inactive state.'); }
-        $activation = TinyCat\Core\Modules\Lifecycle::activate([...$state['active'], 'tinycat.social'], $state);
-        echo json_encode(['module' => $module['backup'], 'activation' => $activation['backup']], JSON_THROW_ON_ERROR);
-        PHP;
-        [$moduleExit, $moduleOutput] = $run(str_replace(['__ROOT__', '__MODULE__'], [var_export($installRoot, true), var_export($moduleUpdate, true)], $moduleRunner));
-        if ($moduleExit !== 0) { throw new RuntimeException('Actual successor Social replacement failed: ' . implode(' ', $moduleOutput)); }
-        $assert(true, 'Actual successor Social replaces its old manifest and reactivates.');
-        $moduleBackups = json_decode(implode("\n", $moduleOutput), true, flags: JSON_THROW_ON_ERROR);
-        $assert($databaseFingerprint($database) === $beforeModule, 'Module replacement and reactivation preserve the exact database and migration history.');
-        foreach (['activation', 'module'] as $operation) {
-            [$restoreExit, $restoreOutput] = $run('$argv = ["console.php", "rollback", ' . var_export(basename($moduleBackups[$operation]), true) . ']; require ' . var_export($rescue['file'], true) . ';');
-            $assert($restoreExit === 0, 'Standard rollback restores the ' . $operation . ' operation before core rollback: ' . implode(' ', $restoreOutput));
-        }
-        $assert($databaseFingerprint($database) === $beforeModule, 'Module rollback retains the exact database before restoring core.');
-    }
-
     $rollbackRunner = '$argv = ["console.php", "rollback", ' . var_export(basename($backup), true) . ']; require ' . var_export($rescue['file'], true) . ';';
     [$rollbackExit, $rollbackOutput] = $run($rollbackRunner);
     $assert($rollbackExit === 0, 'Standard updater restores its recorded database and file snapshot: ' . implode(' ', $rollbackOutput));
@@ -581,6 +558,43 @@ PHP;
 
     // Exercise the bridge with real Social data after proving the original
     // signed update rollback. The handoff has its own latest-operation backup.
+    // Rollback is deliberately latest-operation-only. Exercise each boundary
+    // independently; never rewrite a journal to simulate a backup stack.
+    if ($moduleUpdate !== null) {
+        [$replayExit, $replayOutput] = $run($updateRunner);
+        if ($replayExit !== 0) { throw new RuntimeException('Cannot prepare the core for module rehearsal: ' . implode(' ', $replayOutput)); }
+        $beforeModule = $databaseFingerprint($database);
+        $moduleRunner = <<<'PHP'
+        define('TINYCAT', true);
+        require __ROOT__ . '/App/Core/Runtime/autoload.php'; TinyCat\Core\Runtime\Application::start();
+        $module = TinyCat\Core\Modules\ModulePackage::install(__MODULE__);
+        $state = TinyCat\Core\Modules\Deployment::read(__ROOT__);
+        if (in_array('tinycat.social', $state['active'], true)) { throw new RuntimeException('Package replacement must preserve inactive state.'); }
+        echo json_encode($module, JSON_THROW_ON_ERROR);
+        PHP;
+        $moduleRunner = str_replace(['__ROOT__', '__MODULE__'], [var_export($installRoot, true), var_export($moduleUpdate, true)], $moduleRunner);
+        [$moduleExit, $moduleOutput] = $run($moduleRunner);
+        if ($moduleExit !== 0) { throw new RuntimeException('Actual successor Social replacement failed: ' . implode(' ', $moduleOutput)); }
+        $module = json_decode(implode("\n", $moduleOutput), true, flags: JSON_THROW_ON_ERROR);
+        $assert($databaseFingerprint($database) === $beforeModule, 'Actual successor Social replaces its old manifest without changing data or migration history.');
+        [$restoreExit, $restoreOutput] = $run('$argv = ["console.php", "rollback", ' . var_export(basename($module['backup']), true) . ']; require ' . var_export($rescue['file'], true) . ';');
+        $assert($restoreExit === 0 && $databaseFingerprint($database) === $beforeModule, 'Latest module replacement supports standard rollback: ' . implode(' ', $restoreOutput));
+        [$moduleExit, $moduleOutput] = $run($moduleRunner);
+        if ($moduleExit !== 0) { throw new RuntimeException('Cannot reinstall successor Social: ' . implode(' ', $moduleOutput)); }
+        $activateRunner = <<<'PHP'
+        define('TINYCAT', true);
+        require __ROOT__ . '/App/Core/Runtime/autoload.php'; TinyCat\Core\Runtime\Application::start();
+        $state = TinyCat\Core\Modules\Deployment::read(__ROOT__);
+        echo json_encode(TinyCat\Core\Modules\Lifecycle::activate([...$state['active'], 'tinycat.social'], $state), JSON_THROW_ON_ERROR);
+        PHP;
+        [$activationExit, $activationOutput] = $run(str_replace('__ROOT__', var_export($installRoot, true), $activateRunner));
+        if ($activationExit !== 0) { throw new RuntimeException('Successor Social activation failed: ' . implode(' ', $activationOutput)); }
+        $activation = json_decode(implode("\n", $activationOutput), true, flags: JSON_THROW_ON_ERROR);
+        $assert(in_array('tinycat.social', $activation['active'] ?? [], true) && $databaseFingerprint($database) === $beforeModule, 'Successor Social reactivates while preserving the exact database.');
+        [$restoreExit, $restoreOutput] = $run('$argv = ["console.php", "rollback", ' . var_export(basename($activation['backup']), true) . ']; require ' . var_export($rescue['file'], true) . ';');
+        $assert($restoreExit === 0 && $databaseFingerprint($database) === $beforeModule, 'Latest activation supports standard rollback: ' . implode(' ', $restoreOutput));
+    }
+
     if (!$coreOnly && isset($manifest['files']['App/Core/Modules/CoreSeparation.php'])) {
         [$bridgeExit, $bridgeOutput] = $run($updateRunner);
         if ($bridgeExit !== 0) { throw new RuntimeException('Cannot reinstall the bridge candidate: ' . implode(' ', $bridgeOutput)); }

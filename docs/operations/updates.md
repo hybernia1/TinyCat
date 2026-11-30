@@ -82,6 +82,11 @@ or newer database without `module_installations` and requires PHP 8.4. Published
 migrations and checksums are unchanged. Functional module manifests must use
 format 2; provider maps and the former page/search contracts are removed.
 
+Before a multi-step major upgrade, take a verified full application and database
+backup. Ordinary updater rollback restores only the latest operation; after a
+subsequent module replacement or activation it cannot restore an earlier core
+operation. Keep this whole-site backup for returning the entire sequence.
+
 For an independent Social installation, use this explicit sequence:
 
 1. On the original supported core, deactivate Social and its dependent modules.
@@ -112,8 +117,10 @@ php tools/release/release-update-rehearsal.php --artifact=.work/releases/release
 ```
 
 It installs and deactivates the old module on its original core, preserves real
-data across the core and module updates, reactivates the successor, then rolls
-back activation, module replacement and core in reverse order. All operations use
+data across the core and module updates and reactivates the successor. It verifies
+core rollback first, then replays the core transition and independently verifies
+latest-operation module and activation rollback. It does not bypass the journal
+guard or claim a stack of historical rollbacks. All operations use
 isolated MySQL databases and application trees, never the configured installation.
 
 ## Upgrading to 9.3.0
