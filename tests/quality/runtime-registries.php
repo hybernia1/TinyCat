@@ -17,8 +17,8 @@ $root = dirname(__DIR__, 2);
 require $root . '/App/Core/Runtime/autoload.php';
 $checks = 0;
 $assert = static function (bool $condition, string $message) use (&$checks): void { $checks++; if (!$condition) { throw new RuntimeException($message); } };
-$reject = static function (callable $action, string $message) use ($assert): void {
-    try { $action(); } catch (InvalidArgumentException) { $assert(true, $message); return; }
+$reject = static function (callable $action, string $message, string $class = InvalidArgumentException::class) use ($assert): void {
+    try { $action(); } catch (Throwable $error) { if (!$error instanceof $class) { throw $error; } $assert(true, $message); return; }
     throw new RuntimeException($message . ' was accepted.');
 };
 $purposeCalls = 0;
@@ -238,8 +238,8 @@ try {
         $assert(\TinyCat\Core\Tasks\Tasks::definitions()['fixture.task']['admin']['title'] === 'fixture.task', 'A task without custom admin labels still has safe display metadata');
         $context = \TinyCat\Core\Tasks\Tasks::context('fixture.task', ['mode' => 'admin', 'options' => ['batch' => '-2', 'target' => '7']]);
         $assert($context['options'] === ['batch' => 1, 'target' => 7], 'A new task owns its normalization and administrator-only parameters');
-        $reject(static fn () => \TinyCat\Core\Tasks\Tasks::context('fixture.task', ['mode' => 'http', 'options' => ['target' => 7]]), 'Administrative options on HTTP execution');
-        $reject(static fn () => \TinyCat\Core\Tasks\Execution::contexts('all', ['target' => 7], 'admin'), 'Targeted options on all-task execution');
+        $reject(static fn () => \TinyCat\Core\Tasks\Tasks::context('fixture.task', ['mode' => 'http', 'options' => ['target' => 7]]), 'Administrative options on HTTP execution', \TinyCat\Http\HttpException::class);
+        $reject(static fn () => \TinyCat\Core\Tasks\Execution::contexts('all', ['target' => 7], 'admin'), 'Targeted options on all-task execution', \TinyCat\Http\HttpException::class);
         $assert(isset(\TinyCat\Core\Tasks\Health\Checks::definitions()['fixture.probe']), 'A new provider contributes a health probe without running it');
         $assert(\TinyCat\Core\Tasks\Cleanup\Task::taskIds() === ['fixture.cleanup'], 'A new provider contributes maintenance without running it');
     });
