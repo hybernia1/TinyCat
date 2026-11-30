@@ -1,68 +1,111 @@
 # TinyCat
 
-TinyCat is a small, self-hosted modular application framework written in plain PHP 8.4. Its reference Social module supports pseudonymous communities: a username is enough to create an account, while email and recovery details remain optional.
+TinyCat is a self-hosted modular application framework written in plain PHP 8.4
+with MySQL/MariaDB, server-rendered HTML and lightweight JavaScript.
 
-The development platform provides identity, security and shared technical services;
-functional modules own their complete domain data. Core has no mandatory content,
-comment, tag or media tables. See [domain ownership](docs/development/domain-storage.md). The source checkout includes the social features below;
-release builds default to core only. Social is optional; core provides the foundation for other
-applications. Modules follow the [module contract](docs/contracts/module-contract.md)
-and share the [module lifecycle](docs/operations/module-deployment.md).
+**Core is the default distribution.** It provides identity, administration,
+security and shared technical services. Functional modules supply their own data,
+routes and UI and are installed and activated separately. The optional
+[Social module](modules/Social/README.md) provides a social publishing application.
 
-Reference module sources live in the repository's [modules directory](modules/),
-with [Social](modules/Social/) as the first module. Production modules still
-install under `App/Modules/<Name>/`. Prepare a source checkout with
-`php tools/modules/prepare.php` before running it or working directly with its
-runtime asset tools; canonical test runners prepare it automatically. Edit the
-sources under `modules/`, rather than the ignored development copy.
+Current core release: **9.3.0**. See the [changelog](CHANGELOG.md) for release
+changes and the [update guide](docs/operations/updates.md) for supported paths.
+TinyCat uses [Semantic Versioning](https://semver.org/).
 
-The application runs without Composer packages, a JavaScript package manager, or Node-based build tools. Release packages include compiled assets; source deployments build them with `php App/Console.php assets`. PHP, MySQL-compatible storage, and the files in this repository are the complete runtime.
+## Core capabilities
 
-TinyCat defines the [authoritative core contract for API, UI and validation](docs/contracts/core-application-contract.md). Modules retain their domain rules and extend the common platform through its declared interfaces.
+- Accounts, authentication, avatars, registration and optional email recovery.
+- Administration for users, settings, modules, updates and scheduled tasks.
+- Sessions, CSRF protection, password hashing, CAPTCHA and action rate limits.
+- Signed module catalog, package installation and explicit activation.
+- Signed core updates, deployment journals, snapshots and rollback.
+- Scheduled task execution, history, cleanup and site-health diagnostics.
+- Shared UI components, forms, dialogs, translations, mail and notifications.
+- File handling and owner-declared PDF, CSV and XLSX export mechanisms.
+- Extension contracts for discovery, sitemaps, public pages and optional themes.
 
-Current release: **9.3.0**. Social is available as an independently versioned
-optional module. See the [changelog](CHANGELOG.md) for release changes and the
-[update procedure](docs/operations/updates.md) for supported upgrade paths and
-module handoff. TinyCat uses [Semantic Versioning](https://semver.org/).
+Core works without functional modules. Modules own their domain tables and
+publication rules; mechanisms such as notifications, feeds and exports accept
+owner-provided data. See [core and modules](docs/development/core-and-modules.md)
+and the [module contract](docs/contracts/module-contract.md).
 
-Usernames support 2–32 letters (including accents), numbers, dots, hyphens and underscores, preserving the entered case. They start with a letter or number and cannot end with a dot or hyphen. Numeric-only names are reserved for internal mention IDs. Login and username uniqueness remain case insensitive.
-
-## Features
-
-- Public and following-only feeds with incremental loading.
-- Posts with hashtags, mentions, likes, threaded comments, comment likes, and notifications.
-- Shared [post text rules](docs/reference/api.md#post-text-preparation) for manual posts, edits and imports.
-- Profiles with avatars, bios, language and appearance preferences, activity statistics, and following lists.
-- Interface, administration, installer and email translations in Czech, English, German, Spanish, French, Portuguese, Russian, Italian, Dutch, Polish, Turkish and Ukrainian; browser language detection initializes new account preferences.
-- Explicit public language URLs such as `/pl/`, `/pl/status/123` and `/pl/privacy`, with a language selector, localized policy discovery and canonical original posts.
-- Search across posts, users, tags, and metadata extracted from linked pages.
-- HTML5 link previews with Open Graph, video embeds, and cached metadata.
-- Direct [YouTube thumbnails](docs/operations/youtube-thumbnails.md) with small mobile and medium desktop image sources.
-- Optional email recovery and localized email notifications through PHP mail or SMTP.
-- Administration for users, site and email-delivery settings, scheduled tasks, moderation reports, account muting, and blocked domains.
-- Built-in passwordless bot accounts with scheduled RSS and Atom imports.
-- Author and tag feeds, XML sitemaps, `robots.txt`, `llms.txt`, and a generated web app manifest.
-- Mobile-first CSS and lightweight JavaScript.
-
-External content links use content-bound API navigation. Configure UTM source, medium and optional campaign under **Admin → Settings → Analytics**. Source defaults to the configured website hostname and medium to `referral`; existing UTM values are preserved. This adds attribution without recording clicks or user identifiers.
-
-Core also provides owner-declared structured PDF, CSV and XLSX exports with
-download-only, temporary and stored lifetimes. These are module mechanisms, not
-a new export management screen. XLSX generation additionally requires PHP `zip`;
-Unicode PDF uses a bundled licensed codec and fonts without a production Composer
-installation. See [export authoring](docs/contracts/exports.md).
+Production requires neither Composer packages nor npm or Node.js. Signed release
+packages include compiled assets. Explicit source deployments and installation
+rebuilds use `php App/Console.php assets`.
 
 ## Requirements
 
-- PHP 8.4 or newer.
-- MySQL or MariaDB with the `pdo_mysql` PHP extension.
+- PHP 8.4 or newer and MySQL/MariaDB with `pdo_mysql`.
 - Apache 2.4 with `mod_rewrite` and `.htaccess` overrides enabled.
-- The `mbstring`, `gd`, `dom`, and `simplexml` PHP extensions for the full feature set.
-- The `curl` and `sodium` extensions, plus either `zip` or `phar`, for signed web updates.
-- Outbound HTTPS streams (`allow_url_fopen`) for link previews and remote images; cURL is recommended for feed downloads.
-- Write access to `storage/` and `uploads/`. The installer also needs temporary permission to create `config.php` in the project root.
+- PHP `mbstring`, `gd`, `dom` and `simplexml` for the provided runtime mechanisms.
+- PHP `curl` and `sodium`, plus `zip` or `phar`, for signed web updates.
+- Write access to private `storage/` and public `uploads/`.
+- Temporary permission to create the root `config.php` during installation.
 
-The PHP `exif` extension improves JPEG orientation handling but is optional. Apache modules such as `mod_headers` and `mod_deflate` enable the cache headers and compression rules already included in `.htaccess`.
+XLSX exports additionally require `zip`. PHP `exif` improves JPEG orientation
+handling but is optional. Modules can impose additional requirements.
+
+## Installation
+
+1. Download the signed **core installation package** from
+   [GitHub Releases](https://github.com/hybernia1/TinyCat/releases).
+   Use the installation ZIP, not GitHub's automatically generated source archive.
+2. Extract it into the intended site directory and point Apache's DocumentRoot
+   there. Enable `AllowOverride All` for the bundled `.htaccess` rules.
+3. Grant the web server the required write access and configure HTTPS.
+4. Open `/install`, choose a language, configure the database and create the
+   first administrator account.
+5. Install and activate any functional modules through the module manager.
+
+The installer writes private database configuration to `config.php`. Updates
+preserve this configuration, runtime data and uploaded files. Protect private
+paths using the bundled Apache rules; equivalent rules are required on other
+web servers. The root needs write access again when web updates are enabled.
+
+The bundled HSTS header includes subdomains. Enable that policy only when all
+subdomains support HTTPS; configure it at the proxy if TLS terminates there.
+
+See [module installation and lifecycle](docs/operations/module-deployment.md)
+for module packages, activation and recovery.
+
+## Updates
+
+Use **Admin > Updates** for signed core releases. The updater verifies the
+manifest, signature, ZIP and managed files, then applies the deployment under
+maintenance with a journal and rollback snapshot.
+
+Direct updates require completed **9.0.5 or newer** without a remaining
+`module_installations` table. Older or incomplete installations must follow the
+[supported update procedure](docs/operations/updates.md#supported-update-baseline).
+Existing combined Social distributions require the signed bridge and explicit
+handoff before switching to the independent core channel.
+
+Core and functional module versions are independent. See the
+[update and recovery guide](docs/operations/updates.md) for signing, backups,
+retention, supported transitions and rollback.
+
+## Scheduled tasks
+
+Core provides `cleanup` and `site-health`. Run them from the installed site's root:
+
+```sh
+php scheduled-tasks.php --task=cleanup --cleanup-batch=500
+php scheduled-tasks.php --task=site-health
+```
+
+Schedule cleanup hourly and site health daily. The administration shows task
+history and authenticated HTTP trigger instructions. Modules can contribute
+additional tasks. See the [scheduled task guide](docs/operations/scheduled-tasks.md)
+for cron examples, HTTP authentication, cleanup and health configuration.
+
+## Runtime configuration
+
+Configure mail, the canonical website URL and other installation settings in
+administration. SMTP and external web-cron services are optional integrations.
+The `/privacy` page describes the installed site's data and cookie policy.
+
+For diagnostics, `app.debug` accepts `'on'`, `'off'` and `'log'`. See the
+[configuration example](config.example.php) and [debugging guide](docs/operations/debugging.md).
 
 ### Recommended PHP OPcache
 
@@ -109,161 +152,51 @@ available, TinyCat safely falls back to its filesystem cache.
 Memcached must be bound to loopback or a private network and must never be
 exposed directly to the public internet.
 
-## Embed posts
+## Development
 
-Choose **Embed post** on a public post to open the standard modal with a live
-preview and a copyable iframe snippet. TinyCat also provides oEmbed JSON/XML discovery so compatible editors can
-embed the original post URL. The card includes the author avatar, text, attached images, link previews and
-click-to-load audio/video players, with no visitor session or account controls. See [the embedding API](docs/reference/api.md#embedding-public-posts-oembed-10)
-for endpoint details and WordPress configuration.
+Clone this repository for development. Reference module sources live in
+`modules/<Name>/`; installed modules live in `App/Modules/<Name>/`.
+Prepare the ignored development copies before working directly with runtime tools:
 
-## Installation
-
-1. Clone or upload the repository.
-2. Point the Apache document root to the repository root.
-3. Ensure Apache permits the bundled `.htaccess` rules (`AllowOverride All`).
-4. Grant the web-server user write access described in the requirements.
-5. Open `/install` and select a language.
-6. Enter the database connection, create the schema, and create the first administrator account.
-
-The installer creates the current TinyCat schema and writes `config.php`, which contains the database credentials and is ignored by Git. Once installation is complete, the project root only needs to remain writable when web updates are enabled.
-
-Use HTTPS in production. The supplied Apache rules prevent direct web access to `config.php`, `App/`, `Extensions/`, `lang/`, `migrations/`, `tests/`, `tools/`, and private `storage/` content; equivalent protection is required if the application is adapted to another web server.
-
-When Apache terminates TLS, the bundled `.htaccess` also sends `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Enable `includeSubDomains` only when every current and future subdomain is available over HTTPS. If TLS terminates at a reverse proxy or CDN, configure HSTS there instead (or ensure Apache receives the original HTTPS state).
-
-Current development sources support direct updates from completed TinyCat 9.0.5 and newer, after verifying that `module_installations` is absent. Complete any remaining retirement with original 9.0.5 sources and its explicit backed-up lifecycle. Older installations first follow the immutable signed release chain through 9.0.5.
-
-## Updates
-
-Administrators can check and install signed stable releases under **Admin → Updates**. The updater downloads three GitHub release assets: a curated application ZIP, its manifest, and an Ed25519 signature. It verifies the signature, package hash, every managed file, version compatibility, and safe archive paths before changing the installation.
-
-Before applying files, TinyCat enables maintenance mode and creates a rollback snapshot below `storage/updates/backups/`. It contains only application files that will change or be removed; a database backup is created only when the release has migrations that still need to be applied. Updates never overwrite `config.php`, `storage/`, or `uploads/`. The web-server user needs write access to managed application files while an update is installed; deployments that keep source code read-only can continue to deploy release assets manually.
-
-Database changes are versioned PHP migrations recorded in the shared `migrations` journal. Its `kind` and `stream` distinguish global release history from independently owned schema histories. Fresh installations receive the current schema directly and retain the published migration identities and checksums. See [`docs/operations/updates.md`](docs/operations/updates.md) for package creation, signing, publishing, recovery, and migration rules.
-
-## Bots
-
-The Social module provides bot accounts and feed imports. Create passwordless accounts under **Admin → Bots → Accounts** and RSS or Atom sources under **Admin → Bots → Sources**. Sources run on independent schedules and retain import history to prevent duplicate posts.
-
-See [feed imports](docs/operations/feed-imports.md) for import behavior and
-ownership, and the scheduling examples below for automated execution.
-
-## Scheduled tasks
-
-Core provides the `cleanup` and `site-health` tasks. The Social module adds `feeds`.
-
-The recommended scheduler is the command-line runner:
-
-```bash
-php scheduled-tasks.php --health
-php scheduled-tasks.php --task=cleanup --cleanup-batch=500
-php scheduled-tasks.php --task=feeds --bot-limit=20
-```
-
-Keep independent tasks in separate scheduler entries. For example, poll feeds every two minutes and run cleanup hourly:
-
-```cron
-*/2 * * * * php /path/to/tinycat/scheduled-tasks.php --task=feeds --bot-limit=20
-17 * * * * php /path/to/tinycat/scheduled-tasks.php --task=cleanup --cleanup-batch=500
-```
-
-Routine database cleanup runs at most once per hour and every task has its own database lock. Bot source check intervals decide which feeds are due. Each run imports all new usable items returned by the bounded feed parser (up to 100 entries), retaining GUID history to prevent duplicates. The separate publication interval defaults to 30 minutes. Posts append to the RSS source’s own publication timeline; sources sharing a bot account do not delay each other. The first post appears immediately if that source’s timeline is empty or its previous interval has elapsed. Future posts stay hidden until their publication time. Changing the interval affects subsequent imports only. `--task=all` remains available for simple installations that prefer one scheduler entry.
-
-Cleanup also removes avatars belonging to deleted users after 24 hours, known abandoned upload/cache temporary files after 48 hours, and obsolete update work files under the updater lock. Avatar recovery backups and unrelated files are preserved. Rate-limit buckets are retained for at least 24 hours and twice the longest policy window. Image and cache scans checkpoint their position and bound inspected entries as well as deletions; `has_more` can therefore mean that inspection is still in progress, even when nothing was removed. Directory enumeration can revisit entries after concurrent filesystem changes; subsequent complete passes reconcile them.
-
-Each cleanup participant receives its own batch; pending work in one does not stop the others. Temporary-file cleanup shares its inspection budget across registered directories and reuses capacity left by empty or completed directories in the same invocation. Busy directories keep their scan cursors, and budgets smaller than the directory count rotate their starting point. Filesystem scan results show processed entries alongside changes in the run detail.
-
-Bot duplicate housekeeping inspects up to 1000 eligible posts per invocation and merges at most 500 copies. A lightweight text fingerprint prefilter avoids repeating the historical keeper search for unique texts; exact text bytes, author, links, tags and image metadata still decide every match, with a transactional recheck before merging. The run detail reports inspected candidates even when nothing was merged.
-
-Update backup retention protects the verified snapshot referenced by the latest completed deployment for one-step rollback. Superseded managed snapshots can retire after that replacement commits; failed or unverifiable current operations prevent retirement. Maintenance mode and an active updater block cleanup. See [backup retention](docs/operations/updates.md#scheduled-backup-retention) for configuration and legacy-backup rules.
-
-Site health is a standard scheduled task. Its runs are listed on **Tasks**, filtered to `site-health` (`/admin/cron?task=site-health`); the shared run detail includes the individual checks and measurements. The header action opens connection and scheduling instructions in an on-demand modal. Dashboard and notification links open the relevant run modal directly. Schedule `site-health` once a day, for example `php scheduled-tasks.php --task=site-health` or the HTTPS Basic URL `/api/scheduler/triggers/site-health`. The existing POST/Bearer scheduler API accepts `task=site-health` too. Repeated scheduled calls on the same application-local calendar day are skipped. Manual checks use `POST /api/site-health/checks` with administrator authentication and CSRF, and can run again immediately. Every completed check sends an in-app notification to each active administrator; no email is sent.
-
-Checks cover database connectivity, a cache round trip and configured cache availability, storage/upload write-and-read probes, free disk space, required PHP extensions, recent cleanup/feed executions and update maintenance state. A completed inspection can report OK, warning or critical independently of cron execution success. Results older than 36 hours and failed latest inspections are shown as unknown. This is internal diagnostics: a total application/database outage cannot reliably record or send its own notification and requires external uptime monitoring.
-
-An anonymous HTTP GET also measures the configured `app.url` homepage: TTFB, elapsed request time, DNS/TCP/TLS setup, HTTP status, received bytes and transfer completeness. Responses and headers are discarded. No session, cookies or authorization are forwarded; redirects and proxy use are disabled and TLS certificates remain verified. This server-side sample is not a visitor percentile or a browser page-load measurement. Self-requests need another available web worker; prefer running the health task from CLI on a single-worker installation.
-
-Set the canonical website address in **Admin → Settings → Site → Website URL**. This stored `app.url` overrides the server configuration for both absolute links and health probes. An empty override falls back to `config.php`. Only HTTP(S) URLs without credentials, query strings or fragments are accepted.
-
-Configure `health.http` in `config.php`: `enabled` (default `true`), `ttfb_warning_ms` (`800`), `ttfb_critical_ms` (`1800`), `total_warning_ms` (`2000`), `total_critical_ms` (`4000`) and `timeout_ms` (`5000`, clamped to 1000–30000). A threshold is exceeded strictly above its value. Threshold ordering is normalized. HTTP 4xx/5xx, transport failures, timeouts and incomplete oversized responses are critical; unfollowed redirects are warnings. Missing configuration is explicitly unmeasured. Timings and the limits used are stored together in run history, so changing limits never rewrites older results.
-
-When command-line scheduling is unavailable, use the protected HTTP endpoint shown in **Admin → Scheduled tasks**:
-
-```bash
-curl -X POST -H "Authorization: Bearer TOKEN" "https://example.test/api/scheduler/executions?task=feeds"
-curl -X POST -H "Authorization: Bearer TOKEN" "https://example.test/api/scheduler/executions?task=cleanup"
-```
-
-For URL-only hosting schedulers such as Webglobe, use `https://example.test/api/scheduler/triggers/feeds` or `/api/scheduler/triggers/cleanup` with HTTP Basic authentication: username `scheduler`, password equal to the cron token. HTTPS is required. GET runs the selected task with default options; HEAD only verifies availability. The token never belongs in the URL.
-
-An authenticated `GET /api/scheduler/health` checks connectivity without running a task. HTTP calls require the `Authorization: Bearer TOKEN` header. Query-string tokens are not accepted. The old HTTP `/scheduled-tasks.php` endpoint returns 410; the file remains the CLI entry point. CLI output uses the same JSON envelope as the API.
-
-## Privacy and security defaults
-
-- Registration does not require an email address, phone number, or third-party identity provider.
-- Sessions, CSRF tokens, password hashing, login captcha, and action rate limits are built in.
-- Remote link and feed requests reject private and reserved network addresses.
-- Google Analytics is optional, disabled until configured, and integrated with the consent UI.
-- SMTP, Google Analytics, and external web-cron services are optional integrations.
-
-See `/privacy` on an installed site for the user-facing data and cookie policy generated by the application.
-
-## Security testing
-
-The versioned test suite includes security and authorization regressions.
-See the [test guide](tests/README.md) for available groups and requirements.
-
-## Development quality gates
-
-Runtime diagnostics are configured once through `app.debug`: `'on'` displays
-errors, `'off'` disables diagnostics, and `'log'` writes JSON Lines to private
-`storage/debug.log`. See the [configuration example](config.example.php) and
-[debugging guide](docs/operations/debugging.md).
-
-See the [documentation index](docs/README.md) for development contracts,
-API reference, maintenance procedures and performance tooling.
-
-Production does not use Composer or load `vendor/`. Composer installs only the
-development analyzer used by the local and CI preflight:
-
-Development checks also require Node.js 24 for the JSON AJAX client tests.
-No Node.js runtime or npm dependency is required on production servers.
-
-```bash
+```sh
+php tools/modules/prepare.php
 composer install
-composer preflight
 ```
 
-Choose checks according to the affected behavior; see the
-[test guide](tests/README.md) for targeted PHP and frontend commands.
-The full preflight runs source quality checks and the complete canonical test
-suite. It is intended for changes whose integration impact requires full
-verification. Module ownership and HTTP transport are documented in
-[the module guide](docs/development/modules.md).
+Canonical test runners and non-core builds prepare module sources automatically.
+The default core build does not require them. Composer installs development tools
+only; keep `composer.lock` so local and CI checks use the same versions.
+Frontend tests require Node.js 24; native browser scenarios have additional
+requirements described in the [test guide](tests/README.md).
 
-PHPStan checks production PHP at level 8 using `phpstan.neon`.
-New findings fail the build.
-Tests and development tools are excluded from signed production packages.
+Choose targeted checks according to the affected behavior. Full
+`composer preflight` is available for changes requiring complete verification.
+See [repository instructions](AGENTS.md), the [documentation index](docs/README.md),
+[development tools](tools/README.md) and [module authoring](docs/development/module-authoring.md).
 
 ## Project layout
 
-- `index.php` is the HTTP front controller; built-in modules register their own routes.
-- `scheduled-tasks.php` is the CLI adapter for the same execution service used by the authenticated scheduler API.
-- `App/Core/Runtime/` owns runtime initialization and loading.
-- `modules/Social/src/Bots/` owns social feed imports and bot administration in the source checkout.
-- `App/Core/Updates/` contains signed application updates and the migration registry.
-- Other `App/` directories contain domain modules and shared infrastructure.
-- Module page handlers live under `App/Modules/<Name>/src/`; private templates and partials live in `App/Modules/<Name>/templates/`. Core services use `App/Core/<Name>/`.
-- `App/Core/Ui/assets/` contains shared UI sources; individual core functions, modules and themes own their remaining assets. Root `assets/build/` contains generated public outputs only.
-- `App/Modules/<Name>/lang/<locale>.json` contains module-owned translations; owners declare server-only email templates through `resources.emails`. `lang/<locale>.json` declares language names.
-- Module manifests explicitly declare JavaScript translation dependencies; component definitions declare theirs through static `t` references. Release builds emit hashed page catalogs and OPcache-compatible PHP catalogs in `App/Core/Support/compiled/`.
-- `storage/` contains private runtime state; public compiled assets live in `assets/build/`.
-- `uploads/` contains user and site media.
-- `tools/` contains versioned development and release utilities; it is excluded from production packages and blocked from web access.
+| Path | Purpose |
+| --- | --- |
+| `App/Core/` | Framework services, runtime and shared UI |
+| `App/Modules/` | Installed modules; ignored prepared copies in a source checkout |
+| `modules/` | Canonical reference module sources and signed download catalog |
+| `App/Themes/` | Optional public layouts |
+| `index.php` | HTTP front controller |
+| `scheduled-tasks.php` | CLI entry for the shared task runner |
+| `assets/build/` | Generated public assets and manifest |
+| `storage/` | Private runtime state |
+| `uploads/` | User and installation files |
+| `docs/`, `tests/`, `tools/` | Documentation and development resources |
+
+Tests, development tools and Composer dependencies are excluded from signed
+production packages. The [module catalog guide](modules/README.md) explains
+source preparation and package publishing.
 
 ## License
 
 Copyright (C) 2026 TinyCat contributors.
 
-TinyCat is licensed solely under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`), with no permissive or proprietary alternative license. This strong copyleft license requires modified versions offered as a network service to provide their Corresponding Source to the service's users under the same license.
+TinyCat is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE)
+(`AGPL-3.0-or-later`). Modified versions offered as a network service must provide
+Corresponding Source to their users under that license.

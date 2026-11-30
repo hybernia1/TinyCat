@@ -48,6 +48,7 @@ a vztah k referencím, provozním návodům a historickým podkladům:
 - [Podepsané aktualizace, vydávání a obnova](operations/updates.md).
 - [Instalace a aktivace modulů](operations/module-deployment.md).
 - [Runtime diagnostika](operations/debugging.md).
+- [Plánování úloh, úklid a site health](operations/scheduled-tasks.md).
 - [Feedové importy Socialu](operations/feed-imports.md).
 - [Úklid duplicit botích příspěvků](operations/bot-duplicate-cleanup.md).
 - [Jednorázová optimalizace odkazů](operations/link-optimization.md).

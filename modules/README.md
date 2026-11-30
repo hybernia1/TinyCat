@@ -1,7 +1,7 @@
 # TinyCat module catalog
 
 This directory owns the reference module sources and their download catalog.
-[Social](Social/) is the reference module. Its manifest, PHP, templates,
+[Social](Social/README.md) is the optional reference module. Its manifest, PHP, templates,
 translations, assets and immutable migrations live together under `Social/`.
 The catalog's source path is relative to this directory; it is not a download URL.
 

@@ -9,7 +9,7 @@ jsou dostupné v administraci a historii úloh.
 Úspěšný zápis statusu a jeho GUID je atomický. Odmítnutá položka ani technická
 chyba GUID nespotřebuje. Přílohy a odkazová metadata se připravují před zápisem;
 síťové požadavky podléhají společným kontrolám. Podrobnosti plánování a příklady
-spouštění jsou v [README](../../README.md#bots).
+spouštění jsou v [návodu modulu Social](../../modules/Social/README.md#bots-and-feed-imports).
 
 Core/Feeds obsahuje parser vstupních formátů. Parser vrací text
 a původní HTML (`description_html`, `content_html`) bez redakčního čištění.
