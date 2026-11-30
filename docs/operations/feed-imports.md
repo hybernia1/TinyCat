@@ -38,5 +38,3 @@ jeho publikace. Položka se přeskočí také tehdy, pokud její normalizovanou 
 nebo položky jiného zdroje. Změněný GUID proto sám o sobě neumožní opakování.
 
 Při ručním nasazení použij odpovídající Core i Social a sestavené assety.
-Nasazení samostatné aplikace `feeds/` je oddělené; updater TinyCatu ji nespravuje.
-Podrobnosti jejího provozu jsou v [README aplikace feeds](../../feeds/README.md).

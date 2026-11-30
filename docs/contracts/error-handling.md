@@ -68,5 +68,4 @@ Regrese: `php tests/run.php --only=tests/infrastructure/debug.php,tests/infrastr
 První skupina kontroluje transport a režimy v oddělených procesech, druhá
 selhání rozhodovacích kontrol, obnovitelný fallback a hranice diagnostiky.
 Browserové chyby používají klientský lifecycle a API transport; neodesílají
-se automaticky do serverového debug logu. Samostatná aplikace `feeds/`
-má vlastní runtime a tento kontrakt ji nepřipojuje k TinyCat.
+se automaticky do serverového debug logu.

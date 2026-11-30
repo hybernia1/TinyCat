@@ -24,8 +24,8 @@ CLI OPcache ponech vypnutý pro testy přepisující PHP fixture.
 | Výchozí cache vývojového CLI | `E:/laragon/tmp/tinycat-development-cache` |
 | Vývojové reporty, nástroje a klíče | `.work/` v checkoutu |
 
-Ignorované `config.php` a `feeds/config.php` v checkoutu jsou lokální CLI/test
-odkazy na externí konfigurace. Nepatří do distribučního balíčku ani do Gitu.
+Ignorovaný `config.php` v checkoutu je lokální CLI/test odkaz na externí
+konfiguraci. Nepatří do distribučního balíčku ani do Gitu.
 Testovací `TINYCAT_CACHE_DIRECTORY` má přednost před výchozí vývojovou cache;
 žádný test nesmí používat cache živé instalace. Vývojové výstupy ukládej podle
 [pravidel storage](storage.md#development-outputs).
@@ -45,8 +45,8 @@ načítá novou verzi. Pro související změnu modulu přenes společně PHP, m
 `modules/<Name>/` mapuj na `E:/laragon/www/tinycat/App/Modules/<Name>/`;
 kořenové `modules/` ani přípravný nástroj do instalace nekopíruj.
 
-Synchronizace nesmí přepsat živý `config.php`, `feeds/config.php`, `storage`,
-`uploads` ani `feeds/var`. Nekopíruj `.git`, `vendor`, testy nebo dev nástroje
+Synchronizace nesmí přepsat živý `config.php`, `storage`, `uploads` ani
+data jiných aplikací. Nekopíruj `.git`, `vendor`, testy nebo dev nástroje
 do webu. Nepoužívej zrcadlení celého kořene s mazáním cíle. Mazání nahrazených
 runtime souborů musí vycházet z konkrétní změny nebo updateru.
 Provozní CLI spusť z externí instalace; vývojový checkout není provozní root.

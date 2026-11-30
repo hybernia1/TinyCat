@@ -16,8 +16,7 @@ Set `app.debug` in the private `config.php` (the source repository also provides
 The default is `'off'`; legacy boolean `true`/`false` mean `'on'`/`'off'`.
 Unknown values fail closed to `'off'`. Quote the strings in PHP configuration.
 The policy is installed when core loads configuration, before modules start,
-and applies to HTTP, CLI and scheduler execution. The independent `feeds/`
-application has its own configuration and is outside this runtime.
+and applies to HTTP, CLI and scheduler execution.
 
 The log uses JSON Lines: one UTF-8 JSON object per line, with `time` (UTC
 RFC 3339), `level`, `message`, `file`, `line`, and nullable `exception` class.

@@ -87,7 +87,6 @@ $tests = [
     'Asset dependency graph' => 'tests/assets/graph.php',
     'Installed asset build delivery' => 'tests/assets/prepared.php',
     'Built-in Bots' => 'tests/domains/bots/run.php',
-    'Standalone ČSFD cinema premieres' => 'tests/domains/bots/csfd-premieres.php',
     'Bot publication queue' => 'tests/domains/bots/queue.php',
     'Per-feed publication queues' => 'tests/domains/bots/feed-queue.php',
     'Bot duplicate housekeeping' => 'tests/domains/bots/duplicate-cleanup.php',

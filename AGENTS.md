@@ -140,7 +140,6 @@ vývojové nástroje nekopíruj do produkční distribuce.
   HTTP tok drží `Core/Runtime/HttpKernel`, `Core/Ui/Platform` jako `tinycat.core` poskytuje úzkou `HttpPolicy`; Social dodává lazy `PlayerOrigins` přes `Contributions/Registries`.
 - Doménové testy patří do `tests/domains/`, helpery do `tests/support/`
   a fixture/workers do `tests/fixtures/`. Workers nejsou samostatné testy.
-  `feeds/` je nadále samostatná aplikace s vlastním README.
 
 Pro nový modul začni [manuálem tvorby modulů](docs/development/module-authoring.md).
 Podrobnosti: [core a moduly](docs/development/core-and-modules.md),
@@ -175,7 +174,7 @@ Podrobnosti: [core a moduly](docs/development/core-and-modules.md),
 
 ## Data, migrace a aktualizace
 
-`config.php`, `feeds/config.php`, klíče, `storage/` a `uploads/` obsahují lokální
+`config.php`, klíče, `storage/` a `uploads/` obsahují lokální
 konfiguraci nebo data. Ignorování Gitem není souhlas k odstranění. Při úklidu
 rozlišuj pracovní artefakty, aktivní závislosti, zálohy a média. Nepoužívej
 plošné mazání ignorovaných souborů. Testovací data a reporty drž odděleně

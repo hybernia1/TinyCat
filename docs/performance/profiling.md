@@ -552,13 +552,13 @@ The readiness regression separately confirms one schema query without the former
 redundant `SELECT 1`; empty schema requirements retain the connectivity probe.
 
 Consumer review covered core Identity, Settings, Notifications, module readiness,
-Social publication/import/export/cleanup paths, and the standalone feeds app.
+and Social publication/import/export/cleanup paths.
 Social runtime queries use the shared connection; explicit PDO in schema factories
 is intentional. Publication and feed GUID writes share a transaction, downloads
 precede locks, public exports select bounded IDs before details, and notification
 subjects hydrate in batches. Avatar replacement intentionally owns its PDO
 transaction and filesystem compensation; converting it mechanically would change
-its rollback guarantees. Standalone `feeds/` has no database dependency.
+its rollback guarantees.
 
 Account deletion's separate post-commit loop was moved to the shared runner, so
 one owner's failing cleanup does not prevent the remaining owners' effects.

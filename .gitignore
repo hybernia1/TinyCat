@@ -1,5 +1,6 @@
 # Local environment
 /config.php
+/feeds/
 
 # Runtime data
 /storage/*
