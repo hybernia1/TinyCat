@@ -16,6 +16,8 @@ use TinyCat\Core\Text\Text;
 /** Administrator's publication queue for all bot accounts. */
 final class Queue
 {
+    public const SORT = ['columns' => ['bot' => 'u.username', 'source' => 'bs.name', 'body' => 'c.body', 'published_at' => 'c.published_at'], 'default' => 'c.published_at ASC, c.id ASC', 'tie' => 'c.id'];
+
     /** @return array<string, mixed> */
     public static function payload(): array
     {
@@ -28,7 +30,7 @@ final class Queue
         $source = Administration::sourceFilter(Web::get('source', ''));
         if (!array_key_exists($source, $sources)) { $source = ''; }
         $filters = ['q' => AdminViews::admin_filter_text((string) Web::get('q', '')), 'bot' => $bot > 0 ? (string) $bot : '',
-            'status' => in_array($status, \TinyCat\Core\Identity\Administration::statuses(), true) ? $status : '', 'source' => $source] + AdminViews::sortState(\TinyCat\Social\Bots\Sorting::queue());
+            'status' => in_array($status, \TinyCat\Core\Identity\Administration::statuses(), true) ? $status : '', 'source' => $source] + AdminViews::sortState(self::SORT);
         $query = new Query('SELECT c.id, c.body, c.published_at, u.id AS bot_id, u.username, u.status, bs.id AS source_id, bs.name AS source_name
             FROM social_posts c INNER JOIN users u ON u.id = c.author_id
             LEFT JOIN bot_source_posts bsp ON bsp.content_id = c.id LEFT JOIN bot_sources bs ON bs.id = bsp.source_id');
@@ -40,10 +42,10 @@ final class Queue
         $pagination = AdminViews::paginationMeta($query->count(), AdminViews::admin_page(), AdminViews::admin_per_page());
         $params = $filters + ['per_page' => $pagination['per_page']];
         $items = [];
-        foreach ($query->order(AdminViews::sortOrder(\TinyCat\Social\Bots\Sorting::queue(), $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all() as $row) {
+        foreach ($query->order(AdminViews::sortOrder(self::SORT, $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all() as $row) {
             $id = (int) $row['id'];
             $items[] = ['id' => $id, 'bot_id' => (int) $row['bot_id'], 'username' => (string) $row['username'], 'status' => (string) $row['status'],
-                'bot_url' => '/admin/social/bots/' . (int) $row['bot_id'], 'excerpt' => Text::plain_text_limit((string) $row['body'], 180),
+                'bot_url' => Resource::accountUrl((int) $row['bot_id']), 'excerpt' => Text::plain_text_limit((string) $row['body'], 180),
                 'published_at' => Dates::dateIso((string) $row['published_at']), 'can_publish' => $row['status'] === 'active',
                 'source' => Resource::postSource($row, (int) $row['bot_id']),
                 'edit_url' => '/api/social/bots/accounts/' . (int) $row['bot_id'] . '/posts/' . $id . '/management?panel=edit',
@@ -53,7 +55,7 @@ final class Queue
         $navigation = AdminViews::admin_pagination_view_data($pagination, $list['endpoint'], $list['target'], $params, historyPath: $list['path']);
         unset($navigation['target']);
         return ['items' => $items, 'filters' => $filters, 'pagination' => $pagination, 'bots' => $bots, 'sources' => $sources, 'statuses' => \TinyCat\Core\Identity\Administration::statuses(),
-            'sorting' => AdminViews::sortHeadings(\TinyCat\Social\Bots\Sorting::queue(), $params), 'navigation' => $navigation];
+            'sorting' => AdminViews::sortHeadings(self::SORT, $params, $list), 'navigation' => $navigation];
     }
 
     public static function listing(?string $message = null): Result

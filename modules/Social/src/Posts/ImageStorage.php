@@ -23,19 +23,10 @@ final class ImageStorage
         ));
     }
 
-    private static function current(): RasterStorage
+    public static function current(): RasterStorage
     {
         $storage = FilePurpose::current('social.post-images');
         return $storage instanceof RasterStorage ? $storage : throw new \LogicException('Post images require raster storage.');
     }
 
-    /** @param array<mixed> $file
-     * @return array<mixed> */
-    public static function upload(array $file): array { return self::current()->upload($file); }
-    /** @return array<mixed> */
-    public static function fromRemote(string $url): array { return self::current()->fromRemote($url); }
-    public static function url(string $path): string { return self::files()->url($path); }
-    public static function delete(string $path): void { self::files()->delete($path); }
-    /** @return array{changed: int, has_more: bool} */
-    public static function cleanupOrphans(int $limit, string $relativeDirectory = ''): array { return self::files()->cleanupOrphans($limit, $relativeDirectory); }
 }

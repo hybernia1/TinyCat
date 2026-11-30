@@ -31,7 +31,7 @@ a vztah k referencím, provozním návodům a historickým podkladům:
 
 ## Vývoj
 
-- [Tvorba modulu — vstupní manuál a příklady](development/module-authoring.md).
+- [Tvorba modulu — standardní struktura, deklarativní administrace a vývojové příkazy](development/module-authoring.md).
 - [Core, vlastnictví modulů a inicializace](development/core-and-modules.md).
 - [Moduly a HTTP transport](development/modules.md).
 - [Doménová data](development/domain-storage.md).

@@ -7,6 +7,8 @@ use DomainException;
 
 final class Reports
 {
+    public const SORT = ['columns' => ['content' => 'c.body', 'reason' => 'cr.reason', 'status' => 'CASE WHEN rc.open_count > 0 THEN 0 ELSE 1 END'], 'default' => 'CASE WHEN rc.open_count > 0 THEN 0 ELSE 1 END, rc.latest_reported_at DESC, cr.id DESC', 'tie' => 'cr.id'];
+
     public const REPORT_NOTE_MAX_LENGTH = 1000;
     public const REASON_IDS = ['spam', 'illegal', 'malware', 'abuse', 'other'];
 
@@ -105,11 +107,11 @@ final class Reports
         $definition = \TinyCat\Core\Ui\Admin\Definitions::get('social.moderation-reports');
         $query = self::reportsQuery();
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
-        $filters = self::filters() + ['per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Social\Moderation\Reports::sorting());
+        $filters = self::filters() + ['per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORT);
         return [
-            'items' => array_map(static fn (array $report): array => Resource::report($report) + ['action_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($definition['endpoint'] . '/' . (int) $report['id'], $filters + ['page' => $pagination['page']])], $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Social\Moderation\Reports::sorting()))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
+            'items' => array_map(static fn (array $report): array => Resource::report($report) + ['action_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($definition['endpoint'] . '/' . (int) $report['id'], $filters + ['page' => $pagination['page']])], $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORT))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
             'filters' => $filters, 'pagination' => $pagination,
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Social\Moderation\Reports::sorting(), $filters),
+            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORT, $filters, $definition),
             'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
         ];
     }
@@ -181,6 +183,4 @@ final class Reports
         return $query;
     }
 
-    /** @return array{string, string, string, array<string, string>, string, string} */
-    public static function sorting(): array { return \TinyCat\Core\Ui\Admin\Definitions::sorting('social.moderation-reports', ['content' => 'c.body', 'reason' => 'cr.reason', 'status' => 'CASE WHEN rc.open_count > 0 THEN 0 ELSE 1 END'], 'CASE WHEN rc.open_count > 0 THEN 0 ELSE 1 END, rc.latest_reported_at DESC, cr.id DESC', 'cr.id'); }
 }

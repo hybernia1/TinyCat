@@ -21,7 +21,7 @@ final class Resource
             'reason' => (string) ($report['reason'] ?? 'other'),
             'status' => (int) ($report['open_count'] ?? 0) > 0 ? 'open' : (string) ($report['status'] ?? 'reviewed'),
             'reported_at' => $at !== '' ? \TinyCat\Support\Dates::dateIso($at) : '',
-            'permalink_url' => (int) ($report['existing_content_id'] ?? 0) > 0 ? \TinyCat\Social\Posts\Posts::status_url((int) ($report['content_id'] ?? 0)) : '',
+            'permalink_url' => (int) ($report['existing_content_id'] ?? 0) > 0 ? \TinyCat\Social\Posts\Repository::url((int) ($report['content_id'] ?? 0)) : '',
             'context' => \TinyCat\Social\Posts\Resource::context($report),
             'note' => (string) ($report['note'] ?? ''),
         ];

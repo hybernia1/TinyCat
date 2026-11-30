@@ -9,8 +9,6 @@ use TinyCat\Core\Identity\Integration;
 use TinyCat\Http\Session;
 use TinyCat\Http\Web;
 
-use TinyCat\Core\Ui\Admin\Views as AdminViews;
-use TinyCat\Core\Ui\Markup;
 use TinyCat\Support\Localization;
 use TinyCat\Core\Ui\Components;
 
@@ -47,15 +45,7 @@ final class Pages
         Access::require_admin();
         $payload = Actions::tc_admin_users_api_payload();
         $data = Resource::listing($payload, $payload['pagination']);
-        $definition = \TinyCat\Core\Ui\Admin\Definitions::get('core.users');
-        $content = AdminViews::listCard(
-            Localization::t($definition['title']), $definition['icon'], substr($definition['target'], 1), $definition['filterId'],
-            new Markup(\TinyCat\Core\Ui\Components::render($definition['component'], $data)), primary: true,
-        );
-        \TinyCat\Core\Ui\Page::render([
-            'title' => Localization::t('users.meta_title'), 'current' => $definition['path'],
-            'actions' => AdminViews::modalAction('modal-users-creation', Localization::t('users.new_user'), 'user-plus', '/api/users/creation'),
-        ], $content);
+        \TinyCat\Core\Ui\Admin\Definitions::page('core.users', $data);
     }
 
     public static function login(): void { self::authentication('login'); }

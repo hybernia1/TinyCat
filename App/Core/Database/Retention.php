@@ -25,4 +25,25 @@ final class Retention
             return ['changed' => $changed, 'has_more' => $changed >= $batch && $pending()];
         }, $order, $delete, $pending);
     }
+    /** Sequential owner policies share bounded execution and retain partial counts on failure.
+     * @param list<MaintenanceTask> $tasks */
+    public static function group(string $id, array $tasks, int $order): MaintenanceTask
+    {
+        return new MaintenanceTask($id, static function (int $batch) use ($tasks): array {
+            $results = []; $hasMore = false;
+            try {
+                foreach ($tasks as $task) {
+                    $result = ($task->run)($batch, []);
+                    $results[$task->id] = $result['changed'];
+                    $hasMore = $hasMore || $result['has_more'];
+                    if (!empty($result['error'])) { return ['changed' => array_sum($results), 'has_more' => false, 'error' => $result['error']]; }
+                }
+            } catch (\Throwable $exception) {
+                \TinyCat\Core\Runtime\Failure::report($exception);
+                return ['changed' => array_sum($results), 'has_more' => false, 'error' => \TinyCat\Core\Runtime\Failure::message($exception, 'Operation failed.')];
+            }
+            return ['changed' => array_sum($results), 'has_more' => $hasMore, 'results' => $results];
+        }, $order);
+    }
+
 }

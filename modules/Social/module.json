@@ -1,24 +1,15 @@
 {
-  "format": 1,
+  "format": 2,
   "coreApi": 1,
   "id": "tinycat.social",
   "namespace": "TinyCat\\Social\\",
   "requires": [],
-  "providers": {
-    "services": "TinyCat\\Social\\Module",
-    "routes": "TinyCat\\Social\\Module",
-    "schema": "TinyCat\\Social\\Module",
-    "contributions": "TinyCat\\Social\\Module"
-  },
-  "resources": {
-    "translations": "lang",
-    "emails": "emails",
-    "templates": "templates",
-    "migrations": "migrations",
-    "assets": "assets/module.json",
-    "components": "assets/components.json",
-    "componentExtensions": "assets/component-extensions.json"
-  },
+  "providers": [
+    "services",
+    "routes",
+    "schema",
+    "contributions"
+  ],
   "distribution": {
     "product": "tinycat.social",
     "legacy": false,
@@ -29,5 +20,73 @@
   "legacyReadRoutes": [
     "/api/statuses/{id:[0-9]+}/links/{hash:[a-f0-9]{64}}",
     "/api/statuses/{id:[0-9]+}/comments/{commentId:[0-9]+}/links/{hash:[a-f0-9]{64}}"
-  ]
+  ],
+  "menu": {
+    "title": "social.title",
+    "icon": "message-circle",
+    "order": 30
+  },
+  "admin": {
+    "social.bot-queue": {
+      "path": "bots/queue",
+      "api": "bots/queue",
+      "target": "#bot-queue-list",
+      "component": "bots/queue",
+      "filter": "bots/queue-filter-form",
+      "filterId": "bot-queue-filter-modal",
+      "title": "bots.queue_title",
+      "icon": "clock",
+      "load": "Bots\\Queue::payload",
+      "assets": "social.bots",
+      "menu": 30
+    },
+    "social.bot-creation": {
+      "api": "bots/accounts",
+      "target": "#bot-accounts-list",
+      "title": "bots.accounts_title",
+      "icon": "users",
+      "editor": {
+        "creation": "bots/accounts/creation",
+        "fields": "bots/account-creation-fields",
+        "title": "bots.new_account",
+        "submit": "common.create",
+        "icon": "user-plus"
+      },
+      "path": "bots/accounts",
+      "component": "bots/accounts",
+      "filter": "bots/account-filter-form",
+      "filterId": "bot-accounts-filter-modal",
+      "assets": "social.bots",
+      "menu": 10,
+      "load": "Bots\\Administration::accountsPayload"
+    },
+    "social.bot-sources": {
+      "path": "bots/sources",
+      "api": "bots/sources",
+      "target": "#bots-list",
+      "title": "bots.sources_title",
+      "icon": "rss",
+      "component": "bots/sources",
+      "filter": "bots/source-filter-form",
+      "filterId": "bots-filter-modal",
+      "assets": "social.bots",
+      "menu": 20,
+      "load": "Bots\\Administration::payload",
+      "actions": "bots/source-create-action"
+    },
+    "social.moderation-reports": {
+      "path": "moderation/reports",
+      "endpoint": "moderation/reports",
+      "api": "moderation",
+      "target": "#moderation-reports",
+      "component": "moderation/reports",
+      "filter": "moderation/filter-form",
+      "filterId": "moderation-filter-modal",
+      "title": "moderation.reports_title",
+      "icon": "flag",
+      "load": "Moderation\\Reports::tc_admin_moderation_reports_payload",
+      "assets": "social.moderation",
+      "menu": 40
+    }
+  }
 }

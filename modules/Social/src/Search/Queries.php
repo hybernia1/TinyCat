@@ -7,24 +7,6 @@ use TinyCat\Database\Connection;
 
 final class Queries
 {
-    public const int MAX_QUERY_LENGTH = 80;
-
-    public static function public_search_normalize_query(string $query): string
-    {
-        return trim((string) preg_replace('/\s+/u', ' ', $query));
-    }
-
-    public static function length(string $query): int
-    {
-        return mb_strlen($query, 'UTF-8');
-    }
-
-    public static function public_search_query_too_short(string $query): bool
-    {
-        $length = self::length($query);
-        return $length < 2 || $length > self::MAX_QUERY_LENGTH;
-    }
-
     public static function public_search_excerpt(string $text, string $query, int $limit = 120): string
     {
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
@@ -53,7 +35,7 @@ final class Queries
 
     /**
      * @param array<mixed> $item
-     * @return array<mixed>
+     * @return array<string, mixed>
      */
     public static function public_search_content_result(array $item, string $query, ?string $excerptText = null): array
     {
@@ -67,7 +49,7 @@ final class Queries
             'type' => 'content',
             'title' => (string) ($item['author_name'] ?? ''),
             'excerpt' => \TinyCat\Social\Search\Queries::public_search_excerpt($excerptText, $query, 120),
-            'url' => \TinyCat\Social\Posts\Posts::status_url($id),
+            'url' => \TinyCat\Social\Posts\Repository::url($id),
             'author_url' => \TinyCat\Social\Profiles\Profiles::author_url($authorId),
             'published_at' => $publishedAt !== '' ? \TinyCat\Support\Dates::dateIso($publishedAt) : '',
             'avatar_url' => \TinyCat\Social\Profiles\Profiles::avatarUrl($item),
@@ -75,7 +57,7 @@ final class Queries
     }
 
     /**
-     * @return array<mixed>
+     * @return list<array<string, mixed>>
      */
     public static function public_search_suggestion_tags(string $query, int $limit): array
     {
@@ -120,7 +102,7 @@ final class Queries
     }
 
     /**
-     * @return array<mixed>
+     * @return list<array<string, mixed>>
      */
     public static function public_search_suggestion_users(string $query, int $limit): array
     {
@@ -198,9 +180,8 @@ final class Queries
     /** @return array<mixed> */
     public static function public_search_content_rows(string $query, int $limit, string $cursorAt = '', int $cursorId = 0, string $media = ''): array
     {
-        $query = self::public_search_normalize_query($query);
-        $length = self::length($query);
-        if ($length < 3 || $length > self::MAX_QUERY_LENGTH) {
+        $query = \TinyCat\Core\Discovery\Search::normalize($query);
+        if (!\TinyCat\Core\Discovery\Search::valid($query, 3)) {
             return [];
         }
         $limit = max(1, min(51, $limit));
@@ -248,8 +229,8 @@ final class Queries
     }
 
     /** Count exactly the posts visible on the target tag page.
-     * @param array<mixed> $rows
-     * @return array<mixed>
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
      */
     private static function tagCounts(array $rows): array
     {
@@ -271,7 +252,7 @@ final class Queries
     }
 
     /** @param array<string, mixed> $cursor
-     * @return array<mixed>
+     * @return list<array<string, mixed>>
      */
     private static function entities(string $query, string $type, int $limit, array $cursor = []): array
     {
@@ -292,7 +273,7 @@ final class Queries
             $name = (string) $cursor['cursor_name'];
             $selection->where('(search_rank > (? + 0) OR (search_rank = (? + 0) AND (' . $column . ' > ? OR (' . $column . ' = ? AND id > ?))))', $rank, $rank, $name, $name, (int) $cursor['cursor_id']);
         }
-        $rows = $selection->order('search_rank ASC, ' . $column . ' ASC, id ASC')->limit($limit)->all();
+        $rows = array_values($selection->order('search_rank ASC, ' . $column . ' ASC, id ASC')->limit($limit)->all());
         if ($tag) { $rows = self::tagCounts($rows); }
         return array_map(static function (array $row) use ($tag, $query): array {
             $id = (int) $row['id'];
@@ -307,18 +288,17 @@ final class Queries
 
     /** Shared page/API collection using the standard feed continuation contract.
      * @param array<string, mixed> $cursor
-     * @return array<string, mixed>
+     * @return array{query: string, type: string, items: list<array<string, mixed>>, cursor: array<string, mixed>, done: bool, minimum_length: int, valid_query: bool}
      */
     public static function collection(string $query, string $type = 'content', array $cursor = [], int $limit = 0, string $media = ''): array
     {
         if (\TinyCat\Http\Validator::validate($cursor, ['cursor_at' => 'string|max:19', 'cursor_id' => 'integer|min:1', 'cursor_rank' => 'integer|min:0|max:2', 'cursor_name' => 'string|max:120']) !== []) { throw new \TinyCat\Http\HttpException('Invalid search cursor.', 422, 'validation_error'); }
-        $query = self::public_search_normalize_query($query);
+        $query = \TinyCat\Core\Discovery\Search::normalize($query);
         $media = \TinyCat\Social\Posts\Archive::type($media);
         $type = in_array($type, ['content', 'users', 'tags'], true) ? $type : 'content';
         $limit = $limit > 0 ? min(50, $limit) : \TinyCat\Social\Posts\Feed::public_status_page_limit();
         $minimum = $type === 'content' ? 3 : 2;
-        $length = self::length($query);
-        $valid = $length >= $minimum && $length <= self::MAX_QUERY_LENGTH;
+        $valid = \TinyCat\Core\Discovery\Search::valid($query, $minimum);
         $items = [];
         $nextCursor = [];
         if ($valid) {
@@ -333,7 +313,7 @@ final class Queries
             }
         }
         $done = count($items) <= $limit;
-        $items = array_slice($items, 0, $limit);
+        $items = array_values(array_slice($items, 0, $limit));
         foreach ($items as &$item) { unset($item['cursor_rank'], $item['cursor_name']); }
         unset($item);
         return ['query' => $query, 'type' => $type, 'items' => $items, 'cursor' => $done ? [] : $nextCursor, 'done' => $done,

@@ -161,9 +161,13 @@ limity; náhled čerpá ze stejné definice.
 
 ## Registrace stránek a navigace
 
-Serverový vstup zůstává `Router`. `Router::page($group, $path, $handler,
-$resource, $query)` registruje veřejnou GET/HEAD stránku a její lazy datový
-callback současně. Doménová viditelnost i příprava dat patří callbacku vlastníka.
+Serverový vstup zůstává `Router`. `Router::page($group, $path, $resource,
+$respond, $query, $canonical)` registruje veřejnou GET/HEAD stránku a její lazy
+datový callback současně. HTML i klientská navigace volají tentýž loader;
+HTML předá výsledek callbacku `$respond`. Chybějící resource řeší core jako 404.
+Volitelný lazy `$canonical` vrací cílovou lokální URL přesměrování, nebo `null`;
+core provádí přesměrování pouze u GET. Doménová viditelnost i příprava dat
+patří callbacku vlastníka. Registrace žádný z callbacků nevyhodnocuje.
 `Router::pageResource()` řeší cestu stejným matcherem; skupina omezuje výběr
 na přispívajícího vlastníka. Kořen `/` respektuje homepage vybranou core.
 Neúspěšná registrace poskytovatele vrátí zpět trasy i jejich metadata.
@@ -173,6 +177,13 @@ pro klientskou navigaci. Modul nedržuje druhý ruční seznam cest v JavaScript
 Social deklaruje obsluhy, resources, lokalizované cesty a query parametry z jednoho
 seznamu v `PublicPages`. Navigaci, historii a ochranu konceptů nadále řídí
 `TinyCat.navigation` a společnou navigaci seznamů.
+
+Loadery Socialu vracejí přímo kanonický resource stránky, nikoli meziformát
+`context`. `Feed::collection()` sdílí výběr, výběrový kurzor a pokračovací URL
+mezi první stránkou a API. Počáteční a následující dávka mohou mít jiný limit.
+Pokračování vychází z vybraných řádků před opětovnou kontrolou viditelnosti,
+aby souběžné skrytí příspěvku nezastavilo stránkování. SQL plány globálního,
+autorského a tagového feedu zůstávají v Socialu.
 
 Klientská navigace stránky registruje
 `TinyCat.navigation.registerPage({ accepts, target, load, apply })`.

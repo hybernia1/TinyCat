@@ -50,7 +50,7 @@ final class RateLimitPolicy
     /** Keep at least a day, and two complete windows when policy grows. */
     public static function retentionSeconds(): int
     {
-        $windows = [self::LOGIN_CAPTCHA_WINDOW];
+        $windows = [self::LOGIN_CAPTCHA_WINDOW, 3600];
         foreach (self::$retention as $declared) { array_push($windows, ...$declared); }
         foreach (self::$requests as $rule) { $windows[] = $rule['window']; }
         foreach (self::REQUESTS as $rule) { $windows[] = $rule['window']; }

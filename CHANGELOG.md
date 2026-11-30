@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.0.0 - 2026-11-30
+
+- Require functional module manifest format 2 with one registration entry, conventional resources and declarative administration/menu definitions. Remove legacy provider maps and add the development module create/check command.
+- Share public page loaders, canonical resources, feed continuation and document metadata between HTML and API. Reduce Social page, sorting, image, search and discussion adapters without changing schema history or published content URLs.
+- Own search request budgets and CAPTCHA in core. Use `/api/search/challenges`; remove the Social challenge and duplicate blocked-URL APIs. Account search allows 900 attempts per hour independently of Social reputation.
+- Keep maintenance progress in scheduler history, compose bounded SQL retention, reuse file recovery and centralize notification mutations. Preserve task IDs, partial results, inactive-owner references, transaction boundaries and rollback.
+- Publish matching Core and Social 10.0.0 packages. Third-party modules must adopt manifest format 2 and the documented search/page contracts. No database migration is introduced.
+
 ## 9.2.0 - 2026-11-29
 
 - Default release builds to core without functional modules. Discover complete signed update assets for the installed product across a bounded set of stable releases, so newer module-only releases do not block core updates. Invalid signatures and manifests still stop discovery.

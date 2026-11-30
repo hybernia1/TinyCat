@@ -28,7 +28,7 @@ final class Resource
         $segments = $presentation['segments'];
         $at = (string) ($item['published_at'] ?? '');
         return [
-            'id' => $id, 'url' => Posts::status_url($id), 'constraints' => self::constraints(),
+            'id' => $id, 'url' => \TinyCat\Social\Posts\Repository::url($id), 'constraints' => self::constraints(),
             'author' => self::author($item),
             'body' => $body,
             'editable_body' => Mentions::mentions_for_editing((string) ($item['body'] ?? '')),
@@ -37,8 +37,8 @@ final class Resource
             'published_at' => $at !== '' ? \TinyCat\Support\Dates::dateIso($at) : '',
             'status' => (string) ($item['status'] ?? 'published'),
             'context' => self::context($item),
-            'login_url' => \TinyCat\Core\Identity\Login::auth_url_with_next('/login', Posts::status_url($id)),
-            'login_modal_url' => \TinyCat\Core\Identity\Login::auth_modal_url('login', Posts::status_url($id)),
+            'login_url' => \TinyCat\Core\Identity\Login::auth_url_with_next('/login', \TinyCat\Social\Posts\Repository::url($id)),
+            'login_modal_url' => \TinyCat\Core\Identity\Login::auth_modal_url('login', \TinyCat\Social\Posts\Repository::url($id)),
             'image' => ['url' => \TinyCat\Social\Posts\Images::status_image_url($item), 'description' => \TinyCat\Core\Text\Text::excerpt(Links::status_strip_external_urls((string) ($item['body'] ?? '')), 120), 'author' => trim((string) ($item['author_name'] ?? '')) ?: \TinyCat\Core\Ui\Site::site_name()],
             'links' => $presentation['links'],
             'likes_count' => (int) ($item['likes_count'] ?? 0),
@@ -126,6 +126,24 @@ final class Resource
         }
         Mentions::author_mention_users_by_ids($mentionIds);
         if ($user !== null) { Comments::status_preload_comment_tree_user_likes($comments, (int) $user['id']); }
+    }
+
+    /**
+     * @param array<mixed> $user
+     * @return array<mixed>
+     */
+    public static function summary(int $contentId, array $user): array
+    {
+        $userId = (int) ($user['id'] ?? 0);
+        $liked = $userId > 0 && \TinyCat\Social\Discussion\Reactions::status_user_liked($contentId, $userId);
+        $commentsCount = \TinyCat\Social\Discussion\Comments::status_comment_count($contentId);
+
+        return [
+            'id' => $contentId,
+            'likes_count' => \TinyCat\Social\Discussion\Reactions::status_like_count($contentId),
+            'comments_count' => $commentsCount,
+            'liked' => $liked,
+        ];
     }
 
 }

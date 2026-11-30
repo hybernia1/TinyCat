@@ -14,12 +14,11 @@ foreach (range(1, 31) as $number) {
     $seedBotPost->execute([94000 + $number, 'Managed bot post ' . $number, '2999-01-' . sprintf('%02d', $number) . ' 12:00:00']);
 }
 $botPageOptions = ['http' => ['header' => "X-Test-Role: admin\r\nAccept: text/html", 'ignore_errors' => true, 'follow_location' => 0]];
-foreach (['' => 'panel=detail', '?view=page&tab=posts&source=7' => 'tab=posts&source=7&panel=detail'] as $query => $expectedFragment) {
-    $botPage = file_get_contents('http://' . $address . '/admin/social/bots/3' . $query, false, stream_context_create($botPageOptions));
-    $botHeaders = http_get_last_response_headers() ?? [];
-    $assert(str_contains(implode("\n", $botHeaders), 'Location: /admin/social/bots/accounts#modal=social/bots/accounts/3&' . $expectedFragment), 'Direct bot links preserve modal state through the shared resource history.');
-    $assert(!str_contains((string) $botPage, 'data-bot-detail-open') && !str_contains((string) $botPage, 'id="bot-posts-list"'), 'Direct bot links do not render hidden opening markers or a second detail page.');
-}
+file_get_contents('http://' . $address . '/admin/social/bots/3', false, stream_context_create($botPageOptions));
+$botHeaders = http_get_last_response_headers() ?? [];
+$assert(preg_match('/\s404\s/', (string) ($botHeaders[0] ?? '')) === 1, 'The removed intermediate bot detail page is not retained as a redirect.');
+$sourcePage = file_get_contents('http://' . $address . '/admin/social/bots/sources?bot=3', false, stream_context_create($botPageOptions));
+$assert(str_contains($sourcePage, 'data-modal-url="/api/social/bots/sources/management?bot=3"'), 'Declared creation actions retain the selected bot without creating an editor.');
 [$status] = $request('GET', '/api/social/bots/accounts/3/posts');
 $assert($status === 401, 'Bot post administration requires authentication.');
 [$status] = $request('GET', '/api/social/bots/accounts/3/posts', null, 'user');

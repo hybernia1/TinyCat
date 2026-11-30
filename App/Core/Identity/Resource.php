@@ -98,7 +98,7 @@ final class Resource
         $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $params, 'page', 2, $definition['path']);
         unset($navigation['target']);
         return array_replace($data, [
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Core\Identity\ReadModel::sorting(), $params),
+            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Core\Identity\ReadModel::SORT, $params, \TinyCat\Core\Ui\Admin\Definitions::get('core.users')),
             'items' => $items, 'pagination' => $pagination,
             'options' => self::options(),
             'roles' => array_keys($roles),

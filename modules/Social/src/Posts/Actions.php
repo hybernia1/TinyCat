@@ -104,7 +104,7 @@ final class Actions
             ]);
         }
 
-        if ($hasImage && !\TinyCat\Social\Posts\Images::status_images_enabled()) {
+        if ($hasImage && !\TinyCat\Social\Posts\ImageStorage::current()->policy->enabled) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_disabled'), 403, 'status_image_disabled');
         }
 
@@ -116,11 +116,11 @@ final class Actions
         if ($hasImage) { \TinyCat\Core\Security\RequestLimits::requireAllowed('upload', $userId); }
         $preparedLinks = \TinyCat\Social\Posts\Links::prepareLinks($draft->links);
         try {
-            $image = $hasImage ? \TinyCat\Social\Posts\ImageStorage::upload((array) $imageFile) : null;
+            $image = $hasImage ? \TinyCat\Social\Posts\ImageStorage::current()->upload((array) $imageFile) : null;
         } catch (LengthException) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_compression'), 422, 'status_image_compression');
         } catch (\TinyCat\Core\Files\InvalidImage $error) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_invalid', ['size' => \TinyCat\Social\Posts\Images::status_image_max_upload_kb()]), 422, 'status_image_invalid', [], ['size' => \TinyCat\Social\Posts\Images::status_image_max_upload_kb()]);
+            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_invalid', ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]), 422, 'status_image_invalid', [], ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]);
         }
 
         try {
@@ -143,7 +143,7 @@ final class Actions
 
         $data = ['action' => 'create', 'status_id' => $contentId, 'status' => null, 'item' => null, 'message' => \TinyCat\Support\Localization::t('account.messages.status_created'), 'code' => 'status_created'];
         try {
-            $data['status'] = Posts::status_json_summary($contentId, $user);
+            $data['status'] = \TinyCat\Social\Posts\Resource::summary($contentId, $user);
             $resource = \TinyCat\Social\Posts\Feed::public_status_item($contentId);
             $data['item'] = $resource !== null ? Resource::posts([$resource], $user)[0] : null;
         } catch (Throwable $exception) { \TinyCat\Core\Runtime\Failure::report($exception); }
@@ -157,14 +157,14 @@ final class Actions
      */
     public static function status_json_react(int $contentId, array $user, ?bool $desired = null): array
     {
-        $result = \TinyCat\Social\Discussion\Interactions::write('post', $contentId, $user, 'react', desired: $desired);
-        return ['action' => 'react', 'status' => Posts::status_json_summary($contentId, $user)];
+        $result = \TinyCat\Social\Discussion\Interactions::write($contentId, $user, 'react', desired: $desired);
+        return ['action' => 'react', 'status' => \TinyCat\Social\Posts\Resource::summary($contentId, $user)];
     }
 
     /** Cleanup failure cannot turn a committed write into a reported failure. */
     private static function discardImage(string $path): void
     {
-        try { ImageStorage::delete($path); }
+        try { ImageStorage::files()->delete($path); }
         catch (Throwable $exception) { \TinyCat\Core\Runtime\Failure::report($exception); }
     }
 
@@ -253,7 +253,7 @@ final class Actions
         $hasNewImage = $imageFile !== null;
         $removeImage = in_array(\TinyCat\Http\Request::current()->input('remove_image', null), [true, 1, '1', 'true', 'on'], true);
 
-        if ($hasNewImage && !\TinyCat\Social\Posts\Images::status_images_enabled()) {
+        if ($hasNewImage && !\TinyCat\Social\Posts\ImageStorage::current()->policy->enabled) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_disabled'), 403, 'status_image_disabled');
         }
 
@@ -263,11 +263,11 @@ final class Actions
         if ($hasNewImage) { \TinyCat\Core\Security\RequestLimits::requireAllowed('upload', (int) $user['id']); }
         $preparedLinks = \TinyCat\Social\Posts\Links::prepareLinks($payload['links']);
         try {
-            $newImage = $hasNewImage ? \TinyCat\Social\Posts\ImageStorage::upload((array) $imageFile) : null;
+            $newImage = $hasNewImage ? \TinyCat\Social\Posts\ImageStorage::current()->upload((array) $imageFile) : null;
         } catch (LengthException) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_compression'), 422, 'status_image_compression');
         } catch (\TinyCat\Core\Files\InvalidImage $error) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_invalid', ['size' => \TinyCat\Social\Posts\Images::status_image_max_upload_kb()]), 422, 'status_image_invalid', [], ['size' => \TinyCat\Social\Posts\Images::status_image_max_upload_kb()]);
+            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_invalid', ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]), 422, 'status_image_invalid', [], ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]);
         }
 
         try {
@@ -297,7 +297,7 @@ final class Actions
         }
         $data = ['action' => 'update', 'status_id' => $contentId, 'status' => null, 'item' => null, 'message' => \TinyCat\Support\Localization::t('account.messages.status_saved'), 'code' => 'status_saved'];
         try {
-            $data['status'] = Posts::status_json_summary($contentId, $user);
+            $data['status'] = \TinyCat\Social\Posts\Resource::summary($contentId, $user);
             $resource = \TinyCat\Database\Connection::one(\TinyCat\Social\Posts\Feed::public_status_select_sql() . ' WHERE c.id = ?', [$contentId]);
             $data['item'] = $resource !== null ? Resource::posts([$resource], $user)[0] : null;
         } catch (Throwable $exception) { \TinyCat\Core\Runtime\Failure::report($exception); }
@@ -317,7 +317,7 @@ final class Actions
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_forbidden'), 403, 'status_forbidden');
         }
 
-        \TinyCat\Social\Posts\Posts::status_delete_content($contentId);
+        \TinyCat\Social\Posts\Repository::delete($contentId, deleteReports: true, deleteNotifications: true, deleteImageFile: true);
 
         return [
             'action' => 'delete',
@@ -351,9 +351,9 @@ final class Actions
      */
     public static function status_json_comment(int $contentId, int $parentId, array $user): array
     {
-        $result = \TinyCat\Social\Discussion\Interactions::write('post', $contentId, $user, 'comment', body: self::commentInput(), parentId: $parentId);
+        $result = \TinyCat\Social\Discussion\Interactions::write($contentId, $user, 'comment', body: self::commentInput(), parentId: $parentId);
         $id = (int) $result['comment_id'];
-        return ['action' => 'comment', 'status' => Posts::status_json_summary($contentId, $user), 'comment_id' => $id,
+        return ['action' => 'comment', 'status' => \TinyCat\Social\Posts\Resource::summary($contentId, $user), 'comment_id' => $id,
             'comment' => self::commentResource($id, $user),
             'message' => \TinyCat\Support\Localization::t('account.messages.comment_created'), 'code' => 'comment_created'];
     }
@@ -366,8 +366,8 @@ final class Actions
     {
         $comment = \TinyCat\Social\Discussion\Comments::status_comment_find($commentId);
         $id = (int) ($comment['content_id'] ?? 0);
-        $result = \TinyCat\Social\Discussion\Interactions::write('post', $id, $user, 'comment_like', $commentId, desired: $desired);
-        return ['action' => 'comment_like', 'status' => Posts::status_json_summary($id, $user),
+        $result = \TinyCat\Social\Discussion\Interactions::write($id, $user, 'comment_like', $commentId, desired: $desired);
+        return ['action' => 'comment_like', 'status' => \TinyCat\Social\Posts\Resource::summary($id, $user),
             'comment_like' => ['comment_id' => $commentId, 'likes_count' => \TinyCat\Social\Discussion\Comments::status_comment_like_count($commentId), 'liked' => $result['liked']]];
     }
 
@@ -379,8 +379,8 @@ final class Actions
     {
         $comment = \TinyCat\Social\Discussion\Comments::status_comment_find($commentId);
         $id = (int) ($comment['content_id'] ?? 0);
-        \TinyCat\Social\Discussion\Interactions::write('post', $id, $user, 'comment_update', $commentId, self::commentInput());
-        return ['action' => 'comment_update', 'status' => Posts::status_json_summary($id, $user),
+        \TinyCat\Social\Discussion\Interactions::write($id, $user, 'comment_update', $commentId, self::commentInput());
+        return ['action' => 'comment_update', 'status' => \TinyCat\Social\Posts\Resource::summary($id, $user),
             'updated_comment' => Resource::comment(\TinyCat\Social\Discussion\Comments::status_comment_item_find($commentId) ?? [], $user),
             'message' => \TinyCat\Support\Localization::t('account.messages.comment_saved'), 'code' => 'comment_saved'];
     }
@@ -393,8 +393,8 @@ final class Actions
     {
         $comment = \TinyCat\Social\Discussion\Comments::status_comment_find($commentId);
         $id = (int) ($comment['content_id'] ?? 0);
-        \TinyCat\Social\Discussion\Interactions::write('post', $id, $user, 'comment_delete', $commentId);
-        return ['action' => 'comment_delete', 'status' => Posts::status_json_summary($id, $user), 'deleted_comment_id' => $commentId,
+        \TinyCat\Social\Discussion\Interactions::write($id, $user, 'comment_delete', $commentId);
+        return ['action' => 'comment_delete', 'status' => \TinyCat\Social\Posts\Resource::summary($id, $user), 'deleted_comment_id' => $commentId,
             'message' => \TinyCat\Support\Localization::t('account.messages.comment_deleted'), 'code' => 'comment_deleted'];
     }
 }

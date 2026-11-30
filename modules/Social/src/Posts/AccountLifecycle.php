@@ -54,7 +54,7 @@ class AccountLifecycle
                 Links::status_cleanup_unused_link_ids($linkIds);
             },
             afterCommit: static function () use ($imagePaths): void {
-                foreach ($imagePaths as $path) { ImageStorage::delete($path); }
+                foreach ($imagePaths as $path) { ImageStorage::files()->delete($path); }
             },
         );
     }

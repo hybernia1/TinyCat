@@ -44,7 +44,7 @@ final class Dashboard
                  ORDER BY cc.created_at DESC, cc.id DESC
                  LIMIT ' . max(1, min(30, $limit))
             );
-            return array_map(static fn (array $row): array => $row + ['content_url' => \TinyCat\Social\Posts\Posts::status_url((int) ($row['content_id'] ?? 0))], array_values(array_filter($rows, is_array(...))));
+            return array_map(static fn (array $row): array => $row + ['content_url' => \TinyCat\Social\Posts\Repository::url((int) ($row['content_id'] ?? 0))], array_values(array_filter($rows, is_array(...))));
         } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
             return [];
         }

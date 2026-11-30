@@ -154,17 +154,17 @@ try {
     $files['other'] = $directory . '/unrelated.txt';
     file_put_contents($files['other'], 'preserve');
     touch($files['other'], time() - 7200);
-    $result = LinkImages::cleanup(1, $month);
+    $result = LinkImages::files()->cleanupOrphans(1, $month);
     $assert($result['changed'] <= 1 && $result['has_more'], 'A bounded directory visit may encounter a preserved file first, independent of filesystem order.');
-    $result = LinkImages::cleanup(1, $month);
+    $result = LinkImages::files()->cleanupOrphans(1, $month);
     $assert($result['changed'] <= 1, 'Link image cleanup bounds inspection and deletion independently of references.');
-    for ($attempt = 0; $attempt < 10 && $result['has_more']; $attempt++) { $result = LinkImages::cleanup(1, $month); }
+    for ($attempt = 0; $attempt < 10 && $result['has_more']; $attempt++) { $result = LinkImages::files()->cleanupOrphans(1, $month); }
     $assert(!$result['has_more'], 'Link image cleanup resumes through preserved files and completes its bounded scan.');
     $assert(is_file($files['stored']) && is_file($files['fresh']) && is_file($files['other']), 'Referenced previews, new files and unrelated files survive cleanup.');
     $assert(!is_file($files['orphan-a']) && !is_file($files['orphan-b']), 'Old unreferenced previews are removed.');
-    $assert(LinkImages::cleanup(500, $month)['changed'] === 0, 'Repeated cleanup is idempotent.');
+    $assert(LinkImages::files()->cleanupOrphans(500, $month)['changed'] === 0, 'Repeated cleanup is idempotent.');
     try {
-        LinkImages::cleanup(500, '../');
+        LinkImages::files()->cleanupOrphans(500, '../');
         $assert(false, 'Path traversal must be rejected.');
     } catch (InvalidArgumentException) {
         $assert(true, 'Path traversal is rejected.');
@@ -344,12 +344,13 @@ $assert($contradictory['summary'] === $persisted && $persisted === ['count' => 3
 
 // Isolated maintenance owners exercise full traversal without production files or tables.
 $original = \TinyCat\Core\Modules\Registrations::current();
-$fullCalls = 0; $more = false; $throw = false; $seenNext = null;
-$maintenance = new \TinyCat\Core\Modules\MaintenanceTask('fixture_part', static function () use (&$fullCalls, &$more, &$throw, &$seenNext): array {
+$fullCalls = 0; $more = false; $throw = false; $seenNext = null; $seenCursors = [];
+$maintenance = new \TinyCat\Core\Modules\MaintenanceTask('fixture_part', static function (int $batch, array $checkpoint) use (&$fullCalls, &$more, &$throw, &$seenNext, &$seenCursors): array {
     $fullCalls++;
+    $seenCursors[] = $checkpoint['cursor'] ?? 0;
     $seenNext = \TinyCat\Core\Tasks\History::lastCheckpoint('cleanup')['checkpoint']['next_task'];
     if ($throw) { throw new RuntimeException('fixture part failure'); }
-    return ['changed' => 0, 'has_more' => $more];
+    return ['changed' => 0, 'has_more' => $more, 'checkpoint' => ['cursor' => ($checkpoint['cursor'] ?? 0) + 1]];
 });
 try {
     \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(tasks: [\TinyCat\Core\Tasks\Cleanup\Task::scheduledTask()], maintenance: [$maintenance])]));
@@ -368,8 +369,10 @@ try {
     $more = true;
     $assert(\TinyCat\Core\Tasks\Execution::run('cleanup')['tasks']['cleanup']['status'] === 'has_more', 'Authoritative progress ignores legacy settings; has_more remains immediately runnable.');
     $assert(\TinyCat\Core\Tasks\Execution::run('cleanup')['tasks']['cleanup']['status'] === 'has_more' && $fullCalls === 3, 'Partial traversal activity does not advance the complete traversal interval.');
+    $assert($seenCursors === [0, 1, 2] && \TinyCat\Core\Tasks\History::lastCheckpoint('cleanup')['checkpoint']['maintenance']['fixture_part']['cursor'] === 3, 'New cleanup runs resume owner progress from durable history, including failed finalization.');
     $throw = true;
     $assert(!\TinyCat\Core\Tasks\Execution::run('cleanup')['ok'] && \TinyCat\Core\Tasks\History::lastCheckpoint('cleanup')['checkpoint']['last_completed_start'] === 0, 'Failed maintenance retains the successor without a false completion marker.');
+    $assert(\TinyCat\Core\Tasks\History::lastCheckpoint('cleanup')['checkpoint']['maintenance']['fixture_part']['cursor'] === 3, 'A failed owner batch preserves its last successful checkpoint for retry.');
     $database->exec("UPDATE scheduler_runs SET summary_json = JSON_SET(summary_json, '$.checkpoint.last_completed_start', 'invalid') WHERE task = 'cleanup' AND JSON_EXTRACT(summary_json, '$.checkpoint') IS NOT NULL");
     $assert(!\TinyCat\Core\Tasks\Execution::run('cleanup')['ok'], 'Invalid cleanup checkpoint cannot silently reactivate legacy settings.');
 } finally { \TinyCat\Core\Modules\Registrations::configure($original); }

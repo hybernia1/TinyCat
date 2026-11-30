@@ -8,7 +8,7 @@ Owners register data resources through the common authorized JSON transport.
 Functional modules declare a metadata-only `httpNamespace`. Their APIs use
 `/api/<httpNamespace>/...` and administration uses `/admin/<httpNamespace>/...`.
 Social owns `/api/social/bots`, `/api/social/moderation`, `/api/social/statuses`,
-`/api/social/profiles`, `/api/social/search/challenges`,
+`/api/social/profiles`,
 `/api/social/search/suggestions`, `/api/social/pages` and `/api/social/sidebar`.
 The old unprefixed domain API families are retired, without redirecting mutations.
 Only the two previously published GET resolvers `/api/statuses/{id}/links/{hash}`
@@ -528,7 +528,6 @@ Manual imports of one source use the same feeds task and lock, with
 | GET | `/api/social/moderation/reports/{id}` | Admin-only preserved post preview and all reports, notes and reviewers for that post |
 | PATCH | `/api/social/moderation/reports/{id}` | Review with `decision=remove|dismiss`; `remove` sets post status to `hidden`, while `dismiss` leaves visibility unchanged |
 | POST | `/api/social/moderation/posts/{id}/publication` | Administrator and CSRF required; explicitly restore a hidden post to `published` without changing report outcomes |
-| GET, PUT | `/api/social/moderation/blocked-urls` | Read / replace blocked URL rules |
 | GET, PATCH | `/api/settings` | Read setting resources / update supplied settings |
 | GET | `/api/updates/release-notes` | Administrator-only cached release version and notes; 404 when unavailable, no remote release fetch |
 | GET | `/api/settings/editor` | Administrator-only current editor values, field constraints and available choices; fetched when opening settings |
@@ -764,7 +763,7 @@ disposes the editor after the standard unsaved-change guard accepts it.
 | GET | `/api/search?q=...` | Public search suggestions, guarded by existing limits |
 | GET | `/api/social/search/suggestions` | Signed-in editor suggestions; `q`, `type`, `limit` |
 | GET | `/api/search/query` | Shared search collections; `q`, `collection`, `cursor`, `limit` |
-| POST | `/api/social/search/challenges` | Social search CAPTCHA verification with CSRF |
+| POST | `/api/search/challenges` | Shared search CAPTCHA verification with CSRF |
 | GET | `/api/social/sidebar` | Public tags, author resources and `privacy_url` |
 
 CAPTCHA errors contain public widget configuration under `error.details.captcha`,

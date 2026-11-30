@@ -265,7 +265,7 @@ try {
         }
     }
 
-    foreach (['App/Core/Support/Version.php', 'App/Core/Support/Localization.php', 'App/Core/Updates/Manager.php', 'App/Modules/Social/src/Bots/Importer.php', 'App/Modules/Social/src/Bots/Administration.php', 'App/Modules/Social/src/Bots/Pages.php', 'index.php', 'scheduled-tasks.php', 'docs/reference/api.md', 'docs/operations/updates.md'] as $required) {
+    foreach (['App/Core/Support/Version.php', 'App/Core/Support/Localization.php', 'App/Core/Updates/Manager.php', 'App/Modules/Social/src/Bots/Importer.php', 'App/Modules/Social/src/Bots/Administration.php', 'App/Modules/Social/src/Bots/Resource.php', 'index.php', 'scheduled-tasks.php', 'docs/reference/api.md', 'docs/operations/updates.md'] as $required) {
         if (!in_array($required, $names, true)) {
             $failures[] = "Required modular runtime file missing from artifact: {$required}";
         }

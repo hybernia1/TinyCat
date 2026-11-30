@@ -14,7 +14,7 @@ final class StructuredData
      * @return array<string, mixed> */
     public static function post(array $item): array
     {
-        $url = \TinyCat\Http\LocalUrls::absolute(Posts::status_url((int) $item['id']));
+        $url = \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url((int) $item['id']));
         return array_filter([
             '@type' => 'DiscussionForumPosting', '@id' => $url, 'url' => $url,
             'headline' => ViewData::status_meta_title($item),
@@ -45,7 +45,7 @@ final class StructuredData
         return ['@type' => 'ItemList', 'numberOfItems' => count($items),
             'itemListElement' => array_map(static fn (array $item, int $index): array => [
                 '@type' => 'ListItem', 'position' => $index + 1,
-                'url' => \TinyCat\Http\LocalUrls::absolute(Posts::status_url((int) $item['id'])),
+                'url' => \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url((int) $item['id'])),
                 'item' => self::post($item),
             ], $items, array_keys($items))];
     }

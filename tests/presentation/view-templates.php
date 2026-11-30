@@ -206,7 +206,7 @@ try {
         $accessSources = \TinyCat\Support\AssetGraph::order(\TinyCat\Support\ClientAssets::entries('/account'));
         $assert(!str_contains(implode(' ', $accessSources), 'App/Modules/') && !in_array('App/Core/Ui/assets/global-search.js', $accessSources, true) && !in_array('App/Core/Notifications/assets/index.js', $accessSources, true), 'The access asset graph excludes functional modules, global search and inbox previews.');
         $publicCalls = 0;
-        \TinyCat\Http\Router::page('fixture.public-surface', '/fixture-public-surface', static function () use (&$publicCalls): void { $publicCalls++; }, static function () use (&$publicCalls): array { $publicCalls++; return ['ok' => true]; });
+        \TinyCat\Http\Router::page('fixture.public-surface', '/fixture-public-surface', static function () use (&$publicCalls): array { $publicCalls++; return ['ok' => true]; }, static function (array $data): void {});
         \TinyCat\Core\Runtime\Startup::$options = static fn (string $key, mixed $default = null): mixed => $key === 'site.public_enabled' ? false : ($originalOptions !== null ? $originalOptions($key, $default) : $default);
         $assert(!\TinyCat\Http\Router::dispatch('/fixture-public-surface', 'GET') && !\TinyCat\Http\Router::dispatch('/fixture-public-surface', 'POST'), 'Disabled public routes are unavailable before handler and method negotiation.');
         $assert(\TinyCat\Http\Router::pageResource('fixture.public-surface', '/fixture-public-surface') === null && \TinyCat\Http\Router::pageDefinitions('fixture.public-surface') === [] && $publicCalls === 0, 'Disabled public resources and navigation do not evaluate owner callbacks.');
@@ -275,7 +275,7 @@ try {
     try {
         \TinyCat\Core\Runtime\Startup::$options = static fn (string $key, mixed $default = null): mixed => $key === 'site.theme' ? 'tinycat.site.theme' : ($originalOptions !== null ? $originalOptions($key, $default) : $default);
         ob_start();
-        \TinyCat\Social\Site\PublicPages::render('home', ['page' => ['title' => 'Core layout', 'current' => '/social', 'meta' => ['url' => '/social']], 'context' => []]);
+        \TinyCat\Social\Site\PublicPages::render(\TinyCat\Social\Site\PublicPages::resource('home', ['title' => 'Core layout', 'current' => '/social', 'meta' => ['url' => '/social']]));
         $selectedLayout = (string) ob_get_clean();
         $assert(str_contains($selectedLayout, 'data-public-page="home"') && substr_count($selectedLayout, '<!doctype html>') === 1, 'A retired module theme selection falls back to the common document with Social content.');
         $assert(!str_contains($selectedLayout, '<h1 class="m-0">'), 'The public shell does not duplicate the module page heading.');
@@ -292,9 +292,9 @@ try {
     \TinyCat\Core\Ui\Page::render(['title' => 'Administration', 'current' => '/admin/social/moderation/reports'], '<p>Admin content</p>');
     $adminLayout = (string) ob_get_clean();
     ob_start();
-    \TinyCat\Core\Ui\Admin\Definitions::page('social.bot-creation', ['items' => [], 'filters' => [], 'sorting' => [], 'pagination' => []], '<button data-custom-list-action>Custom action</button>');
+    \TinyCat\Core\Ui\Admin\Definitions::page('social.bot-sources', ['items' => [], 'filters' => [], 'sorting' => [], 'pagination' => [], 'filter_bot_user_id' => 3]);
     $customList = (string) ob_get_clean();
-    $assert(str_contains($customList, 'id="bot-accounts-list"') && substr_count($customList, 'data-custom-list-action') === 1 && str_contains($customList, 'data-admin-shell'), 'The common admin page composes the list and owner actions in one shared shell.');
+    $assert(str_contains($customList, 'id="bots-list"') && substr_count($customList, 'data-modal-open="bot-source-create-modal"') === 1 && str_contains($customList, 'data-modal-url="/api/social/bots/sources/management?bot=3"') && str_contains($customList, 'data-admin-shell'), 'The common admin page composes the list and owner actions in one shared shell.');
 
     $assert(str_contains($adminLayout, 'data-admin-shell') && !str_contains($adminLayout, 'class="navbar"'), 'Admin pages use only the admin shell.');
     $assert(str_contains($adminLayout, 'noindex,nofollow') && str_contains($adminLayout, 'data-theme="dark"'), 'Admin robots policy and account theme survive the split.');
@@ -330,6 +330,9 @@ try {
 } catch (\InvalidArgumentException) {
     $assert(true, 'Cross-surface explicit asset profiles are rejected.');
 }
+
+$privacyLimits = (new ReflectionMethod(\TinyCat\Social\Site\Pages::class, 'privacyLimitRows'))->invoke(null);
+$assert(count($privacyLimits) === 3 && count(array_unique(array_column($privacyLimits, 'search'))) === 1 && str_contains($privacyLimits[0]['search'], (string) \TinyCat\Core\Discovery\Search::ACCOUNT_MAX), 'Privacy presents the common search budget for every social reputation tier.');
 
 if ($failures !== []) {
     foreach ($failures as $failure) {

@@ -74,6 +74,7 @@ final class Feed
     }
 
     /** @param array<string, mixed>|null $selection
+     * @param-out array{count: int, cursor: array<mixed>} $selection
      * @return list<int> */
     private static function recent_ids(int $limit, string $cursorAt, int $cursorId, string $type, ?int $termId = null, ?array &$selection = null): array
     {
@@ -126,7 +127,8 @@ final class Feed
 
     /**
      * @param array<string, mixed>|null $selection
-     * @return array<mixed>
+     * @param-out array{count: int, cursor: array<mixed>} $selection
+     * @return list<array<string, mixed>>
      */
     public static function public_status_cursor_page(\TinyCat\Database\Query $query, int $limit = 24, string $cursorAt = '', int $cursorId = 0, ?array &$selection = null): array
     {
@@ -142,7 +144,8 @@ final class Feed
 
     /**
      * @param array<string, mixed>|null $selection
-     * @return array<mixed>
+     * @param-out array{count: int, cursor: array<mixed>} $selection
+     * @return list<array<string, mixed>>
      */
     public static function public_status_items_cursor(int $limit = 24, string $cursorAt = '', int $cursorId = 0, string $type = '', ?array &$selection = null): array
     {
@@ -158,7 +161,8 @@ final class Feed
 
     /**
      * @param array<string, mixed>|null $selection
-     * @return array<mixed>
+     * @param-out array{count: int, cursor: array<mixed>} $selection
+     * @return list<array<string, mixed>>
      */
     public static function public_status_items_for_user_cursor(int $userId, int $limit = 24, string $cursorAt = '', int $cursorId = 0, string $type = '', ?array &$selection = null): array
     {
@@ -201,10 +205,12 @@ final class Feed
 
     /**
      * @param array<string, mixed>|null $selection
-     * @return array<mixed>
+     * @param-out array{count: int, cursor: array<mixed>} $selection
+     * @return list<array<string, mixed>>
      */
     public static function public_status_items_by_author_cursor(int $authorId, int $limit = 24, string $cursorAt = '', int $cursorId = 0, string $type = '', ?array &$selection = null): array
     {
+        $selection = ['count' => 0, 'cursor' => []];
         if ($authorId < 1) {
             return [];
         }
@@ -220,7 +226,8 @@ final class Feed
 
     /**
      * @param array<string, mixed>|null $selection
-     * @return array<mixed>
+     * @param-out array{count: int, cursor: array<mixed>} $selection
+     * @return list<array<string, mixed>>
      */
     public static function public_status_items_by_tag(
         string $tag,
@@ -231,6 +238,7 @@ final class Feed
         ?array &$selection = null
     ): array
     {
+        $selection = ['count' => 0, 'cursor' => []];
         $tag = \TinyCat\Social\Posts\Tags::normalizeTag($tag);
 
         if ($tag === '') {
@@ -352,64 +360,42 @@ final class Feed
         return min(5, \TinyCat\Social\Posts\Feed::public_status_page_limit());
     }
 
-    /**
-     * @param array<mixed> $params
-     * @param array<mixed> $user
-     * @return array<mixed>
-     */
-    public static function status_feed_context_items(string $context, int $limit, array $params = [], ?array $user = null): array
+    /** @param array<string, mixed> $params
+     * @param array<string, mixed>|null $user
+     * @return array{items: list<array<string, mixed>>, selection: array{count: int, cursor: array<mixed>}, context: string, feed: string, action: string, feed_id: string, login_required: bool, next_url: string} */
+    public static function collection(string $context, int $limit, array $params = [], ?array $user = null, ?int $nextLimit = null): array
     {
         $selection = ['count' => 0, 'cursor' => []];
         $limit = max(1, min(50, $limit));
         $context = in_array($context, ['home', 'author', 'tag'], true) ? $context : 'home';
         $user ??= \TinyCat\Core\Identity\Authentication::auth();
-        $cursorAt = trim((string) ($params['cursor_at'] ?? ''));
-        $cursorId = max(0, (int) ($params['cursor_id'] ?? 0));
-        $type = Archive::type((string) ($params['media'] ?? ''));
-
-        if ($context === 'author') {
-            $authorId = max(0, (int) ($params['author_id'] ?? 0));
-
-            return [
-                'items' => \TinyCat\Social\Posts\Feed::public_status_items_by_author_cursor($authorId, $limit, $cursorAt, $cursorId, $type, $selection),
-                'selection' => $selection,
-                'action' => \TinyCat\Social\Profiles\Profiles::author_url($authorId),
-            ];
-        }
-
-        if ($context === 'tag') {
-            $tag = \TinyCat\Social\Posts\Tags::normalizeTag((string) ($params['tag'] ?? ''));
-
-            return [
-                'items' => \TinyCat\Social\Posts\Feed::public_status_items_by_tag($tag, $limit, $cursorAt, $cursorId, $type, $selection),
-                'selection' => $selection,
-                'action' => \TinyCat\Social\Posts\Tags::tag_url($tag),
-            ];
-        }
-
+        $at = trim((string) ($params['cursor_at'] ?? '')); $id = max(0, (int) ($params['cursor_id'] ?? 0));
+        $params['media'] = Archive::type((string) ($params['media'] ?? ''));
         $feed = (string) ($params['feed'] ?? 'all') === 'following' ? 'following' : 'all';
-
-        if ($feed === 'following') {
-            $userId = (int) ($user['id'] ?? 0);
-
-            return [
-                'items' => $userId > 0 ? \TinyCat\Social\Posts\Feed::public_status_items_for_user_cursor($userId, $limit, $cursorAt, $cursorId, $type, $selection) : [],
-                'selection' => $selection,
-                'action' => self::homePath() . '?feed=following',
-            ];
+        $login = $context === 'home' && $feed === 'following' && $user === null;
+        if ($context === 'author') {
+            $author = max(0, (int) ($params['author_id'] ?? 0));
+            $items = self::public_status_items_by_author_cursor($author, $limit, $at, $id, $params['media'], $selection);
+            $action = \TinyCat\Social\Profiles\Profiles::author_url($author); $feedId = 'status-feed-author-' . $author;
+        } elseif ($context === 'tag') {
+            $tag = Tags::normalizeTag((string) ($params['tag'] ?? ''));
+            $items = self::public_status_items_by_tag($tag, $limit, $at, $id, $params['media'], $selection);
+            $action = Tags::tag_url($tag); $feedId = 'status-feed-tag-' . \TinyCat\Core\Text\Text::slug($tag);
+        } else {
+            $items = $login ? [] : ($feed === 'following'
+                ? self::public_status_items_for_user_cursor((int) ($user['id'] ?? 0), $limit, $at, $id, $params['media'], $selection)
+                : self::public_status_items_cursor($limit, $at, $id, $params['media'], $selection));
+            $action = self::homePath() . ($feed === 'following' ? '?feed=following' : ''); $feedId = 'status-feed-' . $feed;
         }
-
-        return [
-            'items' => \TinyCat\Social\Posts\Feed::public_status_items_cursor($limit, $cursorAt, $cursorId, $type, $selection),
-            'selection' => $selection,
-            'action' => self::homePath(),
-        ];
+        unset($params['cursor_at'], $params['cursor_id']);
+        $next = $selection['count'] >= $limit ? self::status_feed_next_url($context, $nextLimit ?? $limit, $params + $selection['cursor']) : '';
+        return ['items' => $items, 'selection' => $selection, 'context' => $context, 'feed' => $feed, 'action' => $action, 'feed_id' => $feedId, 'login_required' => $login, 'next_url' => $next];
     }
 
     /**
      * @param array<mixed> $params
      */
-    public static function status_feed_next_url(string $context, int $limit, array $params = [], bool $html = true): string
+    public static function status_feed_next_url(string $context, int $limit, array $params = []): string
     {
         unset($params['offset'], $params['view']);
         return '/api/social/statuses?' . http_build_query($params + ['context' => $context, 'limit' => max(1, min(50, $limit))]);
@@ -417,7 +403,7 @@ final class Feed
 
     /**
      * @param array<mixed> $items
-     * @return array<mixed>
+     * @return array{cursor_at: string, cursor_id: int}|array{}
      */
     public static function status_feed_cursor_params(array $items): array
     {

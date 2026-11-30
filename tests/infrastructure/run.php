@@ -115,14 +115,19 @@ $pageReads = 0;
 // Route mechanics are independent of the developer installation's web setting.
 Router::configurePublicWeb(static fn (): bool => true);
 Router::registerModule(static function () use (&$pageReads): void {
-    Router::page('fixture.pages', '/fixture-page/{id:[1-9][0-9]*}', static fn (string $id): string => $id, static function (string $id) use (&$pageReads): array { $pageReads++; return ['id' => (int) $id]; }, ['q']);
+    Router::page('fixture.pages', '/fixture-page/{id:[1-9][0-9]*}', static function (string $id) use (&$pageReads): array { $pageReads++; return ['id' => (int) $id]; }, static function (array $data): void {}, ['q']);
 });
 $assert($pageReads === 0, 'Page registration never evaluates its resource callback.');
+$nativeReads = 0; $nativeResult = null;
+Router::page('fixture.shared', '/fixture-shared', static function () use (&$nativeReads): array { return ['read' => ++$nativeReads]; }, static function (array $data) use (&$nativeResult): void { $nativeResult = $data; });
+$assert($nativeReads === 0 && Router::dispatch('/fixture-shared', 'GET') && $nativeReads === 1 && $nativeResult === ['read' => 1], 'Native pages load once and pass the identical resource to their response callback.');
+$assert(Router::pageResource('fixture.shared', '/fixture-shared') === ['read' => 2] && $nativeResult === ['read' => 1], 'Client navigation uses the same loader without invoking native presentation.');
+
 $assert(Router::pageResource('fixture.pages', '/fixture-page/12') === ['id' => 12] && $pageReads === 1, 'Page resources resolve through the registered HTTP route parameters.');
 $assert(Router::pageResource('other.owner', '/fixture-page/12') === null && Router::pageResource('fixture.pages', '/fixture-page/0') === null, 'Page resources respect ownership and the canonical path constraint.');
 $definitions = Router::pageDefinitions('fixture.pages');
 $assert($definitions === [['pattern' => '^/fixture-page/(?:[1-9][0-9]*)$', 'query' => ['q']]], 'Client metadata is derived from the HTTP route and its query allowlist.');
-$throws(static function (): void { Router::registerModule(static function (): void { foreach ([1, 2] as $_) { Router::page('fixture.rejected', '/duplicate-page', static fn (): string => '', static fn (): array => []); } }); }, InvalidArgumentException::class);
+$throws(static function (): void { Router::registerModule(static function (): void { foreach ([1, 2] as $_) { Router::page('fixture.rejected', '/duplicate-page', static fn (): array => [], static function (array $data): void {}); } }); }, InvalidArgumentException::class);
 $assert(Router::pageDefinitions('fixture.rejected') === [], 'A rejected provider rolls back page metadata with its HTTP routes.');
 $sourceInput = \TinyCat\Social\Bots\Administration::prepareSourceInput(['bot_user_id' => 3, 'name' => str_repeat("\u{11B}", 60), 'feed_url' => 'https://example.test/feed', 'post_template' => str_repeat("\u{11B}", 1000)]);
 $sourceRules = \TinyCat\Social\Bots\Administration::sourceRules();
@@ -134,8 +139,8 @@ $throws(static fn () => Router::route('ANY', '/unbounded', static fn (): null =>
 
 $routeValues = [];
 Router::page('fixture.encoded', '/fixture-encoded/{value}',
-    static function (string $value) use (&$routeValues): void { $routeValues[] = $value; },
-    static fn (string $value): array => ['value' => $value]);
+    static fn (string $value): array => ['value' => $value],
+    static function (array $data) use (&$routeValues): void { $routeValues[] = $data['value']; });
 foreach (['hello%20world' => 'hello world', '%25' => '%', '%252F' => '%2F', '%255C' => '%5C', '%252e%252e' => '%2e%2e', '%C5%BE' => "\u{17E}"] as $encoded => $expected) {
     $pathOwner = new Request(serverData: ['REQUEST_URI' => '/fixture-encoded/' . $encoded]);
     $path = $pathOwner->path();

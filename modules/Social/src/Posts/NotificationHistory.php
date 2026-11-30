@@ -19,8 +19,9 @@ final class NotificationHistory
     public static function mergeContent(int $oldId, int $keeperId): void
     {
         if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
-        \TinyCat\Database\Transactions::run(static function () use ($oldId, $keeperId): void {
-            foreach (\TinyCat\Database\Connection::all("SELECT * FROM notifications WHERE (subject_id=? AND type IN ('content_like','content_mention','report_resolved','report_dismissed')) OR (type IN ('content_comment','comment_mention') AND subject_id IN (SELECT id FROM social_comments WHERE content_id=?) AND (notification_key LIKE ? OR notification_key LIKE ?)) ORDER BY id FOR UPDATE", [$oldId, $keeperId, 'content_comment:' . $oldId . ':%', 'comment_mention:' . $oldId . ':%']) as $row) {
+        \TinyCat\Core\Notifications\Delivery::remap(
+            "(subject_id=? AND type IN ('content_like','content_mention','report_resolved','report_dismissed')) OR (type IN ('content_comment','comment_mention') AND subject_id IN (SELECT id FROM social_comments WHERE content_id=?) AND (notification_key LIKE ? OR notification_key LIKE ?))", [$oldId, $keeperId, 'content_comment:' . $oldId . ':%', 'comment_mention:' . $oldId . ':%'],
+            static function (array $row) use ($keeperId): array {
                 $key = (string) $row['notification_key'];
                 $type = (string) $row['type'];
                 $subjectId = in_array($type, NotificationPresentation::COMMENT_TYPES, true) ? (int) $row['subject_id'] : $keeperId;
@@ -30,20 +31,9 @@ final class NotificationHistory
                     // Also repair keys left with an earlier alias by a previous merge.
                     $key = $type . ':' . $keeperId . ':' . $parts[2];
                 }
-                $existing = \TinyCat\Database\Connection::one('SELECT * FROM notifications WHERE user_id=? AND notification_key=? AND id<>? FOR UPDATE', [$row['user_id'], $key, $row['id']]);
-                if ($existing !== null) {
-                    \TinyCat\Database\Connection::update('notifications', [
-                        'subject_id' => $subjectId,
-                        'read_at' => $row['read_at'] === null || $existing['read_at'] === null ? null : max($row['read_at'], $existing['read_at']),
-                        'created_at' => min($row['created_at'], $existing['created_at']),
-                        'updated_at' => max($row['updated_at'], $existing['updated_at']),
-                    ], ['id' => $existing['id']]);
-                    \TinyCat\Database\Connection::delete('notifications', ['id' => $row['id']]);
-                } else {
-                    \TinyCat\Database\Connection::update('notifications', ['subject_id' => $subjectId, 'notification_key' => $key], ['id' => $row['id']]);
-                }
-            }
-        });
+                return ['subject_id' => $subjectId, 'notification_key' => $key];
+            },
+        );
     }
 
     /** @param array<mixed> $actor */
@@ -92,7 +82,8 @@ final class NotificationHistory
     {
         if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
         if ($contentId > 0) {
-            \TinyCat\Database\Connection::exec("DELETE FROM notifications WHERE (type IN ('content_like','content_mention','report_resolved','report_dismissed') AND subject_id=?) OR (type IN ('content_comment','comment_like','comment_mention') AND subject_id IN (SELECT id FROM social_comments WHERE content_id=?))", [$contentId, $contentId]);
+            \TinyCat\Core\Notifications\Delivery::remove($contentId, ['content_like', 'content_mention', 'report_resolved', 'report_dismissed']);
+            \TinyCat\Core\Notifications\Delivery::removeSubjects('social_comments cc', 'cc.id', 'cc.content_id = ?', [$contentId], ['content_comment', 'comment_like', 'comment_mention']);
         }
     }
 
@@ -100,7 +91,7 @@ final class NotificationHistory
     {
         if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
         if ($commentId > 0) {
-            \TinyCat\Database\Connection::exec("DELETE FROM notifications WHERE type IN ('content_comment','comment_like','comment_mention') AND subject_id=?", [$commentId]);
+            \TinyCat\Core\Notifications\Delivery::remove($commentId, ['content_comment', 'comment_like', 'comment_mention']);
         }
     }
 
@@ -108,7 +99,7 @@ final class NotificationHistory
     public static function removeForCommentTree(int $commentId): void
     {
         if ($commentId < 1 || !\TinyCat\Core\Notifications\Delivery::available()) { return; }
-        self::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id', 'cc.id',
+        \TinyCat\Core\Notifications\Delivery::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id', 'cc.id',
             "(cc.id = ? OR cc.parent_id = ?)", [$commentId, $commentId],
             ['content_comment', 'comment_like', 'comment_mention']);
     }
@@ -118,25 +109,12 @@ final class NotificationHistory
     {
         $id = (int) $user['id'];
         if ($id < 1 || !\TinyCat\Core\Notifications\Delivery::available()) { return new \TinyCat\Core\Identity\Deletion(); }
-        self::removeSubjects('social_posts c', 'c.id', "c.author_id = ?", [$id],
+        \TinyCat\Core\Notifications\Delivery::removeSubjects('social_posts c', 'c.id', "c.author_id = ?", [$id],
             ['content_like', 'content_mention', 'report_resolved', 'report_dismissed']);
-        self::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id LEFT JOIN social_comments parent ON parent.id = cc.parent_id', 'cc.id',
+        \TinyCat\Core\Notifications\Delivery::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id LEFT JOIN social_comments parent ON parent.id = cc.parent_id', 'cc.id',
             "(c.author_id = ? OR cc.user_id = ? OR parent.user_id = ?)", [$id, $id, $id],
             ['content_comment', 'comment_like', 'comment_mention']);
         return new \TinyCat\Core\Identity\Deletion();
-    }
-
-    /** SQL fragments are fixed owner definitions, never request input.
-     * MySQL DELETE subqueries can become dependent scans; a join uses the same subject indexes directly.
-     * @param list<mixed> $params
-     * @param non-empty-list<string> $types */
-    private static function removeSubjects(string $from, string $subject, string $where, array $params, array $types): void
-    {
-
-        // Equality on the first index column permits a ref lookup on (type, subject_id).
-        // An IN list here can turn the delete target into a repeated full scan.
-        $sql = 'DELETE n FROM ' . $from . ' INNER JOIN notifications n ON n.subject_id = ' . $subject . ' AND n.type = ? WHERE ' . $where;
-        foreach ($types as $type) { \TinyCat\Database\Connection::exec($sql, [$type, ...$params]); }
     }
 
 }

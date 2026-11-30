@@ -101,7 +101,7 @@ final class Actions
             'status' => $status,
             'updated_from' => \TinyCat\Core\Identity\ReadModel::tc_admin_user_filter_date((string) \TinyCat\Http\Web::get('updated_from', '')),
             'updated_to' => \TinyCat\Core\Identity\ReadModel::tc_admin_user_filter_date((string) \TinyCat\Http\Web::get('updated_to', '')),
-        ] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Core\Identity\ReadModel::sorting());
+        ] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Core\Identity\ReadModel::SORT);
     }
 
     /** @param array<mixed>|int $user */
@@ -193,7 +193,7 @@ final class Actions
             \TinyCat\Core\Ui\Admin\Views::admin_page(),
             \TinyCat\Core\Ui\Admin\Views::admin_per_page()
         );
-        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Core\Identity\ReadModel::sorting(), $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
+        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Core\Identity\ReadModel::SORT, $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
 
         return [
             'items' => $items,

@@ -68,6 +68,16 @@ final class Providers
                     $class = self::provider($definition, 'contributions', ProvidesContributions::class);
                     $bundles[$definition->id] = $class::contributions();
                 }
+                if ($definition->menu !== null) {
+                    $bundle = $bundles[$definition->id] ?? new Contributions();
+                    $navigation = new NavigationItem($definition->id . '.admin', static function () use ($definition): array {
+                        $entries = array_filter($definition->admin, static fn (array $entry): bool => isset($entry['menu']));
+                        uasort($entries, static fn (array $a, array $b): int => $a['menu'] <=> $b['menu']);
+                        return ['icon' => $definition->menu['icon'], 'label' => \TinyCat\Support\Localization::t($definition->menu['title']),
+                            'children' => array_map(\TinyCat\Core\Ui\Admin\Definitions::navigation(...), array_keys($entries))];
+                    }, $definition->menu['order']);
+                    $bundles[$definition->id] = new Contributions(...array_replace(get_object_vars($bundle), ['navigation' => [...$bundle->navigation, $navigation]]));
+                }
                 if (isset($definition->providers['routes'])) { self::provider($definition, 'routes', Module::class); }
             }
             return $bundles;
@@ -120,7 +130,21 @@ final class Providers
                         : $api;
                     $class = self::provider($definition, 'routes', Module::class);
                     if ($definition->httpNamespace !== null) { $moduleApi = $moduleApi->forModule($definition->httpNamespace, $definition->legacyReadRoutes); }
-                    \TinyCat\Http\Router::registerModule(static fn () => $class::register($moduleApi), $definition->httpNamespace, $definition->legacyReadRoutes);
+                    \TinyCat\Http\Router::registerModule(static function () use ($class, $moduleApi, $definition): void {
+                        $class::register($moduleApi);
+                        foreach ($definition->admin as $id => $entry) {
+                            if (!isset($entry['path'])) { continue; }
+                            \TinyCat\Http\Router::route('GET', $entry['path'], static function () use ($id, $entry, $definition): void {
+                                \TinyCat\Core\Identity\Access::require_admin();
+                                $handler = $entry['handler'] ?? $entry['load'];
+                                [$handlerClass] = explode('::', $handler);
+                                if (!class_exists($handlerClass) || !is_callable($handler)) { throw new \InvalidArgumentException('Invalid admin page handler.'); }
+                                self::verifyOwnership($definition, $handlerClass);
+                                if (isset($entry['load'])) { \TinyCat\Core\Ui\Admin\Definitions::page($id, $handler()); }
+                                else { $handler(); }
+                            });
+                        }
+                    }, $definition->httpNamespace, $definition->legacyReadRoutes);
                 }
             }
         });

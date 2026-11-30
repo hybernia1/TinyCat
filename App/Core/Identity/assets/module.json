@@ -52,7 +52,8 @@
       "App/Core/Identity/assets/styles/user-menu.css"
     ],
     "uses": [
-      "ui.switcher", "ui.nav-badge"
+      "ui.switcher",
+      "ui.nav-badge"
     ],
     "translations": [],
     "messages": {
@@ -111,7 +112,9 @@
         "filter": "users/filter-form",
         "filterId": "users-filter-modal",
         "title": "users.list_title",
-        "icon": "users"
+        "icon": "users",
+        "pageTitle": "users.meta_title",
+        "actions": "users/create-action"
       }
     }
   },

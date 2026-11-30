@@ -113,7 +113,7 @@ try {
     $results = [];
     foreach (['all', 'tag', 'user'] as $type) {
         $pdo->statements = [];
-        $results[$type] = \TinyCat\Social\Posts\Posts::status_editor_suggestions('nebula', $type, 2);
+        $results[$type] = \TinyCat\Social\Search\Api::editorSuggestions('nebula', $type, 2);
         $sql = $pdo->statements;
         $tagQueries = count(array_filter($sql, static fn (string $q): bool => str_contains($q, 'FROM social_terms')));
         $userQueries = count(array_filter($sql, static fn (string $q): bool => str_contains($q, 'FROM users')));
@@ -125,7 +125,7 @@ try {
     $assert($results['tag']['users'] === [] && $results['user']['tags'] === [] && count($results['all']['tags']) <= 2 && count($results['all']['users']) <= 2, 'Editor keeps both response branches and the requested limit.');
     foreach (['', str_repeat('a', 81)] as $query) {
         $pdo->statements = [];
-        $empty = \TinyCat\Social\Posts\Posts::status_editor_suggestions($query, 'user');
+        $empty = \TinyCat\Social\Search\Api::editorSuggestions($query, 'user');
         $assert($empty['tags'] === [] && $empty['users'] === [] && $pdo->statements === [], 'Empty and overlong editor queries do not query or consume budget.');
     }
     $assert(Queries::public_search_suggestion_tags('nebula', 5)[0]['posts_count'] === 1, 'Guests count only published posts from active authors.');
@@ -163,8 +163,18 @@ try {
     \TinyCat\Http\Session::start();
     $_SESSION['_tinycat_search_guard'] = ['count' => 7];
     $suggestionCount = \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('search_suggestions', 60);
-    \TinyCat\Social\Search\Guard::suggestions();
+    \TinyCat\Core\Discovery\Search::guard(suggest: true);
     $assert($_SESSION['_tinycat_search_guard'] === ['count' => 7] && \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('search_suggestions', 60) === $suggestionCount + 1, 'Autocomplete uses a separate search budget.');
+
+    $before = \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('search_guest', 300);
+    $global = \TinyCat\Core\Discovery\Search::query('nebula');
+    $assert(count($global['collections']) === 3 && \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('search_guest', 300) === $before + 1, 'Three collections consume one shared request budget.');
+    $pdo->statements = [];
+    \TinyCat\Core\Discovery\Search::query('x');
+    $assert($pdo->statements === [], 'Short queries skip both domain SQL and request budgets.');
+    $before = \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('search_guest', 300);
+    \TinyCat\Core\Discovery\Search::guard(stateless: true);
+    $assert(\TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('search_guest', 300) === $before + 1 && $_SESSION['_tinycat_search_guard'] === ['count' => 7], 'Stateless representations share the IP ceiling without modifying challenge state.');
     echo 'PASS search semantics (' . ('MySQL/MariaDB') . ", {$checks} checks)\n";
 } finally {
     if ($server instanceof PDO) { Connection::set($server); }

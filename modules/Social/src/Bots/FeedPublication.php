@@ -21,7 +21,7 @@ final class FeedPublication
      * @return list<array<string, mixed>> */
     public function enrich(array $source, array $items): array
     {
-        return str_contains((string) ($source['post_template'] ?? ''), '{{image}}') && \TinyCat\Social\Posts\Images::status_images_enabled()
+        return str_contains((string) ($source['post_template'] ?? ''), '{{image}}') && \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled
             ? \TinyCat\Social\Bots\WordPressFeed::images($items, static fn (string $url): bool => \TinyCat\Social\Posts\Policy::blockedHost($url) === '') : $items;
     }
 
@@ -40,7 +40,7 @@ final class FeedPublication
     }
 
     /** @param array<mixed> $image */
-    public function discard(array $image): void { \TinyCat\Social\Posts\ImageStorage::delete((string) $image['path']); }
+    public function discard(array $image): void { \TinyCat\Social\Posts\ImageStorage::files()->delete((string) $image['path']); }
 
     /** Called inside the source store's transaction; must not download files.
      * @param array<string, mixed> $source
@@ -101,7 +101,7 @@ final class FeedPublication
         $urls = array_slice(array_values(array_unique(array_filter((array) ($item['image_urls'] ?? [$item['image_url'] ?? '']), static fn (mixed $url): bool => is_string($url) && $url !== ''))), 0, 8);
         $failure = null;
         foreach ($urls as $url) {
-            try { return \TinyCat\Social\Posts\ImageStorage::fromRemote($url); }
+            try { return \TinyCat\Social\Posts\ImageStorage::current()->fromRemote($url); }
             catch (RuntimeException|\LengthException $exception) { $failure = $exception; }
         }
         if ($failure !== null) { throw $failure; }

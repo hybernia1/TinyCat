@@ -21,7 +21,7 @@ try {
     $imageRecord = \TinyCat\Social\Posts\Images::status_image_record($imageId);
     $assert($imageResult['status'] === 'posted' && $imageRecord !== null, 'Image-only templates create real attachments and skip invalid candidates.');
     $assert($value('SELECT body FROM social_posts WHERE id = ' . $imageId) === '', 'The image placeholder never leaves markup or remote image URLs in the text.');
-    $assert((int) $imageRecord['width'] === 800 && (int) $imageRecord['height'] === 400 && (int) $imageRecord['bytes'] <= \TinyCat\Social\Posts\Images::status_image_max_upload_bytes(), 'Source attachments use normal dimensions, WebP conversion and output limits.');
+    $assert((int) $imageRecord['width'] === 800 && (int) $imageRecord['height'] === 400 && (int) $imageRecord['bytes'] <= \TinyCat\Social\Posts\ImageStorage::current()->policy->maxBytes, 'Source attachments use normal dimensions, WebP conversion and output limits.');
     $beforeRequests = count($GLOBALS['sourceImageRequests']);
     $duplicateImage = $importItems->import($imageSource, [$imageItem], 1);
     $assert($duplicateImage['status'] === 'current' && count($GLOBALS['sourceImageRequests']) === $beforeRequests, 'Duplicate image items do not download or create another file.');

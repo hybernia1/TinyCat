@@ -20,6 +20,9 @@ final class Definitions
             foreach (['target', 'api', 'title', 'icon'] as $key) {
                 if (!is_string($definition[$key] ?? null) || $definition[$key] === '') { throw new \LogicException('Missing admin definition ' . $id . ': ' . $key); }
             }
+            foreach (['actions', 'frame', 'pageTitle'] as $key) {
+                if (isset($definition[$key]) && (!is_string($definition[$key]) || $definition[$key] === '')) { throw new \LogicException('Invalid admin presentation ' . $id . ': ' . $key); }
+            }
             if (preg_match('/^#[a-z][a-z0-9-]*$/D', $definition['target']) !== 1 || !str_starts_with($definition['api'], '/api/')) { throw new \LogicException('Invalid admin target or API: ' . $id); }
             if (!isset($definition['path']) && !isset($definition['editor'])) { throw new \LogicException('Admin definition needs a list or editor: ' . $id); }
             if (isset($definition['path'])) {
@@ -67,14 +70,6 @@ final class Definitions
         return str_replace('{id}', '{id:[1-9][0-9]*}', $path);
     }
 
-    /** @param array<string, string> $columns
-     * @return array{string, string, string, array<string, string>, string, string} */
-    public static function sorting(string $id, array $columns, string $default, string $tie): array
-    {
-        $definition = self::get($id);
-        return [$definition['endpoint'], $definition['path'], $definition['target'], $columns, $default, $tie];
-    }
-
     /** @return array{href: string, label: string, icon: string} */
     public static function navigation(string $id): array
     {
@@ -83,13 +78,17 @@ final class Definitions
     }
 
     /** @param array<string, mixed> $data */
-    public static function page(string $id, array $data, ?string $actions = null): void
+    public static function page(string $id, array $data): void
     {
         \TinyCat\Core\Identity\Access::require_admin();
         $definition = self::get($id); $title = Localization::t($definition['title']);
-        $content = AdminViews::listCard($title, $definition['icon'], substr($definition['target'], 1), $definition['filterId'], new Markup(Components::render($definition['component'], $data + ['state' => $data])), primary: true);
-        $actions ??= isset($definition['editor']) ? AdminViews::modalAction(\TinyCat\Core\Ui\Admin\Definitions::modalId($definition['editor']['creation']), Localization::t($definition['editor']['title']), 'plus', $definition['editor']['creation']) : '';
-        \TinyCat\Core\Ui\Page::render(['title' => $title, 'current' => $definition['path'], 'actions' => $actions], $content);
+        $body = new Markup(Components::render($definition['component'], $data + ['state' => $data]));
+        $target = substr($definition['target'], 1);
+        $content = isset($definition['frame']) ? Components::render($definition['frame'], ['target_id' => $target, 'content' => $body])
+            : AdminViews::listCard($title, $definition['icon'], $target, $definition['filterId'], $body, primary: true);
+        $actions = isset($definition['actions']) ? Components::render($definition['actions'], $data)
+            : (isset($definition['editor']) ? AdminViews::modalAction(self::modalId($definition['editor']['creation']), Localization::t($definition['editor']['title']), $definition['editor']['icon'] ?? 'plus', $definition['editor']['creation']) : '');
+        \TinyCat\Core\Ui\Page::render(['title' => Localization::t($definition['pageTitle'] ?? $definition['title']), 'current' => $definition['path'], 'actions' => $actions], $content);
     }
 
     public static function modalId(string $resource): string { return 'modal-' . str_replace('/', '-', substr($resource, strlen('/api/'))); }

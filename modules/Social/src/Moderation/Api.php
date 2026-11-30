@@ -9,8 +9,6 @@ final class Api
 {
     public static function register(\TinyCat\Http\Api $api): void
     {
-        $api->get('/social/moderation/blocked-urls', \TinyCat\Social\Posts\Policy::resource(...), 'admin');
-        $api->put('/social/moderation/blocked-urls', \TinyCat\Social\Posts\Policy::save(...), 'admin');
 
         $api->get('/social/moderation/report-options', static function (Request $r): array {
             $r->validated(['id' => 'required|integer']);

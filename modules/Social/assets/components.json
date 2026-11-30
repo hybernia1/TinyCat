@@ -1074,7 +1074,13 @@
                               {
                                 "tag": "a",
                                 "attrs": {
-                                  "href": {"concat": ["/admin/social/bots/", {"get": "source.bot_user_id"}]},
+                                  "href": {
+                                    "concat": [
+                                      "/admin/social/bots/accounts#modal=social/bots/accounts/",
+                                      {"get": "source.bot_user_id"},
+                                      "&panel=detail"
+                                    ]
+                                  },
                                   "data-modal-open": "bot-detail-modal",
                                   "data-modal-url": {
                                     "concat": [
@@ -2064,7 +2070,11 @@
   "bots/post-source": [
     {
       "tag": "a",
-      "attrs": {"href": {"get": "source.url"}},
+      "attrs": {
+        "href": {"get": "source.url"},
+        "data-modal-open": "bot-detail-modal",
+        "data-modal-url": {"get": "source.resource_url"}
+      },
       "when": {"get": "source"},
       "children": [{"get": "source.name"}]
     },
@@ -5068,5 +5078,15 @@
       "other": {"t": "moderation.report_reasons.other"}
     },
     "default": {"t": "moderation.report_reasons.other"}
+  },
+  "bots/source-create-action": {
+    "component": "ui/modal-trigger",
+    "data": {
+      "modal": "bot-source-create-modal",
+      "label": {"t": "bots.new_source"},
+      "icon": "plus",
+      "url": {"concat": ["/api/social/bots/sources/management?bot=", {"get": "filter_bot_user_id"}]},
+      "class": "btn btn-primary sm"
+    }
   }
 }

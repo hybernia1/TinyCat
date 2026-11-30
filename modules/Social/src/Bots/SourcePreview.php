@@ -34,7 +34,7 @@ final class SourcePreview
             $sample = (new FeedPublication())->enrich($source, $sample);
             foreach ($sample as $item) {
                 $entry = (new FeedPublication())->prepare($source, $item);
-                $attachment = str_contains($template, '{{image}}') && \TinyCat\Social\Posts\Images::status_images_enabled() && $item['image_urls'] !== [];
+                $attachment = str_contains($template, '{{image}}') && \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled && $item['image_urls'] !== [];
                 $rejection = $entry->rejection['code'] ?? (($entry->body === '' && !$attachment) ? 'status_required' : null);
                 $image = '';
                 if ($attachment && $rejection === null) {

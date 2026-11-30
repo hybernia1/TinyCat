@@ -8,7 +8,7 @@ security and shared technical services. Functional modules supply their own data
 routes and UI and are installed and activated separately. The optional
 [Social module](modules/Social/README.md) provides a social publishing application.
 
-Current core release: **9.3.0**. See the [changelog](CHANGELOG.md) for release
+Current core release: **10.0.0**. See the [changelog](CHANGELOG.md) for release
 changes and the [update guide](docs/operations/updates.md) for supported paths.
 TinyCat uses [Semantic Versioning](https://semver.org/).
 

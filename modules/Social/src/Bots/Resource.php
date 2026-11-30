@@ -8,6 +8,12 @@ use TinyCat\Support\Dates;
 
 final class Resource
 {
+    /** @param array<string, int|string> $params */
+    public static function accountUrl(int $id, array $params = []): string
+    {
+        return \TinyCat\Core\Ui\Admin\Definitions::route('social.bot-creation') . '#modal=social/bots/accounts/' . $id . '&' . http_build_query(['panel' => 'detail'] + $params);
+    }
+
     /** @return array{options: array{username_pattern: string}} */
     public static function creation(): array
     {
@@ -15,12 +21,13 @@ final class Resource
     }
 
     /** @param array<string, mixed> $row
-     * @return array{id: int, name: string, url: string}|null
+     * @return array{id: int, name: string, url: string, resource_url: string}|null
      */
     public static function postSource(array $row, int $botId): ?array
     {
         $id = (int) ($row['source_id'] ?? 0);
-        return $id > 0 ? ['id' => $id, 'name' => (string) $row['source_name'], 'url' => '/admin/social/bots/' . $botId . '?source=' . $id] : null;
+        return $id > 0 ? ['id' => $id, 'name' => (string) $row['source_name'], 'url' => self::accountUrl($botId, ['tab' => 'posts', 'source' => $id]),
+            'resource_url' => '/api/social/bots/accounts/' . $botId . '?panel=detail&tab=posts&source=' . $id] : null;
     }
 
     /**
@@ -53,7 +60,7 @@ final class Resource
         $navigation = AdminViews::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters + ['per_page' => (int) ($pagination['per_page'] ?? 10)], 'page', 2, $definition['path']);
         unset($navigation['target']);
         return array_replace($data, ['items' => $items, 'statuses' => array_keys($statuses),
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Social\Bots\Sorting::accounts(), $filters + ['per_page' => (int) ($pagination['per_page'] ?? 25)]),
+            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Social\Bots\Administration::SORTS['accounts'], $filters + ['per_page' => (int) ($pagination['per_page'] ?? 25)], \TinyCat\Core\Ui\Admin\Definitions::get('social.bot-creation')),
             'navigation' => $navigation]);
     }
 

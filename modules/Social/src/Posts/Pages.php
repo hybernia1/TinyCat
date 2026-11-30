@@ -3,38 +3,32 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 
-use TinyCat\Http\Request;
+use TinyCat\Social\Site\PublicPages;
+use TinyCat\Social\Profiles\{Following, Roles};
+use TinyCat\Core\Identity\Avatars;
 use TinyCat\Http\Web;
 use TinyCat\Social\Moderation\Restrictions;
 use TinyCat\Core\Ui\Site as Presentation;
 use TinyCat\Support\Dates;
 use TinyCat\Support\Localization;
-use TinyCat\Core\Text\Text;
+
 use TinyCat\Core\Identity\Authentication;
 use TinyCat\Social\Profiles\Profiles;
 
 /** HTTP page actions and prepared presentation composition. */
 final class Pages
 {
-    public static function home(): void
-    {
-        $data = self::homeData();
-        \TinyCat\Social\Site\PublicPages::render('home', $data);
-    }
-
     /** @return array<string, mixed> */
-    public static function homeData(): array
+    public static function home(): array
     {
         $authUser = Authentication::auth();
         $feed = (string) Web::get('feed', 'all') === 'following' ? 'following' : 'all';
-        $editor = $authUser !== null ? ViewData::status_editor_view_data() : [];
 
         $userIsMuted = $authUser !== null && Restrictions::user_is_muted($authUser);
         $userMutedUntil = $authUser !== null ? Restrictions::user_muted_until($authUser) : '';
         $archiveType = Archive::type((string) Web::get('media', ''));
-        $compact = Web::get('compact', '') === '1';
-        $publicHomeFeedData = ViewData::public_home_feed_data($feed, $authUser, null, $archiveType);
-        return ['page' => [
+        $collection = Feed::collection('home', Feed::public_status_initial_page_limit(), ['feed' => $feed, 'media' => $archiveType], $authUser, Feed::public_status_page_limit());
+        return PublicPages::resource('home', [
             'title' => Presentation::site_home_title(),
             'current' => Feed::homePath(),
             'meta' => [
@@ -48,23 +42,14 @@ final class Pages
                     'name' => Presentation::site_name(), 'description' => Presentation::site_meta_description(),
                 ],
             ],
-        ], 'context' => compact('authUser', 'feed', 'editor', 'userIsMuted', 'userMutedUntil', 'publicHomeFeedData', 'archiveType', 'compact')];
-    }
-
-    public static function detail(?int $statusId = null): void
-    {
-        $data = self::detailData($statusId);
-        if ($data === null) { self::statusNotFound(); return; }
-        if (Request::current()->method() === 'GET' && Request::current()->path() !== $data['page']['current']) { Web::redirect($data['page']['current'], 301); }
-        \TinyCat\Social\Site\PublicPages::render('status', $data);
+        ], ['items' => $collection['items'], 'next_url' => $collection['next_url'], 'feed_id' => $collection['feed_id'], 'feed_action' => $collection['action'], 'feed' => $feed, 'login_required' => $collection['login_required'], 'composer' => $authUser !== null && !$userIsMuted, 'muted_until' => $userIsMuted ? $userMutedUntil : '']);
     }
 
     /** @return array<string, mixed>|null */
-    public static function detailData(?int $statusId = null): ?array
+    public static function detail(?int $statusId = null): ?array
     {
         $statusId = max(0, $statusId ?? (int) Web::get('id', 0));
-        $current = Posts::status_url($statusId);
-        $compact = Web::get('compact', '') === '1';
+        $current = \TinyCat\Social\Posts\Repository::url($statusId);
 
         if ($statusId < 1) {
             return null;
@@ -74,7 +59,7 @@ final class Pages
         $item = Feed::public_status_item($statusId);
         if ($item === null && ($canonicalId = Repository::redirectTarget($statusId)) !== null) {
             $statusId = $canonicalId;
-            $current = Posts::status_url($statusId);
+            $current = \TinyCat\Social\Posts\Repository::url($statusId);
             $item = Feed::public_status_item($statusId);
         }
 
@@ -82,15 +67,13 @@ final class Pages
             return null;
         }
 
-        $detail = ViewData::status_prepare_detail_view($item, $authUser);
-        $item = $detail['item'];
-        $comments = $detail['comments'];
-        $commentsNextUrl = $detail['comments_next_url'];
+        $discussion = \TinyCat\Social\Discussion\Comments::page($statusId);
+        $comments = $discussion['items'];
 
         $statusTitle = ViewData::status_meta_title($item);
         $statusImageUrl = \TinyCat\Social\Posts\Images::status_image_url($item);
 
-        return ['page' => [
+        return PublicPages::resource('status', [
             'title' => $statusTitle,
             'current' => $current,
             'meta' => [
@@ -127,7 +110,7 @@ final class Pages
                     ],
                 ], static fn (mixed $value): bool => $value !== null),
             ],
-        ], 'context' => compact('authUser', 'item', 'comments', 'commentsNextUrl', 'compact')];
+        ], ['item' => $item, 'comments' => $comments, 'comments_next_url' => $discussion['next_url']]);
     }
     /** @param array<int, array<string, mixed>> $comments
      * @return list<array<string, mixed>> */
@@ -146,24 +129,8 @@ final class Pages
         }, $comments));
     }
 
-    private static function statusNotFound(): void
-    {
-        http_response_code(404);
-        $notFoundTitle = Localization::t('public.status_not_found');
-        $notFoundCurrent = '/status';
-        \TinyCat\Core\Runtime\Errors::respond(404);
-    }
-
-    public static function tag(?string $tag = null): void
-    {
-        $data = self::tagData($tag);
-        if ($data === null) { \TinyCat\Core\Runtime\Errors::respond(404); return; }
-        if (Request::current()->method() === 'GET' && (Request::current()->path() !== $data['page']['current'] || (int) Web::get('page', 0) > 1)) { Web::redirect($data['page']['current'], 301); }
-        \TinyCat\Social\Site\PublicPages::render('tag', $data);
-    }
-
     /** @return array<string, mixed>|null */
-    public static function tagData(?string $tag = null): ?array
+    public static function tag(?string $tag = null): ?array
     {
         $tag = Tags::normalizeTag(($tag ?? (string) Web::get('tag', '')));
 
@@ -173,23 +140,11 @@ final class Pages
 
         $current = Tags::tag_url($tag);
         $archiveType = Archive::type((string) Web::get('media', ''));
-        $compact = Web::get('compact', '') === '1';
 
         $statusLimit = Feed::public_status_initial_page_limit();
-        $nextStatusLimit = Feed::public_status_page_limit();
-        $statusItems = Feed::public_status_items_by_tag($tag, $statusLimit, '', 0, $archiveType, $selection);
+        $collection = Feed::collection('tag', $statusLimit, ['tag' => $tag, 'media' => $archiveType], Authentication::auth(), Feed::public_status_page_limit());
+        $statusItems = $collection['items'];
         $indexableItems = $statusLimit >= 2 ? $statusItems : Feed::public_status_items_by_tag($tag, 2);
-        $authUser = Authentication::auth();
-        $statusItems = ViewData::status_prepare_items_view($statusItems, $authUser);
-        $feedMore = ViewData::status_feed_more_view_data(
-            'status-feed-tag-' . Text::slug($tag),
-            'tag',
-            $statusItems,
-            $statusLimit,
-            ['tag' => $tag, 'media' => $archiveType],
-            $nextStatusLimit,
-            $selection
-        );
         $pageUrl = $current;
         $tagStructuredData = [
             '@context' => 'https://schema.org',
@@ -198,11 +153,11 @@ final class Pages
             'url' => \TinyCat\Http\LocalUrls::absolute($pageUrl),
             'name' => Localization::t('public.tag_feed_title', ['tag' => '#' . $tag]),
             'isPartOf' => ['@id' => \TinyCat\Http\LocalUrls::absolute('/')],
-            'mainEntity' => StructuredData::itemList(array_values($statusItems)),
+            'mainEntity' => StructuredData::itemList($statusItems),
         ];
 
         $tagFeedUrl = Tags::tag_feed_url($tag, $archiveType);
-        return ['page' => [
+        return PublicPages::resource('tag', [
             'title' => Localization::t('public.tag_feed_title', ['tag' => '#' . $tag]),
             'current' => $current,
             'meta' => [
@@ -213,6 +168,82 @@ final class Pages
                 'robots' => count($indexableItems) >= 2 ? '' : 'noindex,follow',
                 'jsonld' => $tagStructuredData,
             ],
-        ], 'context' => compact('authUser', 'tag', 'statusItems', 'feedMore', 'tagFeedUrl', 'archiveType', 'compact')];
+        ], ['tag' => $tag, 'items' => $statusItems, 'next_url' => $collection['next_url'], 'feed_id' => $collection['feed_id'], 'rss_url' => $tagFeedUrl]);
+    }
+    /** @return array<string, mixed>|null */
+    public static function author(?int $requestedId = null): ?array
+    {
+        $author = \TinyCat\Social\Profiles\Repository::public_author_find(($requestedId ?? (int) Web::get('id', 0)));
+
+        if ($author === null) {
+            return null;
+        }
+
+        $authorId = (int) $author['id'];
+        $authorName = trim((string) ($author['username'] ?? ''));
+        $bio = trim((string) ($author['bio'] ?? ''));
+        $avatarUrl = \TinyCat\Social\Profiles\Profiles::avatarUrl($author);
+        $memberSince = (string) ($author['created_at'] ?? '');
+        $current = Profiles::author_url($authorId);
+        $archiveType = Archive::type((string) Web::get('media', ''));
+
+        $statusLimit = Feed::public_status_initial_page_limit();
+        $pageUrl = $current;
+        $authUser = Authentication::auth();
+        $collection = Feed::collection('author', $statusLimit, ['author_id' => $authorId, 'media' => $archiveType], $authUser, Feed::public_status_page_limit());
+        $statusItems = $collection['items'];
+        $canPost = $authUser !== null && (int) ($authUser['id'] ?? 0) === $authorId;
+        $canEditProfile = \TinyCat\Core\Identity\Profile::canEdit($author, $authUser);
+        $canSeeMute = $authUser !== null && ($canPost || \TinyCat\Core\Identity\Roles::isAdmin($authUser));
+        $mutedUntil = Restrictions::user_muted_until($author);
+        $canFollow = $authUser !== null && (int) ($authUser['id'] ?? 0) !== $authorId;
+        $isFollowing = $canFollow && Following::author_is_followed((int) ($authUser['id'] ?? 0), $authorId);
+        $followCounts = Following::author_follow_counts($authorId);
+        $activityStats = AuthorStatistics::author_activity_stats($authorId);
+        $publicPostCount = (int) ($activityStats['posts'] ?? 0);
+        $authorEntityId = \TinyCat\Http\LocalUrls::absolute($current) . '#author';
+        $authorStructuredData = [
+            '@context' => 'https://schema.org',
+            '@type' => 'ProfilePage',
+            '@id' => \TinyCat\Http\LocalUrls::absolute($pageUrl),
+            'url' => \TinyCat\Http\LocalUrls::absolute($pageUrl),
+            'dateCreated' => $memberSince !== '' ? Dates::dateTime($memberSince, DATE_ATOM) : null,
+            'dateModified' => (string) ($author['updated_at'] ?? '') !== '' ? Dates::dateTime((string) $author['updated_at'], DATE_ATOM) : null,
+            'mainEntity' => [
+                '@type' => Roles::profileSchemaType((string) ($author['role'] ?? '')),
+                '@id' => $authorEntityId,
+                'url' => \TinyCat\Http\LocalUrls::absolute($current),
+                'name' => $authorName,
+                'alternateName' => (string) ($author['username'] ?? ''),
+                'identifier' => (string) $authorId,
+                'description' => $bio !== '' ? $bio : null,
+                'image' => $avatarUrl !== '' ? \TinyCat\Http\LocalUrls::absolute($avatarUrl) : null,
+            ],
+            'hasPart' => array_map(\TinyCat\Social\Posts\StructuredData::post(...), $statusItems),
+        ];
+        $authorStructuredData = array_filter($authorStructuredData, static fn (mixed $value): bool => $value !== null && $value !== []);
+        $authorStructuredData['mainEntity'] = array_filter($authorStructuredData['mainEntity']);
+
+        $authorFeedUrl = Profiles::author_feed_url($authorId, $archiveType);
+        return PublicPages::resource('author', [
+            'title' => Localization::t('public.author_archive_title', ['author' => $authorName]),
+            'current' => $current,
+            'meta' => [
+                'description' => $bio !== ''
+                    ? $bio
+                    : Localization::t('public.author_meta', ['author' => $authorName]),
+                'url' => $pageUrl,
+                'image' => $avatarUrl ?: Presentation::site_meta_image_url(),
+                'type' => 'profile',
+                'rss' => $authorFeedUrl,
+                'robots' => $publicPostCount > 0 ? '' : 'noindex,follow',
+                'jsonld' => $authorStructuredData,
+            ],
+        ], ['author' => $author, 'items' => $statusItems, 'next_url' => $collection['next_url'], 'feed_id' => $collection['feed_id'],
+            'bio' => $bio, 'member_since' => $memberSince !== '' ? Dates::dateIso($memberSince) : '', 'follow_counts' => $followCounts, 'activity' => $activityStats,
+            'can_edit' => $canEditProfile, 'can_follow' => $canFollow, 'following' => $isFollowing, 'composer' => $canPost && $mutedUntil === '', 'muted_until' => $canSeeMute ? $mutedUntil : '',
+            'profile_edit_id' => \TinyCat\Core\Identity\Views::accountEditorId($authorId), 'profile_edit_url' => \TinyCat\Core\Identity\Views::accountEditorUrl($authorId, 'bio'),
+            'avatar_edit_id' => Avatars::avatarEditModalId($authorId), 'avatar_edit_url' => Avatars::avatarEditModalUrl($authorId),
+            'following_id' => Following::author_following_modal_id($authorId), 'following_url' => Following::author_following_api_url($authorId), 'rss_url' => $authorFeedUrl]);
     }
 }

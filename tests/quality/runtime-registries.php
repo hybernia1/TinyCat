@@ -149,7 +149,7 @@ $assert($notificationCalls === 0 && $metadata->owner('notification', 'fixture.no
 $reject(static fn () => new Registries(['fixture.one' => $bundle, 'fixture.two' => $bundle]), 'Duplicate inbox providers');
 $reject(static fn () => new Registries(['fixture.one' => new Contributions(notificationTypes: [$type]), 'fixture.two' => new Contributions(notificationTypes: [$type])]), 'Duplicate notification types');
 $discoveryCalls = 0;
-$source = new \TinyCat\Core\Modules\SearchSource('fixture', static function () use (&$discoveryCalls): string { $discoveryCalls++; return 'Fixture'; }, static function () use (&$discoveryCalls): array { $discoveryCalls++; return ['items' => [], 'cursor' => []]; }, render: static function () use (&$discoveryCalls): string { $discoveryCalls++; return ''; });
+$source = new \TinyCat\Core\Modules\SearchSource('fixture', 'common.search', static function () use (&$discoveryCalls): array { $discoveryCalls++; return ['items' => [], 'cursor' => [], 'done' => true]; }, render: static function () use (&$discoveryCalls): string { $discoveryCalls++; return ''; });
 $section = new \TinyCat\Core\Modules\SitemapSection('fixture', static function () use (&$discoveryCalls): int { $discoveryCalls++; return 0; }, static function () use (&$discoveryCalls): array { $discoveryCalls++; return []; });
 $reject(static fn () => new \TinyCat\Core\Modules\SitemapSection('index', $section->count, $section->entries), 'The sitemap index sentinel cannot be registered as a section');
 $assert($discoveryCalls === 0 && \TinyCat\Core\Discovery\Sitemap::url() === '/sitemap.xml' && \TinyCat\Core\Discovery\Sitemap::url('fixture', 2) === '/sitemap-fixture-2.xml', 'Sitemap definition validation stays lazy and section URLs remain distinct from the index');
@@ -189,9 +189,9 @@ $assert(Resources::fingerprint() === $fingerprint, 'Leaving a scope restores the
 $temporary = \TinyCat\Tools\Workspace::directory('tests/tmp') . '/registry-provider-' . bin2hex(random_bytes(6));
 mkdir($temporary . '/App/Modules/RegistryFixture/src', 0700, true);
 copy($root . '/tests/fixtures/modules/registry-provider.php', $temporary . '/App/Modules/RegistryFixture/src/Module.php');
-file_put_contents($temporary . '/App/Modules/RegistryFixture/module.json', json_encode(['format' => 1, 'coreApi' => 1, 'id' => 'fixture.provider', 'httpNamespace' => 'registry-fixture', 'namespace' => 'TinyCat\\RegistryFixture\\', 'providers' => ['routes' => 'TinyCat\\RegistryFixture\\Module', 'contributions' => 'TinyCat\\RegistryFixture\\Module']], JSON_THROW_ON_ERROR));
+file_put_contents($temporary . '/App/Modules/RegistryFixture/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.provider', 'httpNamespace' => 'registry-fixture', 'namespace' => 'TinyCat\\RegistryFixture\\', 'providers' => ['routes', 'contributions']], JSON_THROW_ON_ERROR));
 try {
-    $fixture = Loader::fromSelection($temporary, ['fixture.provider' => \TinyCat\RegistryFixture\Module::class]);
+    $fixture = Loader::fromSelection($temporary, ['fixture.provider' => 'App/Modules/RegistryFixture/module.json']);
     $selection = new Catalog([$fixture->catalog->get('fixture.provider')]);
     $collected = $fixture->registries($selection);
     $assert($collected->owner('task', 'fixture.task') === 'fixture.provider', 'A selected provider contributes without editing a central list');

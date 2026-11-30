@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Core\Files\References;
+use TinyCat\Core\Files\FileStorage;
 
 use GdImage;
 use RuntimeException;
@@ -107,45 +107,7 @@ final class LinkImages
         }
     }
 
-    /** @return array{changed: int, has_more: bool} */
-    public static function cleanup(int $limit, string $relativeDirectory = ''): array
-    {
-        if ($relativeDirectory !== '' && preg_match('~^[0-9]{4}/[0-9]{2}$~D', $relativeDirectory) !== 1) {
-            throw new \InvalidArgumentException('Invalid link image cleanup directory.');
-        }
-        $base = \TinyCat\Support\Paths::basePath('uploads/links');
-        $directory = $base . ($relativeDirectory !== '' ? '/' . $relativeDirectory : '');
-        $resolvedBase = realpath($base);
-        $resolvedDirectory = realpath($directory);
-        if ($resolvedBase === false || $resolvedDirectory === false) { return ['changed' => 0, 'has_more' => false]; }
-        if ($resolvedDirectory !== $resolvedBase && !str_starts_with($resolvedDirectory, $resolvedBase . DIRECTORY_SEPARATOR)) {
-            throw new \RuntimeException('Link image directory escapes upload storage.');
-        }
-        return \TinyCat\Support\FileSweep::run($directory, $limit, static function (array $files) use ($base): array {
-            $paths = []; $temporary = [];
-            foreach ($files as $file) {
-                if ($file->getMTime() < time() - 172800 && preg_match('/^\.(?:image-|tinycat-write-)[A-Za-z0-9]+$/D', $file->getFilename()) === 1) { $temporary[] = $file->getPathname(); }
-
-                $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($base) + 1));
-                if ($file->getMTime() <= time() - 3600 && preg_match('~^[0-9]{4}/[0-9]{2}/[a-f0-9]{40}\.webp$~D', $relative) === 1) {
-                    $paths['/uploads/links/' . $relative] = $file->getPathname();
-                }
-            }
-            $stored = array_fill_keys(References::retained('link-images', array_keys($paths)), true);
-            $changed = 0;
-            foreach ($paths as $url => $path) {
-                clearstatcache(true, $path);
-                $modified = @filemtime($path);
-                if (!isset($stored[$url]) && $modified !== false && $modified <= time() - 3600 && \TinyCat\Support\FileSweep::remove($path)) { $changed++; }
-            }
-            foreach ($temporary as $path) {
-                clearstatcache(true, $path);
-                $modified = @filemtime($path);
-                if ($modified !== false && $modified < time() - 172800 && \TinyCat\Support\FileSweep::remove($path)) { $changed++; }
-            }
-            return ['changed' => $changed, 'has_more' => false];
-        });
-    }
+    public static function files(): FileStorage { return new FileStorage('uploads/links', '/uploads/links', 'link-images', 'webp', identityLength: 40, referenceUrls: true); }
 
     public static function exists(string $url): bool
     {

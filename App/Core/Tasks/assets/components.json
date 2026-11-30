@@ -967,5 +967,15 @@
         "data": {"token": {"get": "token"}, "execution_url": {"get": "execution_url"}, "tasks": {"get": "tasks"}}
       }
     ]
+  },
+  "scheduler/configuration-action": {
+    "component": "ui/modal-trigger",
+    "data": {
+      "modal": "scheduler-configuration",
+      "label": {"t": "cron.configuration"},
+      "icon": "plug",
+      "url": "/api/scheduler/configuration",
+      "class": "btn btn-primary sm"
+    }
   }
 }

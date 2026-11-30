@@ -11,7 +11,7 @@ $copy = static function (string $from, string $to) use (&$copy): void {
 $copy($source . '/App/Core', $root . '/App/Core');
 mkdir($root . '/App/Modules/ExportFixture/src', 0700, true);
 copy($source . '/tests/fixtures/exports/Module.php', $root . '/App/Modules/ExportFixture/src/Module.php');
-$manifest = ['format' => 1, 'coreApi' => 1, 'id' => 'fixture.exports', 'httpNamespace' => 'fixture-exports', 'namespace' => 'TinyCat\\Fixture\\Exports\\', 'requires' => [], 'providers' => ['routes' => 'TinyCat\\Fixture\\Exports\\Module', 'contributions' => 'TinyCat\\Fixture\\Exports\\Module'], 'resources' => new stdClass(), 'distribution' => ['product' => 'fixture.exports', 'legacy' => false, 'required' => [], 'artifact' => 'fixture']];
+$manifest = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.exports', 'httpNamespace' => 'fixture-exports', 'namespace' => 'TinyCat\\Fixture\\Exports\\', 'requires' => [], 'providers' => ['routes', 'contributions'], 'resources' => new stdClass(), 'distribution' => ['product' => 'fixture.exports', 'legacy' => false, 'required' => [], 'artifact' => 'fixture']];
 file_put_contents($root . '/App/Modules/ExportFixture/module.json', json_encode($manifest, JSON_THROW_ON_ERROR));
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
 use TinyCat\Core\Exports\{Service, Context, Plan, Format, Table, Document, Policy, Lifetime, Temporary, Result};

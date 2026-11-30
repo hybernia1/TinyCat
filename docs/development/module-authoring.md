@@ -104,6 +104,14 @@ odstraněné runtime cesty do nové deletion položky; staré položky neměň.
 
 ## 1. Adresář a manifest
 
+Začni `php tools/modules/module.php create Notes`. Vytvoří pouze manifest
+a `src/Module.php`, bez aktivace a bez prázdných složek. ID `example.notes`
+nahraď vlastním stabilním ID. `php tools/modules/module.php check Notes` nad
+kanonickými zdroji připraví ignorovanou runtime kopii a ověří metadata,
+providery, registry, routy a vazby assetů;
+nespouští inicializaci, datové callbacky ani migrace. Načítá důvěryhodné PHP
+deklarace modulu. Přípravu vývojové runtime kopie dál provádí `prepare.php`.
+
 Následující `Notes` je minimální informační modul bez databáze. Je to ukázka,
 nikoli předinstalovaný modul. ID, namespace, URL a komponenty mají vlastní prefix.
 
@@ -131,25 +139,23 @@ Prázdné zdroje nemusíš deklarovat. `module.json`:
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "coreApi": 1,
   "id": "tinycat.notes",
   "namespace": "TinyCat\\Notes\\",
   "httpNamespace": "notes",
   "requires": [],
-  "providers": {
-    "routes": "TinyCat\\Notes\\Module",
-    "contributions": "TinyCat\\Notes\\Module"
-  },
-  "resources": {
-    "translations": "lang",
-    "assets": "assets/module.json",
-    "components": "assets/components.json"
-  }
+  "providers": ["routes", "contributions"]
 }
 ```
 
 Cesty `resources` jsou relativní ke kořeni modulu, PHP třídy patří do `src/`.
+Ve formátu 2 nemusíš `resources` uvádět: core vybere existující standardní zdroje
+`lang/`, `emails/`, `templates/`, `migrations/` a tři katalogy v `assets/`:
+`module.json`, `components.json`, `component-extensions.json`. Explicitní mapa
+výchozí výběr nahrazuje; `{}` vybere žádné zdroje. Seznam providerů používá
+jediný vstup `src/Module.php`. Staré manifesty a mapy providerových tříd
+core odmítá; modul nemá druhý kompatibilní registrační zápis.
 Deklaruj pouze skutečně používané frameworkové schopnosti a funkční moduly.
 `tinycat.publishing` již není core schopnost ani nový modul. Celou entitu a její
 vazby definuj ve vlastním schématu; viz [doménová data](domain-storage.md).
@@ -168,6 +174,21 @@ explicitní stav a lifecycle. Vlastní distribuční profil je potřeba jen pro
 samostatnou instalační sestavu, ne pro každý modul.
 
 ## 2. Registrace stránek a menu
+
+Registrace drž pohromadě: manifest deklaruje standardní administrační stránky,
+jejich menu a vazby na assety; existující `src/Module.php` vlastní `register()`
+pro API a ostatní HTML routy, `contributions()` pro další typované příspěvky
+a `initialize()` pro provozní politiky. U většího modulu může API delegovat do
+existujících doménových obsluh; nepřidávej pomocné registrační třídy ani metody,
+které pouze přeposílají volání. Doménové zpracování zůstává u svého vlastníka.
+
+Assety, komponenty a jejich klientské závislosti deklaruj v existujících JSON
+zdrojích odkazovaných manifestem, aby je build mohl číst bez spuštění PHP.
+U administrativních seznamů zapiš `admin` přímo do manifestu modulu. Název,
+ikonu, URL ani menu neopakuj v PHP či asset manifestu. Core vytvoří existující
+lazy `NavigationItem` pouze pro výslovně vybrané stránky. Vlastní informační
+stránky lze dál registrovat přímo, jako v následující ukázce. Pro seznamy
+použij deklaraci níže v části 5; její menu ani routu v PHP neopakuj.
 
 `src/Module.php`:
 
@@ -386,7 +407,7 @@ Závazné podrobnosti: [administrace](../contracts/admin-ui-conventions.md),
 [modaly](../contracts/modal-contract.md), [popovery](../contracts/popover-contract.md)
 a [výběr dat](../contracts/query-selection-standard.md).
 
-Pro běžný CRUD není nutný Social controller. Modul v asset scope deklaruje
+Pro běžný CRUD není nutný Social controller. Modul v manifestu deklaruje
 `admin` definici s `path`, `endpoint`, `api`, `target`, `component`, `filter`,
 `filterId`, `title` a `icon`. Její `editor` může obsahovat `creation` (URL
 creation resource), `management` (URL s jedním `{id}`), `fields` (vlastní
@@ -397,28 +418,47 @@ rozlišuje editaci. Vlastník dodá autorizované endpointy, validaci, data sezn
 komponenty a jejich assetové a překladové závislosti. Mazání a doménově zvláštní
 chování vyžaduje vlastní autorizovaný endpoint a odpovídající deklarovanou akci.
 
-Například položka `admin` uvnitř scope vlastního `assets/module.json` může být:
+Například fragment manifestu modulu s `httpNamespace: "notes"`:
 
 ```json
 {
+  "menu": {"title": "example.records", "icon": "list", "order": 40},
+  "admin": {
   "example.records": {
-    "path": "/admin/notes/records", "endpoint": "/api/notes/records", "api": "/api/notes/records",
+    "path": "records", "api": "records",
+    "load": "Records::listing", "assets": "notes.admin", "menu": 10,
     "target": "#records-list", "component": "example/records-list",
     "filter": "example/records-filter", "filterId": "records-filter",
     "title": "example.records", "icon": "list",
     "editor": {
-      "creation": "/api/notes/records/creation", "management": "/api/notes/records/{id}/management",
+      "creation": "records/creation", "management": "records/{id}/management",
       "fields": "example/record-fields", "title": "example.new_record", "method": "PATCH"
     }
+  }
   }
 }
 ```
 
-Tuto mapu vlož pod klíč `admin` do scope, který deklaruje použité komponenty
-a překlady. Modul registruje routy a dodá seznamový resource i oba editovací
-resources; `Definitions::page()` vykreslí společný seznamový rám. Komponenta
+`Records::listing()` je vlastní callback vracející data seznamu. Core přidá
+GET `/admin/notes/records`, před načtením dat vyžaduje administrátora a zavolá
+společný `Definitions::page()`. Pro zvláštní akce stránky doplň
+vlastní komponentu `actions`, která dostane data seznamu a vykreslí pouze
+spouštěče přes `ui/modal-trigger`. Ikonu standardního vytvářecího tlačítka
+upraví `editor.icon`. `handler` používej až pro skutečně odlišný HTTP tok,
+nikoli pro sestavení tlačítka a společného seznamového rámu.
+Modul registruje API endpointy a dodá seznamový resource i oba editovací
+resources. Pro jejich URL lze dál použít `Definitions::route()`.
+Komponenta
 polí dostane data resource a `dialog_id`. `endpoint` řídí čtení a navigaci
 seznamu, `api` základní URL zápisu; parametr `target` určuje obnovovaný seznam.
+
+V existujícím `assets/module.json` pojmenuj odpovídající balík `id: "notes.admin"`.
+S `routes: []` vybere core balík na všech stránkách, které na něj odkazují;
+explicitní `routes` může pokrýt i další stránky. Komponenty a překlady zůstanou
+v tomto balíku, definici `admin` v něm neopakuj. `menu` položky je celočíselné
+pořadí odkazu ve skupině; bez něj stránka zůstává dostupná bez položky menu.
+PHP callbacky ani pořadí menu se neposílají klientovi. Ručně napsaný příspěvek
+`NavigationItem` ani druhou registraci stejné GET routy nepřidávej.
 
 ## 6. Další příspěvky a inicializace
 
@@ -591,6 +631,19 @@ Vypnutý nebo chybějící vlastník nepřispívá sekcí ani prezentačními me
 
 
 ### Public search presentation
+
+`SearchSource` declares a translation key in `label`, a lazy search callback
+returning `items`, `cursor` and `done`, and optionally a suggestion callback.
+Use named arguments for `minimum`, `suggestMinimum`, `order` and `icon`.
+Core normalizes and bounds input and consumes one technical budget for the
+whole request. It owns CAPTCHA and `/api/search/challenges`; do not register
+a challenge endpoint or attach the same rate-limit callback to every source.
+The optional `authorize` callback checks source-specific access before its SQL;
+it does not own the shared request budget. SQL, visibility and cursors stay with
+the module. Stateless search feeds call `Search::guard(stateless: true)` before
+selecting data, sharing the IP ceiling without authentication or CAPTCHA state.
+Account search allows 900 attempts per hour independently of Social reputation;
+autocomplete allows 120 per minute and guests 120 searches per five minutes.
 
 An existing `SearchSource` can declare named `icon` and `render` arguments.
 The optional renderer accepts the selected canonical items and returns HTML

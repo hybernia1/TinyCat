@@ -113,7 +113,7 @@ final class DocumentData
             : false;
         $metaRobots = $document['robots'];
         $metaLocale = $document['locale'];
-        $meta['author'] = $document['author'];
+        foreach (['author', 'tags', 'published_time', 'oembed', 'oembed_xml'] as $key) { $meta[$key] = $document[$key]; }
         $bodyClasses = trim($bodyClass);
         $theme = \TinyCat\Core\Identity\Profile::theme((string) ($authUser['theme'] ?? 'system'));
         $googleMeasurementId = trim((string) \TinyCat\Core\Settings\Store::config('analytics.google_measurement_id', ''));

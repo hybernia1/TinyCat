@@ -387,47 +387,7 @@
     "uses": [
       "ui.form-constraints"
     ],
-    "admin": {
-      "social.bot-queue": {
-        "path": "/admin/social/bots/queue",
-        "api": "/api/social/bots/queue",
-        "endpoint": "/api/social/bots/queue",
-        "target": "#bot-queue-list",
-        "component": "bots/queue",
-        "filter": "bots/queue-filter-form",
-        "filterId": "bot-queue-filter-modal",
-        "title": "bots.queue_title",
-        "icon": "clock"
-      },
-      "social.bot-creation": {
-        "api": "/api/social/bots/accounts",
-        "target": "#bot-accounts-list",
-        "title": "bots.accounts_title",
-        "icon": "users",
-        "editor": {
-          "creation": "/api/social/bots/accounts/creation",
-          "fields": "bots/account-creation-fields",
-          "title": "bots.new_account",
-          "submit": "common.create"
-        },
-        "path": "/admin/social/bots/accounts",
-        "endpoint": "/api/social/bots/accounts",
-        "component": "bots/accounts",
-        "filter": "bots/account-filter-form",
-        "filterId": "bot-accounts-filter-modal"
-      },
-      "social.bot-sources": {
-        "path": "/admin/social/bots/sources",
-        "endpoint": "/api/social/bots/sources",
-        "api": "/api/social/bots/sources",
-        "target": "#bots-list",
-        "title": "bots.sources_title",
-        "icon": "rss",
-        "component": "bots/sources",
-        "filter": "bots/source-filter-form",
-        "filterId": "bots-filter-modal"
-      }
-    }
+    "id": "social.bots"
   },
   {
     "routes": [
@@ -469,22 +429,9 @@
       "common_request_failed": "common.request_failed",
       "report_reviewed": "moderation.messages.report_reviewed",
       "status_not_found": "account.messages.status_not_found",
-      "url_blocker_saved": "moderation.messages.url_blocker_saved",
       "content_published": "moderation.messages.content_published"
     },
-    "admin": {
-      "social.moderation-reports": {
-        "path": "/admin/social/moderation/reports",
-        "endpoint": "/api/social/moderation/reports",
-        "api": "/api/social/moderation",
-        "target": "#moderation-reports",
-        "component": "moderation/reports",
-        "filter": "moderation/filter-form",
-        "filterId": "moderation-filter-modal",
-        "title": "moderation.reports_title",
-        "icon": "flag"
-      }
-    }
+    "id": "social.moderation"
   },
   {
     "routes": [
@@ -537,9 +484,7 @@
     "styles": [],
     "translations": [],
     "messages": {
-      "action_limited": "moderation.messages.action_limited",
-      "captcha_required": "public.search_captcha_required",
-      "search_search_captcha_unlocked": "public.search_captcha_unlocked"
+      "action_limited": "moderation.messages.action_limited"
     }
   },
   {

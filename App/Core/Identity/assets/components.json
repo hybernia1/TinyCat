@@ -1293,5 +1293,15 @@
         ]
       }
     ]
+  },
+  "users/create-action": {
+    "component": "ui/modal-trigger",
+    "data": {
+      "modal": "modal-users-creation",
+      "label": {"t": "users.new_user"},
+      "icon": "user-plus",
+      "url": "/api/users/creation",
+      "class": "btn btn-primary sm"
+    }
   }
 }

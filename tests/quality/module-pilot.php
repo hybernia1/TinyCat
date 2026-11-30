@@ -69,10 +69,10 @@ try {
         $base = $directory . '/' . $name;
         mkdir($base . '/src', 0700, true); mkdir($base . '/database', 0700);
         copy($directory . '/Notes/database/migrations/0001.php', $base . '/database/0001.php');
-        if ($source !== '') { file_put_contents($base . '/src/Provider.php', $source); }
+        if ($source !== '') { file_put_contents($base . '/src/Module.php', str_replace('class Provider', 'class Module', $source)); }
         file_put_contents($base . '/module.json', json_encode([
-            'format' => 1, 'coreApi' => 1, 'id' => 'fixture.' . strtolower($name), 'namespace' => $namespace,
-            'providers' => (object) $providers, 'resources' => ['migrations' => 'database'],
+            'format' => 2, 'coreApi' => 1, 'id' => 'fixture.' . strtolower($name), 'namespace' => $namespace,
+            'providers' => array_keys($providers), 'resources' => ['migrations' => 'database'],
         ], JSON_THROW_ON_ERROR));
         $map = $selection;
         $map['fixture.' . strtolower($name)] = str_replace('\\', '/', substr($base, strlen($root) + 1)) . '/module.json';

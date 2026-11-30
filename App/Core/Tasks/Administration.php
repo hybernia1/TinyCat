@@ -19,7 +19,7 @@ final class Administration
             'task' => isset($definitions[$task]) ? $task : '',
             'status' => in_array($status, Resource::STATUSES, true) ? $status : '',
             'per_page' => AdminViews::admin_per_page(),
-        ] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Core\Tasks\Repository::sorting());
+        ] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Core\Tasks\Repository::SORT);
         $aliases = [];
         if ($filters['q'] !== '') {
             foreach ($definitions as $name => $definition) {

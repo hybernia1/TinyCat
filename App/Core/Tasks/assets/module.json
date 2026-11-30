@@ -34,7 +34,9 @@
         "filter": "scheduler/filter-form",
         "filterId": "scheduler-filter-modal",
         "title": "cron.list_title",
-        "icon": "list-unordered"
+        "icon": "list-unordered",
+        "actions": "scheduler/configuration-action",
+        "frame": "scheduler/page"
       }
     }
   }

@@ -23,9 +23,16 @@ final class Module implements
 {
     public static function initialize(): void
     {
-        self::initializePublishing();
+        Discussion\Interactions::invalidate();
         Moderation\ActionPolicy::register();
-        self::registerIdentityPolicies();
+        Identity\Integration::provide('tinycat.social', [
+            'landing' => static fn (?array $user): string => Identity\Roles::isAdmin($user) ? '/admin' : Profiles\Profiles::author_url((int) ($user['id'] ?? 0)),
+            'profile' => Profiles\Profiles::author_url(...),
+            'next' => static function (string $url): string {
+                $fragment = (string) (parse_url($url, PHP_URL_FRAGMENT) ?: '');
+                return preg_match('/^status-(?:comments-thread-)?([1-9][0-9]*)$/', $fragment, $match) === 1 ? '/status/' . $match[1] : $url;
+            },
+        ]);
     }
 
     public static function contributions(): Core\Contributions
@@ -83,24 +90,20 @@ final class Module implements
                 Database\Retention::task('orphan_links', 'social_links', 'NOT EXISTS (SELECT 1 FROM social_post_links cl WHERE cl.link_id = social_links.id)', static fn (): array => [], 20),
                 new Core\MaintenanceTask(
                     'orphan_status_image_files',
-                    static fn (int $batch): array => Posts\ImageStorage::cleanupOrphans($batch),
+                    static fn (int $batch): array => Posts\ImageStorage::files()->cleanupOrphans($batch),
                     30,
                     whenInactive: true,
                 ),
                 new Core\MaintenanceTask(
                     'orphan_link_image_files',
-                    static fn (int $batch): array => Posts\LinkImages::cleanup($batch),
+                    static fn (int $batch): array => Posts\LinkImages::files()->cleanupOrphans($batch),
                     40,
                     whenInactive: true,
                 ),
-                new Core\MaintenanceTask(
-                    'bot_history',
-                    static fn (int $batch): array => Bots\Cleanup::run($batch),
-                    130,
-                ),
+                Bots\FeedStore::retention(),
                 new Core\MaintenanceTask(
                     'duplicate_bot_posts',
-                    static fn (int $batch): array => Bots\DuplicateCleanup::run($batch),
+                    static fn (int $batch, array $checkpoint): array => Bots\DuplicateCleanup::run($batch, $checkpoint),
                     140,
                 ),
             ],
@@ -114,7 +117,7 @@ final class Module implements
                 new Core\EntryPage(
                     'tinycat.status.home',
                     '/social',
-                    static function (): void { Posts\Pages::home(); },
+                    static function (): void { Site\PublicPages::respond('home'); },
                     10,
                     static fn (): string => Support\Localization::t('public.feed_title'),
                     'message-circle',
@@ -123,13 +126,6 @@ final class Module implements
             notificationTypes: Posts\NotificationPresentation::types(),
             tasks: [
                 Bots\Importer::scheduledTask(),
-            ],
-            navigation: [
-                new Core\NavigationItem(
-                    'tinycat.social.admin',
-                    static fn (): array => self::adminNavigation(),
-                    30,
-                ),
             ],
             search: Search\Sources::all(),
             statistics: [
@@ -200,12 +196,47 @@ final class Module implements
 
     public static function register(Api $api): void
     {
-        self::registerProfiles($api);
-        self::registerPosts($api);
-        self::registerModeration($api);
-        self::registerBots($api);
-        self::registerSite($api);
-        self::registerSearch($api);
+        // JSON API; each owner keeps its handlers and access rules.
+        Profiles\Api::register($api);
+        Posts\Api::register($api);
+        Moderation\Api::register($api);
+        Bots\Api::register($api);
+        Site\Api::register($api);
+        Search\Api::register($api);
+
+        // HTML pages, feeds and compatibility redirects.
+        Router::route(['GET', 'HEAD'], '/author/{author_id:[0-9]+}/feed', static fn (string $author_id) => Posts\Syndication::respond('author', '', (int) $author_id), contentType: 'text/plain', publicWeb: true);
+
+        // Public embed snippets keep a stable entry URL; its source belongs to Social.
+        Router::route(['GET', 'HEAD'], '/assets/embed.js', static function (): never {
+            Web::redirect(Support\Assets::asset('App/Modules/Social/assets/embed/embed.js'));
+        }, publicWeb: true);
+        Router::route(['GET', 'HEAD'], '/status/{id:[0-9]+}/embed', static fn (string $id) => Posts\Embed::page((int) $id), contentType: 'text/plain', publicWeb: true);
+        Router::route(['GET', 'HEAD'], '/status/{id:[0-9]+}/embed-code', static fn (string $id) => Posts\Embed::page((int) $id, true), contentType: 'text/plain', publicWeb: true);
+
+        Router::route(['GET', 'HEAD'], '/tag/{tag}/feed', static fn (string $tag) => Posts\Syndication::respond('tag', $tag), contentType: 'text/plain', publicWeb: true);
+
+        Router::route('GET', '/status', static function (): void { Site\PublicPages::respond('status'); }, publicWeb: true);
+        Router::route('GET', '/tag', static function (): void { Site\PublicPages::respond('tag'); }, publicWeb: true);
+
+        Router::route('GET', '/admin/social/moderation', static function (): void {
+            Web::redirect(Definitions::route('social.moderation-reports'));
+        });
+
+        Router::route('GET', '/admin/social', static function (): never {
+            \TinyCat\Core\Identity\Access::require_admin();
+            Web::redirect(Definitions::route('social.bot-creation'));
+        });
+        Router::route('GET', '/admin/social/bots', static function (): void {
+            $botId = max(0, (int) Web::get('bot', 0));
+            Web::redirect($botId > 0
+                ? '/admin/social/bots/sources?' . http_build_query(['bot' => $botId])
+                : '/admin/social/bots/accounts');
+        });
+
+        Site\PublicPages::register();
+
+        Router::route(['GET', 'HEAD'], '/search/feed', static fn () => Posts\Syndication::respond('search'), contentType: 'text/plain', publicWeb: true);
     }
 
     /** @param list<string> $candidates
@@ -216,106 +247,6 @@ final class Module implements
         if ($source === null || $candidates === [] || !Database\Schema::exists(Database\Connection::get(), $source[0])) { return []; }
         $rows = Database\Connection::all('SELECT ' . $source[1] . ' AS path FROM ' . $source[0] . ' WHERE ' . $source[1] . ' IN (' . implode(', ', array_fill(0, count($candidates), '?')) . ')', $candidates);
         return array_values(array_map(static fn (array $row): string => (string) $row['path'], $rows));
-    }
-
-    private static function registerProfiles(Api $api): void
-    {
-        Profiles\Api::register($api);
-        Router::route(['GET', 'HEAD'], '/author/{author_id:[0-9]+}/feed', static fn (string $author_id) => Posts\Syndication::respond('author', '', (int) $author_id), contentType: 'text/plain', publicWeb: true);
-    }
-
-    private static function initializePublishing(): void
-    {
-        Discussion\Interactions::invalidate();
-    }
-
-    private static function registerPosts(Api $api): void
-    {
-        Posts\Api::register($api);
-        // Public embed snippets keep a stable entry URL; its source belongs to Social.
-        Router::route(['GET', 'HEAD'], '/assets/embed.js', static function (): never {
-            Web::redirect(Support\Assets::asset('App/Modules/Social/assets/embed/embed.js'));
-        }, publicWeb: true);
-        Router::route(['GET', 'HEAD'], '/status/{id:[0-9]+}/embed', static fn (string $id) => Posts\Embed::page((int) $id), contentType: 'text/plain', publicWeb: true);
-        Router::route(['GET', 'HEAD'], '/status/{id:[0-9]+}/embed-code', static fn (string $id) => Posts\Embed::page((int) $id, true), contentType: 'text/plain', publicWeb: true);
-
-        Router::route(['GET', 'HEAD'], '/tag/{tag}/feed', static fn (string $tag) => Posts\Syndication::respond('tag', $tag), contentType: 'text/plain', publicWeb: true);
-
-        foreach ([
-            ['GET', '/status', static function (?int $statusId = null): void { Posts\Pages::detail($statusId); }],
-            ['GET', '/tag', static function (?string $tag = null): void { Posts\Pages::tag($tag); }],
-        ] as [$methods, $path, $handler]) {
-            Router::route($methods, $path, $handler, publicWeb: true);
-        }
-    }
-
-    /** @return array<string, mixed> */
-    private static function adminNavigation(): array
-    {
-        return [
-            'icon' => 'message-circle',
-            'label' => Support\Localization::t('social.title'),
-            'children' => [
-                Definitions::navigation('social.bot-creation'),
-                Definitions::navigation('social.bot-sources'),
-                Definitions::navigation('social.bot-queue'),
-                Definitions::navigation('social.moderation-reports'),
-            ],
-        ];
-    }
-
-    private static function registerBots(Api $api): void
-    {
-        Bots\Api::register($api);
-        Router::route('GET', '/admin/social', static function (): never {
-            \TinyCat\Core\Identity\Access::require_admin();
-            Web::redirect(Definitions::route('social.bot-creation'));
-        });
-        Router::route('GET', Definitions::route('social.bot-queue'), static function (): void { Bots\Pages::queue(); });
-        Router::route('GET', '/admin/social/bots', static function (): void {
-            $botId = max(0, (int) Web::get('bot', 0));
-            Web::redirect($botId > 0
-                ? '/admin/social/bots/sources?' . http_build_query(['bot' => $botId])
-                : '/admin/social/bots/accounts');
-        });
-        Router::route('GET', '/admin/social/bots/{bot_id:[0-9]+}', static function (string $bot_id): void {
-            Bots\Pages::detail(max(0, (int) $bot_id));
-        });
-        Router::route('GET', Definitions::route('social.bot-creation'), static function (): void { Bots\Pages::accounts(); });
-        Router::route('GET', Definitions::route('social.bot-sources'), static function (): void { Bots\Pages::sources(); });
-    }
-
-    private static function registerModeration(Api $api): void
-    {
-        Moderation\Api::register($api);
-        Router::route('GET', '/admin/social/moderation', static function (): void {
-            Web::redirect(Definitions::route('social.moderation-reports'));
-        });
-        Router::route('GET', Definitions::route('social.moderation-reports'), Moderation\Pages::reports(...));
-    }
-
-    private static function registerSearch(Api $api): void
-    {
-        Search\Api::register($api);
-        Router::route(['GET', 'HEAD'], '/search/feed', static fn () => Posts\Syndication::respond('search'), contentType: 'text/plain', publicWeb: true);
-    }
-
-    private static function registerIdentityPolicies(): void
-    {
-        Identity\Integration::provide('tinycat.social', [
-            'landing' => static fn (?array $user): string => Identity\Roles::isAdmin($user) ? '/admin' : Profiles\Profiles::author_url((int) ($user['id'] ?? 0)),
-            'profile' => Profiles\Profiles::author_url(...),
-            'next' => static function (string $url): string {
-                $fragment = (string) (parse_url($url, PHP_URL_FRAGMENT) ?: '');
-                return preg_match('/^status-(?:comments-thread-)?([1-9][0-9]*)$/', $fragment, $match) === 1 ? '/status/' . $match[1] : $url;
-            },
-        ]);
-    }
-
-    private static function registerSite(Api $api): void
-    {
-        Site\Api::register($api);
-        Site\PublicPages::register();
     }
 
     /** @param array<string, mixed> $user */

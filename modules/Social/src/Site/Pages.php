@@ -31,7 +31,7 @@ final class Pages
                 'comment' => self::privacyLimitLabel((array) ($rule['comment'] ?? [])),
                 'like' => self::privacyLimitLabel((array) ($rule['like'] ?? [])),
                 'report' => self::privacyLimitLabel((array) ($rule['report'] ?? [])),
-                'search' => self::privacyLimitLabel((array) ($rule['search'] ?? [])),
+                'search' => self::privacyLimitLabel([\TinyCat\Core\Discovery\Search::ACCOUNT_WINDOW, \TinyCat\Core\Discovery\Search::ACCOUNT_MAX]),
             ];
         }
 

@@ -4,7 +4,7 @@ Generováno příkazem `python tools/assets/ui-inventory.py`. Pravidla viz [UI k
 
 Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je lexikální; opakované selektory jsou kandidáty ke kontrole, nikoli prokázané duplicity. Seznam JS metod zachycuje syntaxi `name: function`, ne všechny exporty.
 
-185 definic komponent, 385 CSS tříd, 121 CSS importů, 106 JS souborů, 30 UI služeb, 0 PHP partialů.
+188 definic komponent, 385 CSS tříd, 121 CSS importů, 106 JS souborů, 30 UI služeb, 0 PHP partialů.
 
 ## Deklarativní komponenty
 
@@ -32,6 +32,7 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `users/menu` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/switcher |
 | `users/identity-row` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/account-status, ui/avatar |
 | `users/recovery-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/captcha, ui/field |
+| `users/create-action` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/modal-trigger |
 | `installation/steps` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
 | `installation/language` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
 | `installation/database` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/field |
@@ -62,6 +63,7 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `scheduler/task-row` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/icon, scheduler/name, scheduler/option, scheduler/status, ui/api-action |
 | `scheduler/page` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
 | `scheduler/configuration` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/administration |
+| `scheduler/configuration-action` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/modal-trigger |
 | `ui/menu-item` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/switcher` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/field` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/help, ui/input |
@@ -195,6 +197,7 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `publishing/comment-replies` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `publishing/link-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `moderation/report-reason` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
+| `bots/source-create-action` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/modal-trigger |
 
 ## UI služby a metody zapsané jako `name: function`
 

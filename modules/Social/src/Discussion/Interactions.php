@@ -8,8 +8,6 @@ use TinyCat\Social\Posts\Policy;
 use TinyCat\Social\Discussion\Policy as InteractionPolicy;
 use TinyCat\Social\Posts\PostCreation;
 
-use TinyCat\Social\Discussion\InteractionTarget;
-
 use TinyCat\Database\Connection;
 use TinyCat\Database\Transactions;
 use TinyCat\Http\Response;
@@ -22,11 +20,12 @@ final class Interactions
     public static function rules(): array { return ['comment' => 'string|max:' . PostCreation::BODY_MAX_LENGTH]; }
 
     /**
-     * @param array<string, mixed>|null $actor */
-    public static function target(string $kind, int $id, ?array $actor = null): InteractionTarget
+     * @param array<string, mixed>|null $actor
+     * @return array{id: int, read: bool, interact: bool, manage: bool} */
+    public static function target(int $id, ?array $actor = null): array
     {
-        $target = $kind === 'post' && $id > 0 ? InteractionPolicy::resolve($id, $actor) : null;
-        if ($target === null || !$target->read || $target->id !== $id || $target->kind !== $kind || $target->owner !== 'tinycat.social') { self::fail('status_not_found', 404); }
+        $target = $id > 0 ? InteractionPolicy::resolve($id, $actor) : null;
+        if ($target === null || !$target['read'] || $target['id'] !== $id) { self::fail('status_not_found', 404); }
         return $target;
     }
 
@@ -34,17 +33,16 @@ final class Interactions
      * @param array<string, mixed> $actor
      *
      * @return array<string, mixed> */
-    public static function write(string $kind, int $id, array $actor, string $action, int $commentId = 0, string $body = '', int $parentId = 0, ?bool $desired = null): array
+    public static function write(int $id, array $actor, string $action, int $commentId = 0, string $body = '', int $parentId = 0, ?bool $desired = null): array
     {
-        return Transactions::run(static function () use ($kind, $id, $actor, $action, $commentId, $body, $parentId, $desired): array {
+        return Transactions::run(static function () use ($id, $actor, $action, $commentId, $body, $parentId, $desired): array {
             // Every operation locks in the same order, including parent checks and reaction toggles.
             $publication = Connection::one('SELECT id FROM social_posts WHERE id = ? FOR UPDATE', [$id]);
             if ($publication === null) { self::fail('status_not_found', 404); }
-            $target = self::target($kind, $id, $actor);
+            $target = self::target($id, $actor);
             $userId = (int) ($actor['id'] ?? 0);
             if ($userId < 1 || ($actor['status'] ?? '') !== 'active') { self::fail('forbidden', 403); }
             $reaction = in_array($action, ['react', 'comment_like'], true);
-            if (($reaction && !$target->reactions) || (!$reaction && !$target->comments) || ($action === 'comment_like' && !$target->comments)) { self::fail('forbidden', 403); }
             $comment = null;
             if ($commentId > 0) {
                 $comment = Connection::one('SELECT * FROM social_comments WHERE id = ? AND content_id = ? FOR UPDATE', [$commentId, $id]);
@@ -59,9 +57,9 @@ final class Interactions
                 $liked = Connection::one('SELECT user_id FROM ' . $table . ' WHERE ' . $key . ' = ? AND user_id = ?', [$subject, $userId]) !== null;
                 $next = $desired ?? !$liked;
                 if ($next === $liked) { return $data + ['changed' => false, 'liked' => $liked]; }
-                if (!$target->interact) { self::fail('forbidden', 403); }
+                if (!$target['interact']) { self::fail('forbidden', 403); }
                 $data['liked'] = $next; $data['explicit'] = $desired !== null;
-                InteractionPolicy::before($action, $target, $actor, $data);
+                InteractionPolicy::before($action, $actor, $data);
                 if ($next) { Connection::insert($table, [$key => $subject, 'user_id' => $userId]); }
                 else { Connection::delete($table, [$key => $subject, 'user_id' => $userId]); }
                 self::invalidate();
@@ -69,7 +67,7 @@ final class Interactions
                 return $data + ['changed' => true];
             }
             if ($action === 'comment') {
-                if (!$target->interact) { self::fail('forbidden', 403); }
+                if (!$target['interact']) { self::fail('forbidden', 403); }
                 $body = self::body($body);
                 if ($parentId > 0) {
                     $parent = Connection::one('SELECT * FROM social_comments WHERE id = ? AND content_id = ? FOR UPDATE', [$parentId, $id]);
@@ -77,22 +75,22 @@ final class Interactions
                     $parentId = (int) ($parent['parent_id'] ?? 0) ?: $parentId;
                 }
                 $data['body'] = $body;
-                InteractionPolicy::before($action, $target, $actor, $data);
+                InteractionPolicy::before($action, $actor, $data);
                 $data['comment_id'] = (int) Connection::insert('social_comments', ['content_id' => $id, 'parent_id' => $parentId ?: null, 'user_id' => $userId, 'body' => $body, 'created_at' => \TinyCat\Support\Dates::dateDb()]);
             } elseif (in_array($action, ['comment_update', 'comment_delete'], true)) {
                 if ($comment === null) { self::fail('comment_not_found', 404); }
                 $own = (int) $comment['user_id'] === $userId;
                 $admin = \TinyCat\Core\Identity\Roles::isAdmin($actor);
-                if (!$own && !$admin && !($action === 'comment_delete' && $target->manage)) { self::fail($action === 'comment_update' ? 'comment_edit_forbidden' : 'comment_forbidden', 403); }
+                if (!$own && !$admin && !($action === 'comment_delete' && $target['manage'])) { self::fail($action === 'comment_update' ? 'comment_edit_forbidden' : 'comment_forbidden', 403); }
                 if ($action === 'comment_update') {
-                    if (!$target->interact && !$admin) { self::fail('forbidden', 403); }
+                    if (!$target['interact'] && !$admin) { self::fail('forbidden', 403); }
                     $body = self::body($body); $data['body'] = $body;
                     $history = Comments::appendHistory((string) $comment['body'], $body, $actor, (string) ($comment['comments_diff'] ?? ''));
                     if ($history === null) { return $data + ['changed' => false]; }
-                    InteractionPolicy::before($action, $target, $actor, $data);
+                    InteractionPolicy::before($action, $actor, $data);
                     Connection::update('social_comments', ['body' => $body, 'comments_diff' => $history], ['id' => $commentId]);
                 } else {
-                    InteractionPolicy::before($action, $target, $actor, $data);
+                    InteractionPolicy::before($action, $actor, $data);
                     Comments::status_delete_comment_rows($commentId);
                 }
             } else { throw new \InvalidArgumentException('Unknown interaction action.'); }
@@ -126,7 +124,7 @@ final class Interactions
         $publication = \TinyCat\Social\Posts\Repository::find((int) $comment['content_id']);
         if ($publication === null) { return; }
         // Cleanup does not grant access; an inactive owner never resolves public targets.
-        InteractionPolicy::event('comment_removed', new InteractionTarget('tinycat.social', 'post', (int) $comment['content_id'], '', false, false, false), [], ['comment_id' => $id]);
+        InteractionPolicy::event('comment_removed', ['id' => (int) $comment['content_id'], 'read' => false, 'interact' => false, 'manage' => false], [], ['comment_id' => $id]);
     }
 
     private static function fail(string $code, int $status): never

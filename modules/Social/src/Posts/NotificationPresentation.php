@@ -53,10 +53,10 @@ final class NotificationPresentation
             $id = (int) ($row['subject_id'] ?? 0); $row['subject_text'] = ''; $row['subject_url'] = '/notifications';
             if (in_array($row['type'], self::COMMENT_TYPES, true)) {
                 $comment = $visibleComments[$id] ?? null;
-                if ($comment !== null) { $row['subject_text'] = $comment['body']; $row['subject_url'] = Posts::status_url((int) $comment['content_id']); }
+                if ($comment !== null) { $row['subject_text'] = $comment['body']; $row['subject_url'] = \TinyCat\Social\Posts\Repository::url((int) $comment['content_id']); }
             } elseif (in_array($row['type'], self::POST_TYPES, true)) {
                 $post = $visiblePosts[$id] ?? null;
-                if ($post !== null) { $row['subject_text'] = $post['body']; $row['subject_url'] = Posts::status_url((int) $post['id']); }
+                if ($post !== null) { $row['subject_text'] = $post['body']; $row['subject_url'] = \TinyCat\Social\Posts\Repository::url((int) $post['id']); }
             } elseif ($row['type'] === 'follow' && isset($visibleActors[(int) ($row['actor_id'] ?? 0)])) {
                 $row['subject_url'] = \TinyCat\Social\Profiles\Profiles::author_url((int) $row['actor_id']);
             }

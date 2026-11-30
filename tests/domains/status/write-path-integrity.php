@@ -264,7 +264,7 @@ $database->exec('DROP TRIGGER fail_post_links');
 $imagePost = \TinyCat\Social\Posts\PostCreation::create(1, \TinyCat\Social\Posts\PostCreation::fromText(''), [], $image);
 $assert((string) $value('SELECT published_at FROM social_posts WHERE id = ' . $imagePost) <= \TinyCat\Support\Dates::dateDb(), 'The shared writer publishes image-only posts immediately.');
 $assert((int) $value('SELECT COUNT(*) FROM social_post_images WHERE content_id = ' . $imagePost) === 1, 'An image-only post commits its image record.');
-\TinyCat\Social\Posts\Posts::status_delete_content($imagePost, true, true, false);
+\TinyCat\Social\Posts\Repository::delete($imagePost, deleteReports: true, deleteNotifications: true, deleteImageFile: false);
 foreach ([0, 1] as $authorId) {
     try {
         \TinyCat\Social\Posts\PostCreation::create($authorId, \TinyCat\Social\Posts\PostCreation::fromText($authorId === 0 ? 'Text' : ' '), []);
@@ -606,7 +606,7 @@ $database->exec("INSERT INTO social_reports (id, content_id, reporter_id, status
 $database->exec('CREATE TRIGGER fail_content_delete BEFORE DELETE ON social_posts FOR EACH ROW BEGIN IF OLD.id = 100 THEN SIGNAL SQLSTATE \'45000\' SET MESSAGE_TEXT = \'forced social_posts failure\'; END IF; END');
 $contentFailed = false;
 try {
-    \TinyCat\Social\Posts\Posts::status_delete_content(100, true, true, false);
+    \TinyCat\Social\Posts\Repository::delete(100, deleteReports: true, deleteNotifications: true, deleteImageFile: false);
 } catch (PDOException) {
     $contentFailed = true;
 }
@@ -618,7 +618,7 @@ foreach (['social_posts', 'social_post_likes', 'social_comments', 'social_commen
 }
 $assert((int) $value('SELECT COUNT(*) FROM notifications WHERE subject_id IN (100,20)') === 2, 'Failed status deletion restores notifications.');
 $database->exec('DROP TRIGGER fail_content_delete');
-$imagePath = \TinyCat\Social\Posts\Posts::status_delete_content(100, true, true, false);
+$imagePath = \TinyCat\Social\Posts\Repository::delete(100, deleteReports: true, deleteNotifications: true, deleteImageFile: false);
 $assert($imagePath === 'status.webp', 'Status deletion returns the external file cleanup path.');
 foreach (['social_posts', 'social_post_likes', 'social_comments', 'social_comment_likes', 'social_post_tags', 'social_post_links', 'social_post_images', 'social_reports', 'notifications'] as $table) {
     $column = $table === 'notifications' ? 'subject_id' : ($table === 'social_comment_likes' ? 'comment_id' : ($table === 'social_posts' ? 'id' : 'content_id'));

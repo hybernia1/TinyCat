@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace TinyCat\Modules\PilotNotes;
 
+use PDO;
+use TinyCat\Core\Modules\ModuleSchema;
+use TinyCat\Core\Modules\SchemaMigration;
 use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Modules\Contributions;
 use TinyCat\Core\Modules\ScheduledTask;
@@ -10,8 +13,20 @@ use TinyCat\Http\Api;
 use TinyCat\Http\Request;
 use TinyCat\Http\Response;
 
-final class Module implements \TinyCat\Core\Modules\Module, \TinyCat\Core\Modules\ProvidesContributions, \TinyCat\Core\Identity\ProvidesLifecycle
+final class Module implements \TinyCat\Core\Modules\ProvidesSchemas, \TinyCat\Core\Modules\Module, \TinyCat\Core\Modules\ProvidesContributions, \TinyCat\Core\Identity\ProvidesLifecycle
 {
+    public static function schemas(): array
+    {
+        $root = dirname(__DIR__);
+        return ['demo.notes' => new ModuleSchema(2, ['pilot_notes'], static function (PDO $pdo): void {
+            $id = 'INTEGER PRIMARY KEY AUTO_INCREMENT';
+            $pdo->exec('CREATE TABLE IF NOT EXISTS pilot_notes (id ' . $id . ', title VARCHAR(80) NOT NULL, created_by INTEGER NOT NULL, refresh_count INTEGER NOT NULL DEFAULT 0)');
+        }, [
+            new SchemaMigration(1, 'demo.notes.0001', $root . '/database/migrations/0001.php'),
+            new SchemaMigration(2, 'demo.notes.0002', $root . '/database/migrations/0002.php'),
+        ])];
+    }
+
     public static function accountLifecycle(): \TinyCat\Core\Identity\Participant
     {
         return new \TinyCat\Core\Identity\Participant(prepareDelete: static fn (array $user): \TinyCat\Core\Identity\Deletion => new \TinyCat\Core\Identity\Deletion(
@@ -44,7 +59,7 @@ final class Module implements \TinyCat\Core\Modules\Module, \TinyCat\Core\Module
             return ['id' => Notes::create($title, (int) ($api->actor()['id'] ?? 0))];
         }, 'admin');
         \TinyCat\Http\Router::route('GET', '/pilot/notes', static function (): void {
-            if (!\TinyCat\Database\ModuleSchemas::ready(\TinyCat\Database\Connection::get(), Schema::schemas())) { http_response_code(503); return; }
+            if (!\TinyCat\Database\ModuleSchemas::ready(\TinyCat\Database\Connection::get(), self::schemas())) { http_response_code(503); return; }
             echo \TinyCat\Core\Ui\View::render('index', ['items' => Notes::all(),
                 'styles' => \TinyCat\Support\ClientAssets::styles('/pilot/notes'), 'scripts' => \TinyCat\Support\ClientAssets::scripts('/pilot/notes'),
             ], Resources::catalog()->get('demo.notes')->resources['templates']);

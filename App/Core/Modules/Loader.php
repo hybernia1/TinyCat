@@ -64,10 +64,7 @@ final readonly class Loader
         foreach ($selection as $id => $binding) {
             if (!is_string($id) || !is_string($binding)) { throw new \InvalidArgumentException('Invalid module binding.'); }
             if (isset($available[$id])) { $definitions[] = $available[$id]; continue; }
-            if (!str_ends_with($binding, '.json')) {
-                if (preg_match('/^TinyCat\\\\([A-Za-z][A-Za-z0-9]*)\\\\Module$/D', $binding, $match) !== 1) { throw new \InvalidArgumentException('Select a module manifest.'); }
-                $binding = 'App/Modules/' . $match[1] . '/module.json';
-            }
+            if (!str_ends_with($binding, '.json')) { throw new \InvalidArgumentException('Select a module manifest.'); }
             $file = realpath($root . '/' . $binding); $base = realpath($root);
             if ($file === false || $base === false || !ModuleAutoload::inside($file, $base)) { throw new \InvalidArgumentException('Manifest selection must stay inside the application root.'); }
             $definition = Definition::fromManifest($file);

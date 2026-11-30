@@ -10,6 +10,13 @@ if (!defined('TINYCAT')) {
 
 final class Administration
 {
+    public const SORTS = [
+        'accounts' => ['columns' => ['username' => 'u.username', 'status' => 'u.status', 'source_count' => 'source_count', 'post_count' => 'post_count', 'updated_at' => 'u.updated_at'], 'default' => 'u.id DESC', 'tie' => 'u.id'],
+        'sources' => ['columns' => ['name' => 'bs.name', 'bot' => 'u.username', 'status' => 'bs.enabled', 'interval' => 'bs.interval_minutes', 'last_import' => 'bs.last_imported_at'], 'default' => 'u.username ASC, bs.name ASC, bs.id ASC', 'tie' => 'bs.id'],
+        'runs' => ['columns' => ['source' => 'bs.name', 'status' => 'br.status', 'started_at' => 'br.started_at', 'items_seen' => 'br.items_seen'], 'default' => 'br.started_at DESC, br.id DESC', 'tie' => 'br.id'],
+        'posts' => ['columns' => ['body' => 'c.body', 'source' => 'bs.name', 'published_at' => 'c.published_at'], 'default' => 'c.published_at DESC, c.id DESC', 'tie' => 'c.id'],
+    ];
+
     public const int SOURCE_NAME_MAX_BYTES = 120;
     public const int SOURCE_URL_MAX_BYTES = 2048;
     public const int SOURCE_TEMPLATE_MAX_BYTES = 2000;
@@ -151,30 +158,24 @@ final class Administration
         if ($publication !== '') { $query->where('c.published_at ' . ($publication === 'published' ? '<=' : '>') . ' ?', \TinyCat\Support\Dates::dateDb()); }
         $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', ''));
         if ($q !== '') { $query->where("c.body LIKE ? ESCAPE '!'", '%' . \TinyCat\Database\Connection::escapeLike($q) . '%'); }
-        $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Social\Bots\Sorting::LISTS['bot_posts']);
+        $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['posts']);
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $params = ['q' => $q, 'source' => $source, 'publication' => $publication, 'per_page' => $pagination['per_page']] + $sortingState;
         $params['scope'] = 'modal';
         $apiUrl = '/api/social/bots/accounts/' . $botId . '/posts';
-        $pageUrl = '/admin/social/bots/' . $botId;
-        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Social\Bots\Sorting::LISTS['bot_posts'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
+        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['posts'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
         $now = \TinyCat\Support\Dates::dateDb();
         $items = array_map(static function (array $post) use ($botId, $now): array {
             $id = (int) $post['id'];
             $published = (string) $post['published_at'] <= $now;
             return $post + ['source' => Resource::postSource($post, $botId), 'excerpt' => \TinyCat\Core\Text\Text::plain_text_limit((string) $post['body'], 180),
-                'published' => $published, 'url' => $published && \TinyCat\Core\Ui\PublicWeb::enabled() ? \TinyCat\Social\Posts\Posts::status_url($id) : '',
+                'published' => $published, 'url' => $published && \TinyCat\Core\Ui\PublicWeb::enabled() ? \TinyCat\Social\Posts\Repository::url($id) : '',
                 'edit_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $id . '/management?panel=edit',
                 'action_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $id, 'published_iso' => \TinyCat\Support\Dates::dateIso((string) $post['published_at'])];
         }, $items);
-        $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Social\Bots\Sorting::LISTS['bot_posts'], $params, $apiUrl, $pageUrl);
+        $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['posts'], $params, ['endpoint' => $apiUrl, 'path' => false, 'target' => '#bot-detail-posts-list']);
         $totalCount = $q === '' && $source === '' && $publication === '' ? (int) $pagination['total'] : (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM social_posts WHERE author_id = ?', [$botId]);
-        $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-posts-list', $params, historyPath: $pageUrl);
-        foreach ($sorting as &$heading) { $heading['target'] = '#bot-detail-posts-list'; $heading['history'] = false; }
-        unset($heading);
-        foreach (['previous', 'next'] as $key) { if (is_array($navigation[$key] ?? null)) { $navigation[$key]['history_url'] = false; } }
-        foreach ($navigation['pages'] as &$page) { $page['history_url'] = false; }
-        unset($page);
+        $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-posts-list', $params, historyPath: false);
         return ['items' => $items, 'total_count' => $totalCount, 'sources' => $sources, 'pagination' => $pagination, 'sorting' => $sorting, 'filters' => $params, 'api_url' => $apiUrl, 'history_url' => false,
             'list_target' => '#bot-detail-posts-list',
             'filter_modal' => 'bot-detail-posts-filter-modal', 'clear_url' => $apiUrl . '?scope=modal',
@@ -201,7 +202,7 @@ final class Administration
             'suggest_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $postId . '/suggestions',
             'constraints' => \TinyCat\Social\Posts\Resource::constraints(),
             'viewer' => $user !== null ? \TinyCat\Social\Profiles\Profiles::resource($user) : null,
-            'options' => ['images_enabled' => \TinyCat\Social\Posts\Images::status_images_enabled(), 'image_max_bytes' => \TinyCat\Social\Posts\Images::status_image_max_upload_bytes()]];
+            'options' => ['images_enabled' => \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled, 'image_max_bytes' => \TinyCat\Social\Posts\ImageStorage::current()->policy->maxBytes]];
     }
 
     /** @return array<string, mixed> */
@@ -223,18 +224,13 @@ final class Administration
         $status = (string) \TinyCat\Http\Web::get('status', '');
         $status = in_array($status, $statuses, true) ? $status : '';
         if ($status !== '') { $query->where('br.status = ?', $status); }
-        $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Social\Bots\Sorting::LISTS['bot_runs']);
+        $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['runs']);
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $params = ['q' => $q, 'source' => $source, 'status' => $status, 'per_page' => $pagination['per_page']] + $sortingState;
         $apiUrl = '/api/social/bots/accounts/' . $botId . '/runs';
-        $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Social\Bots\Sorting::LISTS['bot_runs'], $params, $apiUrl);
-        foreach ($sorting as &$heading) { $heading['history'] = false; }
-        unset($heading);
-        $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-runs-list', $params);
-        foreach (['previous', 'next'] as $key) { if (is_array($navigation[$key] ?? null)) { $navigation[$key]['history_url'] = false; } }
-        foreach ($navigation['pages'] as &$page) { $page['history_url'] = false; }
-        unset($page);
-        return ['runs' => Resource::runs($query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Social\Bots\Sorting::LISTS['bot_runs'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
+        $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['runs'], $params, ['endpoint' => $apiUrl, 'path' => false, 'target' => '#bot-detail-runs-list']);
+        $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-runs-list', $params, historyPath: false);
+        return ['runs' => Resource::runs($query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['runs'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
             'pagination' => $pagination, 'filters' => $params, 'sources' => $sources, 'statuses' => $statuses, 'sorting' => $sorting,
             'api_url' => $apiUrl, 'history_url' => false, 'list_target' => '#bot-detail-runs-list', 'filter_modal' => 'bot-detail-runs-filter-modal',
             'clear_url' => $apiUrl, 'url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($apiUrl, $params + ['page' => $pagination['page']]), 'navigation' => $navigation];
@@ -378,7 +374,7 @@ final class Administration
         return [
             'q' => $query,
             'status' => in_array($status, \TinyCat\Core\Identity\Administration::statuses(), true) ? $status : '',
-        ] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Social\Bots\Sorting::accounts());
+        ] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['accounts']);
     }
 
     /**
@@ -416,7 +412,7 @@ final class Administration
             \TinyCat\Core\Ui\Admin\Views::admin_page(),
             \TinyCat\Core\Ui\Admin\Views::admin_per_page()
         );
-        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Social\Bots\Sorting::accounts(), $filters))
+        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['accounts'], $filters))
             ->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
 
         return [
@@ -556,11 +552,11 @@ final class Administration
         }
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $definition = \TinyCat\Core\Ui\Admin\Definitions::get('social.bot-sources');
-        $filters = ['q' => $q, 'bot' => $filterBotId > 0 ? (string) $filterBotId : '', 'per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Social\Bots\Sorting::sources());
+        $filters = ['q' => $q, 'bot' => $filterBotId > 0 ? (string) $filterBotId : '', 'per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources']);
         return [
             'bots' => self::bots(), 'filter_bot_id' => $filterBotId, 'filters' => $filters, 'pagination' => $pagination,
-            'sources' => $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Social\Bots\Sorting::sources()))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all(),
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Social\Bots\Sorting::sources(), $filters),
+            'sources' => $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['sources']))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all(),
+            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['sources'], $filters, $definition),
             'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
         ];
     }

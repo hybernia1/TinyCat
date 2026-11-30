@@ -106,12 +106,6 @@ final class DuplicateCleanup
         return $possible;
     }
 
-    private static function cursorFile(): string
-    {
-        $identity = 'mysql:' . (string) Connection::value('SELECT DATABASE()');
-        return \TinyCat\Support\Cache::file('duplicate-bots-' . hash('sha256', $identity) . '.json', 'maintenance-cursors');
-    }
-
     private static function merge(int $oldId, int $keeperId): bool
     {
         return Transactions::run(static function () use ($oldId, $keeperId): bool {
@@ -137,27 +131,26 @@ final class DuplicateCleanup
             Connection::update('social_post_redirects', ['content_id' => $keeperId], ['content_id' => $oldId]);
             Connection::upsert('social_post_redirects', ['old_id' => $oldId], ['content_id' => $keeperId]);
             // A shared attachment is still owned by the keeper. Orphan files use normal file cleanup.
-            \TinyCat\Social\Posts\Posts::status_delete_content($oldId, deleteReports: false, deleteNotifications: false, deleteImageFile: false);
+            \TinyCat\Social\Posts\Repository::delete($oldId, deleteReports: false, deleteNotifications: false, deleteImageFile: false);
             return true;
         });
     }
 
-    /** @return array{due: bool, changed: int, has_more: bool, inspected: int, error?: string} */
-    public static function run(int $batch): array
+    /** @param array<string, mixed> $checkpoint
+     * @return array{due: bool, changed: int, has_more: bool, inspected: int, checkpoint?: array{cursor: int}, error?: string} */
+    public static function run(int $batch, array $checkpoint = []): array
     {
         $batch = max(1, min(500, $batch));
         $changed = 0;
         $inspected = 0;
         try {
-            $cursor = self::cursorFile();
-            $saved = is_file($cursor) ? json_decode((string) file_get_contents($cursor), true) : null;
-            $scan = self::scan($batch, is_int($saved) ? max(0, $saved) : 0);
+            $scan = self::scan($batch, max(0, (int) ($checkpoint['cursor'] ?? 0)));
             $inspected = $scan['inspected'];
             foreach ($scan['pairs'] as $row) {
                 if (self::merge((int) $row['id'], (int) $row['keeper_id'])) { $changed++; }
             }
-            if (!\TinyCat\Support\Storage::write($cursor, json_encode($scan['has_more'] ? $scan['next'] : 0, JSON_THROW_ON_ERROR))) { throw new \RuntimeException('Cannot save duplicate cleanup progress.'); }
-            return ['due' => true, 'changed' => $changed, 'has_more' => $scan['has_more'], 'inspected' => $inspected];
+
+            return ['due' => true, 'changed' => $changed, 'has_more' => $scan['has_more'], 'inspected' => $inspected, 'checkpoint' => ['cursor' => $scan['has_more'] ? $scan['next'] : 0]];
         } catch (\Throwable $exception) {
             \TinyCat\Core\Runtime\Failure::report($exception);
             return ['due' => true, 'changed' => $changed, 'has_more' => false, 'inspected' => $inspected, 'error' => \TinyCat\Core\Runtime\Failure::message($exception, 'Operation failed.')];

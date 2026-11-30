@@ -329,6 +329,14 @@
       ]
     },
     {
+      "name": "users/create-action",
+      "source": "App/Core/Identity/assets/components.json",
+      "dependencies": [
+        "ui/modal-trigger"
+      ],
+      "inputs": []
+    },
+    {
       "name": "installation/steps",
       "source": "App/Core/Installation/assets/components.json",
       "dependencies": [],
@@ -784,6 +792,14 @@
         "tasks",
         "token"
       ]
+    },
+    {
+      "name": "scheduler/configuration-action",
+      "source": "App/Core/Tasks/assets/components.json",
+      "dependencies": [
+        "ui/modal-trigger"
+      ],
+      "inputs": []
     },
     {
       "name": "ui/menu-item",
@@ -2084,6 +2100,7 @@
       "inputs": [
         "source",
         "source.name",
+        "source.resource_url",
         "source.url"
       ]
     },
@@ -2915,6 +2932,16 @@
       "dependencies": [],
       "inputs": [
         "reason"
+      ]
+    },
+    {
+      "name": "bots/source-create-action",
+      "source": "modules/Social/assets/components.json",
+      "dependencies": [
+        "ui/modal-trigger"
+      ],
+      "inputs": [
+        "filter_bot_user_id"
       ]
     }
   ],

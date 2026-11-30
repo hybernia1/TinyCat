@@ -86,8 +86,8 @@ try {
     mkdir($sourceRoot . '/App/Modules/Notes', 0775, true);
     mkdir($sourceRoot . '/App/Modules/Extra', 0775, true);
     mkdir($sourceRoot . '/App/Modules/NoManifest', 0775, true);
-    $notes = ['format' => 1, 'coreApi' => 1, 'id' => 'fixture.notes', 'namespace' => 'Fixture\\Notes\\', 'requires' => ['fixture.extra']];
-    $extra = ['format' => 1, 'coreApi' => 1, 'id' => 'fixture.extra', 'namespace' => 'Fixture\\Extra\\'];
+    $notes = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.notes', 'namespace' => 'Fixture\\Notes\\', 'requires' => ['fixture.extra']];
+    $extra = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.extra', 'namespace' => 'Fixture\\Extra\\'];
     file_put_contents($sourceRoot . '/App/Modules/Notes/module.json', json_encode($notes, JSON_THROW_ON_ERROR));
     file_put_contents($sourceRoot . '/App/Modules/Extra/module.json', json_encode($extra, JSON_THROW_ON_ERROR));
     file_put_contents($sourceRoot . '/App/Modules/Notes/Module.php', '<?php throw new RuntimeException("Module PHP must not execute");');
@@ -161,7 +161,7 @@ try {
     $reject(static fn () => $definition('alpha', ['INVALID']), 'Invalid dependency ID');
     $reject(static fn () => (new Catalog([$alpha]))->get('fixture.other'), 'Unselected module lookup');
     foreach ([
-        'format' => 2, 'coreApi' => '1', 'id' => 'Alpha', 'namespace' => 'Fixture',
+        'format' => 3, 'coreApi' => '1', 'id' => 'Alpha', 'namespace' => 'Fixture',
         'requires' => (object) [], 'exports' => ['Foreign\\Contract'],
         'providers' => ['routes' => 'Fixture\\Alpha\\Routes'],
         'resources' => (object) ['unknown' => 'x'], 'unknown' => true,
@@ -193,7 +193,7 @@ try {
     file_put_contents($temporary . '/assets/module.json', '[]');
     $data = $metadata('alpha');
     $data->httpNamespace = 'fixture-alpha';
-    $data->providers = (object) ['routes' => 'Fixture\\Alpha\\Routes'];
+    $data->format = 2; $data->providers = ['routes'];
     $data->resources = (object) ['translations' => 'lang', 'assets' => 'assets/module.json'];
     file_put_contents($temporary . '/module.json', json_encode($data, JSON_THROW_ON_ERROR));
     $catalog = Catalog::fromManifests(['fixture.alpha' => $temporary . '/module.json']);
@@ -202,8 +202,8 @@ try {
     file_put_contents($temporary . '/assets/module.json', json_encode([['admin' => ['fixture.foreign' => ['path' => '/admin/other/records', 'api' => '/api/fixture-alpha/records']]]], JSON_THROW_ON_ERROR));
     try {
         TinyCat\Core\Modules\Resources::withCatalog($catalog, static fn (): array => TinyCat\Support\ClientAssets::administration());
-        $assert(false, 'Admin metadata cannot target another HTTP owner');
-    } catch (RuntimeException) { $assert(true, 'Admin metadata rejects a foreign owner without executing module PHP'); }
+        $assert(false, 'Module administration cannot be registered through an asset manifest');
+    } catch (RuntimeException) { $assert(true, 'Module administration has one canonical declaration without executing PHP'); }
     file_put_contents($temporary . '/assets/module.json', '[]');
 
     // An unselected malformed manifest must never be inspected or activated.
@@ -233,6 +233,66 @@ try {
         $reject(static fn () => Definition::fromMetadata($bad, $temporary . '/assets'), 'Symlink escaping module root');
     } else { echo "SKIP symlink escape fixture: symlink creation unavailable\n"; }
 
+    $compactRoot = $temporary . '/compact';
+    mkdir($compactRoot . '/src', 0700, true); mkdir($compactRoot . '/assets'); mkdir($compactRoot . '/lang');
+    file_put_contents($compactRoot . '/src/Module.php', '<?php namespace Fixture\Compact; final class Module implements \\TinyCat\\Core\\Modules\\Module { public static function register(\\TinyCat\\Http\\Api $api): void {} }');
+    file_put_contents($compactRoot . '/src/Pages.php', '<?php namespace Fixture\Compact; final class Pages { public static function show(): void { $GLOBALS["compact_page_called"] = true; } }');
+    file_put_contents($compactRoot . '/assets/module.json', '[{"id":"compact.client","routes":[]}]');
+    file_put_contents($compactRoot . '/assets/components.json', '{"compact/list":{"tag":"div"},"compact/filter":{"tag":"form"}}');
+    file_put_contents($compactRoot . '/lang/en.json', '{"compact":{"title":"Compact","first":"First","second":"Second"}}');
+    $compactEntry = ['path' => 'records', 'api' => 'records', 'target' => '#compact-records', 'component' => 'compact/list', 'filter' => 'compact/filter', 'filterId' => 'compact-filter', 'title' => 'compact.first', 'icon' => 'list', 'assets' => 'compact.client', 'handler' => 'Pages::show', 'menu' => 20];
+    $compactData = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.compact', 'namespace' => 'Fixture\\Compact\\', 'httpNamespace' => 'compact', 'providers' => ['routes'],
+        'menu' => ['title' => 'compact.title', 'icon' => 'list', 'order' => 40],
+        'admin' => ['compact.first' => $compactEntry, 'compact.second' => array_replace($compactEntry, ['path' => 'other', 'api' => 'other', 'target' => '#compact-other', 'filterId' => 'compact-other-filter', 'title' => 'compact.second', 'menu' => 10])]];
+    $compactFile = $compactRoot . '/module.json';
+    file_put_contents($compactFile, json_encode($compactData, JSON_THROW_ON_ERROR));
+    $compact = Definition::fromManifest($compactFile);
+    $assert($compact->providers === ['routes' => 'Fixture\\Compact\\Module'] && isset($compact->resources['assets'], $compact->resources['components'], $compact->resources['translations']), 'Format 2 expands explicit provider kinds and existing standard resources without PHP execution');
+    $assert(!class_exists('Fixture\\Compact\\Module', false) && !class_exists('Fixture\\Compact\\Pages', false), 'Compact metadata never loads its PHP entry or page handler');
+    $assert($compact->admin['compact.first']['path'] === '/admin/compact/records' && $compact->admin['compact.first']['endpoint'] === '/api/compact/records', 'Admin paths use the declared owner and the endpoint defaults to the API');
+    $compactCatalog = new Catalog([$compact]);
+    TinyCat\Core\Modules\Resources::withCatalog($compactCatalog, static function () use ($compactCatalog, $assert): void {
+        $bundle = TinyCat\Core\Modules\Providers::contributions($compactCatalog)['fixture.compact'];
+        $definitions = TinyCat\Core\Ui\Admin\Definitions::all();
+        $assert(array_intersect_key($definitions['compact.first'], array_flip(['handler', 'load', 'assets', 'menu'])) === [], 'Client definitions contain presentation metadata without PHP handlers or menu registration');
+        $assert(isset(TinyCat\Core\Ui\Admin\Definitions::all('/admin/compact/records')['compact.first'], TinyCat\Core\Ui\Admin\Definitions::all('/admin/compact/other')['compact.second']), 'Every page sharing a named asset receives its client definitions');
+        $assert(TinyCat\Core\Ui\Admin\Definitions::all('/unrelated') === [], 'A named admin asset does not leak onto unrelated pages');
+        TinyCat\Support\Localization::locale('en');
+        $menu = ($bundle->navigation[0]->render)();
+        $assert($menu['label'] === 'Compact' && array_column($menu['children'], 'href') === ['/admin/compact/other', '/admin/compact/records'], 'The existing lazy navigation contract derives translated ordered links from the same page declarations');
+        TinyCat\Core\Modules\Providers::routes($compactCatalog, new TinyCat\Http\Api());
+        $assert(!class_exists('Fixture\\Compact\\Pages', false), 'Page registration and menu rendering keep domain handlers lazy');
+        $routes = (new ReflectionProperty(TinyCat\Http\Router::class, 'routes'))->getValue();
+        $page = array_values(array_filter($routes, static fn (array $route): bool => $route['path'] === '/admin/compact/records'))[0];
+        try {
+            TinyCat\Core\Identity\Authentication::reset(['id' => 1, 'role' => 'admin'], true);
+            ($page['handler'])();
+            $assert(($GLOBALS['compact_page_called'] ?? false) === true, 'An administrator reaches the declared lazy page handler');
+        } finally { TinyCat\Core\Identity\Authentication::reset(); unset($GLOBALS['compact_page_called']); }
+    });
+    $bad = $compactData; $bad['admin']['compact.first']['assets'] = 'compact.missing';
+    file_put_contents($compactFile, json_encode($bad, JSON_THROW_ON_ERROR));
+    try {
+        TinyCat\Core\Modules\Resources::withCatalog(new Catalog([Definition::fromManifest($compactFile)]), TinyCat\Core\Ui\Admin\Definitions::all(...));
+        $assert(false, 'A missing named admin asset was accepted');
+    } catch (RuntimeException $error) { $assert(str_contains($error->getMessage(), 'admin asset'), 'Missing named assets fail before delivering incomplete UI'); }
+    foreach ([['path', '/admin/other/records'], ['api', '../records'], ['path', 'records?unsafe=1'], ['handler', 'Pages::show::extra'], ['assets', ''], ['menu', true], ['editor', 'invalid']] as [$field, $value]) {
+        $bad = $compactData; $bad['admin']['compact.first'][$field] = $value;
+        file_put_contents($compactFile, json_encode($bad, JSON_THROW_ON_ERROR));
+        $reject(static fn () => Definition::fromManifest($compactFile), 'Malformed compact admin field ' . $field);
+    }
+    $bad = $compactData; $bad['providers'] = ['unknown'];
+    file_put_contents($compactFile, json_encode($bad, JSON_THROW_ON_ERROR));
+    $reject(static fn () => Definition::fromManifest($compactFile), 'Unknown compact provider kind');
+    foreach ([['format', 1], ['providers', (object) ['routes' => 'Fixture\\Compact\\Module']]] as [$field, $value]) {
+        $bad = $compactData; $bad[$field] = $value;
+        file_put_contents($compactFile, json_encode($bad, JSON_THROW_ON_ERROR));
+        $reject(static fn () => Definition::fromManifest($compactFile), 'Retired manifest syntax is rejected: ' . $field);
+    }
+    $bad = $compactData; $bad['resources'] = new stdClass(); unset($bad['admin'], $bad['menu']);
+    file_put_contents($compactFile, json_encode($bad, JSON_THROW_ON_ERROR));
+    $assert(Definition::fromManifest($compactFile)->resources === [], 'Explicit resources replace standard defaults, including an explicit empty selection');
+
     require $root . '/tests/fixtures/modules/legacy.php';
     foreach (['Alpha' => ['alpha', 'fixture_alpha'], 'Beta' => ['beta', 'fixture_beta'], 'Duplicate' => ['invalid', 'fixture_alpha'], 'Invalid' => ['invalid', 'invalid-table']] as $owner => [$id, $table]) {
         $directory = $temporary . '/App/Modules/Fixture' . $owner; mkdir($directory . '/src', 0700, true);
@@ -241,11 +301,11 @@ try {
         file_put_contents($directory . '/migrations/initial.php', '<?php return static function (\PDO $pdo): void { throw new \RuntimeException("Offline registration must not run DDL"); };');
         $source = '<?php namespace ' . $namespace . '; final class Module implements \\TinyCat\\Core\\Modules\\Module, \\TinyCat\\Core\\Modules\\ProvidesSchemas { public static function schemas(): array { \\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] = (\\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] ?? 0) + 1; return ["fixture.' . strtolower($owner) . '" => new \\TinyCat\\Core\\Modules\\ModuleSchema(1, [' . var_export($table, true) . '], static function (\\PDO $pdo): void { throw new \\RuntimeException("Offline DDL"); }, [new \\TinyCat\\Core\\Modules\\SchemaMigration(1, "fixture.' . strtolower($owner) . '.initial", dirname(__DIR__) . "/migrations/initial.php")])]; } public static function register(\\TinyCat\\Http\\Api $api): void { \\TinyCat\\ModuleFixture\\Calls::$registered[] = ' . var_export(strtolower($owner), true) . '; } }';
         file_put_contents($directory . '/src/Module.php', $source);
-        file_put_contents($directory . '/module.json', json_encode(['format' => 1, 'coreApi' => 1, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes' => $namespace . '\\Module', 'schema' => $namespace . '\\Module'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
+        file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
     }
     $adapter = Loader::fromSelection($temporary, [
-        'fixture.beta' => TinyCat\FixtureBeta\Module::class,
-        'fixture.alpha' => TinyCat\FixtureAlpha\Module::class,
+        'fixture.beta' => 'App/Modules/FixtureBeta/module.json',
+        'fixture.alpha' => 'App/Modules/FixtureAlpha/module.json',
     ]);
     Calls::$schemas = [];
     $tables = TinyCat\Core\Modules\Providers::duringStartup($adapter->catalog, static function () use ($adapter, $assert): array {
@@ -265,7 +325,7 @@ try {
     $assert($tables === ['fixture_alpha', 'fixture_beta', 'migrations'], 'Module table inventory follows dependency order');
     foreach ([TinyCat\FixtureDuplicate\Module::class, TinyCat\FixtureInvalid\Module::class] as $invalid) {
         Calls::$registered = [];
-        $adapter = Loader::fromSelection($temporary, ['fixture.alpha' => TinyCat\FixtureAlpha\Module::class, 'fixture.invalid' => $invalid]);
+        $adapter = Loader::fromSelection($temporary, ['fixture.alpha' => 'App/Modules/FixtureAlpha/module.json', 'fixture.invalid' => 'App/Modules/' . (str_contains($invalid, 'Duplicate') ? 'FixtureDuplicate' : 'FixtureInvalid') . '/module.json']);
         $reject(static fn () => $adapter->register(new TinyCat\Http\Api()), 'Invalid/duplicate table ownership');
         $assert(Calls::$registered === [], 'Invalid table inventory fails before any routes are registered');
     }

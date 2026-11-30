@@ -75,6 +75,47 @@ signed update, interruption recovery and exact rollback. An isolated
 Historical builders and bridge commands belong to their original source tags;
 they are not supported options of today's tools.
 
+## Upgrading to 10.0.0
+
+This is a major module-contract release. Core still accepts a completed 9.0.5
+or newer database without `module_installations` and requires PHP 8.4. Published
+migrations and checksums are unchanged. Functional module manifests must use
+format 2; provider maps and the former page/search contracts are removed.
+
+For an independent Social installation, use this explicit sequence:
+
+1. On the original supported core, deactivate Social and its dependent modules.
+   `php App/Console.php deactivate tinycat.social` preserves its data and installed
+   package record. Do not remove its sources or edit deployment metadata manually.
+2. Install the signed Core 10.0.0 **update** through the ordinary updater.
+3. Install the matching `tinycat.social-10.0.0.zip` through the module manager or
+   `php App/Console.php module-install /path/to/tinycat.social-10.0.0.zip`.
+   The new module requires Core 10.0.0; do not install it on the old core first.
+4. Reactivate Social, then compatible dependents, and reload existing browser
+   clients. Keep the core and module backups until the whole sequence is verified.
+
+Old format-1 sources remain unavailable on the new core until replaced; their
+presence does not authorize their PHP to run. Third-party modules need matching
+format-2 packages and the current contracts before reactivation. Existing combined
+Social distributions must first finish the immutable 9.2.0 bridge and explicit
+[core separation](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
+
+Search challenges move to core `/api/search/challenges`. Blocked URLs use the
+shared Settings API. Account search has a common limit of 900 attempts per hour,
+independent of Social reputation. Removed APIs have no parallel compatibility path.
+
+The exact-artifact rehearsal can additionally verify a published independent
+module before and after the core transition:
+
+```sh
+php tools/release/release-update-rehearsal.php --artifact=.work/releases/release-10.0.0/core/update --product=tinycat.core --baseline-version=9.3.0 --direct-web --cached-autoload --baseline-module=/path/to/tinycat.social-9.2.0.zip --module-update=/path/to/tinycat.social-10.0.0.zip
+```
+
+It installs and deactivates the old module on its original core, preserves real
+data across the core and module updates, reactivates the successor, then rolls
+back activation, module replacement and core in reverse order. All operations use
+isolated MySQL databases and application trees, never the configured installation.
+
 ## Upgrading to 9.3.0
 
 This is a core-only release. Requires completed **9.0.5** or newer without

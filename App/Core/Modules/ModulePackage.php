@@ -141,7 +141,8 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
             $effective = PackageRegistry::extend($root, $base, $next);
             Distribution::selection($effective, $state['active']);
             $livePlan = Distribution::read($root) ?? throw new \RuntimeException('Missing distribution.');
-            $definitions = array_values(array_filter(Loader::fromSelection($root, $livePlan['selection'])->catalog->definitions(), static fn (Definition $definition): bool => $definition->id !== $id));
+            $selection = Loader::availableSelection($root, array_diff_key($livePlan['selection'], [$id => true]));
+            $definitions = Loader::fromSelection($root, $selection)->catalog->definitions();
             new Catalog([...$definitions, Definition::fromManifest($stage . '/module.json')]);
             $fingerprint = hash('sha256', json_encode([$packages, $state, $base], JSON_THROW_ON_ERROR));
             $record = json_encode(['format' => 1, 'packages' => $next], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";

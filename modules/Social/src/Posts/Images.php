@@ -26,7 +26,7 @@ final class Images
             $path = (string) ($record['path'] ?? '');
         }
 
-        return \TinyCat\Social\Posts\ImageStorage::url($path);
+        return \TinyCat\Social\Posts\ImageStorage::files()->url($path);
     }
 
     /**
@@ -64,21 +64,6 @@ final class Images
             'encodingFormat' => 'image/webp',
             'caption' => self::status_image_alt_text($item),
         ], static fn (mixed $value): bool => $value !== null && $value !== '');
-    }
-
-    public static function status_images_enabled(): bool
-    {
-        return (bool) \TinyCat\Core\Settings\Store::config('content_images.enabled', true);
-    }
-
-    public static function status_image_max_upload_kb(): int
-    {
-        return max(20, min(1024, (int) \TinyCat\Core\Settings\Store::config('content_images.max_upload_kb', 100)));
-    }
-
-    public static function status_image_max_upload_bytes(): int
-    {
-        return self::status_image_max_upload_kb() * 1024;
     }
 
     /**

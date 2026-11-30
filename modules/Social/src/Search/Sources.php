@@ -10,16 +10,11 @@ final class Sources
     /** @return list<SearchSource> */
     public static function all(): array
     {
-        $guard = static function (string $mode, string $query): void { if ($mode === 'suggest') { Guard::suggestions(); } else { Guard::public_search_api_guard($query); } };
-        $sources = [];
-        foreach (['tags' => 'public.search_tags', 'users' => 'public.search_users', 'content' => 'public.search_content'] as $type => $label) {
-            $suggest = match ($type) { 'tags' => static fn (string $q, int $n): array => array_values(array_filter(Queries::public_search_suggestion_tags($q, $n), is_array(...))), 'users' => static fn (string $q, int $n): array => array_values(array_filter(Queries::public_search_suggestion_users($q, $n), is_array(...))), default => null };
-            $sources[] = new SearchSource($type, static fn (): string => \TinyCat\Support\Localization::t($label), static function (string $query, array $cursor, int $limit) use ($type): array {
-                $page = Queries::collection($query, $type, $cursor, $limit);
-                return ['items' => array_values($page['items']), 'cursor' => $page['cursor']];
-            }, $suggest, $type === 'content' ? 3 : 2, count($sources) * 10, $guard, suggestMinimum: 1, icon: match ($type) { 'tags' => 'hash', 'users' => 'users', default => 'message-circle' }, render: $type === 'content' ? self::posts(...) : null);
-        }
-        return $sources;
+        return [
+            new SearchSource('tags', 'public.search_tags', static fn (string $query, array $cursor, int $limit): array => Queries::collection($query, 'tags', $cursor, $limit), Queries::public_search_suggestion_tags(...), suggestMinimum: 1, order: 0, icon: 'hash'),
+            new SearchSource('users', 'public.search_users', static fn (string $query, array $cursor, int $limit): array => Queries::collection($query, 'users', $cursor, $limit), Queries::public_search_suggestion_users(...), suggestMinimum: 1, order: 10, icon: 'users'),
+            new SearchSource('content', 'public.search_content', static fn (string $query, array $cursor, int $limit): array => Queries::collection($query, 'content', $cursor, $limit), minimum: 3, order: 20, icon: 'message-circle', render: self::posts(...)),
+        ];
     }
     /** @param list<array<string, mixed>> $items */
     public static function posts(array $items): string

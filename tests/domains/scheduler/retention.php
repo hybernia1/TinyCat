@@ -395,7 +395,7 @@ $assert(!is_file($old) && !is_file($fresh) && is_file($runtimeRoot . '/unknown.j
 $assert(!is_file($runtimeRoot . '/.retired-at') && !is_dir($preparedRoot), 'Obsolete retirement markers and empty legacy cache directories disappear in the shared pass.');
 
 // Abandoned package preparation has a different format from generic temporary writes.
-$packageMetadata = ['format' => 1, 'coreApi' => 1, 'id' => 'fixture.retention', 'namespace' => 'Fixture\\Retention\\', 'requires' => [], 'providers' => new stdClass(), 'resources' => new stdClass()];
+$packageMetadata = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.retention', 'namespace' => 'Fixture\\Retention\\', 'requires' => [], 'providers' => [], 'resources' => new stdClass()];
 $packageFiles = ['module.json' => json_encode($packageMetadata, JSON_THROW_ON_ERROR), 'src/Probe.php' => '<?php throw new RuntimeException("Preparation must not execute package PHP");'];
 $package = ['format' => 1, 'kind' => 'tinycat-module', 'id' => 'fixture.retention', 'directory' => 'Retention', 'version' => '1.0.0', 'minimum_core' => '6.0.10', 'minimum_php' => '8.4.0', 'manifest' => $packageMetadata, 'schemas' => [], 'files' => array_map(static fn (string $text): string => hash('sha256', $text), $packageFiles)];
 $archive = new PharData($root . '/retention-package.zip');

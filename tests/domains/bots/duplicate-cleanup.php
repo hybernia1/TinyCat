@@ -105,7 +105,7 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     $window = DuplicateCleanup::run(1);
     $assert($window['changed'] === 0 && $window['has_more'], 'A bounded unique window advances rather than declaring the entire scan finished.');
     $assert($window['inspected'] === 256, 'A unique inspection window reports real progress even without a merge.');
-    for ($round = 0; $round < 10 && $window['has_more']; $round++) { $window = DuplicateCleanup::run(1); }
+    for ($round = 0; $round < 10 && $window['has_more']; $round++) { $window = DuplicateCleanup::run(1, $window['checkpoint']); }
     $assert(!$window['has_more'] && Repository::redirectTarget(2000) === 1000, 'Later duplicate candidates reach their turn and find keepers outside the current window.');
 
     $collisionA = 'collision-1fb34678cd8a644bac118672';

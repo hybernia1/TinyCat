@@ -27,6 +27,14 @@ with four direct links: bot accounts, sources, publication queue and reports.
 The shared shell and active-state normalization own opening and highlighting;
 owners do not add nested submenu renderers or a second navigation registry.
 
+Format 2 modules declare list/editor wiring in `module.json` under `admin`,
+referencing a named asset through `assets` and one lazy `load` or `handler`.
+The core derives page routes and optional ordered menu links from those same
+definitions, then feeds the existing PHP/JS list and editor mechanism. Do not
+duplicate the definition in the asset manifest or register the page/menu again.
+See the [module contract](module-contract.md#standardní-struktura-a-deklarativní-administrace).
+The mandatory framework uses its own core-owned asset declarations.
+
 Simple resource lists may declare `api` and `apply` through `TinyCat.lists.register`
 and delegate response handling to `TinyCat.lists.result(selector, source, response, target)`.
 The shared adapter checks the origin and endpoint boundary, renders reads and
@@ -483,8 +491,9 @@ control and that proxy; UI modules do not duplicate validation or tab logic.
 
 ## Declared list and editor wiring
 
-Standard administration wiring belongs to the owner's existing asset manifest,
-in an `admin` map on the feature that delivers the relevant page. IDs are unique
+Standard administration wiring for format 2 modules belongs to their module
+manifest, in an `admin` map referencing the feature that delivers the relevant
+page. Mandatory framework capabilities keep their core asset declarations. IDs are unique
 across selected owners. A list declares `path`, `api` (its mutation namespace),
 `endpoint` (the list resource), `target` (an ID selector), `component`, `filter`,
 `filterId`, `title` (a translation key) and `icon`. Empty filter strings mean
@@ -510,10 +519,34 @@ the owner's declared fields only after the authorized resource has loaded.
 Their history, validation, draft protection and disposal use the shared dialog
 factory. Custom previews and workspace editors remain owner implementations.
 
+Page actions are declared once through `actions`, the name of an owner component
+rendered with the list data. Use the existing `ui/modal-trigger` for resource
+actions; only the trigger is rendered, never the editor. Its component bindings
+can use canonical filter values from the list. A standard editor creates its
+default action automatically; `editor.icon` optionally replaces `plus`.
+`frame` optionally names an owner component receiving `target_id` and the rendered
+list as `content`; otherwise the shared list card is used. `pageTitle` optionally
+selects a different document title. Core derives component and translation
+dependencies from these same declarations. Do not add a PHP page wrapper just
+to build an action or repeat the list frame.
+
+Bot account links point directly to the canonical account-list URL with the
+shared modal resource fragment. There is no intermediate bot detail page or
+owner-specific click/history handler; the authorized resource loader owns
+replacement, drafts, focus and Back/Forward.
+
 PHP handlers explicitly bind their routes using `Core\Ui\Admin\Definitions`
 and perform authorization before data selection. SQL sorting expressions and
-filter semantics remain with the owner; `Definitions::sorting()` only combines
-them with the declared transport paths. Metadata never registers data handlers,
+filter semantics remain with the owner. Their PHP sorting policy has named
+`columns` (public sort keys to trusted SQL expressions), `default` and `tie`
+fields, located next to the owning query. `Views::sortState()` normalizes inputs
+and `sortOrder()` appends the deterministic descending tie key. SQL policy never
+contains URLs, component targets or client metadata. `sortHeadings(policy, params,
+navigation)` receives the existing list definition separately (`endpoint`, `path`,
+`target`); modal lists pass their actual endpoint/target and `path: false`.
+Pagination likewise accepts `historyPath: false`, without rewriting generated
+links afterwards. No positional sorting tuples or separate forwarding registrar
+are supported. Metadata never registers data handlers,
 grants permissions, chooses domain tables or changes an API response into a UI
 definition. Unselected owners contribute nothing. Duplicate IDs, list targets,
 page paths and editor resources are rejected.

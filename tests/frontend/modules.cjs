@@ -793,12 +793,13 @@ assert.throws(() => T.components.render("ui/modal", { root_attributes: {}, panel
   T.dialog.close = savedPartClose;
   const queueRoot = new Node("div"); queueRoot.id = "bot-queue-list";
   T.api.csrfToken = () => "queue-test-csrf";
-  const queueModel = { items: [{ id: 41, bot_id: 7, username: "QueueBot", status: "active", bot_url: "/admin/social/bots/7", excerpt: "Waiting post", published_at: "2099-01-01T12:00:00+00:00", can_publish: true, publish_url: "/api/social/bots/queue/41/publication?bot=7" }],
+  const queueModel = { items: [{ id: 41, bot_id: 7, username: "QueueBot", status: "active", bot_url: "/admin/social/bots/accounts#modal=social/bots/accounts/7&panel=detail", excerpt: "Waiting post", published_at: "2099-01-01T12:00:00+00:00", can_publish: true, publish_url: "/api/social/bots/queue/41/publication?bot=7" }],
     filters: { bot: "7", q: "Waiting", status: "active", source: "12" }, bots: { "": "All", "7": "QueueBot" }, sources: { "": "All feeds", "12": "RSS fixture" }, statuses: ["active", "waiting", "ban"], sorting: {}, navigation: { visible: false } };
   queueModel.items[0].edit_url = "/api/social/bots/accounts/7/posts/41/management?panel=edit";
-  queueModel.items[0].source = { id: 12, name: "RSS fixture", url: "/admin/social/bots/7?source=12" };
+  queueModel.items[0].source = { id: 12, name: "RSS fixture", url: "/admin/social/bots/accounts#modal=social/bots/accounts/7&panel=detail&tab=posts&source=12", resource_url: "/api/social/bots/accounts/7?panel=detail&tab=posts&source=12" };
   T.bots.queue(queueRoot, { data: queueModel, meta: { pagination: { page: 1, per_page: 10 } } });
   T.modules.hydrate(queueRoot);
+  check(queueRoot.querySelector('[data-modal-url="/api/social/bots/accounts/7?panel=detail&tab=posts&source=12"]'), "Source links use the shared resource loader directly with their source and tab state.");
   check(queueRoot.querySelector('[data-modal-url="/api/social/bots/accounts/7/posts/41/management?panel=edit"]'), "Queue rows expose the same editor as bot detail posts.");
   const queuePublish = queueRoot.querySelectorAll("form").find(form => (form.getAttribute("action") || "").includes("/publication"));
   check(queuePublish && queuePublish.dataset.ajaxTarget === "#bot-queue-list" && queuePublish.querySelectorAll("input").some(field => field.getAttribute("name") === "_csrf"), "Queued posts publish through the shared CSRF-protected AJAX form.");
@@ -809,8 +810,8 @@ assert.throws(() => T.components.render("ui/modal", { root_attributes: {}, panel
   check(queueRoot.textContent.includes(T.i18n.t("common.no_records")) && !queueRoot.textContent.includes("Waiting post"), "Publication replaces the queue and removes the published row.");
   const unknownSource = T.components.render("bots/post-source", { source: null });
   check(unknownSource.textContent.includes(T.i18n.t("bots.unknown_source")), "Legacy posts show an explicit unknown source.");
-  const sourceCounts = T.components.render("bots/sources", { items: [{ id: 12, bot_user_id: 7, name: "RSS fixture", bot_username: "QueueBot", interval_minutes: 60, enabled: true, published_count: 120, queued_count: 70, published_url: "/admin/social/bots/7?source=12&publication=published", queue_url: "/admin/social/bots/queue?source=12" }], bots: [], sorting: {}, state: {} });
-  const publishedCount = sourceCounts.querySelectorAll("a").find(link => link.getAttribute("href") === "/admin/social/bots/7?source=12&publication=published");
+  const sourceCounts = T.components.render("bots/sources", { items: [{ id: 12, bot_user_id: 7, name: "RSS fixture", bot_username: "QueueBot", interval_minutes: 60, enabled: true, published_count: 120, queued_count: 70, published_url: "/admin/social/bots/accounts#modal=social/bots/accounts/7&panel=detail&tab=posts&source=12&publication=published", queue_url: "/admin/social/bots/queue?source=12" }], bots: [], sorting: {}, state: {} });
+  const publishedCount = sourceCounts.querySelectorAll("a").find(link => link.getAttribute("href") === "/admin/social/bots/accounts#modal=social/bots/accounts/7&panel=detail&tab=posts&source=12&publication=published");
   const queuedCount = sourceCounts.querySelectorAll("a").find(link => link.getAttribute("href") === "/admin/social/bots/queue?source=12");
   check(publishedCount && publishedCount.textContent.endsWith(": 120") && queuedCount && queuedCount.textContent.endsWith(": 70"), "Source counts retain accessible context and link directly to the corresponding feed queue.");
   const savedRequest = T.api.request, savedQuery = document.querySelector, savedHydrate = T.lifecycle.hydrate;
@@ -965,14 +966,14 @@ assert.throws(() => T.components.render("ui/modal", { root_attributes: {}, panel
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   check(!document.getElementById('global-search-captcha-modal'), 'Unsafe challenge URLs never create a verification form');
   searchInput.value = 'valid-captcha';
-  T.api.request = async () => { const error = new Error('Verify search'); error.data = { code: 'captcha_required', message: unsafe, error: { details: { verify_url: '/api/social/search/challenges', captcha: { enabled: true } } } }; throw error; };
+  T.api.request = async () => { const error = new Error('Verify search'); error.data = { code: 'captcha_required', message: unsafe, error: { details: { verify_url: '/api/search/challenges', captcha: { enabled: true } } } }; throw error; };
   T.search.hydrate({querySelectorAll: () => [searchRoot]});
   searchInput.listeners.focus();
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   const searchChallenge = document.getElementById('global-search-captcha-modal');
   check(searchChallenge && searchChallenge.dataset.modalKind === 'editor' && searchChallenge.dataset.modalSize === 'compact', 'A real search challenge opens through the shared compact editor.');
   check(searchChallenge.querySelector('.text-muted').textContent === unsafe && !searchChallenge.querySelector('img'), 'Untrusted search error messages remain literal text in the challenge dialog.');
-  check(searchChallenge.querySelector('form').action === '/api/social/search/challenges', 'Search verification uses the owning source challenge endpoint.');
+  check(searchChallenge.querySelector('form').action === '/api/search/challenges', 'Search verification uses the shared search challenge endpoint.');
   check(searchChallenge.querySelector('.modal-footer').querySelector('[type="submit"]').getAttribute('form') === searchChallenge.querySelector('form').id && !searchChallenge.querySelector('.modal-body').querySelector('[type="submit"]'), 'Search verification uses the same associated footer action as other forms.');
   T.dialog.close(searchChallenge);
   T.api.request = savedCaptchaRequest; T.ui.captcha = savedCaptcha; Node.prototype.addEventListener = savedCaptchaListener;

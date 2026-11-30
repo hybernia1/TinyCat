@@ -72,7 +72,7 @@ final class SitemapData
         foreach ($rows as $row) {
             $url = match ($section) {
                 'tags' => ($tag = \TinyCat\Social\Posts\Tags::normalizeTag((string) ($row['name'] ?? ''))) !== '' ? \TinyCat\Social\Posts\Tags::tag_url($tag) : '',
-                default => \TinyCat\Social\Posts\Posts::status_url((int) ($row['id'] ?? 0)),
+                default => \TinyCat\Social\Posts\Repository::url((int) ($row['id'] ?? 0)),
             };
 
             if ($url !== '') {
@@ -80,7 +80,7 @@ final class SitemapData
                     'url' => $url,
                     'last_modified' => isset($row['last_modified']) ? (string) $row['last_modified'] : null,
                 ];
-                $imageUrl = \TinyCat\Social\Posts\ImageStorage::url((string) ($row['image_path'] ?? ''));
+                $imageUrl = \TinyCat\Social\Posts\ImageStorage::files()->url((string) ($row['image_path'] ?? ''));
                 if ($imageUrl !== '') {
                     $entry['image_url'] = $imageUrl;
                 }

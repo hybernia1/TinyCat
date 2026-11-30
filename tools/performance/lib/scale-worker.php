@@ -172,7 +172,7 @@ try {
                 'body' => 'Scale benchmark write comment.',
                 'created_at' => $created,
             ]);
-            \TinyCat\Social\Posts\Posts::status_delete_content($contentId);
+            \TinyCat\Social\Posts\Repository::delete($contentId, deleteReports: true, deleteNotifications: true, deleteImageFile: true);
         },
         'maintenance' => static function (): void {
             \TinyCat\Core\Tasks\Cleanup\Task::runTask('orphan_terms', 500);

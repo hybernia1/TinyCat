@@ -52,6 +52,6 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
         \TinyCat\Http\Middleware::register('scheduler', static function (): void { Tokens::requireBearer(); });
         \TinyCat\Http\Middleware::register('scheduler_trigger', static function (): void { Tokens::requireBasic(); });
         Api::register($api);
-        \TinyCat\Http\Router::route('GET', \TinyCat\Core\Ui\Admin\Definitions::route('core.scheduler-runs'), static function (): void { Pages::show(); });
+        \TinyCat\Http\Router::route('GET', \TinyCat\Core\Ui\Admin\Definitions::route('core.scheduler-runs'), static function (): void { \TinyCat\Core\Identity\Access::require_admin(); \TinyCat\Core\Ui\Admin\Definitions::page('core.scheduler-runs', Administration::payload()); });
     }
 }

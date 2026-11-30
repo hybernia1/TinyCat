@@ -23,6 +23,41 @@ manifest ukazuje [manuál autora](../development/module-authoring.md).
 - Vstup skládá registrace a deleguje provozní práci. SQL, zápis dat, soubory a
   doménová pravidla patří konkrétnímu vlastníkovi uvnitř modulu.
 
+### Standardní struktura a deklarativní administrace
+
+Moduly používají jediný manifest `format: 2`. `providers` je seznam použitých
+druhů (`routes`, `schema`, `contributions`, `services`); každý odkazuje na vlastní
+`src/Module.php`. Mapy providerových tříd ani formát 1 se nepřijímají. Bez `resources` core
+vybere existující standardní `lang/`, `emails/`, `templates/`, `migrations/`,
+`assets/module.json`, `assets/components.json` a `assets/component-extensions.json`.
+Explicitní `resources` výchozí výběr nahrazuje, `{}` jej vypne. Cesty procházejí
+stejnou kontrolou vlastnictví a symlinků jako explicitní zdroje.
+Inventář ani tyto konvence nespouštějí PHP či aktivaci.
+
+`admin` v manifestu propojuje existující definici seznamu/editoru s pojmenovaným
+assetem (`assets`) a lazy callbackem vlastníka: `load` vrátí data pro společnou
+`Definitions::page()`, nebo `handler` obslouží odlišný HTTP tok. Běžné akce
+deklaruj jako komponentu `actions` se stejnými daty seznamu. Použij
+právě jednu možnost ve tvaru `Class::method` relativně k namespace modulu. Core
+registruje GET routu atomicky se stejným providerem; před callbackem vyžaduje
+administrátora a ověří vlastnictví PHP třídy. Neprovádí doménové dotazy při registraci.
+Endpointy nadále explicitně registruje modul přes předané `Api`, se samostatnou
+autorizací, CSRF a automatickou kontrolou schématu vlastníka.
+
+Relativní `path` dostane `/admin/<httpNamespace>/`, `api`, `endpoint` a URL editoru
+`/api/<httpNamespace>/`. Bez `endpoint` se použije `api`; absolutní cesty smějí
+patřit pouze stejnému vlastníkovi. Název assetu musí odpovídat právě jednomu `id`
+v asset manifestu vlastníka. Prázdné `routes` tohoto assetu odvodí core ze všech
+připojených stránek; explicitní scope zachová i další stránky používající stejný
+balík. Definice seznamu a editoru se nepíše znovu do asset manifestu.
+
+Volitelné `menu` modulu má `title` (překladový klíč), `icon` a celočíselné `order`.
+Pouze stránky s celočíselným `menu` přispějí odkazem v daném pořadí. Core z těchto
+metadat vytvoří běžný lazy `NavigationItem` v `Contributions`; nejde o druhý registr.
+Překlady se vyhodnotí při vykreslení. PHP callbacky, vazba na asset a pořadí menu
+se neposílají do klientských definic. Stejnou stránku ani menu neregistruj podruhé
+ručně. Ukázku a vývojové příkazy uvádí [manuál autora](../development/module-authoring.md).
+
 ## Registrace a provoz
 
 ### HTTP namespace vlastníka
@@ -114,6 +149,26 @@ administration only. Explicit options take precedence; CLI and HTTP defaults do
 not change. The administrative task list displays these manual defaults. A task
 owns its lazy `detail` callback and contributes generic detail sections; Tasks
 does not interpret module-specific maintenance IDs or results.
+
+Údržba používá `MaintenanceTask`; běh dostává velikost dávky a předchozí
+`checkpoint` vlastníka jako druhý argument. Vrací `changed`, `has_more`
+a případně nový `checkpoint`. Core ukládá stav jednotlivých účastníků do
+historie úlohy `cleanup`, předává jej dalším běhům a při chybě zachová poslední
+úspěšný stav. Modul kvůli kurzoru nezakládá vlastní soubor ani nastavení.
+Samostatné `runTask()` přijímá stav výslovně a vrací jej volajícímu.
+
+Pro omezené SQL mazání použij `Database/Retention::task()`. Několik retenčních
+pravidel jednoho vlastníka spojí `Retention::group()` pod stávajícím ID údržby;
+při selhání zachová počty již dokončených kroků. SQL a publikační limity
+zůstávají u vlastníka dat, nikoli v univerzálním seznamu core.
+
+Soubory uklízí `Core/Files/FileStorage` podle identity, ochranného stáří
+a deklarovaných referencí, včetně nainstalovaných vypnutých vlastníků.
+Modul nastavuje formát identity a podobu referencí, neopakuje průchod diskem.
+Rastrová politika z `FilePurpose` je zároveň zdrojem limitů pro API a náhledy.
+Zápisy, odstranění a sloučení schránkových notifikací provádí
+`Core/Notifications/Delivery`; modul dodává výběr svých předmětů a mapování
+jejich identit. Typové oddělení předmětů musí zůstat zachované.
 
 ## Povinné ověření
 

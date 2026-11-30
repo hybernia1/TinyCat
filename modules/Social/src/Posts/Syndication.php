@@ -23,8 +23,8 @@ final class Syndication
         if ($rssType === 'search') {
             $request = \TinyCat\Http\Request::current();
             $request->validated(['q' => 'string|max:80', 'media' => 'string']);
-            $query = \TinyCat\Social\Search\Queries::public_search_normalize_query((string) $request->input('q', ''));
-            if (\TinyCat\Social\Search\Queries::length($query) < 3 || \TinyCat\Social\Search\Queries::public_search_query_too_short($query)) {
+            $query = \TinyCat\Core\Discovery\Search::normalize((string) $request->input('q', ''));
+            if (!\TinyCat\Core\Discovery\Search::valid($query, 3)) {
                 \TinyCat\Http\Document::notFound('Feed not found.');
                 return;
             }
@@ -35,8 +35,8 @@ final class Syndication
             $rssLink = '/search/all?' . http_build_query(['q' => $query, 'collection' => 'content']);
             $rssSelfLink = '/search/feed?' . $params;
             // Feed readers share the server budget without interactive CAPTCHA/session state.
-            $blocked = \TinyCat\Social\Search\Guard::guestBudget();
-            if ($blocked !== null) { \TinyCat\Http\Response::error((string) $blocked['message'], 429, 'action_limited', $blocked); }
+            try { \TinyCat\Core\Discovery\Search::guard(stateless: true); }
+            catch (\TinyCat\Http\HttpException $error) { \TinyCat\Http\Response::exception($error); }
             $rows = \TinyCat\Social\Search\Queries::public_search_content_rows($query, 50, '', 0, $media);
             $rssItems = Export::byIds(array_map('intval', array_column($rows, 'id')));
         } elseif ($rssType === 'tag') {
@@ -84,7 +84,7 @@ final class Syndication
         foreach ($rssItems as $item) {
             $body = trim((string) ($item['body'] ?? ''));
             $itemTitle = ViewData::status_meta_title($item, 100);
-            $itemUrl = \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Posts::status_url((int) ($item['id'] ?? 0)));
+            $itemUrl = \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url((int) ($item['id'] ?? 0)));
             $publishedAt = (string) ($item['published_at'] ?? '');
             $publishedDate = $publishedAt !== '' ? \TinyCat\Support\Dates::dateTime($publishedAt, DATE_RSS) : '';
             $attachedImage = \TinyCat\Social\Posts\Images::status_image_url($item);

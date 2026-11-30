@@ -95,7 +95,7 @@ foreach (['admin'] as $role) {
     Restrictions::moderation_record_action($exempt, 'post');
     $assert(RateLimiter::subject_action_count('user:50', 'post') === $before, $role . ' does not consume content quotas.');
     $assert(Restrictions::moderation_action_count($exempt, 'post') === 0, $role . ' has no enforced content quota.');
-    \TinyCat\Social\Search\Guard::suggestions();
+    \TinyCat\Core\Discovery\Search::guard(suggest: true);
     $assert(!isset($_SESSION['_tinycat_suggestion_guard']), $role . ' does not consume the suggestion quota.');
 }
 $bot = ['id' => 50, 'role' => 'bot'];
@@ -146,33 +146,37 @@ $assert((int) Connection::value('SELECT COUNT(*) FROM accepted_actions') === 5, 
 $assert(Restrictions::moderation_action_count($quotaActor, 'post') === 5, 'Only committed successes consume quota.');
 $assert(!\TinyCat\Core\Security\Captcha::isActive(), 'Guest search regression runs without CAPTCHA.');
 $_SERVER['REMOTE_ADDR'] = '192.0.2.77';
-for ($i = 0; $i < \TinyCat\Social\Search\Policy::GUEST_MAX; $i++) {
+for ($i = 0; $i < \TinyCat\Core\Discovery\Search::GUEST_MAX; $i++) {
     $_SESSION = [];
-    $assert(\TinyCat\Social\Search\Guard::public_search_guard('nebula') === null, 'Guest budget accepts searches without CAPTCHA.');
+    $assert(\TinyCat\Core\Discovery\Search::blocked() === null, 'Guest budget accepts searches without CAPTCHA.');
 }
 $_SESSION = [];
-$assert(\TinyCat\Social\Search\Guard::public_search_guard('nebula')['code'] === 'action_limited', 'Discarding session cannot reset guest search budget.');
-\TinyCat\Social\Search\Guard::public_search_guest_unlock();
-$assert(\TinyCat\Social\Search\Guard::public_search_guard('nebula')['code'] === 'action_limited', 'CAPTCHA unlock cannot bypass the server budget.');
+$assert(\TinyCat\Core\Discovery\Search::blocked()['code'] === 'action_limited', 'Discarding session cannot reset guest search budget.');
+\TinyCat\Core\Discovery\Search::unlock();
+$assert(\TinyCat\Core\Discovery\Search::blocked()['code'] === 'action_limited', 'CAPTCHA unlock cannot bypass the server budget.');
 $_SERVER['REMOTE_ADDR'] = '192.0.2.78';
-$assert(\TinyCat\Social\Search\Guard::public_search_guard('nebula') === null, 'Independent IP retains its search budget.');
+$assert(\TinyCat\Core\Discovery\Search::blocked() === null, 'Independent IP retains its search budget.');
 
-for ($i = 0; $i < \TinyCat\Social\Search\Policy::SUGGESTION_MAX; $i++) {
+for ($i = 0; $i < \TinyCat\Core\Discovery\Search::SUGGESTION_MAX; $i++) {
     $_SESSION = [];
-    \TinyCat\Social\Search\Guard::suggestions();
+    \TinyCat\Core\Discovery\Search::guard(suggest: true);
 }
 try {
     $_SESSION = [];
-    \TinyCat\Social\Search\Guard::suggestions();
+    \TinyCat\Core\Discovery\Search::guard(suggest: true);
     throw new RuntimeException('Autocomplete bypassed its database budget');
 } catch (\TinyCat\Http\HttpException $error) { $assert($error->status === 429, 'Autocomplete survives discarded sessions.'); }
 $assert(RateLimiter::rate_limit_ip_action_count('search_guest', 300) === 1, 'Autocomplete never consumes full searches.');
 foreach (['admin'] as $role) {
     \TinyCat\Core\Identity\Authentication::reset(['id' => 99, 'role' => $role], true);
-    $assert(\TinyCat\Social\Search\Guard::public_search_guard('nebula') === null, 'Verified privileged role bypasses search quota.');
-    \TinyCat\Social\Search\Guard::suggestions();
+    $assert(\TinyCat\Core\Discovery\Search::blocked() === null, 'Verified privileged role bypasses search quota.');
+    \TinyCat\Core\Discovery\Search::guard(suggest: true);
     $assert(RateLimiter::subject_action_count('user:99', 'search_suggestions', 60) === 0, 'Privileged autocomplete consumes no quota.');
 }
+\TinyCat\Core\Identity\Authentication::reset(['id' => 198, 'role' => 'user', 'created_at' => '2000-01-01'], true);
+$reputationBefore = $pdo->reputationQueries;
+for ($i = 0; $i < 900; $i++) { $assert(\TinyCat\Core\Discovery\Search::blocked() === null, 'Account search accepts its common budget.'); }
+$assert(\TinyCat\Core\Discovery\Search::blocked()['code'] === 'action_limited' && $pdo->reputationQueries === $reputationBefore, 'Account search enforces 900 attempts without reading Social reputation.');
 \TinyCat\Core\Identity\Authentication::reset(null, true);
 \TinyCat\Core\Security\RateLimitPolicy::retainWindows('fixture.long-window', [100000]);
 $assert(\TinyCat\Core\Security\RateLimitPolicy::retentionSeconds() === 200000, 'Retention follows declared owner windows instead of a core list of Social actions');

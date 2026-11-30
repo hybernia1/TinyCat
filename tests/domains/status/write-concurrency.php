@@ -84,15 +84,15 @@ try {
     $original = $image(); $first = $image(); $second = $image();
     $id = PostCreation::create(1, PostCreation::fromText('Original'), [], $original);
     $out = $race($id, 'replace', 'Second replacement', $second, static function () use ($id, $first, $actor): void { Repository::update($id, PostCreation::fromText('First replacement'), [], $first, false, $actor); });
-    ImageStorage::delete($original['path']); clearstatcache();
+    ImageStorage::files()->delete($original['path']); clearstatcache();
     $assert($out['old'] === $first['path'] && !$exists($first['path']) && !$exists($original['path']) && $exists($second['path']), 'Concurrent replace deletes the actual superseded image and retains the winner');
     $third = $image();
     $out = $race($id, 'delete', '', null, static function () use ($id, $third, $actor): void { Repository::update($id, PostCreation::fromText('Replacement before delete'), [], $third, false, $actor); });
-    ImageStorage::delete($second['path']); clearstatcache();
+    ImageStorage::files()->delete($second['path']); clearstatcache();
     $assert($out['old'] === $third['path'] && !$exists($third['path']) && !$exists($second['path']) && Repository::find($id) === null, 'Concurrent deletion cleans the newly replaced image after commit');
     $original = $image(); $id = PostCreation::create(1, PostCreation::fromText(''), [], $original);
     $out = $race($id, 'edit', '', null, static function () use ($id, $actor): void { Repository::update($id, PostCreation::fromText('Image removed'), [], null, true, $actor); });
-    ImageStorage::delete($original['path']);
+    ImageStorage::files()->delete($original['path']);
     $assert(($out['code'] ?? '') === 'status_required' && Repository::find($id)['body'] === 'Image removed', 'Image removal followed by stale empty edit cannot bypass the text-or-image invariant');
     $out = $race($id, 'edit', 'Resurrect deleted status', null, static function () use ($id): void { Repository::delete($id, deleteImageFile: false); });
     $assert(($out['code'] ?? '') === 'status_forbidden' && Repository::find($id) === null, 'Delete followed by stale edit cannot resurrect a status');

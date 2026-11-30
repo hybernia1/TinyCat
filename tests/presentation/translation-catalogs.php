@@ -37,7 +37,7 @@ foreach (['Core/Support', 'Modules/Mail', 'Modules/Example'] as $owner) {
     mkdir($directory . '/App/' . $owner . '/lang', 0700, true);
 }
 foreach (['Mail', 'Example'] as $owner) {
-    file_put_contents($directory . '/App/Modules/' . $owner . '/module.json', json_encode(['format' => 1, 'coreApi' => 1, 'id' => 'fixture.' . strtolower($owner), 'namespace' => 'Fixture\\' . $owner . '\\', 'translationDomain' => $owner === 'Mail' ? 'emails' : 'app', 'resources' => ['translations' => 'lang']], JSON_THROW_ON_ERROR));
+    file_put_contents($directory . '/App/Modules/' . $owner . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.' . strtolower($owner), 'namespace' => 'Fixture\\' . $owner . '\\', 'translationDomain' => $owner === 'Mail' ? 'emails' : 'app', 'resources' => ['translations' => 'lang']], JSON_THROW_ON_ERROR));
 }
 file_put_contents($directory . '/App/modules.php', '<?php return ["fixture.example" => "App/Modules/Example/module.json", "fixture.mail" => "App/Modules/Mail/module.json"];');
 try {

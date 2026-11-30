@@ -21,7 +21,7 @@ try {
         $image = $state['operation'] === 'replace' ? $state['image'] : null;
         return Repository::update($state['id'], PostCreation::fromText($state['body']), [], $image, false, ['id' => 1, 'role' => 'user']);
     });
-    ImageStorage::delete($old);
+    ImageStorage::files()->delete($old);
     file_put_contents($state['result'], json_encode(['old' => $old], JSON_THROW_ON_ERROR));
 } catch (TinyCat\Http\HttpException $error) {
     file_put_contents($state['result'], json_encode(['code' => $error->errorCode], JSON_THROW_ON_ERROR));

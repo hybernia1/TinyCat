@@ -19,7 +19,6 @@ final class Importer
 {
     public const DEFAULT_PUBLICATION_INTERVAL = 30;
 
-
     public static function scheduledTask(): \TinyCat\Core\Modules\ScheduledTask
     {
         return new \TinyCat\Core\Modules\ScheduledTask(
@@ -51,7 +50,6 @@ final class Importer
         }
         return $options;
     }
-
 
     /**
      * @param array<string, mixed> $context
@@ -204,7 +202,7 @@ final class Importer
             'published_count' => (int) ($source['published_count'] ?? 0),
             'queued_count' => (int) ($source['queued_count'] ?? 0),
             'post_count' => (int) ($source['published_count'] ?? 0) + (int) ($source['queued_count'] ?? 0),
-            'published_url' => '/admin/social/bots/' . (int) ($source['bot_user_id'] ?? 0) . '?source=' . (int) ($source['id'] ?? 0) . '&publication=published',
+            'published_url' => Resource::accountUrl((int) ($source['bot_user_id'] ?? 0), ['tab' => 'posts', 'source' => (int) ($source['id'] ?? 0), 'publication' => 'published']),
             'queue_url' => '/admin/social/bots/queue?source=' . (int) ($source['id'] ?? 0),
             'interval_minutes' => (int) ($source['interval_minutes'] ?? 60),
             'publication_interval_minutes' => self::publicationInterval($source),
@@ -215,25 +213,6 @@ final class Importer
             'next_run_at' => !empty($source['next_run_at']) ? \TinyCat\Support\Dates::dateIso($source['next_run_at']) : '',
             'last_error' => (string) ($source['last_error'] ?? ''),
         ];
-    }
-
-    public static function createSourceRun(int $sourceId, int $schedulerRunId): int
-    {
-        // Both scheduled and manual imports own the shared feeds lock here.
-        \TinyCat\Database\Connection::exec("UPDATE bot_source_runs SET status = 'interrupted' WHERE source_id = ? AND status = 'running'", [$sourceId]);
-        return (int) \TinyCat\Database\Connection::insert('bot_source_runs', [
-            'source_id' => $sourceId, 'scheduler_run_id' => $schedulerRunId > 0 ? $schedulerRunId : null,
-            'status' => 'running', 'started_at' => \TinyCat\Support\Dates::dateDb(),
-        ]);
-    }
-
-    public static function finishSourceRun(int $runId, string $status, int $itemsSeen = 0, string $error = ''): void
-    {
-        if ($runId < 1) { return; }
-        \TinyCat\Database\Connection::update('bot_source_runs', [
-            'status' => $status, 'items_seen' => max(0, $itemsSeen),
-            'error' => $error !== '' ? \TinyCat\Core\Text\Text::htmlText($error, 500) : null,
-        ], ['id' => $runId]);
     }
 
     public static function deleteSource(int $sourceId): void
@@ -299,7 +278,7 @@ final class Importer
     {
         return Client::withConnectionReuse(function () use ($source, $force, $schedulerRunId): array {
             if (!$this->store->claim($source, $force)) { return ['source_id' => (int) $source['id'], 'status' => 'skipped']; }
-            $runId = $this->store->start($source, $schedulerRunId);
+            $runId = FeedStore::createSourceRun((int) $source['id'], $schedulerRunId);
             try {
                 $items = Session::withoutLock(static fn (): array => FeedParser::fetch((string) $source['feed_url']));
                 if ($items === []) { throw new \RuntimeException('Source contains no usable items.'); }

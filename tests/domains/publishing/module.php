@@ -36,7 +36,7 @@ use TinyCat\Database\Connection;
 use TinyCat\Social\Posts\Archive;
 use TinyCat\Social\Posts\PostCreation;
 use TinyCat\Social\Posts\Repository;
-use TinyCat\Social\Posts\Queries;
+use TinyCat\Social\Posts\Feed;
 
 define('TINYCAT', true);
 $workspace = $argv[2];
@@ -68,18 +68,18 @@ $draft = PostCreation::fromText(" <b>Hello</b> @reader #Mixed_CASE\r\nhttps://ex
 $assert($draft->rejection === null && $draft->tags === ['mixed-case'] && str_contains($draft->body, '@reader'), 'Generic preparation normalizes text and tags without social mention lookup');
 $assert(count($draft->links) === 1 && !str_contains($draft->links[0]['normalized_url'], 'utm_'), 'Canonical links use shared parsing');
 $id = PostCreation::create(1, $draft, $draft->links, publishedAt: '2000-01-01 12:00:00');
-$assert(Queries::find($id)['body'] === $draft->body && \TinyCat\Social\Posts\Repository::canManage(Repository::find($id), $writer) && \TinyCat\Social\Posts\Repository::canManage(Repository::find($id), $admin), 'Public projection and owner/admin policy work without social tables');
+$assert(Feed::public_status_item($id)['body'] === $draft->body && \TinyCat\Social\Posts\Repository::canManage(Repository::find($id), $writer) && \TinyCat\Social\Posts\Repository::canManage(Repository::find($id), $admin), 'Public projection and owner/admin policy work without social tables');
 $assert(!\TinyCat\Social\Posts\Repository::canManage(Repository::find($id), ['id' => 9, 'role' => 'user']) && !\TinyCat\Social\Posts\Repository::canManage(null, $admin), 'Unrelated actors and missing posts are not editable');
 $second = PostCreation::create(1, PostCreation::fromText('Second #mixed_case'), [], publishedAt: '2000-01-01 12:00:00');
 $future = PostCreation::create(1, PostCreation::fromText('Future'), [], publishedAt: '2999-01-01 12:00:00');
 $hidden = PostCreation::create(1, PostCreation::fromText('Hidden'), [], publishedAt: '2000-01-01 12:00:00');
 Connection::update('social_posts', ['status' => 'hidden'], ['id' => $hidden]);
 $disabled = PostCreation::create(2, PostCreation::fromText('Disabled author'), [], publishedAt: '2000-01-01 12:00:00');
-$assert(Queries::find($future) === null && Queries::find($hidden) === null && Queries::find($disabled) === null, 'Visibility excludes future, hidden and disabled-author content');
+$assert(Feed::public_status_item($future) === null && Feed::public_status_item($hidden) === null && Feed::public_status_item($disabled) === null, 'Visibility excludes future, hidden and disabled-author content');
 $assert(!Repository::visible(Repository::find($disabled)) && !Repository::visible(Repository::find($future)) && !Repository::visible(Repository::find($hidden)), 'Author state and publication visibility apply to raw objects too');
-$page = Queries::page(1); $next = Queries::page(1, $page[0]['published_at'], (int) $page[0]['id']);
+$page = Feed::collection('home', 1)['items']; $next = Feed::collection('home', 1, Feed::status_feed_cursor_params($page))['items'];
 $assert((int) $page[0]['id'] === $second && (int) $next[0]['id'] === $id, 'Equal timestamps use a stable descending ID cursor');
-$assert(count(Queries::page(tag: 'mixed_case')) === 2 && count(Queries::page(media: 'links')) === 1 && count(Queries::page(media: 'text')) === 1, 'Tag and media selection do not depend on social projections');
+$assert(count(Feed::collection('tag', 50, ['tag' => 'mixed_case'])['items']) === 2 && count(Feed::collection('home', 50, ['media' => 'links'])['items']) === 1 && count(Feed::collection('home', 50, ['media' => 'text'])['items']) === 1, 'Tag and media selection do not depend on social projections');
 $assert(Archive::cursor('invalid', $id) === ['', []] && Archive::type('unknown') === '', 'Malformed cursors and unknown media filters keep existing semantics');
 $before = (int) Connection::value('SELECT COUNT(*) FROM social_posts');
 $pdo->exec("CREATE TRIGGER reject_link BEFORE INSERT ON social_post_links FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected relation failure'; END");
@@ -89,7 +89,7 @@ $pdo->exec('DROP TRIGGER reject_link');
 $pdo->beginTransaction(); $outer = PostCreation::create(1, PostCreation::fromText('Outer transaction'), []); $assert($pdo->inTransaction(), 'Creation preserves the caller transaction'); $pdo->rollBack();
 $assert(Repository::find($outer) === null, 'Caller rollback removes publication');
 $update = PostCreation::fromText('Updated #replacement'); Repository::update($id, $update, [], null, false, $writer);
-$assert(Repository::find($id)['body'] === $update->body && count(Queries::page(tag: 'replacement')) === 1, 'Updates share the accepted preparation and relation writer');
+$assert(Repository::find($id)['body'] === $update->body && count(Feed::collection('tag', 50, ['tag' => 'replacement'])['items']) === 1, 'Updates share the accepted preparation and relation writer');
 $pdo->exec("CREATE TRIGGER reject_update BEFORE UPDATE ON social_posts FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected write failure'; END");
 try { Repository::update($id, PostCreation::fromText('Rejected #change'), [], null, false, $writer); $assert(false, 'Update must fail'); }
 catch (PDOException) { $assert(Repository::find($id)['body'] === $update->body, 'Failed update preserves original social_posts'); }

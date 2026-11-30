@@ -88,7 +88,7 @@ final class History
         )", static fn (): array => [Dates::dateDb('-30 days')], 120);
         return new \TinyCat\Core\Modules\MaintenanceTask($task->id, static function (int $batch) use ($task): array {
             self::recover($batch);
-            return ($task->run)($batch);
+            return ($task->run)($batch, []);
         }, $task->order, $task->delete, $task->pending);
     }
 

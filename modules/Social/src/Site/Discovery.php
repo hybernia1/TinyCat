@@ -44,7 +44,7 @@ final class Discovery
 
             $body .= '### ' . ($author !== '' ? $author : 'Public post') . "\n\n";
             $body .= '- Published: ' . $publishedAt . "\n";
-            $body .= '- [Open post](' . \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Posts::status_url($statusId)) . ")\n";
+            $body .= '- [Open post](' . \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url($statusId)) . ")\n";
             if ($imageUrl !== '') {
                 $body .= '- [Attached image](' . \TinyCat\Http\LocalUrls::absolute($imageUrl) . ")\n";
             }

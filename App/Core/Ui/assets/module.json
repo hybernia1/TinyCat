@@ -309,6 +309,7 @@
       "common.confirm",
       "common.request_failed",
       "public.search_captcha_required",
+      "public.search_captcha_unlocked",
       "public.search_captcha_title",
       "public.search_all",
       "public.search_min",
@@ -316,7 +317,11 @@
       "public.search_length",
       "public.language_available",
       "public.language_switch"
-    ]
+    ],
+    "messages": {
+      "captcha_required": "public.search_captcha_required",
+      "search_search_captcha_unlocked": "public.search_captcha_unlocked"
+    }
   },
   {
     "routes": [

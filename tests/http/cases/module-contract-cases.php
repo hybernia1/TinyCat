@@ -11,6 +11,14 @@ foreach (['/api/bots/accounts', '/api/moderation/reports', '/api/statuses', '/ap
         $assert($status === 404 && $payload['code'] === 'not_found', 'Retired module APIs do not become redirects or parallel implementations: ' . $retiredApi);
     }
 }
+[$status, $challenge] = $request('POST', '/api/search/challenges', ['next' => '/search/all?q=nebula'], '', $csrf);
+$assert($status === 200 && $challenge['data']['unlocked'] === true && $challenge['data']['redirect'] === '/search/all?q=nebula', 'Core search verifies and returns a safe continuation through the shared API.');
+[$status, $challenge] = $request('POST', '/api/search/challenges', ['next' => 'https://outside.example/'], '', $csrf);
+$assert($status === 200 && !isset($challenge['data']['redirect']), 'Search challenges reject external redirects.');
+[$status] = $request('POST', '/api/search/challenges', [], '');
+$assert($status === 403, 'Public search verification still requires CSRF.');
+[$status] = $request('POST', '/api/social/search/challenges', [], '', $csrf);
+$assert($status === 404, 'Social no longer registers a parallel search challenge endpoint.');
 foreach (['/api/social/statuses', '/api/social/pages', '/api/social/bots/accounts'] as $moduleApi) {
     [$status] = $request('GET', $moduleApi, null, 'admin', ['X-Test-Without-Social' => '1']);
     $assert($status === 404, 'Inactive Social contributes no module API: ' . $moduleApi);
@@ -33,6 +41,10 @@ foreach ([
 foreach (['' => 401, 'user' => 403] as $entryRole => $entryStatus) {
     [$status] = $request('GET', '/admin/social', null, $entryRole, ['Accept' => 'application/json']);
     $assert($status === $entryStatus, 'The Social admin entry preserves administrator authorization.');
+    foreach (['/admin/social/bots/accounts', '/admin/social/bots/sources', '/admin/social/bots/queue', '/admin/social/moderation/reports'] as $declaredPage) {
+        [$status] = $request('GET', $declaredPage, null, $entryRole, ['Accept' => 'application/json']);
+        $assert($status === $entryStatus, 'Core authorizes declared admin pages before invoking their handler or loader: ' . $declaredPage);
+    }
 }
 foreach (['GET', 'POST'] as $retiredSettingsMethod) {
     $retiredSettings = file_get_contents('http://' . $address . '/admin/settings', false, stream_context_create(['http' => ['method' => $retiredSettingsMethod, 'header' => "X-Test-Role: admin\r\nAccept: text/html", 'ignore_errors' => true]]));
@@ -88,7 +100,7 @@ foreach (['/api/admin/bot-accounts', '/api/admin/social/bots', '/api/admin/setti
     [$status] = $request('GET', $retired, null, 'admin');
     $assert($status === 404, 'Retired endpoints have no compatibility aliases: ' . $retired);
 }
-foreach (['/api/users/creation', '/api/social/bots/accounts/creation', '/api/updates/release-notes', '/api/settings/editor', '/api/settings', '/api/social/moderation/reports', '/api/social/moderation/blocked-urls', '/api/social/bots/accounts'] as $private) {
+foreach (['/api/users/creation', '/api/social/bots/accounts/creation', '/api/updates/release-notes', '/api/settings/editor', '/api/settings', '/api/social/moderation/reports', '/api/social/bots/accounts'] as $private) {
     [$status] = $request('GET', $private, null, 'user');
     $assert($status === 403, 'Remaining modules retain administrator authorization.');
 }
@@ -145,9 +157,10 @@ $pure($payload);
 $assert($status === 200 && $seed->query("SELECT setting_value FROM settings WHERE setting_key = 'moderation.blocked_urls'")->fetchColumn() === 'example.org, domain:ru', 'Settings normalize blocked hosts, remove duplicates and preserve domain rules.');
 [$status] = $request('PATCH', '/api/settings', ['settings' => ['moderation.blocked_urls' => '']], 'admin', $csrf);
 $assert($status === 200 && $seed->query("SELECT setting_value FROM settings WHERE setting_key = 'moderation.blocked_urls'")->fetchColumn() === '', 'Settings can clear the blocking rules.');
-[$status, $payload] = $request('PUT', '/api/social/moderation/blocked-urls', ['blocked_urls' => 'example.org'], 'admin', $csrf);
-$assert($status === 200 && in_array('example.org', $payload['data']['items'], true), 'URL blocking uses a data response without a redirect.');
-$assert(!isset($payload['data']['redirect']), 'Inline moderation writes preserve AJAX.');
+[$status, $payload] = $request('PATCH', '/api/settings', ['settings' => ['moderation.blocked_urls' => 'example.org']], 'admin', $csrf);
+$assert($status === 200 && $seed->query("SELECT setting_value FROM settings WHERE setting_key = 'moderation.blocked_urls'")->fetchColumn() === 'example.org', 'URL blocking uses the shared settings resource.');
+[$status] = $request('GET', '/api/social/moderation/blocked-urls', [], 'admin', $csrf);
+$assert($status === 404, 'The duplicate blocked URL endpoint is retired.');
 [$status, $created] = $request('POST', '/api/social/statuses', ['body' => 'Immediate API publication fixture', 'schedule_post' => '1', 'scheduled_at' => '2099-01-01T12:00'], 'admin', $csrf);
 $assert($status === 201 && $created['code'] === 'status_created' && !str_starts_with($created['data']['item']['published_at'], '2099'), 'Obsolete scheduling inputs cannot create future posts through the API.');
 $assert(!array_key_exists('scheduled', $created['data']['item']), 'Post resources no longer expose scheduling metadata.');

@@ -94,7 +94,7 @@ final class Views
         array $params = [],
         string $pageName = 'page',
         int $window = 2,
-        string $historyPath = ''
+        string|false $historyPath = ''
     ): array {
         $page = max(1, (int) ($pagination['page'] ?? 1));
         $lastPage = max(1, (int) ($pagination['last_page'] ?? 1));
@@ -108,7 +108,8 @@ final class Views
 
         $pageNumbers = array_values(array_unique($pageNumbers));
         sort($pageNumbers);
-        $url = static function (int $targetPage, bool $ajax) use ($path, $historyPath, $params, $pageName): string {
+        $url = static function (int $targetPage, bool $ajax) use ($path, $historyPath, $params, $pageName): string|false {
+            if (!$ajax && $historyPath === false) { return false; }
             $query = $params;
             $query[$pageName] = $targetPage;
 
@@ -174,7 +175,7 @@ final class Views
         ];
     }
 
-    /** @param array{string, string, string, array<string, string>, string, string} $config
+    /** @param array{columns: array<string, string>, default: string, tie: string} $config
      * @param array<string, mixed>|null $input
      * @return array{sort: string, direction: string}
      */
@@ -182,31 +183,32 @@ final class Views
     {
         $sort = $input['sort'] ?? \TinyCat\Http\Web::get('sort', '');
         $direction = $input['direction'] ?? \TinyCat\Http\Web::get('direction', 'asc');
-        return ['sort' => is_string($sort) && isset($config[3][$sort]) ? $sort : '',
+        return ['sort' => is_string($sort) && isset($config['columns'][$sort]) ? $sort : '',
             'direction' => $direction === 'desc' ? 'desc' : 'asc'];
     }
 
-    /** @param array{string, string, string, array<string, string>, string, string} $config
+    /** @param array{columns: array<string, string>, default: string, tie: string} $config
      * @param array<string, mixed>|null $input */
     public static function sortOrder(array $config, ?array $input = null): string
     {
         $state = self::sortState($config, $input);
-        return $state['sort'] === '' ? $config[4] : $config[3][$state['sort']] . ' ' . strtoupper($state['direction']) . ', ' . $config[5] . ' DESC';
+        return $state['sort'] === '' ? $config['default'] : $config['columns'][$state['sort']] . ' ' . strtoupper($state['direction']) . ', ' . $config['tie'] . ' DESC';
     }
 
-    /** @param array{string, string, string, array<string, string>, string, string} $config
+    /** @param array{columns: array<string, string>, default: string, tie: string} $config
      * @param array<string, mixed> $params
+     * @param array<string, mixed> $navigation Endpoint, page path (or false) and target; independent of SQL policy.
      * @return array<string, mixed>
      */
-    public static function sortHeadings(array $config, array $params = [], string $apiPath = '', string $historyPath = ''): array
+    public static function sortHeadings(array $config, array $params, array $navigation): array
     {
         $state = self::sortState($config, $params);
         $headings = [];
-        foreach ($config[3] as $key => $_expression) {
+        foreach ($config['columns'] as $key => $_expression) {
             $active = $state['sort'] === $key;
             $next = array_replace($params, ['sort' => $key, 'direction' => $active && $state['direction'] === 'asc' ? 'desc' : 'asc', 'page' => 1]);
-            $headings[$key] = ['url' => self::admin_list_url($apiPath !== '' ? $apiPath : $config[0], $next),
-                'history' => self::admin_list_url($historyPath !== '' ? $historyPath : $config[1], $next), 'target' => $config[2],
+            $headings[$key] = ['url' => self::admin_list_url($navigation['endpoint'], $next),
+                'history' => $navigation['path'] === false ? false : self::admin_list_url($navigation['path'], $next), 'target' => $navigation['target'],
                 'aria' => $active ? ($state['direction'] === 'asc' ? 'ascending' : 'descending') : 'none',
                 'ascending' => $active && $state['direction'] === 'asc', 'descending' => $active && $state['direction'] === 'desc'];
         }

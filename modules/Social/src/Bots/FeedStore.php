@@ -16,8 +16,6 @@ final class FeedStore
         $where = $force ? '' : ' AND (next_run_at IS NULL OR next_run_at <= ?)';
         return $id > 0 && \TinyCat\Database\Connection::exec('UPDATE bot_sources SET next_run_at = ?, last_checked_at = ?, last_error = NULL WHERE id = ? AND enabled = 1' . $where, $force ? [$next, $now, $id] : [$next, $now, $id, $now]) > 0;
     }
-    /** @param array<string, mixed> $source */
-    public function start(array $source, int $schedulerRunId): int { return Importer::createSourceRun((int) $source['id'], $schedulerRunId); }
     /** @param array<string, mixed> $source
      * @param list<string> $hashes
      * @return array<string, bool> */
@@ -71,7 +69,7 @@ final class FeedStore
     public function finish(array $source, int $runId, string $status, int $itemsSeen, string $error): void
     {
         if ($error !== '') { \TinyCat\Database\Connection::update('bot_sources', ['last_error' => $error], ['id' => (int) $source['id']]); }
-        Importer::finishSourceRun($runId, $status, $itemsSeen, $error);
+        self::finishSourceRun($runId, $status, $itemsSeen, $error);
     }
 
     /** @param list<string> $itemHashes
@@ -139,6 +137,69 @@ final class FeedStore
                     )',
             [$botUserId, $feedHash, $botUserId, $feedHash]
         );
+    }
+
+    public static function createSourceRun(int $sourceId, int $schedulerRunId): int
+    {
+        // Both scheduled and manual imports own the shared feeds lock here.
+        \TinyCat\Database\Connection::exec("UPDATE bot_source_runs SET status = 'interrupted' WHERE source_id = ? AND status = 'running'", [$sourceId]);
+        return (int) \TinyCat\Database\Connection::insert('bot_source_runs', [
+            'source_id' => $sourceId, 'scheduler_run_id' => $schedulerRunId > 0 ? $schedulerRunId : null,
+            'status' => 'running', 'started_at' => \TinyCat\Support\Dates::dateDb(),
+        ]);
+    }
+
+    public static function finishSourceRun(int $runId, string $status, int $itemsSeen = 0, string $error = ''): void
+    {
+        if ($runId < 1) { return; }
+        \TinyCat\Database\Connection::update('bot_source_runs', [
+            'status' => $status, 'items_seen' => max(0, $itemsSeen),
+            'error' => $error !== '' ? \TinyCat\Core\Text\Text::htmlText($error, 500) : null,
+        ], ['id' => $runId]);
+    }
+
+    public static function retention(): \TinyCat\Core\Modules\MaintenanceTask
+    {
+        return \TinyCat\Database\Retention::group('bot_history', [
+            \TinyCat\Database\Retention::task('old_errors', 'bot_source_runs', 'status IN (?, ?) AND started_at < ?', static fn (): array => ['error', 'interrupted', date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
+            \TinyCat\Database\Retention::task('orphan_history', 'bot_feed_history', 'created_at < ? AND NOT EXISTS (SELECT 1 FROM bot_sources WHERE bot_sources.bot_user_id = bot_feed_history.bot_user_id AND bot_sources.feed_hash = bot_feed_history.feed_hash)', static fn (): array => [date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
+            new \TinyCat\Core\Modules\MaintenanceTask('successful_run_cap', static function (int $batch): array {
+                $changed = self::pruneSuccessfulRunsPerSource($batch);
+                return ['changed' => $changed, 'has_more' => $changed >= $batch];
+            }),
+        ], 130);
+    }
+
+    private static function pruneSuccessfulRunsPerSource(int $batch): int
+    {
+        $changed = 0;
+        $keep = 50;
+
+        foreach (\TinyCat\Database\Connection::all('SELECT source_id AS id FROM bot_source_runs WHERE status NOT IN (?, ?, ?) GROUP BY source_id HAVING COUNT(*) > ' . $keep . ' ORDER BY source_id ASC LIMIT ' . $batch, ['error', 'running', 'interrupted']) as $source) {
+            $sourceId = (int) ($source['id'] ?? 0);
+            if ($sourceId < 1 || $changed >= $batch) {
+                break;
+            }
+
+            $remaining = max(1, $batch - $changed);
+            $changed += \TinyCat\Database\Connection::exec(
+                'DELETE FROM bot_source_runs
+                 WHERE source_id = ? AND status NOT IN (?, ?, ?)
+                    AND id NOT IN (
+                        SELECT id FROM (
+                            SELECT id
+                            FROM bot_source_runs
+                            WHERE source_id = ? AND status NOT IN (?, ?, ?)
+                            ORDER BY started_at DESC, id DESC
+                            LIMIT ' . $keep . '
+                        ) retained_runs
+                    )
+                 LIMIT ' . $remaining,
+                [$sourceId, 'error', 'running', 'interrupted', $sourceId, 'error', 'running', 'interrupted']
+            );
+        }
+
+        return $changed;
     }
 
 }

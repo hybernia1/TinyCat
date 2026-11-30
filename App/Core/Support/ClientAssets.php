@@ -64,15 +64,16 @@ final class ClientAssets
         foreach (\TinyCat\Core\Modules\Resources::catalog()->definitions() as $owner) {
             if (($owner->resources['assets'] ?? null) !== $file || $owner->manifest === null) { continue; }
             foreach ($features as $feature) {
-                if (($feature['admin'] ?? []) !== [] && $owner->httpNamespace === null) { throw new RuntimeException('Module admin resources require an HTTP namespace.'); }
-                foreach ($feature['admin'] ?? [] as $definition) {
-                    $paths = array_intersect_key($definition, array_flip(['path', 'api', 'endpoint']));
-                    foreach (array_intersect_key($definition['editor'] ?? [], array_flip(['creation', 'management'])) as $path) { $paths[] = $path; }
-                    foreach ($paths as $path) {
-                        $root = str_starts_with($path, '/admin/') ? '/admin/' : '/api/';
-                        if (!str_starts_with($path . '/', $root . $owner->httpNamespace . '/')) { throw new RuntimeException('Admin resource escapes its module HTTP namespace: ' . $path); }
-                    }
-                }
+                if (isset($feature['admin'])) { throw new RuntimeException('Declare module administration in module.json, not its asset manifest.'); }
+            }
+            $automaticScopes = array_fill_keys(array_keys(array_filter($features, static fn (array $feature): bool => ($feature['routes'] ?? []) === [])), true);
+            foreach ($owner->admin as $id => $definition) {
+                $matches = array_keys(array_filter($features, static fn (array $feature): bool => ($feature['id'] ?? null) === $definition['assets']));
+                if (count($matches) !== 1) { throw new RuntimeException('Unknown or duplicate admin asset: ' . $definition['assets']); }
+                $index = $matches[0];
+                unset($definition['handler'], $definition['load'], $definition['assets'], $definition['menu']);
+                $features[$index]['admin'][$id] = $definition;
+                if (isset($definition['path'], $automaticScopes[$index])) { $features[$index]['routes'][] = $definition['path']; }
             }
         }
         return self::$manifests[$file] = $features;
@@ -131,7 +132,7 @@ final class ClientAssets
         foreach (self::features($path, $complete) as $feature) {
             foreach ($feature['components'] ?? [] as $root) { $roots[] = (string) $root; }
             foreach ($feature['admin'] ?? [] as $definition) {
-                foreach ([$definition['component'] ?? null, $definition['filter'] ?? null, $definition['editor']['fields'] ?? null] as $component) {
+                foreach ([$definition['component'] ?? null, $definition['filter'] ?? null, $definition['editor']['fields'] ?? null, $definition['actions'] ?? null, $definition['frame'] ?? null] as $component) {
                     if (is_string($component) && $component !== '') { $roots[] = $component; }
                 }
             }
@@ -153,7 +154,7 @@ final class ClientAssets
         if ($keys === null) {
             $keys = array_fill_keys(Components::labels(self::definitions($path, $complete)), true);
             foreach (self::administration($path) as $definition) {
-                foreach ([$definition['title'] ?? null, $definition['editor']['title'] ?? null, isset($definition['editor']) ? ($definition['editor']['submit'] ?? 'common.save') : null, isset($definition['editor']['management']) ? 'common.edit' : null] as $key) {
+                foreach ([$definition['title'] ?? null, $definition['pageTitle'] ?? null, $definition['editor']['title'] ?? null, isset($definition['editor']) ? ($definition['editor']['submit'] ?? 'common.save') : null, isset($definition['editor']['management']) ? 'common.edit' : null] as $key) {
                     if (is_string($key)) { $keys[$key] = true; }
                 }
             }

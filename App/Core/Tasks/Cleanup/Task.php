@@ -74,7 +74,7 @@ final class Task
             $owner = $installed->owner('maintenance', $task->id);
             if (!$task->whenInactive || isset($result[$task->id]) || in_array($owner, $state['active'], true)) { continue; }
             $catalog = $owners->catalog;
-            $result[$task->id] = new \TinyCat\Core\Modules\MaintenanceTask($task->id, static fn (int $batch): array => \TinyCat\Core\Modules\ModuleAutoload::withCatalog($catalog, static fn (): array => ($task->run)($batch)), $task->order, whenInactive: true);
+            $result[$task->id] = new \TinyCat\Core\Modules\MaintenanceTask($task->id, static fn (int $batch, array $checkpoint): array => \TinyCat\Core\Modules\ModuleAutoload::withCatalog($catalog, static fn (): array => ($task->run)($batch, $checkpoint)), $task->order, whenInactive: true);
         }
         uasort($result, static fn (\TinyCat\Core\Modules\MaintenanceTask $a, \TinyCat\Core\Modules\MaintenanceTask $b): int => $a->order <=> $b->order);
         return $result;
@@ -119,6 +119,7 @@ final class Task
             ];
         }
 
+        $maintenance = (array) ($history['checkpoint']['maintenance'] ?? []);
         $results = [];
         if ($fullRun) {
             $nextTask = $history !== null ? (string) $history['checkpoint']['next_task'] : \TinyCat\Core\Modules\Registrations::current()->initialMaintenance();
@@ -130,10 +131,12 @@ final class Task
             // Advance before work so even a killed PHP worker gives the following task its turn.
             if ($fullRun && $runId > 0) {
                 $nextTask = $tasks[($index + 1) % count($tasks)];
-                \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask, 'last_completed_start' => $lastRun]]);
+                \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask, 'last_completed_start' => $lastRun, 'maintenance' => $maintenance]]);
             }
             try {
-                $results[$task] = self::runTask($task, $batchSize);
+                $results[$task] = self::runTask($task, $batchSize, (array) ($maintenance[$task] ?? []));
+                if (isset($results[$task]['checkpoint'])) { $maintenance[$task] = $results[$task]['checkpoint']; }
+                if ($runId > 0) { \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? $task, 'last_completed_start' => $lastRun, 'maintenance' => $maintenance]]); }
             } catch (Throwable $exception) {
             \TinyCat\Core\Runtime\Failure::report($exception);
                 $results[$task] = [
@@ -152,7 +155,7 @@ final class Task
         // Full traversal completion is durable before Runner finalization. File effects are
         // already done; a crash before this marker may repeat idempotent maintenance.
         if ($fullRun && $runId > 0 && !$hasMore && !$hasErrors) {
-            \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? \TinyCat\Core\Modules\Registrations::current()->initialMaintenance(), 'last_completed_start' => $now], 'tasks' => $results]);
+            \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? \TinyCat\Core\Modules\Registrations::current()->initialMaintenance(), 'last_completed_start' => $now, 'maintenance' => $maintenance], 'tasks' => $results]);
         }
 
         return [
@@ -165,21 +168,23 @@ final class Task
     }
 
     /**
+     * @param array<string, mixed> $checkpoint
      * @return array<mixed>
      */
-    public static function runTask(string $task, int $batchSize): array
+    public static function runTask(string $task, int $batchSize, array $checkpoint = []): array
     {
-        return \TinyCat\Core\Files\References::withOwners(static fn (): array => self::executeTask($task, $batchSize));
+        return \TinyCat\Core\Files\References::withOwners(static fn (): array => self::executeTask($task, $batchSize, $checkpoint));
     }
 
-    /** @return array<mixed> */
-    private static function executeTask(string $task, int $batchSize): array
+    /** @param array<string, mixed> $checkpoint
+     * @return array<mixed> */
+    private static function executeTask(string $task, int $batchSize, array $checkpoint): array
     {
         $batchSize = self::batchSize($batchSize);
         $startedAt = hrtime(true);
         $entries = self::maintenanceTasks();
         $definition = $entries[$task] ?? throw new \InvalidArgumentException('Unknown maintenance task: ' . $task);
-        $result = ($definition->run)($batchSize);
+        $result = ($definition->run)($batchSize, $checkpoint);
         $error = (string) ($result['error'] ?? '');
         $changed = $result['changed'];
         $hasMore = $result['has_more'];
@@ -191,7 +196,7 @@ final class Task
             'batch_size' => $batchSize,
             'duration_ms' => max(0, (int) round((hrtime(true) - $startedAt) / 1_000_000)),
             'done' => !$hasMore && $error === '',
-        ] + (isset($result['inspected']) ? ['inspected' => max(0, (int) $result['inspected'])] : []) + ($error !== '' ? ['error' => $error] : []);
+        ] + (isset($result['checkpoint']) ? ['checkpoint' => $result['checkpoint']] : []) + (isset($result['inspected']) ? ['inspected' => max(0, (int) $result['inspected'])] : []) + ($error !== '' ? ['error' => $error] : []);
     }
 
     public static function hasPending(string $task): bool

@@ -5,7 +5,7 @@ require __DIR__ . '/../../../App/Core/Runtime/autoload.php';
 $mode = $argv[1] ?? '--all';
 if ($mode === '--search-workspace') {
     $navigation = [];
-    foreach (\TinyCat\Core\Discovery\Search::sources() as $source) { $navigation[] = ['label' => ($source->label)(), 'icon' => $source->icon, 'url' => '/search/all?q=fixture&collection=' . $source->id, 'active' => $navigation === []]; }
+    foreach (\TinyCat\Core\Discovery\Search::sources() as $source) { $navigation[] = ['label' => \TinyCat\Support\Localization::t($source->label), 'icon' => $source->icon, 'url' => '/search/all?q=fixture&collection=' . $source->id, 'active' => $navigation === []]; }
     $content = \TinyCat\Core\Ui\Components::render('ui/search-page', ['result' => ['collections' => [['name' => 'Fixture', 'items' => [['title' => str_repeat('Long title ', 20), 'excerpt' => str_repeat('Result text ', 30), 'url' => '/fixture']]]]]]);
     echo json_encode(['content' => \TinyCat\Core\Ui\Components::render('ui/public-workspace', ['title' => 'Search', 'navigation' => $navigation, 'content' => new \TinyCat\Core\Ui\Markup($content)]), 'styles' => \TinyCat\Support\AssetGraph::stylesheet(\TinyCat\Support\ClientAssets::sourceStyles('/search/all'))], JSON_THROW_ON_ERROR);
     exit;

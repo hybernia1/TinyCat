@@ -2,6 +2,15 @@
 
 ## Zdroje referenčních modulů
 
+`php tools/modules/module.php create Notes` vytvoří minimální neaktivní modul
+v `modules/Notes/`: manifest formátu 2 a `src/Module.php` s veřejnou stránkou.
+Existující adresář nepřepíše. ID `example.notes` nahraď vlastním stabilním ID.
+`php tools/modules/module.php check Notes` nejprve připraví ignorované runtime
+kopie stejným bezpečným postupem jako `prepare.php`, potom ověří metadata, providery, registry,
+routy, admin callbacky a odkazy assetů nad zdroji včetně kanonických závislostí.
+Neprovádí inicializaci, instalaci, migrace ani provozní callbacky. Kontrola načítá
+PHP deklarace vybraného modulu; používej ji pouze pro důvěryhodné zdroje.
+
 `php tools/modules/prepare.php` připraví ignorovanou vývojovou kopii z
 `modules/<Name>/` do `App/Modules/<Name>/`. Zachová bajty souborů včetně
 migračních checksumů, odmítá přepsat vlastní lokální úpravy a nespouští PHP
@@ -229,3 +238,9 @@ and the signed artifact filename. Several products may share a directory or a
 GitHub release without adding product-specific branches to the verifier.
 The [release procedure](../docs/operations/updates.md#product-update-channels)
 requires core and Social assets for standard TinyCat releases.
+
+The existing release update rehearsal also accepts paired `--baseline-module=ZIP`
+and `--module-update=ZIP` with `--product=tinycat.core`. It exercises the published
+Social package on its old core, deactivation, core update, module replacement,
+reactivation and reverse rollback. See the 10.0.0 upgrade sequence in the update
+guide; these ZIPs are consumed only inside the disposable rehearsal installation.

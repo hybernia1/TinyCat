@@ -12,6 +12,8 @@ use TinyCat\Database\Transactions;
 /** Post persistence. Related cleanup shares the owning transaction. */
 final class Repository
 {
+    public static function url(int $id): string { return \TinyCat\Http\LocalUrls::resolve($id > 0 ? '/status/' . $id : '/'); }
+
     /** @return array<mixed>|null */
     public static function find(int $id): ?array
     {
@@ -65,15 +67,17 @@ final class Repository
 
     /** The caller owns authorization. Related domain writes run in the same transaction.
      * @param (\Closure(): void)|null $beforeDelete */
-    public static function delete(int $id, ?\Closure $beforeDelete = null, bool $deleteImageFile = true): string
+    public static function delete(int $id, ?\Closure $beforeDelete = null, bool $deleteImageFile = true, bool $deleteReports = false, bool $deleteNotifications = false): string
     {
         if ($id < 1) { return ''; }
         if ($deleteImageFile && Connection::get()->inTransaction()) { throw new \LogicException('The outer transaction owner must defer image deletion until commit.'); }
-        $path = Transactions::run(static function () use ($id, $beforeDelete): string {
+        $path = Transactions::run(static function () use ($id, $beforeDelete, $deleteReports, $deleteNotifications): string {
             // Serialize with image replacement before reading any cleanup references.
             Connection::one('SELECT id FROM social_posts WHERE id = ? FOR UPDATE', [$id]);
             $terms = Tags::status_term_ids_for_content($id); $links = Links::status_link_ids_for_content($id);
             $image = Connection::one('SELECT * FROM social_post_images WHERE content_id = ? FOR UPDATE', [$id]);
+            if ($deleteNotifications) { NotificationHistory::removeForContent($id); }
+            if ($deleteReports) { Connection::delete('social_reports', ['content_id' => $id]); }
             if ($beforeDelete !== null) { $beforeDelete(); }
             Connection::exec('DELETE FROM social_comment_likes WHERE comment_id IN (SELECT id FROM social_comments WHERE content_id = ?)', [$id]);
             Connection::delete('social_comments', ['content_id' => $id]);
@@ -84,7 +88,7 @@ final class Repository
             Connection::delete('social_posts', ['id' => $id]);
             return (string) ($image['path'] ?? '');
         });
-        if ($deleteImageFile) { ImageStorage::delete($path); }
+        if ($deleteImageFile) { ImageStorage::files()->delete($path); }
         return $path;
     }
 

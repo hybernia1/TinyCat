@@ -36,7 +36,7 @@ $pdo->exec('INSERT INTO social_post_likes(content_id, user_id) VALUES (' . $post
 $comment = (int) Connection::insert('social_comments', ['content_id' => $post, 'user_id' => 1, 'body' => 'Comment']);
 $reply = (int) Connection::insert('social_comments', ['content_id' => $post, 'user_id' => 2, 'parent_id' => $comment, 'body' => 'Reply']);
 $pdo->exec('INSERT INTO social_comment_likes(comment_id, user_id) VALUES (' . $reply . ', 1)');
-$summary = TinyCat\Social\Posts\Posts::status_json_summary($post, ['id' => 1]);
+$summary = \TinyCat\Social\Posts\Resource::summary($post, ['id' => 1]);
 $assert($summary['likes_count'] === 1 && $summary['comments_count'] === 2 && $summary['liked'], 'Reaction and comment projections remain owned by Status');
 TinyCat\Core\Notifications\Schema::install($pdo);
 TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries([
@@ -44,13 +44,13 @@ TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registrie
 ]));
 Connection::insert('notifications', ['user_id' => 1, 'actor_id' => 2, 'type' => 'content_like', 'subject_id' => $post, 'notification_key' => 'content_like:' . $post, 'created_at' => '2000-01-01', 'updated_at' => '2000-01-01']);
 $pdo->exec("CREATE TRIGGER reject_notification_delete BEFORE DELETE ON notifications FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'notification cleanup failure'; END");
-try { TinyCat\Social\Posts\Posts::status_delete_content($post, deleteReports: false); $assert(false, 'Database failure must stop deletion'); }
+try { \TinyCat\Social\Posts\Repository::delete($post, deleteReports: false, deleteNotifications: true, deleteImageFile: true); $assert(false, 'Database failure must stop deletion'); }
 catch (PDOException) { $assert(TinyCat\Social\Posts\Repository::find($post) !== null && (int) Connection::value('SELECT COUNT(*) FROM social_post_likes') === 1, 'Notification cleanup failure preserves the post and its reactions'); }
 $assert((int) Connection::value('SELECT COUNT(*) FROM notifications') === 1, 'Failed cleanup retains the notification');
 $pdo->exec('DROP TRIGGER reject_notification_delete');
 TinyCat\Social\Discussion\Comments::status_delete_comment_rows($comment);
 $assert((int) Connection::value('SELECT COUNT(*) FROM social_comments') === 0 && (int) Connection::value('SELECT COUNT(*) FROM social_comment_likes') === 0, 'Comment tree cleanup removes replies and reactions');
-TinyCat\Social\Posts\Posts::status_delete_content($post, deleteReports: false);
+\TinyCat\Social\Posts\Repository::delete($post, deleteReports: false, deleteNotifications: true, deleteImageFile: true);
 $assert(TinyCat\Social\Posts\Repository::find($post) === null && (int) Connection::value('SELECT COUNT(*) FROM social_post_likes') === 0, 'Social cleanup delegates content deletion to Publishing');
 $assert((int) Connection::value('SELECT COUNT(*) FROM notifications') === 0, 'Successful post deletion removes its notifications');
 $owners = [];

@@ -55,9 +55,8 @@ try {
         $root = $candidate . '/App/Modules/' . ucfirst($short);
         foreach (['src', 'migrations', 'lang', 'assets'] as $directory) { if (!is_dir($root . '/' . $directory)) { mkdir($root . '/' . $directory, 0700, true); } }
         file_put_contents($root . '/src/Module.php', strtr((string) file_get_contents($fixture . '/Module.php.tpl'), ['@@NAMESPACE@@' => $namespace, '@@ID@@' => $id, '@@SHORT@@' => $short, '@@TABLE@@' => $table, '@@VERSION@@' => (string) $version]));
-        $class = 'TinyCat\\Modules\\' . $namespace . '\\Module';
-        file_put_contents($root . '/module.json', json_encode(['format' => 1, 'coreApi' => 1, 'id' => $id, 'httpNamespace' => 'fixture-' . $short, 'namespace' => 'TinyCat\\Modules\\' . $namespace . '\\', 'requires' => $requires,
-            'providers' => ['routes' => $class, 'schema' => $class, 'contributions' => $class], 'resources' => ['translations' => 'lang', 'assets' => 'assets/module.json', 'migrations' => 'migrations']], JSON_THROW_ON_ERROR));
+        file_put_contents($root . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => $id, 'httpNamespace' => 'fixture-' . $short, 'namespace' => 'TinyCat\\Modules\\' . $namespace . '\\', 'requires' => $requires,
+            'providers' => ['routes', 'schema', 'contributions']], JSON_THROW_ON_ERROR));
         file_put_contents($root . '/migrations/1.php', '<?php return static function (PDO $pdo): void { $id = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === \'mysql\' ? \'INTEGER PRIMARY KEY AUTO_INCREMENT\' : \'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY\'; $pdo->exec(\'CREATE TABLE ' . $table . ' (id \' . $id . \', body TEXT NOT NULL, ticks INTEGER NOT NULL DEFAULT 0)\'); };');
         if ($version >= 2) { file_put_contents($root . '/migrations/2.php', '<?php return static function (PDO $pdo): void { $pdo->exec(\'ALTER TABLE ' . $table . ' ADD COLUMN revision INTEGER NOT NULL DEFAULT 2\'); };'); }
         if ($version >= 3) { file_put_contents($root . '/migrations/3.php', '<?php return static function (PDO $pdo): void { $pdo->exec(\'ALTER TABLE ' . $table . ' ADD COLUMN revision_three INTEGER NOT NULL DEFAULT 3\'); };'); }

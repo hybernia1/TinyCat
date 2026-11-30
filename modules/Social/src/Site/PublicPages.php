@@ -1,126 +1,109 @@
 <?php
 declare(strict_types=1);
-
 namespace TinyCat\Social\Site;
 
-use TinyCat\Http\Response;
-use TinyCat\Social\Posts\Resource as Posts;
+use TinyCat\Http\{Request, Response, Router, Web};
+use TinyCat\Social\Posts\{Pages, Resource, Feed, Archive, ImageStorage};
+use TinyCat\Social\Profiles\Profiles;
 use TinyCat\Core\Ui\Components;
 use TinyCat\Support\Localization;
-use TinyCat\Social\Profiles\Profiles as Users;
 
-/** Shared public page resources and SSR composition; APIs contain no markup. */
+/** One canonical page resource is shared by native rendering and client navigation. */
 final class PublicPages
 {
-    /** @return list<array{string, string, callable, callable, list<string>}> */
+    /** @return list<array{string, string, callable, list<string>}> */
     private static function routes(): array
     {
         return [
-            ['/social', 'home', static fn () => \TinyCat\Social\Posts\Pages::home(), static fn () => \TinyCat\Social\Posts\Pages::homeData(), ['feed', 'compact', 'media']],
-            ['/status/{status_id:[0-9]+}', 'status', static fn (string $status_id) => \TinyCat\Social\Posts\Pages::detail((int) $status_id), static fn (string $status_id) => \TinyCat\Social\Posts\Pages::detailData((int) $status_id), ['compact']],
-            ['/author/{author_id:[0-9]+}', 'author', static fn (string $author_id) => \TinyCat\Social\Posts\AuthorPages::author((int) $author_id), static fn (string $author_id) => \TinyCat\Social\Posts\AuthorPages::authorData((int) $author_id), ['feed', 'compact', 'media']],
-            ['/tag/{tag}', 'tag', static fn (string $tag) => \TinyCat\Social\Posts\Pages::tag($tag), static fn (string $tag) => \TinyCat\Social\Posts\Pages::tagData($tag), ['feed', 'compact', 'media']],
+            ['/social', 'home', static fn (): array => Pages::home(), ['feed', 'compact', 'media']],
+            ['/status/{status_id:[0-9]+}', 'status', static fn (string $status_id): ?array => Pages::detail((int) $status_id), ['compact']],
+            ['/author/{author_id:[0-9]+}', 'author', static fn (string $author_id): ?array => Pages::author((int) $author_id), ['feed', 'compact', 'media']],
+            ['/tag/{tag}', 'tag', static fn (string $tag): ?array => Pages::tag($tag), ['feed', 'compact', 'media']],
         ];
     }
 
     /** @return list<\TinyCat\Core\Modules\LocalizedRoute> */
     public static function localizedRoutes(): array
     {
-        return array_map(static fn (array $route): \TinyCat\Core\Modules\LocalizedRoute => new \TinyCat\Core\Modules\LocalizedRoute('social.' . $route[1], \TinyCat\Http\Router::pattern($route[0]), $route[4]), self::routes());
+        return array_map(static fn (array $route): \TinyCat\Core\Modules\LocalizedRoute => new \TinyCat\Core\Modules\LocalizedRoute('social.' . $route[1], Router::pattern($route[0]), $route[3]), self::routes());
     }
 
     public static function register(): void
     {
-        foreach (self::routes() as [$path, $kind, $handler, $load, $query]) {
-            \TinyCat\Http\Router::page('tinycat.social', $path, $handler, static function (string ...$params) use ($kind, $load): ?array {
-                $data = $load(...$params);
-                return $data !== null ? self::resource($kind, $data) : null;
-            }, $query);
-        }
-        \TinyCat\Http\Router::route('GET', '/author', static fn () => \TinyCat\Social\Posts\AuthorPages::author(), publicWeb: true);
+        foreach (self::routes() as [$path, $kind, $load, $query]) { Router::page('tinycat.social', $path, $load, self::render(...), $query, self::canonical(...)); }
+        Router::route('GET', '/author', static fn () => self::respond('author'), publicWeb: true);
+    }
+
+    public static function respond(string $kind): void
+    {
+        $resource = match ($kind) { 'home' => Pages::home(), 'author' => Pages::author(), 'status' => Pages::detail(), 'tag' => Pages::tag(), default => null };
+        Router::respondPage($resource, self::render(...), self::canonical(...));
+    }
+
+    /** @param array<string, mixed> $resource */
+    public static function canonical(array $resource): ?string
+    {
+        $kind = $resource['kind'];
+        $target = (string) (parse_url((string) $resource['url'], PHP_URL_PATH) ?: '/');
+        $wrongPath = Request::current()->path() !== $target;
+        return (($kind === 'status' && $wrongPath) || ($kind === 'tag' && ($wrongPath || (int) Web::get('page', 0) > 1)) || ($kind === 'author' && (int) Web::get('page', 0) > 1)) ? $target : null;
     }
 
     /** @return array<string, mixed> */
     public static function find(string $path): array
     {
         if (\TinyCat\Http\LocaleRouting::split($path)['locale'] !== null) { $path = \TinyCat\Http\LocaleRouting::prepare($path); \TinyCat\Http\LocaleRouting::apply(); }
-        $resource = \TinyCat\Http\Router::pageResource('tinycat.social', $path);
+        $resource = Router::pageResource('tinycat.social', $path);
         if ($resource === null) { Response::error(Localization::t('public.not_found_title'), 404, 'not_found'); }
         header('Cache-Control: no-store, private');
         return $resource;
     }
 
-    /** @param array<string, mixed> $data */
-    public static function render(string $kind, array $data): void
+    /** @param array<string, mixed> $resource */
+    public static function render(array $resource): void
     {
-        $resource = self::resource($kind, $data);
-        \TinyCat\Core\Ui\Page::render($data['page'] + ['public' => true, 'surface' => 'public', 'privacyFooter' => false], Components::render('site/public-page', $resource + ['csrf' => \TinyCat\Core\Security\Csrf::token()]), $resource['document']);
+        \TinyCat\Core\Ui\Page::render(['title' => $resource['page_title'], 'current' => (string) (parse_url($resource['url'], PHP_URL_PATH) ?: '/'), 'public' => true, 'surface' => 'public', 'privacyFooter' => false], Components::render('site/public-page', $resource + ['csrf' => \TinyCat\Core\Security\Csrf::token()]), $resource['document']);
     }
 
-    /** @param array<string, mixed> $data
-     * @return array<string, mixed>
-     */
-    public static function resource(string $kind, array $data): array
+    /** Shared presentation fields; owner loaders supply final field names, not a second context format.
+     * @param array<string, mixed> $page
+     * @param array<string, mixed> $data
+     * @return array<string, mixed> */
+    public static function resource(string $kind, array $page, array $data = []): array
     {
-        $context = $data['context']; $page = $data['page']; $meta = $page['meta'];
-        $viewer = $context['authUser'] ?? null;
-        $home = $context['publicHomeFeedData'] ?? [];
-        $items = $context['statusItems'] ?? $home['items'] ?? [];
-        $more = $context['feedMore'] ?? $home['feed_more'] ?? [];
-        $author = $context['author'] ?? null;
-        $feedId = $context['feedId'] ?? $home['feed_id'] ?? ($kind === 'author' ? 'status-feed-author-' . (int) ($author['id'] ?? 0) : 'status-feed-tag-' . \TinyCat\Core\Text\Text::slug((string) ($context['tag'] ?? '')));
-        $editor = $context['editor'] ?? [];
-        $url = $kind === 'home' ? (string) ($home['current_feed_url'] ?? '/') : (string) $meta['url'];
-        $compactQuery = !empty($context['compact']) ? ['compact' => '1'] : [];
-        $query = $compactQuery;
-        $item = $context['item'] ?? null;
-        $archiveType = (string) ($context['archiveType'] ?? '');
-        $archiveOptions = [];
-        if (in_array($kind, ['home', 'tag', 'author'], true)) {
-            if (in_array($kind, ['tag', 'author'], true) && $archiveType !== '') { $query['media'] = $archiveType; }
-            $filterBase = $kind === 'home' && ($context['feed'] ?? '') === 'following' ? \TinyCat\Social\Posts\Feed::homePath() . '?feed=following' : (string) ($context['archiveBaseUrl'] ?? $page['current']);
-            $filterBase = \TinyCat\Core\Links\Tracking::append($filterBase, $compactQuery);
-            foreach (['' => 'all', 'images' => 'images', 'video' => 'video', 'audio' => 'audio', 'links' => 'links', 'text' => 'text'] as $type => $label) {
-                $archiveOptions[] = ['url' => \TinyCat\Http\LocaleRouting::url($filterBase . ($type !== '' ? (str_contains($filterBase, '?') ? '&' : '?') . 'media=' . $type : '')),
-                    'type' => $label, 'active' => $type === $archiveType];
-            }
+        $viewer = \TinyCat\Core\Identity\Authentication::auth();
+        $compact = (bool) ($data['compact'] ?? (Web::get('compact', '') === '1'));
+        $archive = (string) ($data['archive_type'] ?? ($kind === 'status' ? '' : Archive::type((string) Web::get('media', ''))));
+        $base = (string) ($data['feed_action'] ?? $page['current']);
+        $compactQuery = $compact ? ['compact' => '1'] : [];
+        $append = static fn (string $url, array $params): string => \TinyCat\Http\LocaleRouting::url(\TinyCat\Core\Links\Tracking::append($url, $params));
+        $url = $append($base, $compactQuery + ($archive !== '' ? ['media' => $archive] : []));
+        $options = [];
+        if ($kind !== 'status') {
+            foreach (['' => 'all', 'images' => 'images', 'video' => 'video', 'audio' => 'audio', 'links' => 'links', 'text' => 'text'] as $type => $label) { $options[] = ['url' => $append($base, $compactQuery + ($type !== '' ? ['media' => $type] : [])), 'type' => $label, 'active' => $type === $archive]; }
         }
-        $url = \TinyCat\Core\Links\Tracking::append($url, $query);
-        return [
-            'constraints' => Posts::constraints(),
-            'routes' => \TinyCat\Http\Router::pageDefinitions('tinycat.social'), 'version' => \TinyCat\Support\Version::CURRENT, 'kind' => $kind, 'url' => \TinyCat\Http\LocaleRouting::url($url), 'locale' => Localization::locale(), 'viewer' => $viewer !== null ? Users::resource($viewer) : null,
-            'document' => \TinyCat\Core\Ui\Metadata::document($page),
-            'tag' => (string) ($context['tag'] ?? ''), 'compact' => (bool) ($context['compact'] ?? false),
-            'feed' => (string) ($context['feed'] ?? 'all'), 'feed_id' => $feedId,
-            'login_required' => (bool) ($home['following_login_required'] ?? false),
-            'items' => Posts::posts($items, $viewer),
-            'item' => $item !== null ? Posts::post($item, $viewer) : null,
-            'comments' => Posts::comments($context['comments'] ?? [], $viewer),
-            'comments_next_url' => (string) ($context['commentsNextUrl'] ?? ''),
-            'next_url' => (string) ($more['next_url'] ?? ''),
-            'sidebar_url' => '/api/social/sidebar' . (!empty($context['tag']) ? '?tag=' . rawurlencode($context['tag']) : ''),
-            'sidebar' => in_array($kind, ['home', 'tag', 'status'], true) && empty($context['compact']),
-            'author' => $author !== null ? Users::resource($author) : null,
-            'bio' => (string) ($context['bio'] ?? ''), 'member_since' => !empty($context['memberSince']) ? \TinyCat\Support\Dates::dateIso($context['memberSince']) : '',
-            'follow_counts' => $context['followCounts'] ?? [], 'activity' => $context['activityStats'] ?? [],
-            'can_edit' => (bool) ($context['canEditProfile'] ?? false), 'can_follow' => (bool) ($context['canFollow'] ?? false), 'following' => (bool) ($context['isFollowing'] ?? false),
-            'muted_until' => (($context['canSeeMute'] ?? false) || ($context['userIsMuted'] ?? false)) ? (string) ($context['mutedUntil'] ?? $context['userMutedUntil'] ?? '') : '',
-            'composer' => $viewer !== null && empty($context['userIsMuted']) && ($kind === 'home' || (!empty($context['canPost']) && empty($context['mutedUntil']))),
+        $items = Resource::posts($data['items'] ?? [], $viewer);
+        $item = isset($data['item']) ? Resource::posts([$data['item']], $viewer)[0] : null;
+        $data['author'] = isset($data['author']) ? Profiles::resource($data['author']) : null;
+        unset($data['feed_action']);
+        return array_replace([
+            'constraints' => Resource::constraints(), 'routes' => Router::pageDefinitions('tinycat.social'),
+            'version' => \TinyCat\Support\Version::CURRENT, 'kind' => $kind, 'page_title' => $page['title'], 'url' => $url, 'locale' => Localization::locale(),
+            'viewer' => $viewer !== null ? Profiles::resource($viewer) : null, 'document' => \TinyCat\Core\Ui\Metadata::document($page),
+            'tag' => '', 'compact' => $compact, 'feed' => 'all', 'feed_id' => '', 'login_required' => false,
+            'comments_next_url' => '', 'next_url' => '', 'sidebar_url' => '/api/social/sidebar' . (!empty($data['tag']) ? '?tag=' . rawurlencode($data['tag']) : ''),
+            'sidebar' => in_array($kind, ['home', 'tag', 'status'], true) && !$compact,
+            'bio' => '', 'member_since' => '', 'follow_counts' => [], 'activity' => [], 'can_edit' => false, 'can_follow' => false, 'following' => false,
+            'muted_until' => '', 'composer' => false,
             'viewer_profile_id' => $viewer !== null ? \TinyCat\Core\Identity\Views::accountEditorId((int) $viewer['id']) : '',
             'viewer_profile_url' => $viewer !== null ? \TinyCat\Core\Identity\Views::accountEditorUrl((int) $viewer['id'], 'email') : '',
             'email_missing' => $viewer !== null && trim((string) ($viewer['email'] ?? '')) === '',
-            'images_enabled' => (bool) ($editor['image']['enabled'] ?? false),
-            'profile_edit_url' => (string) ($context['authorProfileEditModalUrl'] ?? ''), 'profile_edit_id' => (string) ($context['authorProfileEditModalId'] ?? ''),
-            'avatar_edit_url' => (string) ($context['authorAvatarEditModalUrl'] ?? ''), 'avatar_edit_id' => (string) ($context['authorAvatarEditModalId'] ?? ''),
-            'following_url' => (string) ($context['authorFollowingModalUrl'] ?? ''), 'following_id' => (string) ($context['authorFollowingModalId'] ?? ''),
-            'all_feed_url' => \TinyCat\Http\LocaleRouting::url(\TinyCat\Core\Links\Tracking::append(\TinyCat\Social\Posts\Feed::homePath() . ($archiveType !== '' ? '?media=' . $archiveType : ''), $compactQuery)),
-            'following_feed_url' => \TinyCat\Http\LocaleRouting::url(\TinyCat\Core\Links\Tracking::append(\TinyCat\Social\Posts\Feed::homePath() . '?feed=following' . ($archiveType !== '' ? '&media=' . $archiveType : ''), $compactQuery)),
-            'clear_filter_url' => \TinyCat\Http\LocaleRouting::url(\TinyCat\Core\Links\Tracking::append($kind === 'home' && ($context['feed'] ?? '') === 'following' ? \TinyCat\Social\Posts\Feed::homePath() . '?feed=following' : (string) ($context['archiveBaseUrl'] ?? $page['current']), $compactQuery)),
-            'archive_options' => $archiveOptions,
-            'archive_type' => $archiveType,
-            'rss_url' => (string) ($context['authorFeedUrl'] ?? $context['tagFeedUrl'] ?? ''),
-            'login_url' => \TinyCat\Core\Identity\Login::auth_url_with_next('/login', $url),
-            'login_modal_url' => \TinyCat\Core\Identity\Login::auth_modal_url('login', $url),
-        ];
+            'images_enabled' => !empty($data['composer']) && ImageStorage::current()->policy->enabled,
+            'profile_edit_url' => '', 'profile_edit_id' => '', 'avatar_edit_url' => '', 'avatar_edit_id' => '', 'following_url' => '', 'following_id' => '',
+            'all_feed_url' => $append(Feed::homePath(), $compactQuery + ($archive !== '' ? ['media' => $archive] : [])),
+            'following_feed_url' => $append(Feed::homePath(), ['feed' => 'following'] + $compactQuery + ($archive !== '' ? ['media' => $archive] : [])),
+            'clear_filter_url' => $append($base, $compactQuery), 'archive_options' => $options, 'archive_type' => $archive, 'rss_url' => '',
+            'login_url' => \TinyCat\Core\Identity\Login::auth_url_with_next('/login', $url), 'login_modal_url' => \TinyCat\Core\Identity\Login::auth_modal_url('login', $url),
+        ], $data, ['items' => $items, 'item' => $item, 'comments' => Resource::comments($data['comments'] ?? [], $viewer)]);
     }
 }

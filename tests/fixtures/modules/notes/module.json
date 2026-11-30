@@ -1,16 +1,16 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "demo.notes",
   "coreApi": 1,
   "namespace": "TinyCat\\Modules\\PilotNotes\\",
   "requires": [
     "tinycat.scheduler"
   ],
-  "providers": {
-    "routes": "TinyCat\\Modules\\PilotNotes\\Module",
-    "contributions": "TinyCat\\Modules\\PilotNotes\\Module",
-    "schema": "TinyCat\\Modules\\PilotNotes\\Schema"
-  },
+  "providers": [
+    "routes",
+    "contributions",
+    "schema"
+  ],
   "resources": {
     "translations": "lang",
     "templates": "templates",

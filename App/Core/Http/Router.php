@@ -66,15 +66,29 @@ final class Router
         } catch (Throwable $error) { self::$routes = $before; self::$routeKeys = $beforeKeys; self::$pages = $beforePages; throw $error; }
     }
 
-    /** Register one public page for native HTTP and optional client navigation.
+    /** One lazy resource serves native HTTP and client navigation.
      * @param callable(): (array<string, mixed>|null) $resource
-     * @param list<string> $query */
-    public static function page(string $group, string $path, callable $handler, callable $resource, array $query = []): void
+     * @param callable(array<string, mixed>): void $respond
+     * @param list<string> $query
+     * @param (callable(array<string, mixed>): ?string)|null $canonical */
+    public static function page(string $group, string $path, callable $resource, callable $respond, array $query = [], ?callable $canonical = null): void
     {
         $path = self::routePath($path);
         foreach ($query as $key) { if (preg_match('/^[a-z][a-z0-9_]*$/D', $key) !== 1) { throw new InvalidArgumentException('Invalid page query key.'); } }
-        self::route(['GET', 'HEAD'], $path, $handler, publicWeb: true);
+        self::route(['GET', 'HEAD'], $path, static function (string ...$params) use ($resource, $respond, $canonical): void {
+            self::respondPage($resource(...$params), $respond, $canonical);
+        }, publicWeb: true);
         self::$pages[] = compact('group', 'path', 'resource', 'query');
+    }
+
+    /** @param array<string, mixed>|null $resource
+     * @param callable(array<string, mixed>): void $respond
+     * @param (callable(array<string, mixed>): ?string)|null $canonical */
+    public static function respondPage(?array $resource, callable $respond, ?callable $canonical = null): void
+    {
+        if ($resource === null) { \TinyCat\Core\Runtime\Errors::respond(404); return; }
+        if ($canonical !== null && Request::current()->method() === 'GET' && ($target = $canonical($resource)) !== null) { Web::redirect($target, 301); }
+        $respond($resource);
     }
 
     /** @return array<string, mixed>|null */

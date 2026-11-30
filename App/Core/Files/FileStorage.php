@@ -14,10 +14,13 @@ final readonly class FileStorage
         public string $referenceGroup,
         public string $extension,
         public int $minimumAge = 3600,
+        public int $identityLength = 32,
+        public bool $referenceUrls = false,
     ) {
         if (preg_match('~^(?:uploads|storage)/[a-zA-Z0-9_/-]+$~D', $directory) !== 1
             || in_array('..', explode('/', $directory), true) || str_contains($directory, '//') || str_ends_with($directory, '/')
             || preg_match('/^[a-z0-9]+$/D', $extension) !== 1 || $referenceGroup === '' || $minimumAge < 1
+            || $identityLength < 16 || $identityLength > 128 || $identityLength % 2 !== 0 || ($referenceUrls && $baseUrl === '')
             || ($baseUrl !== '' && preg_match('~^/[a-zA-Z0-9_/-]+$~D', $baseUrl) !== 1)) {
             throw new InvalidArgumentException('Invalid file storage definition.');
         }
@@ -26,7 +29,7 @@ final readonly class FileStorage
     /** The writer must atomically publish a complete file or throw. Returns its opaque identity. */
     public function publish(callable $writer): string
     {
-        $path = date('Y/m') . '/' . bin2hex(random_bytes(16)) . '.' . $this->extension;
+        $path = date('Y/m') . '/' . bin2hex(random_bytes(max(1, intdiv($this->identityLength, 2)))) . '.' . $this->extension;
         $directory = \TinyCat\Support\Paths::basePath($this->directory . '/' . dirname($path));
         if (!\TinyCat\Support\Storage::ensureDirectory($directory)) { throw new RuntimeException('Could not create file directory.'); }
         $target = $this->absolutePath($path);
@@ -64,7 +67,7 @@ final readonly class FileStorage
     public function delete(string $path): void
     {
         $path = $this->normalizePath($path);
-        if ($path !== '' && References::retained($this->referenceGroup, [$path]) === []) { $this->deletePath($path); }
+        if ($path !== '' && References::retained($this->referenceGroup, [$this->referenceUrls ? $this->url($path) : $path]) === []) { $this->deletePath($path); }
     }
 
     /**
@@ -84,6 +87,9 @@ final readonly class FileStorage
         }
 
         $directory = \TinyCat\Support\Paths::basePath($this->directory . ($relativeDirectory !== '' ? '/' . $relativeDirectory : ''));
+        $base = realpath(\TinyCat\Support\Paths::basePath($this->directory));
+        $resolved = realpath($directory);
+        if ($base !== false && $resolved !== false && $resolved !== $base && !\TinyCat\Core\Modules\ModuleAutoload::inside($resolved, $base)) { throw new RuntimeException('File cleanup directory escapes storage.'); }
         $pathPrefix = $relativeDirectory !== '' ? $relativeDirectory . '/' : '';
 
         if (!is_dir($directory)) {
@@ -99,12 +105,12 @@ final readonly class FileStorage
                 $relative = $this->normalizePath($pathPrefix . str_replace('\\', '/', substr($file->getPathname(), strlen($directory) + 1)));
                 if ($relative !== '') { $paths[$relative] = $file->getPathname(); }
             }
-            $stored = array_fill_keys(References::retained($this->referenceGroup, array_keys($paths)), true);
+            $stored = array_fill_keys(References::retained($this->referenceGroup, array_map(fn (string $path): string => $this->referenceUrls ? $this->url($path) : $path, array_keys($paths))), true);
             $changed = 0;
             foreach ($paths as $relative => $path) {
                 clearstatcache(true, $path);
                 $modified = @filemtime($path);
-                if (!isset($stored[$relative]) && $modified !== false && $modified <= time() - $this->minimumAge && !is_link($path) && $this->deletePath($relative)) { $changed++; }
+                if (!isset($stored[$this->referenceUrls ? $this->url($relative) : $relative]) && $modified !== false && $modified <= time() - $this->minimumAge && !is_link($path) && $this->deletePath($relative)) { $changed++; }
             }
             foreach ($temporary as $path) {
                 clearstatcache(true, $path);
@@ -140,6 +146,6 @@ final readonly class FileStorage
     {
         $path = str_replace('\\', '/', trim($path));
 
-        return preg_match('~^\d{4}/\d{2}/[a-f0-9]{32}\.' . $this->extension . '$~D', $path) === 1 ? $path : '';
+        return preg_match('~^\d{4}/\d{2}/[a-f0-9]{' . $this->identityLength . '}\.' . $this->extension . '$~D', $path) === 1 ? $path : '';
     }
 }

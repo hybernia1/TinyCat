@@ -259,16 +259,12 @@ try {
         $_SERVER['REQUEST_METHOD'] = 'GET';
         $_SERVER['HTTP_HOST'] = 'localhost';
         \TinyCat\Core\Identity\Authentication::authLogin($firstAdmin);
-        // Detail URLs redirect and are covered by the HTTP contract scenarios.
-        foreach (['accounts-page.php', 'sources-page.php'] as $botPage) {
-            $_GET = ['id' => $botId];
-            $_SERVER['REQUEST_URI'] = '/admin/social/bots/' . $botId;
+        foreach (['social.bot-creation' => 'accountsPayload', 'social.bot-sources' => 'payload'] as $botPage => $load) {
+            $_GET = ['bot' => $botId];
+            $_SERVER['REQUEST_URI'] = \TinyCat\Core\Ui\Admin\Definitions::route($botPage);
             ob_start();
             try {
-                match ($botPage) {
-                    'accounts-page.php' => \TinyCat\Social\Bots\Pages::accounts(),
-                    'sources-page.php' => \TinyCat\Social\Bots\Pages::sources(),
-                };
+                \TinyCat\Core\Ui\Admin\Definitions::page($botPage, \TinyCat\Social\Bots\Administration::$load());
                 $botHtml = (string) ob_get_contents();
             } finally {
                 ob_end_clean();

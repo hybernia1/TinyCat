@@ -88,15 +88,9 @@ final class Api
         $params = [];
         foreach (['feed', 'author_id', 'tag', 'cursor_at', 'cursor_id', 'media'] as $key) { $params[$key] = $request->input($key, ''); }
         $user = Authentication::auth();
-        $feed = Feed::status_feed_context_items($context, $limit, $params, $user);
-        $items = $feed['items'];
-        $nextParams = $params;
-        unset($nextParams['cursor_at'], $nextParams['cursor_id']);
-        $selection = $feed['selection'];
-        $nextParams += $selection['cursor'];
-        $next = $selection['count'] < $limit ? '' : Feed::status_feed_next_url($context, $limit, $nextParams);
-        return new Result(['items' => Resource::posts($items, $user), 'context' => $context, 'feed' => $params['feed'],
-            'login_required' => $params['feed'] === 'following' && $user === null], null, ['pagination' => ['next_url' => $next, 'done' => $next === '']]);
+        $feed = Feed::collection($context, $limit, $params, $user);
+        return new Result(['items' => Resource::posts($feed['items'], $user), 'context' => $feed['context'], 'feed' => $feed['feed'],
+            'login_required' => $feed['login_required']], null, ['pagination' => ['next_url' => $feed['next_url'], 'done' => $feed['next_url'] === '']]);
     }
 
     /** @param array<string, string> $params */
@@ -133,7 +127,7 @@ final class Api
         }
         return ['constraints' => Resource::constraints(), 'item' => $items[0], 'comments' => Resource::comments($page['items'], $user), 'comments_next_url' => $page['next_url'],
             'viewer' => $user === null ? null : \TinyCat\Social\Profiles\Profiles::resource($user),
-            'options' => ['images_enabled' => \TinyCat\Social\Posts\Images::status_images_enabled(), 'image_max_bytes' => \TinyCat\Social\Posts\Images::status_image_max_upload_bytes()]];
+            'options' => ['images_enabled' => \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled, 'image_max_bytes' => \TinyCat\Social\Posts\ImageStorage::current()->policy->maxBytes]];
     }
 
     /**
