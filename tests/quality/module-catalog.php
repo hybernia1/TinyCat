@@ -35,7 +35,7 @@ $assert(count($legacy->catalog->definitions()) === count($selection) + count(Tin
 foreach (['TinyCat\\Support\\Config', 'TinyCat\\Core\\Settings\\Store', 'TinyCat\\Database\\Connection', 'TinyCat\\Http\\Router', ...array_values($selection)] as $class) {
     $assert(!class_exists($class, false), 'Offline selection did not load ' . $class);
 }
-$assert($legacy->catalog->get('tinycat.social')->namespace === 'TinyCat\\Social\\', 'Legacy IDs identify the current namespace');
+$assert($legacy->catalog->get('tinycat.social')->namespace === 'TinyCat\\Social\\', 'The Social activation ID identifies its declared namespace');
 $assert((new Catalog([]))->definitions() === [], 'The technical catalog does not require a business module');
 $framework = TinyCat\Core\Runtime\Framework::withSnapshot(static function () use ($root, $assert): array {
     $first = TinyCat\Core\Runtime\Framework::definitions($root);
@@ -56,7 +56,7 @@ $assert(TinyCat\Core\Runtime\Framework::definitions($root)[0] !== $failedFramewo
 $reject(static fn () => Loader::fromSelection($root, ['tinycat.bots' => TinyCat\Social\Module::class]), 'Removed bot activation ID cannot select the Social provider');
 $reject(static fn () => Loader::fromSelection($root, ['tinycat.notifications' => TinyCat\Core\Notifications\ServiceProvider::class]), 'Notifications without account identity');
 $inbox = Loader::fromSelection($root, []);
-$assert(!$inbox->catalog->has('tinycat.social') && $inbox->catalog->has('tinycat.accounts') && !$inbox->catalog->has('tinycat.publishing'), 'Framework-only selection has reusable publishing and identity without Social');
+$assert(!$inbox->catalog->has('tinycat.social') && $inbox->catalog->has('tinycat.accounts') && !$inbox->catalog->has('tinycat.publishing'), 'Framework-only selection provides identity without Social or publication storage');
 
 $temporary = \TinyCat\Tools\Workspace::directory('tests/tmp') . '/module-catalog-' . bin2hex(random_bytes(6));
 mkdir($temporary, 0775, true);
@@ -352,4 +352,4 @@ if ($failures !== []) {
     foreach ($failures as $failure) { fwrite(STDERR, 'FAIL ' . $failure . "\n"); }
     exit(1);
 }
-echo 'PASS offline module catalog, manifest validation and legacy composition (' . $checks . " checks)\n";
+echo 'PASS offline module catalog, manifest validation and source selection (' . $checks . " checks)\n";

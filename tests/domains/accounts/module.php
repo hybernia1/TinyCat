@@ -6,21 +6,23 @@ require_once __DIR__ . '/../../support/mysql.php';
 // Exercise the selected module, its real routes and build in a physical product copy.
 $sourceRoot = dirname(__DIR__, 3);
 if (($argv[1] ?? '') !== '--isolated') {
-    $workspace = sys_get_temp_dir() . '/tinycat-account-module-' . bin2hex(random_bytes(10));
+    $workspace = \TinyCat\Tools\Workspace::directory('tests/tmp') . '/tinycat-account-module-' . bin2hex(random_bytes(10));
     $excluded = ['App/Modules/Social', 'App/Core/Support/compiled', 'assets/build'];
     $copy = static function (string $relative) use (&$copy, $sourceRoot, $workspace, $excluded): void {
         if (in_array($relative, $excluded, true)) { return; }
         $source = $sourceRoot . '/' . $relative; $target = $workspace . '/' . $relative;
-        if (is_file($source)) { copy($source, $target); return; }
+        if (is_file($source)) { if (!is_dir(dirname($target))) { mkdir(dirname($target), 0700, true); } copy($source, $target); return; }
         if (!is_dir($target)) { mkdir($target, 0700, true); }
         foreach (scandir($source) ?: [] as $entry) { if ($entry !== '.' && $entry !== '..') { $copy($relative . '/' . $entry); } }
     };
     try {
-        foreach (['App', 'assets', 'tools'] as $directory) { $copy($directory); }
+        foreach (['App', 'assets'] as $directory) { $copy($directory); }
+        // Copy the compiler and its validators, not unrelated release/data tools.
+        foreach (['tools/assets/compile-assets.php', 'tools/quality/modal-contracts.php', 'tools/quality/ui-contracts.php', 'tools/quality/component-syntax.php', 'tools/quality/translation-catalogs.php', 'tools/quality/client-translations.php'] as $file) { $copy($file); }
         file_put_contents($workspace . '/App/modules.php', "<?php\nreturn [];\n");
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --isolated ' . escapeshellarg($workspace), $exitCode);
     } finally {
-        $resolved = realpath($workspace); $temporary = realpath(sys_get_temp_dir());
+        $resolved = realpath($workspace); $temporary = realpath(\TinyCat\Tools\Workspace::directory('tests/tmp'));
         if ($resolved !== false && $temporary !== false && str_starts_with($resolved, $temporary . DIRECTORY_SEPARATOR . 'tinycat-account-module-')) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($resolved, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $entry) {
                 if ($entry->isLink() || $entry->isFile()) { unlink($entry->getPathname()); } else { rmdir($entry->getPathname()); }
@@ -36,7 +38,7 @@ $workspace = $argv[2];
 require $workspace . '/App/Core/Runtime/autoload.php';
 $checks = 0;
 $assert = static function (bool $value, string $message) use (&$checks): void { $checks++; if (!$value) { throw new RuntimeException($message); } };
-foreach (['Users', 'Status', 'Bots'] as $domain) { $assert(!is_dir($workspace . '/App/Modules/' . $domain) && !is_dir($workspace . '/App/Modules/' . $domain . '/assets'), 'Excluded physical domain: ' . $domain); }
+$assert(!is_dir($workspace . '/App/Modules/Social'), 'Core fixture physically excludes the Social module');
 $modules = TinyCat\Core\Modules\Loader::load($workspace);
 TinyCat\Core\Runtime\Application::boot(new TinyCat\Core\Runtime\Context(locale: static fn (): string => 'en'), $modules);
 $assert(TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']->tables === ['users', 'password_reset_tokens'], 'Accounts owns only account tables');
@@ -73,7 +75,7 @@ $manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_TH
 $assert(count($manifest['clients']) >= 3, 'Selected module builds public, admin and install scopes');
 foreach (TinyCat\Support\ClientAssets::scopes() as $scope) {
     $sources = TinyCat\Support\AssetGraph::order(TinyCat\Support\ClientAssets::entries($scope));
-    $assert(!preg_match('~/modules/(?:users|status|bots)/~', implode("\n", $sources)), 'Selected graph has no social imports: ' . $scope);
+    $assert(!str_contains(str_replace('\\', '/', implode("\n", $sources)), '/Modules/Social/'), 'Core asset graph has no Social imports: ' . $scope);
     foreach (array_keys(TinyCat\Support\TranslationSources::packages()) as $locale) { $assert(TinyCat\Support\ClientAssets::catalog($scope, $locale) !== [], 'Selected client catalog: ' . $scope . '/' . $locale); }
 }
 $definitions = TinyCat\Support\ClientAssets::definitions('/admin/users');
@@ -214,5 +216,5 @@ try {
     TinyCat\Database\Connection::set(\tinycat_test_database()); $pdo = null;
 }
 $assert(!is_file($workspace . '/product-loads.log'), 'All HTTP scenarios avoid loading product classes');
-foreach (get_declared_classes() as $class) { $assert(!preg_match('/^TinyCat\\\\(?:Users|Status|Bots|Settings|Site|Moderation|Notifications)\\\\/', $class), 'Build avoids loading ' . $class); }
-echo "PASS standalone Accounts module, schema, routes, HTML and build ({$checks} checks)\n";
+foreach (get_declared_classes() as $class) { $assert(!str_starts_with($class, 'TinyCat\\Social\\'), 'Core build avoids loading ' . $class); }
+echo "PASS core identity without Social, schema, routes, HTML and build ({$checks} checks)\n";

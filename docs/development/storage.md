@@ -120,16 +120,12 @@ be loaded by application runtime or included in release packages.
 | `archive/` | Preserved historical outputs; not automatically disposable |
 | `cleanup/` | Local inventories and verified move manifests |
 
-On 2026-11-15, the repository storage cleanup moved 710 entries without deletion.
-Historical loose files were verified with SHA-256. The local manifest is
-`.work/cleanup/storage-20261115/move-plan.json`. Runtime `modules/`, `updates/`
-and two keys with uncertain historical ownership were retained in `storage/`.
-This does not relocate live installations, media or runtime cache, and does not
-introduce a CDN or media-storage abstraction. Never sweep `.work/` indiscriminately:
-it can contain private keys, recovery copies and resumable import state.
+Never sweep `.work/` indiscriminately: it can contain private keys, recovery
+copies and resumable import state. Existing runtime state and keys in `storage/`
+require an ownership review before any move or deletion. Historical move manifests
+under `.work/cleanup/` are records, not instructions to repeat a relocation.
 
-Versioned reference measurements live in `docs/performance/results/`; new local
-measurements stay in `.work/performance/`.
+Local performance measurements stay in `.work/performance/`.
 
 ## Ownership and lifetime
 

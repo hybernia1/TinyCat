@@ -53,7 +53,7 @@ data a pravidla až po UI. Vypnutí odstraní runtime příspěvky, zachová dat
 | --- | --- | --- |
 | Účty | Identity, přihlášení, správu a oprávnění | Doménové vazby a pravidla. |
 | Doménová data | DB, transakce, parsery textu/odkazů a soubory | Vlastní entity, tabulky, FK, pravidla a repository. |
-| Diskuse a reakce | Formátování, editor, revize a AJAX UI | Vlastní tabulky, autorizovaný cíl, transakce a události. |
+| Diskuse a reakce | Obecné formuláře, dialogy a komponenty | Vlastní editor, renderer, revize, tabulky, autorizovaný cíl, transakce a události. |
 | Importy | FeedParser pro RSS, Atom a JSON Feed | Vlastní importní průchod, zdroje, historie a publikace. |
 | Úlohy | Tasks, zámky, historii a rozhraní | ScheduledTask a pracovní callback. |
 | Nastavení | Settings a společný editor | Vlastní klíče, sekce, validaci a překlady. |
@@ -217,6 +217,7 @@ namespace TinyCat\Notes;
 use TinyCat\Core\Identity\Access;
 use TinyCat\Core\Ui\Page;
 use TinyCat\Core\Ui\Components;
+use TinyCat\Support\Localization;
 
 final class Pages
 {
@@ -281,7 +282,7 @@ vybírá core z [témat](themes.md); funkční modul žádné téma neregistruje
 Server volá `Components::render('notes/intro', $data)`, klient
 `TinyCat.components.render('notes/intro', data)`. Hodnoty jsou bezpečně
 vykreslené jako text. Pro stejný seznam či editor nevytvářej druhé ruční HTML
-v JavaScriptu. Společné prvky vybírej z `ui/*` a `publishing/*`.
+v JavaScriptu. Společné prvky vybírej z `ui/*`; `publishing/*` patří Socialu.
 
 `assets/module.json` určí doručení zdrojů:
 
@@ -466,7 +467,6 @@ chyby běhů podle lazy `healthAge`, nespouští diagnostiku.
 Nedávné běhy poskytuje `Tasks/History::recent`, s vyřazením zvolených stavů
 před omezením počtu. Administrační adaptéry používají `Tasks/Actions::execute`;
 nové klienty připojuj na `POST /api/scheduler/tasks/{task}/runs`.
-Diskuse a reakce používají `InteractionPolicy` pro explicitní druh publikace.
 Podrobné návaznosti rozebírá [transport](modules.md).
 
 Pro runtime rozšíření implementuj `InitializesModule`, deklaruj provider
@@ -485,8 +485,10 @@ vyhodnotit reference všech nainstalovaných vlastníků. Podrobnosti určuje
 ## 7. Ověření a nasazení
 
 Dokonči ucelenou funkci včetně API, UI, překladů a lifecycle. Během práce
-používej cílené existující runnery, úplný měřený `composer preflight` na konci
-etapy. Nepřidávej kopii úplné integrační sady pro každý modul.
+používej cílené existující runnery podle dotčených konzumentů. Úplný
+`composer preflight` vyžaduje pouze plošný dopad, který nelze pokrýt vymezenou
+sadou; řiď se [rozsahem ověření](../../AGENTS.md#rozsah-ověření-podle-dopadu).
+Nepřidávej kopii úplné integrační sady pro každý modul.
 
 | Oblast | Co ověřit |
 | --- | --- |
@@ -512,13 +514,15 @@ destruktivní scénáře patří do izolovaných fixtures.
 ## 8. Samostatný instalační ZIP
 
 ```powershell
-php tools/release/build-module.php --module=App/Modules/Notes --version=1.0.0 --output=.work/releases/modules --minimum-core=6.3.1
+php tools/release/build-module.php --module=modules/Notes --version=1.0.0 --output=.work/releases/modules
 ```
 
 Builder ověří manifest, poskytovatele, zdroje a migrace. ZIP obsahuje kořenový
 `package.json`, `module.json` a vlastní soubory modulu. Popis zaznamenává ID,
 verzi balíčku, minimální PHP/core, checksumy všech souborů a neměnnou historii
-migrací. Verze balíčku je nezávislá na verzi core.
+migrací. Verze balíčku je nezávislá na verzi core. Výchozí minimum core je
+aktuální verze builderu; `--minimum-core=X.Y.Z` sniž pouze při ověřené
+kompatibilitě se všemi použitými kontrakty.
 
 Administrátor otevře `/admin/modules`, zvolí **Nahrát modul** a potvrdí přístup
 PHP kódu k aplikaci. Nahrávej jen důvěryhodné balíčky: checksumy ověřují
@@ -543,7 +547,7 @@ a obnovu; postup a podpisová pravidla popisuje
 
 Lokální registr `App/module-packages.json` doplňuje podepsanou distribuci;
 neupravuj ho ručně. Aktualizace core samostatné moduly zachovává a odmítne
-kolizi jejich souborů. Modul dodávaný přímo distribucí se v této etapě
+kolizi jejich souborů. Modul dodávaný přímo distribucí se
 aktualizuje distribučním updaterem, nikoli samostatným ZIPem. Pro čisté core
 lze sestavit `build-update.php --assembly=core`; `--active=` ponechá všechny
 dostupné volitelné moduly vypnuté.

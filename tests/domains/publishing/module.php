@@ -5,21 +5,23 @@ require_once __DIR__ . '/../../support/mysql.php';
 
 $sourceRoot = dirname(__DIR__, 3);
 if (($argv[1] ?? '') !== '--isolated') {
-    $workspace = sys_get_temp_dir() . '/tinycat-publishing-' . bin2hex(random_bytes(10));
+    $workspace = \TinyCat\Tools\Workspace::directory('tests/tmp') . '/tinycat-publishing-' . bin2hex(random_bytes(10));
     $excluded = ['App/Core/Support/compiled', 'assets/build'];
     $copy = static function (string $relative) use (&$copy, $sourceRoot, $workspace, $excluded): void {
         if (in_array($relative, $excluded, true)) { return; }
         $source = $sourceRoot . '/' . $relative; $target = $workspace . '/' . $relative;
-        if (is_file($source)) { copy($source, $target); return; }
+        if (is_file($source)) { if (!is_dir(dirname($target))) { mkdir(dirname($target), 0700, true); } copy($source, $target); return; }
         if (!is_dir($target)) { mkdir($target, 0700, true); }
         foreach (scandir($source) ?: [] as $entry) { if ($entry !== '.' && $entry !== '..') { $copy($relative . '/' . $entry); } }
     };
     try {
-        foreach (['App', 'assets', 'tools'] as $directory) { $copy($directory); }
+        foreach (['App', 'assets'] as $directory) { $copy($directory); }
+        // Copy the compiler and its validators, not unrelated release/data tools.
+        foreach (['tools/assets/compile-assets.php', 'tools/quality/modal-contracts.php', 'tools/quality/ui-contracts.php', 'tools/quality/component-syntax.php', 'tools/quality/translation-catalogs.php', 'tools/quality/client-translations.php'] as $file) { $copy($file); }
         file_put_contents($workspace . '/App/modules.php', "<?php\nreturn ['tinycat.social' => 'App/Modules/Social/module.json'];\n");
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --isolated ' . escapeshellarg($workspace), $exitCode);
     } finally {
-        $resolved = realpath($workspace); $temporary = realpath(sys_get_temp_dir());
+        $resolved = realpath($workspace); $temporary = realpath(\TinyCat\Tools\Workspace::directory('tests/tmp'));
         if ($resolved !== false && $temporary !== false && str_starts_with($resolved, $temporary . DIRECTORY_SEPARATOR . 'tinycat-publishing-')) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($resolved, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $entry) {
                 if ($entry->isLink() || $entry->isFile()) { unlink($entry->getPathname()); } else { rmdir($entry->getPathname()); }
@@ -48,7 +50,6 @@ TinyCat\Database\ModuleSchemas::install($coreDb, TinyCat\Core\Modules\Distributi
 $coreTables = $coreDb->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
 $assert($coreTables === ['ip_action_limits', 'migrations', 'notifications', 'password_reset_tokens', 'scheduler_runs', 'settings', 'users'], 'Core creates exactly seven framework tables without a domain module');
 $assert(!$core->catalog->has('tinycat.publishing') && !$core->catalog->has('tinycat.social'), 'Core has no implicit publication capability or domain owner');
-foreach (['Status', 'Users', 'Bots', 'Notifications', 'Moderation', 'Settings', 'Site', 'Search'] as $domain) { $assert(!is_dir($workspace . '/App/Modules/' . $domain), 'No physical product sources: ' . $domain); }
 $modules = TinyCat\Core\Modules\Loader::load($workspace);
 $modules->initialize();
 $api = TinyCat\Core\Runtime\Application::boot(new TinyCat\Core\Runtime\Context(new TinyCat\Core\Runtime\Configuration(['datetime' => ['timezone' => 'UTC'], 'publishing' => ['base_url' => 'https://publication.example']]), locale: static fn (): string => 'en'), $modules);
@@ -60,7 +61,7 @@ $pdo = \tinycat_test_database();
  Connection::set($pdo);
 TinyCat\Core\Identity\Schema::install($pdo); TinyCat\Core\Security\Schema::install($pdo); TinyCat\Social\Posts\Schema::install($pdo); TinyCat\Social\Discussion\Schema::install($pdo); TinyCat\Social\Posts\Schema::install($pdo); TinyCat\Social\Discussion\Schema::install($pdo);
 $tables = $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
-$assert(count($tables) === 13 && in_array('social_posts', $tables, true) && !in_array('content', $tables, true), 'Fresh schema owns shared comments and reactions without following or bot tables');
+$assert(count($tables) === 13 && in_array('social_posts', $tables, true) && !in_array('content', $tables, true), 'Social post and discussion schemas exclude following and bot tables');
 $pdo->exec("INSERT INTO users(id, username, role, status) VALUES (1, 'Writer', 'user', 'active'), (2, 'Disabled', 'user', 'ban'), (3, 'Admin', 'admin', 'active')");
 $writer = Connection::find('users', ['id' => 1]); $admin = Connection::find('users', ['id' => 3]);
 $draft = PostCreation::fromText(" <b>Hello</b> @reader #Mixed_CASE\r\nhttps://example.test/article?utm_source=x ");
@@ -120,17 +121,16 @@ $deletion = TinyCat\Social\Posts\AccountLifecycle::prepareDelete(...);
 $pdo->beginTransaction(); $cleanup = $deletion($writer); $pdo->exec('DELETE FROM users WHERE id = 1'); ($cleanup->afterDelete)(); $pdo->commit(); ($cleanup->afterCommit)();
 $assert((int) Connection::value('SELECT COUNT(*) FROM social_posts WHERE author_id = 1') === 0 && (int) Connection::value('SELECT COUNT(*) FROM social_post_tags') === 0, 'Account deletion uses only publishing-owned cleanup');
 $compile = require $workspace . '/tools/assets/compile-assets.php'; $built = $compile();
-$assert(isset($built['assets/build/manifest.json']) && count(TinyCat\Support\TranslationSources::packages()) === 12, 'Selected services and Accounts build all locale assets without product sources');
+$assert(isset($built['assets/build/manifest.json']) && count(TinyCat\Support\TranslationSources::packages()) === 12, 'Core and Social build all locale assets in the isolated copy');
 $feed = TinyCat\Core\Feeds\FeedParser::parse('<rss version="2.0"><channel><item><title>Standalone</title><link>https://example.com/post</link><description>Feed body</description><category>News</category></item></channel></rss>');
-$assert(count($feed) === 1 && $feed[0]['title'] === 'Standalone', 'Publishing parses feeds without Bots sources');
+$assert(count($feed) === 1 && $feed[0]['title'] === 'Standalone', 'Core feed parser works without bot tables');
 $rendered = TinyCat\Social\Bots\FeedPublication::renderPost(['name' => 'Feed'], $feed[0]);
 $assert(str_contains($rendered, 'Standalone') && str_contains($rendered, '#news'), 'Shared import prepares feed text and category tags');
-$assert(TinyCat\Social\Bots\FeedPublication::prepareImage([], $feed[0]) === null, 'Text-only imports do not load bot or social media adapters');
+$assert(TinyCat\Social\Bots\FeedPublication::prepareImage([], $feed[0]) === null, 'Text-only feed items need no image attachment');
 $target = new TinyCat\Social\Bots\FeedPublication();
 $beforePreparation = (int) Connection::value('SELECT COUNT(*) FROM social_posts');
 $entry = $target->prepare(['post_template' => '{{title}}'], ['title' => 'Standalone preparation']);
 $attachments = $target->attachments([], [], $entry);
 $assert($entry->body === 'Standalone preparation' && $attachments === ['links' => [], 'image' => null], 'Text and attachment preparation are independently callable without bot tables');
 $assert((int) Connection::value('SELECT COUNT(*) FROM social_posts') === $beforePreparation, 'Preparation does not publish; absent bot tables also prevent scheduling or GUID side effects');
-foreach (get_declared_classes() as $class) { $assert(!preg_match('/^TinyCat\\\\(?:Status|Users|Bots|Notifications|Moderation|Settings|Site|Search)\\\\/', $class), 'No product class loaded: ' . $class); }
 echo "PASS Social-owned content schema, preparation, reads, writes, rollback and build ({$checks} checks)\n";

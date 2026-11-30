@@ -3,18 +3,20 @@
 Praktický začátek nabízí [manuál tvorby modulu](module-authoring.md).
 
 Aktuální architekturu a registrační fáze popisuje
-[Core a samostatné moduly](core-and-modules.md). Funkční vlastníci sídlí
-v `App/Modules/`, společné mechanismy v `App/Core/`.
+[Core a funkční moduly](core-and-modules.md). Funkční vlastníci sídlí
+v instalační cestě `App/Modules/`, společné mechanismy v `App/Core/`.
+Kanonické zdroje v checkoutu upravuj v `modules/<Name>/`; přípravu runtime
+kopie popisuje [manuál autora](module-authoring.md).
 
 ## Data a prezentace
 
 Modul vlastní své entity, dotazy, FK, oprávnění a transakce. Core nemá univerzální
-`content` ani společné komentáře; přesný inventář a převod popisují
+`content` ani společné komentáře; přesný inventář a migrační historii popisují
 [doménová data](domain-storage.md). Social vlastní statusy a sociální politiku.
 Nevolej repository jiného vlastníka jen
 kvůli sdílenému editoru nebo stejnému číselnému ID.
 
-`Social/Discussion/InteractionTarget`, `Resource`, `ThreadTree` a
+`Social/Discussion/InteractionTarget`, `Interactions`, `ThreadTree` a
 `Social/Posts/TextResource` vlastní sociální resource a prezentaci. Social ověří cíl a načte
 autorizované přílohy, komentáře a stav reakcí. Zápis zamkne vlastní agregát,
 ověří rodiče komentáře i jeho vazbu a atomicky zapíše změnu a limiter.
@@ -67,13 +69,9 @@ význam na oddělovač segmentů. Deklarace tras jsou struktura, nikoli zakódov
 URL; zachovávají regexové escape sekvence. GET registrace obsahuje také implicitní
 HEAD, včetně metadat a hlavičky `Allow` při HTTP 405.
 
-Server i klient používají stejná skalární pravidla komponent: číselná nula včetně
-`0.0` je nepravdivá, řetězec `"0"` zůstává pravdivý. Textový převod zachovává
-dosavadní PHP chování (`true` → `"1"`, `false` a `null` → prázdný text);
-lookup nezahodí číselný klíč `0`. Pole a objekty se při explicitním textovém
-převodu serializují jako JSON. Číselné `eq` sjednocuje int/float podle JSON,
-ale nepřevádí číselné řetězce na čísla. Regrese parity používají společnou
-fixture v `tests/fixtures/component-contexts.json`.
+Pravidla komponent sdílí server i klient; zápis, skalární převody a operátory
+určuje [reference katalogů](../reference/component-catalog.md). Praktické
+zapojení popisuje [sdílené vykreslování](partials.md).
 
 Volitelný třetí argument `Page::render($page, $content, $document)` předá již
 připravený výstup `Metadata::document()` pro stejnou stránku. Core i místní téma
@@ -162,18 +160,20 @@ společný HTTP dokument, bez aplikační JSON obálky. Modul dodává typ (`lin
 jeho typ a doplní výchozí údaje instalace. Tato podpora nevyžaduje Social ani
 jeho modal pro sdílení.
 
+Botí výjimku pro operaci `post` vlastní pouze publikační kvóty Socialu.
+Společné ochrany požadavků, CAPTCHA a cooldown tím nejsou vypnuté.
+
 ## Ověření změn
 
 - `php tests/quality/module-boundaries.php` a `php tests/quality/dependencies.php`.
-- `php tests/quality/module-catalog.php` pro offline katalog, manifesty a legacy registrace.
+- `php tests/quality/module-catalog.php` pro offline katalog, manifesty a registrační kontrakty.
 - `php tests/quality/module-resources.php` pro jednotný výběr zdrojů, cache a shodu buildu.
 - `php tests/quality/runtime-registries.php` pro čisté registry, minimální start a výběr poskytovatelů.
 - `php tests/http/api-contract.php` pro transport, oprávnění a datové kontrakty.
 - `php tests/quality/render-only-partials.php` pro šablony bez doménové logiky.
-- `composer preflight` pro úplnou vývojovou kontrolu v připraveném prostředí.
 
-Historická mapa již odstraněných endpointů a hotové etapy migrace byly
-z dokumentace odstraněny. Jejich obsah zůstává v historii Gitu; nepředstavují
-podporované aliasy aktuálního API.
-
-`Core/Ui/Platform` registers `HttpPolicy` as `tinycat.core`. Social registers identity extensions as `tinycat.social`; historical contribution IDs and migration streams keep their original IDs. Only Social publication quotas exempt bot authors for the `post` operation; core request, CAPTCHA and cooldown protections still apply.
+Výběr spouštěj přes [existující runnery](../../tests/README.md), například
+`php tests/run.php --only=tests/quality/module-catalog.php`.
+Rozsah určují dotčení konzumenti podle [pravidel ověření](../../AGENTS.md#ověření);
+plný `composer preflight` patří pouze změnám, jejichž integrační dopad nelze
+pokrýt vymezenými kontrolami.

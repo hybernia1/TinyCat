@@ -11,9 +11,6 @@ chyba GUID nespotřebuje. Přílohy a odkazová metadata se připravují před z
 síťové požadavky podléhají společným kontrolám. Podrobnosti plánování a příklady
 spouštění jsou v [README](../../README.md#bots).
 
-Blog a jeho zdroje článků nejsou součástí současných zdrojů. Historické releasy
-a audity zachycují jejich tehdejší chování.
-
 Core/Feeds obsahuje parser vstupních formátů. Parser vrací text
 a původní HTML (`description_html`, `content_html`) bez redakčního čištění.
 Pole HTML jsou nedůvěryhodná data, nikoli připravený obsah pro přímé vykreslení.
@@ -21,21 +18,25 @@ Social/Bots vlastní importní průchod, stav zdrojů, WordPress obohacování
 a převod anotace do textu příspěvku. Kategorie parser vrací jako data;
 na hashtagy je převádí až Social.
 
-`Social/Bots/Importer` řídí průchod importem a používá konkrétní `FeedStore`
-a `FeedPublication`. Příprava vrací přímo `Social/Posts/PostCreation`, stejný
-objekt jako ruční publikování. Mezi importem a publikací není druhý obal
-příspěvku ani jednorázová rozhraní úložiště a cíle.
+## Šablony a přílohy
 
-HTML je pouze dočasný vstup parseru a importní extrakce v paměti. Publikace
-předá finální prostý text do `PostCreation::fromText()`; SQL writer ukládá
-výhradně připravené `body`. Odkazy a přílohy zapisuje odděleně. Náhled používá
-stejnou přípravu, ale nevolá zápis ani claim GUID. Tato hranice nevyžaduje
-automatické čištění existujících uživatelských dat.
+Zdroj může z webové adresy objevit nabízené feedy. Náhled používá stejnou
+přípravu textu jako import, ale nezapisuje publikace, tagy, odkazy, GUID ani
+plán zdroje. Obrázky v náhledu zůstávají vzdálené; WordPress obohacení může
+použít technickou metadata cache.
 
-XML enclosure a jeho `xml:base` zpracovává `Core/Feeds/FeedParser::audioEnclosure()`.
-`Core/Links/Audio` nadále vlastní obecné ověření audio URL; jeho stará veřejná
-metoda `enclosure()` zůstává kompatibilním delegátem. `FeedParser::text()` také
-zůstává dostupný, ale obecné zpracování chyb používá přímo `Core/Text/Text`.
-Při ručním nasazení přenášejte společně Text, FeedParser, Metadata a související
-Social konzumenty: nové volání `htmlText()` a rozšíření `parseDocument()` vyžadují
-odpovídající verzi core. Publikované migrace a staré snapshoty se nemění.
+Pro obrázkovou přílohu přidej do šablony výslovně `{{image}}`. Skutečný import
+ji stahuje přes běžná pravidla souborů; bez tohoto tokenu nezačne přílohy
+automaticky přidávat. Feedový obrázek má přednost před ověřeným WordPress
+REST obohacením. YouTube thumbnail se jako příloha nestahuje, viz
+[YouTube náhledy](youtube-thumbnails.md).
+
+Publikační fronta je samostatná pro každý zdroj. Změna intervalu publikování
+ovlivní další importy, nikoli již naplánované příspěvky. Smazání zdroje zachová
+jeho publikace. Položka se přeskočí také tehdy, pokud její normalizovanou adresu
+článku již odkazuje jiný příspěvek stejného bota, včetně čekajícího příspěvku
+nebo položky jiného zdroje. Změněný GUID proto sám o sobě neumožní opakování.
+
+Při ručním nasazení použij odpovídající Core i Social a sestavené assety.
+Nasazení samostatné aplikace `feeds/` je oddělené; updater TinyCatu ji nespravuje.
+Podrobnosti jejího provozu jsou v [README aplikace feeds](../../feeds/README.md).

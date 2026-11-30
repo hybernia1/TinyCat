@@ -1,16 +1,18 @@
-# One-off link optimization package
+# One-off link optimization
 
 This maintenance tool targets the current Social module and its `social_links`,
-`social_post_links` and `social_posts` tables. It does not modify Blog data.
-Historical 4.x/5.x deployments require the matching historical tool. Its script is
-not included in normal update or installation packages and has no web route,
-scheduler entry or administration UI. Run it from outside the web root and remove
-the extracted package after the optimization window. Keep the private backup.
+`social_post_links` and `social_posts` tables.
+Use the source tool [`tools/maintenance/optimize-links.php`](../../tools/maintenance/optimize-links.php)
+from outside the web root. It is not included in normal update/install packages
+and has no web route, scheduler entry or administration UI. Historical deployments
+with different tables require their matching historical tool, even if the script's
+version gate accepts their version. Keep private backups after the maintenance window.
 
-Preview only (no database writes or metadata/image downloads):
+From the source repository, select the installed application explicitly with
+`--root`. Preview only (no database writes or metadata/image downloads):
 
 ```sh
-php optimize-links.php --root=/var/www/tinycat
+php tools/maintenance/optimize-links.php --root=/var/www/tinycat
 ```
 
 Review `normalized`, `recovered`, `merged`, `orphans` and `uncertain` in the JSON
@@ -21,7 +23,7 @@ unambiguously agree. Distinct hosts are never globally equated.
 During a maintenance window, apply the plan with a new private backup filename:
 
 ```sh
-php optimize-links.php --root=/var/www/tinycat --apply --backup=/private/tinycat-links-before.json
+php tools/maintenance/optimize-links.php --root=/var/www/tinycat --apply --backup=/private/tinycat-links-before.json
 ```
 
 The tool locks link data on MySQL, creates and verifies a JSON snapshot of links

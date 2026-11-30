@@ -3,7 +3,9 @@
 `duplicate_bot_posts` runs inside the existing scheduled `cleanup` task. It has
 no separate administration interface and does not change RSS importing or GUID
 history. Each invocation merges at most 500 newer copies; `has_more` allows the
-next invocation to continue.
+next invocation to continue. Candidate scanning is bounded and persists an integer
+cursor; `inspected` can be nonzero even when no pair is merged. Text fingerprints
+only prefilter candidates; exact bytes and relations decide every merge.
 
 A pair qualifies only when:
 
@@ -29,16 +31,15 @@ Shared image files remain in place; the normal orphan-file task handles files
 that eventually become unreferenced. A failed pair rolls back completely;
 earlier successful pairs in the batch remain committed.
 
-The only new table is `content_redirects(old_id, content_id)`. Its target has a
-foreign key to `content` with `ON DELETE CASCADE`. Old public post addresses return
+Social stores mappings in `social_post_redirects(old_id, content_id)`. Its target
+has a foreign key to `social_posts` with `ON DELETE CASCADE`. Old public post addresses return
 301 to the surviving public post. Read-only post and outbound-link API resources
 also resolve the mapping; editing an old ID does not silently edit the target.
 Aliases are flattened if their target is merged again. Hidden, unpublished or
 inactive targets are not exposed by redirects.
 
-Migration: `20261102_001_compact_content_redirects.php`. It also preserves valid
-mappings from the earlier unreleased, wider local table while reducing it to two
-columns. The existing source and GUID-history tables remain unchanged.
+The Social schema lifecycle creates this table; no separate migration or manual
+DDL is needed for cleanup. Source and GUID-history tables remain unchanged.
 
 Verification:
 

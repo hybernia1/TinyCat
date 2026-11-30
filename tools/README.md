@@ -133,7 +133,7 @@ uvádí zachované cesty a výjimky; builder nic nemaže automaticky.
   `tools/release/update-key.php`, `tools/release/verify-update.php`. Ruční kontrolu existujícího balíčku
   zajišťuje `tools/release/artifact-preflight.php`; produktový MySQL update scénář má
   `tools/release/release-update-rehearsal.php`: předaný artefakt zkouší na samostatné
-  MySQL database against published 6.0.10, including data and standard rollback.
+  MySQL database against completed published 9.0.5, including data and standard rollback.
   The existing `tests/release/update-rehearsal.php` exercises this supported baseline.
   Nejde o běžné bezparametrové kontroly.
 - [Import a porovnání verzí](../docs/performance/benchmark.md):
@@ -154,12 +154,15 @@ For a release, `php tools/release/build-update.php --version=X.Y.Z --both --outp
 prepares signed update/install variants from one compilation. `release/zip-timestamps.php`
 and `release/publish-artifact.php` are internal build helpers, not standalone commands.
 
-New packages require TinyCat 6.0.10 or newer across all assemblies. The builder
+New packages require completed TinyCat 9.0.5 or newer across all assemblies,
+with `module_installations` absent. The builder
 rejects older minimum versions and the retired `--legacy-upgrade` option.
-`release-update-rehearsal.php --baseline-version=6.0.10 --direct-web --cached-autoload`
-checks a supplied successor artifact against the published 6.0.10 baseline in a disposable
-MySQL database. Compatibility bridge builds and old 5.x rehearsals are retired.
-Before deployment, refresh inherited rescue launchers with the installed 6.0.10 CLI
+`release-update-rehearsal.php --baseline-version=9.0.5 --direct-web --cached-autoload`
+checks a supplied successor artifact against the completed published 9.0.5 baseline
+in a disposable MySQL database. Older installations first follow the immutable
+signed bridge chain described in the [update procedure](../docs/operations/updates.md#supported-update-baseline).
+Before a historical update from 6.0.10, refresh inherited rescue launchers with
+that installation's original CLI
 (`php App/Console.php rescue`) and verify their `help`; see the
 [operator prerequisite](../docs/operations/updates.md#retiring-the-autoload-facade).
 Published migrations and local rollback backups remain intact.
@@ -202,7 +205,7 @@ Historická Stage 8 sada a dokončený jednorázový úklidový skript byly odst
 Staré browser experimenty zatím zůstávají k přezkoumání. `tools/data/seed.php` je
 kompatibilní alias importéru.
 
-The release update rehearsal accepts `--snapshot=/path/to/indexed-snapshot` to restore a supplied snapshot into its newly created temporary database instead of synthetic rows. The source snapshot and configured database are never modified. `--cached-autoload` enables CLI OPcache with timestamp validation disabled to exercise cached 5.x code during replacement.
+The release update rehearsal accepts `--snapshot=/path/to/indexed-snapshot` to restore a supplied snapshot into its newly created temporary database instead of synthetic rows. The source snapshot and configured database are never modified. `--cached-autoload` enables CLI OPcache with timestamp validation disabled to exercise already loaded baseline code during replacement.
 
 Development outputs use ignored `.work/`, separated from application `storage/`.
 See [filesystem storage](../docs/development/storage.md#development-outputs).

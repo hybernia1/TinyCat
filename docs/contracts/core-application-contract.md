@@ -199,7 +199,9 @@ doménové API nadále používá společnou obálku `Response` a `Result`.
 `Localization::defaultLocale()` vrací nakonfigurovaný jazyk instalace a nemění
 aktuální jazyk návštěvníka. Feed a embed si tak neodvozují další globální
 jazykovou politiku v modulu. CSP podporovaných přehrávačů vlastní společná
-HTTP vrstva a katalog core odkazů; moduly nezapisují do globálního seznamu originů.
+HTTP vrstva. Vlastníci dodávají lazy `PlayerOrigins` přes `Contributions`;
+Social odvozuje originy ze svého katalogu poskytovatelů. Moduly nezapisují
+do globálního seznamu originů.
 
 Status a komentář Socialu deklarují pravidla v `PostCreation::rules()` a
 `Interactions::rules()`. HTTP ověřuje typ a limit před přetypováním; příliš

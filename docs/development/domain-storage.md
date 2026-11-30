@@ -23,12 +23,12 @@ user_followers, social_reports,
 bot_sources, bot_feed_history, bot_source_runs, bot_source_posts
 ```
 
-Core se Socialem má 23 tabulek. Blog byl z aktuálních zdrojů odstraněn.
+Core se Socialem má 23 tabulek. Zdrojem vlastnictví jsou deklarace `ModuleSchema`
+a příslušná `Schema`, nikoli tento přehled.
 Společný journal `migrations` rozlišuje `kind = global` a `kind = schema`;
 `stream` zachovává původní ID migračního streamu. Globální verze vydání je
-v `release_version`, číselné pořadí schématu v `sequence`. Při ověřeném převodu
-z v6.0.4 nahrazuje `schema_migrations` a `module_migrations` bez opětovného
-spuštění jejich migrací. Staré modulové záznamy mají neznámý `applied_at`;
+v `release_version`, číselné pořadí schématu v `sequence`. Převzaté historické
+záznamy mohou mít neznámý `applied_at`;
 nové zápisy obsahují skutečný čas. Verze schématu se odvozuje z úplné souvislé
 historie `kind = schema`;
 nezapisuje se podruhé do `module_installations`. Průběh, selhání a obnova
@@ -72,21 +72,18 @@ používaný jiným nainstalovaným vlastníkem, včetně vypnutého modulu. Zac
 cesty `/uploads/status-images/...` jsou kompatibilita existujících médií;
 nevytvářej kvůli přejmenování URL jejich zbytečné kopie.
 
-Core Notifications nečte žádnou publikační tabulku. Historická pole
-`content_id` a `comment_id` jsou neprůhledná data producenta bez doménových FK.
-Social vlastní jejich význam, hydrataci i úklid. Smazání účtu zapojuje
+Core Notifications nečte žádnou publikační tabulku. `subject_id` a `payload_json`
+nesou neprůhledný předmět a data producenta bez doménového FK na publikaci.
+Vlastník dodává typ, význam, hydrataci a úklid; viz
+[kontrakt notifikací](../contracts/notifications.md). Smazání účtu zapojuje
 i nainstalované vypnuté vlastníky.
 
 ## Archivace migrační historie
 
-Současný zdrojový baseline vyžaduje dokončenou 9.0.5 a výše uvedený dokončený
-přechod. Starší instalace nejprve projdou neměnným podepsaným řetězcem vydání.
-Neměnný release 6.0.8 zavedl čtení archivní historie a ponechal publikované
-soubory pro updater 6.0.7.
-Navazující zdroje archivují všech 24 dosavadních vestavěných migrací ve formátu 4;
-každý vlastník má samostatný aktuální fresh snapshot. Původní migrační PHP,
-vedlejší historické DDL a datové převodníky již nejsou v runtime ani balíčku.
-Další změna schématu přidá novou spustitelnou migraci za archivní prefix.
+Současný runtime přijímá dokončenou 9.0.5 a novější bez `module_installations`.
+Starší instalace vyžadují podepsané mezikroky podle
+[provozního návodu](../operations/updates.md#supported-update-baseline).
+Postup nové změny schématu popisuje [manuál autora](module-authoring.md#udržování-migrační-historie).
 
 `SchemaMigration` rozlišuje spustitelný soubor a archivní záznam s původním
 checksumem. Archiv tvoří souvislý prefix od verze 1; za ním zůstávají pouze
@@ -115,37 +112,11 @@ Rollback nadále obnovuje standardní snapshot databáze, zdrojů a aktivace,
 včetně PHP souborů odstraněných při archivaci. Nevyžaduje jejich opětovné
 spuštění ani změnu původních checksumů.
 
-## Převod historické instalace
+## Podporované aktualizace
 
-Následující popis zachycuje historický převod v neměnných vydáních. Současné
-zdroje tyto datové adaptéry ani Blog neobsahují; nepřidávej je zpět kvůli novému
-modulu. Současné vývojové zdroje vyžadují dokončenou 9.0.5 podle
-[aktuálního provozního návodu](../operations/updates.md#supported-update-baseline).
-
-Descriptor formátu 3 zachovává seznam povinného frameworku bez Publishingu.
-Schéma vlastníka deklaruje neměnnou historii, případně podepsaný `fresh` soubor
-aktuálního DDL a explicitní `legacy` konverzi. Registrace tyto callbacky nevolá.
-Fresh instalace nepřehrává staré DDL vyžadující zrušené společné tabulky;
-zaznamená však jejich původní ID a checksumy. Nové změny nadále přidávají migrace.
-
-Převod nejprve připraví core, včetně odstranění starých FK notifikací. Blog
-zkopíruje články a všechny jejich vazby a porovná hodnoty před odstraněním
-původních řádků. Zachová ID, URL, rodiče komentářů, revize, média i zdroje.
-Social potom přejmenuje zbývající vlastní tabulky na `social_*`. Původní ID
-streamů `tinycat.publishing` a `tinycat.status` zůstávají historií Socialu,
-nepředstavují aktivovatelné moduly. Publikované migrační soubory zůstávají
-bajtově stejné, i když jejich cestu nyní vlastní Social.
-
-Blog-only převod může odstranit pouze prázdné staré společné úložiště. Jeho
-historie označí jako `retired`, nemaže ji; později přidaný Social vytvoří vlastní
-prázdné tabulky. Neznámé vazby, jiný druh obsahu či nedoložená původní instalace
-konverzi zastaví. Historické globální převzetí vyžaduje ověřený checkpoint.
-
-Historický převod používal bridge dev.9.1 a checkpoint dev.9.2. Tehdejší balíčky
-podporovaly dokončenou instalaci TinyCat 6.0.4 a novější; současnou podporu
-určuje výše uvedený baseline a provozní návod. Publikované migrace a jejich checksumy
-zůstávají neměnné.
-
-Rollback obnovuje schéma, data, soubory i aktivaci společně. Nepřepisuj descriptor
-nebo schéma ručně na živé instalaci. Stav konkrétního nasazení a výsledky kontrol
-patří do auditu etapy, nikoli do předpokladu, že změna zdrojů aktualizovala web.
+Aktuální runtime neprovádí historické rozdělení společných tabulek ani převody
+odstraněných modulů. Nevytvářej kvůli nim nové adaptéry. Původní migrační ID,
+checksumy a journal zachovej; převod starší instalace patří původním podepsaným
+vydáním. Podmínky baseline a obnovy zbylého `module_installations` výše platí
+i pro instalaci se správným číslem verze. Úplnou cestu určuje
+[aktualizační postup](../operations/updates.md#supported-update-baseline).

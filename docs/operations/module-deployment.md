@@ -9,15 +9,10 @@ Social tedy pod `modules/Social/`. Vývojový checkout je připraví příkazem
 `--module=modules/Social`. Instalátor a runtime nadále používají výhradně
 `App/Modules/<Name>/`. Core build zdroje modulů ani vývojovou přípravu nepotřebuje.
 
-Současné vývojové aktualizace vyžadují dokončenou 9.0.5 nebo novější bez tabulky
-`module_installations`. Samotná verze nedokládá dokončení přechodu. Pokud tabulka
-zůstala, obnov přerušené operace a dokonči explicitní lifecycle původních zdrojů
-9.0.5 s databázovým snapshotem před nasazením současných zdrojů. Nový kód zbylou
-tabulku odmítá a historická schémata již neadoptuje. Starší instalace nejprve
-projdou neměnným podepsaným řetězcem až na 9.0.5; viz
-[podporovaný výchozí stav](updates.md#supported-update-baseline) a historické
-[pořadí přechodu na 9.0.0](updates.md#upgrading-to-900). Historie schémat,
-checksumy, identita produktu, zálohy a rollback zůstávají zachované.
+Aktualizace vyžadují dokončenou 9.0.5 nebo novější bez tabulky
+`module_installations`. Samotné číslo verze nestačí. Přesné podmínky dokončení,
+retirement původními zdroji 9.0.5 a historické bridge kroky určuje
+[podporovaný výchozí stav](updates.md#supported-update-baseline).
 
 ## Správa v administraci
 
@@ -57,10 +52,11 @@ je přehled pouze pro čtení. CLI níže zůstává dostupné i pro obnovu.
 Z kořene zdrojů s připraveným podpisovým klíčem:
 
 ```powershell
-php tools/release/build-update.php --assembly=platform --version=X.Y.Z --both --key=C:/private/signing.key --output=dist/releases/platform
+php tools/release/build-update.php --assembly=core --version=X.Y.Z --both --key=C:/private/signing.key --output=.work/releases/core
 ```
 
-Výchozí `--assembly=core` vytvoří framework bez volitelných modulů.
+Výchozí `--assembly=core` vytvoří framework bez volitelných modulů. Pro běžnou
+instalaci použij core a samostatný modulový ZIP; kombinovaná sestava je výslovná volba.
 Výslovné `--assembly=source` používá výběr `App/modules.php`.
 `--assembly=platform` načte produkční manifesty `App/Modules/*/module.json`
 přes `SourceModules::production()`, bez modulů s `development: true`.
@@ -109,8 +105,8 @@ vstupem; heslo nedávej do argumentů příkazu, shellové historie ani repozit�
 V interaktivním terminálu příkaz vyžádá přesměrovaný vstup. Validace i zápis
 hesla používají Core/Identity. Opakovaná instalace nebo neprázdná DB se odmítá.
 
-Čisté core vytváří 8 tabulek. Social přidává 16, celkem 24. Core nemá povinný obsah, diskuse
-ani média. [Inventář a datové vlastnictví](../development/domain-storage.md).
+Core nemá povinný obsah, diskuse ani média. Aktuální tabulky vytvářejí deklarovaní
+vlastníci schémat; viz [inventář a datové vlastnictví](../development/domain-storage.md).
 Bootstrap nikdy neprovádí DDL.
 Webserver musí používat kořenový `.htaccess` nebo ekvivalentní pravidla:
 `App/`, konfigurace a soukromé `storage/` nejsou veřejné soubory. Nové assety
@@ -214,11 +210,9 @@ including obsolete retirement markers and empty directories. There is no separat
 transition grace period. Local configuration, media and unknown files are kept.
 The `/cache/assets/` Apache rule remains solely for URLs in already open old pages.
 
-The version-six `tinycat.support` migration is a one-time reader transition for
-inherited updaters: it builds the local selection in a fresh process even when
-the running request retains the old asset classes. It preserves the existing
-tables and historical checksums. Fresh installations use the independent
-`fresh-v6.php` baseline; they do not replay the transition.
+Historical asset reader transitions belong to their signed release lifecycle.
+Current fresh installations use owner-declared baselines and do not replay those
+transitions; see the [migration checkpoint](updates.md#migration-checkpoint-906).
 
 ## Aktualizace a obnova
 

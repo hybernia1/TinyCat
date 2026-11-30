@@ -4,20 +4,19 @@ Volitelné veřejné layouty popisuje [minimalistické téma](themes.md).
 
 HTML struktura komponent, které se zobrazují při prvním načtení i přes AJAX,
 má jeden zdroj v `App/Modules/<Name>/assets/components.json` a `App/Core/Ui/assets/components.json`. PHP ji vykreslí přes
-`Support/Components`; prohlížeč přes `App/Core/Ui/assets/runtime/component-renderer.js`.
+`Core/Ui/Components`; prohlížeč přes `App/Core/Ui/assets/runtime/component-renderer.js`.
 Veřejný obsah zůstává v serverovém HTML a nevyžaduje JavaScript.
 
-Definice jsou rozdělené mezi `users`, `status`, `notifications`, `site`, `bots`,
-`moderation` a společné `ui`. Obsahují elementy, podmínky, opakování, bezpečné
-vazby na hodnoty, překlady a skládání komponent. Neobsahují spustitelný PHP/JS kód.
-Novou komponentu upravovat v definici, nikoli přidáním druhé HTML implementace.
+Definice vlastní jednotlivé core služby a funkční moduly. Prefix komponenty
+(například `users`, `status` nebo `publishing`) není aktivační ID modulu.
+Katalogy obsahují elementy, podmínky, opakování, bezpečné vazby na hodnoty, překlady a skládání komponent. Neobsahují spustitelný PHP/JS kód.
+Novou komponentu upravuj v definici, nikoli přidáním druhé HTML implementace.
 
 ## Odpovědnosti
 
 Současný sociální feed připravuje `Social/Site/PublicPages` a vykresluje
-`site/public-page`; tutéž strukturu používá klient. Staré PHP partialy feedu
-a `Posts/Views` jsou odstraněné. Příprava kanonických dat proběhne před renderem
-přes resources, včetně dávkových preloadů.
+`site/public-page`; tutéž strukturu používá klient. Příprava kanonických dat
+proběhne před renderem přes resources, včetně dávkových preloadů.
 HTML obálky dashboardu, seznamu plánovače a doménových exportů vlastní katalogy.
 Přímý odkaz na detail bota přesměruje na stránku seznamu s resource fragmentem;
 otevření, reload a Back/Forward obstarává společná historie dialogů.
@@ -37,7 +36,7 @@ Login, recovery a účet používají `Core/Ui/AccessLayout` bez veřejných pod
 autentizace má vlastní klientský modul bez editoru účtu a avataru. Dostupnost
 a výběr assetů popisuje [kontrakt veřejných povrchů](../contracts/public-surface.md).
 Veřejnou hlavičku, patičku a consent připravuje `DocumentData` s explicitními vstupy;
-core i Social shell dostávají hotové fragmenty a nepředávají celý PHP kontext.
+core i veřejné téma dostávají hotové fragmenty a nepředávají celý PHP kontext.
 
 Nové struktury formulářů a obsahu patří do katalogu vlastníka. PHP šablona
 nemá být průchozí obálkou, která pouze volá další render. Vstupy předávej
@@ -48,8 +47,7 @@ až pro doloženou potřebu více konzumentů; složité výpočty patří do p�
 a `users/account-home` z katalogu Identity. Přihlášení, registrace a obnova účtu
 sdílejí `users/auth-content`, který skládá `users/auth-form` nebo
 `users/recovery-form`; stránka i dialog zachovávají tentýž formulář. `Resource::authenticationForm()`
-připravuje kanonické vstupy; mezi handlerem a komponentou není PHP partial
-ani průchozí `Views::authContent()` / `Views::authForm()`. Obnova hesla používá
+připravuje kanonické vstupy před vykreslením. Obnova hesla používá
 společná pole a `ui/captcha`, bez skládání důvěryhodných HTML řetězců.
 
 Editor nastavení vlastní strukturu v `Core/Settings/assets/components.json`.
@@ -66,10 +64,10 @@ polí ani jejich popisků.
 `fields` je schéma editoru; nemění serverová pravidla ukládání ani validaci
 složené hodnoty SMTP.
 
-- `App/<Modul>/Resource` připravuje kanonická JSON data včetně oprávnění,
+- `App/Modules/<Name>/src/Resource` připravuje kanonická JSON data včetně oprávnění,
   bezpečných URL a omezení formulářů. Překládané popisky vlastní prezentace;
   resource nevrací HTML ani CSS instrukce.
-- `App/<Modul>/Views` je serverová kompozice komponent. Data získává předem;
+- `App/Modules/<Name>/src/Views` je serverová kompozice komponent. Data získává předem;
   šablona nesmí sama provádět databázové dotazy ani rozhodovat o oprávněních.
 - Klientské moduly přijímají stejná data a připojují chování. Pro obsah společný
   se serverem volají `TinyCat.components.render()` místo stavby druhého DOM.
@@ -78,8 +76,8 @@ složené hodnoty SMTP.
   kompozici a používají společné pole, avatar a modalový rámec.
 - API řeší autorizaci, validaci a zápisy. Skrytí tlačítka není kontrola oprávnění.
 
-`Status/Resource` a `Status/Segments` jsou jedinou přípravou obsahu statusů a
-komentářů. Původní `_view` struktury a HTML formátování textu jsou odstraněné.
+`Social/Posts/Resource`, `TextResource` a `InlinePresentation` připravují
+kanonická data a prezentaci statusů a komentářů.
 Serverová kompozice před vykreslením zajistí společné batch preloady.
 
 Klientské moduly registrují `result`, `hydrate`, `init` a případné navigační
@@ -88,17 +86,21 @@ notifikace a sidebar vlastní příslušné moduly; společné služby zajišťu
 fokus, validaci a ostatní UI chování. HTTP formuláře sdílejí životní cyklus přes
 `TinyCat.forms.request`, včetně blokace duplicit, obnovení ovládacích prvků a abortu.
 
-Release builder předem sestaví assety do podepsaného `assets/build/manifest.json`.
-`CompiledAssets` tento soubor načte jednou za request. Pokud inventář neodpovídá
-aktivním modulům a registru balíčků, čte lokálně připravenou generaci z privátní
-cache `prepared-assets`. Generaci připravuje publikace aktivačního stavu;
-pro existující instalaci nebo obnovu odstraněné cache slouží
-`php App/Console.php assets`, spuštěné v adresáři příslušné instalace.
-Používá stejný kompilátor jako release, bez Composeru a vývojových nástrojů.
-Metadata se publikují až po všech souborech a nepřepisují podepsaný inventář.
-Chybějící, expirovaná nebo neplatná generace zachovává zdrojový fallback.
-Při vývoji lze v lokální konfiguraci nastavit `'assets' => ['source' => true]`;
-tím se oba druhy hotových inventářů obejdou a změny zdrojů se projeví přímo.
+## Instalovaný build
+
+Release builder sestaví assety do podepsaného `assets/build/manifest.json`.
+`Support/CompiledAssets` je čte přes společnou `Modules/DeploymentIdentity`,
+která ověřuje výběr modulů, registr balíčků a dostupnost celé generace včetně
+komponent a překladů. HTTP nikdy nekompiluje ani nepublikuje fallback.
+Chybějící nebo neplatný build vyžaduje explicitní obnovu assetů.
+
+Po synchronizaci změněných zdrojů spusť `php App/Console.php assets` v cílové
+instalaci. Používá stejný kompilátor jako release bez Composeru a vývojových
+nástrojů, se standardní údržbou, zálohou a journalem. Postup popisují
+[lokální prostředí](local-environment.md#sestavení-assetů-při-vývoji) a
+[module deployment](../operations/module-deployment.md).
+
+## Klientský životní cyklus
 
 Společné služby fungují bez implementací v `tinycat.js`: `ui/dialogs` vlastní
 stack dialogů, fokus, viewport, potvrzení a načítání JSON resources. Resolver
@@ -112,20 +114,31 @@ ovládacích prvků. Odstranění dialogu volá `dispose`, který zruší práci
 DOM a ikony mají jednu implementaci v `core/dom` a `core/icons`; renderer komponent
 používá tyto primitivy přímo, bez zpětné závislosti na widgetech `ui`.
 
-Sdílené jsou karty, segmenty textu, média, reakce, komentáře, editor statusu,
-načítání dalších příspěvků, avatary, sledované profily, přihlášení a CAPTCHA,
-notifikace, sidebar, tabulky uživatelů a botů, jejich společná pole, moderace,
-historie běhů botů, vyhledávání, stránkování a modalový rámec.
+Core sdílí obecné formuláře, tabulky, stránkování a modalový rámec; Identity
+vlastní účtové komponenty, Notifications schránku. Sociální karty, diskuse,
+editor statusu a botí UI vlastní Social. Jejich použití jiným modulem vyžaduje
+explicitní závislost na Socialu.
+
+## Parita hodnot PHP a JavaScriptu
+
+Server i klient používají stejná skalární pravidla komponent: číselná nula včetně
+`0.0` je nepravdivá, řetězec `"0"` zůstává pravdivý. Textový převod zachovává
+PHP chování (`true` → `"1"`, `false` a `null` → prázdný text); lookup nezahodí
+číselný klíč `0`. Pole a objekty se při explicitním textovém převodu serializují
+jako JSON. Číselné `eq` sjednocuje int/float, ale nepřevádí číselné řetězce
+na čísla. Regrese parity používají `tests/fixtures/component-contexts.json`.
+Zápis operátorů a povolené vlastnosti popisuje [reference katalogů](../reference/component-catalog.md).
 
 ## Bezpečnost a transport
 
-API stále vrací výhradně JSON. Definice komponent jsou statickou součástí stránky,
+Aplikační resources vracejí JSON podle [API kontraktu](../reference/api.md).
+Definice komponent jsou statickou součástí stránky,
 nikoli HTML odpovědí API. Neexistuje přepínač `?view=html`.
-Text se escapuje; klient nevkládá odpovědi přes `innerHTML`. Oba interprety
+Text se escapuje; klient nesmí vkládat nedůvěryhodný text jako HTML. Oba interprety
 odmítají spustitelné elementy, událostní atributy a nepovolené URL protokoly.
 
 Modalové sloty přijímají na klientu pouze skutečné DOM uzly. Server pro interní
-kompozici vyžaduje explicitní `Support/Markup` z již vykreslené šablony. Běžný
+kompozici vyžaduje explicitní `Core/Ui/Markup` z již vykreslené šablony. Běžný
 řetězec z API ani uživatelský text se za důvěryhodný slot nepovažuje.
 
 ## Ověření
@@ -140,14 +153,15 @@ fixture, zamčení správce, správné akce a odmítnutí nebezpečných atribut
 `tests/quality/render-only-partials.php` hlídá závislosti všech zbývajících partialů.
 HTTP kontrakty hlídají čistý JSON a query budgets počet databázových dotazů.
 
-Nahrazené PHP šablony jsou odstraněné a uvedené v manifestu mazání pro aktualizace.
+Staré položky mazacího manifestu mohou být potřeba pro podporované aktualizace;
+neodstraňuj je pouze proto, že už zdrojový soubor neexistuje.
 
 
 ## Frontend asset ownership
 
 Shared infrastructure lives in `App/Core/Ui/assets/runtime`, UI primitives in `App/Core/Ui/assets`, and domain controllers, component definitions and styles in `App/Modules/<Name>/assets`. Each asset manifest declares route scopes, entry points, component roots and styles. Local side-effect imports declare JavaScript dependencies; `Support/AssetGraph` validates and orders them, rejects cycles and builds classic script bundles without a browser module waterfall.
 
-Owner manifests define stylesheet order; there is no central CSS import index. Selected styles are composed into one CSS asset. Pages receive four JavaScript assets: shared runtime, selected component definitions, locale catalog and application bundle. Public, administration and installer scopes include their own dependencies. Release compilation produces immutable content hashes and raw/minified variants; development uses the same graph through the asset cache.
+Owner manifests define stylesheet order; there is no central CSS import index. Selected styles are composed into one CSS asset. Pages receive four JavaScript assets: shared runtime, selected component definitions, locale catalog and application bundle. Public, administration and installer scopes include their own dependencies. Release compilation produces immutable content hashes and raw/minified variants; source deployments explicitly compile the same graph before HTTP delivery.
 
 Owner features may declare `defer: {"resources": ["/api/users"], "selectors": ["[data-avatar-upload]"]}`.
 `resources` contains same-origin API path prefixes, matched on segment boundaries;
@@ -164,26 +178,23 @@ while retaining request cancellation and draft guards. Inline editors request th
 same payload during hydration. Concurrent requests share one load; failed network
 loads can retry. Late modules initialize once and hydrate the existing document,
 preserving current field values. JSON resources never carry asset URLs or UI definitions.
-The release compiler and development fallback use the same selection. Component
+The release compiler and explicit installation rebuild use the same selection. Component
 catalog URLs remain independent of language. `ClientAssets`' complete selection is
 used by source reachability and translation checks, including deferred code.
 
-Run `php tools/preflight.php`. Frontend tests exercise source and compiled bundles, minified delivery, scoped ownership and parity against the reviewed CSS baseline. `tests/assets/graph.php` checks graph ordering and invalid imports.
+Choose targeted checks from [the test guide](../../tests/README.md) for the affected consumers. Frontend scenarios exercise source fixtures, compiled/minified delivery, scoped ownership and parity. `tests/assets/graph.php` checks graph ordering and invalid imports; a full preflight is required only for the broad integration scope defined in [AGENTS.md](../../AGENTS.md#rozsah-ověření-podle-dopadu).
 
 `php tools/assets/asset-report.php` reports release payload sizes for each scope, using the largest locale and the sum of separately gzipped minified JavaScript responses. Icons are reported separately by the browser and are outside the JS/CSS budgets. `--check` rejects unreachable JS/CSS sources, changed scopes and exceeded limits from `tests/fixtures/asset-budgets.json`. Limits allow approximately 15% growth rounded up to KiB; changing them requires reviewing the size report. This detects unreachable files, not unused branches or selectors, which require behavior-aware review.
 
 The shared Unicode/byte constraint implementation is exported as
 `ui.form-constraints`; editors opt in through their asset manifests. The generic
-form transport retains only its validation hook. The initial 6.0.10 constraint-stage
-platform report measured `/admin/updates` at 205,023 raw JS bytes, requiring a
-256-byte adjustment of that scope's raw budget to 205,056. All other JS/CSS,
-compressed-size and request-count budgets remain unchanged.
+form transport retains only its validation hook.
 
 ## Kompozice stránek a testovací data
 
 Modulový `Pages` handler připraví data před vykreslením. `Core/Ui/Page` vybírá
 veřejný nebo administrační shell; `Core/Ui/DocumentData` připravuje
-metadata, assety a data účtu a `Core/Ui/Document` společný dokument. `Support/View`
+metadata, assety a data účtu a `Core/Ui/Document` společný dokument. `Core/Ui/View`
 zajišťuje vykreslení šablony. `View::part('Module/name', $data)` načítá pouze
 partial daného modulu z `templates/parts`; vstupy jsou explicitní.
 

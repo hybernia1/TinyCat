@@ -9,9 +9,6 @@ Společné veřejné vstupy a jejich vynucení určuje
 
 Začínáš nový modul? Použij [vstupní manuál s příklady](module-authoring.md).
 
-Výsledek přestavby, kompatibilitu a měřené ověření zachycuje
-[zápis etapy z 12. 11. 2026](../audits/framework-and-social-rebuild-2026-11-12.md).
-
 ```text
 modules/
   catalog.json                  # Podepsaný katalog publikovaných ZIPů
@@ -29,15 +26,15 @@ App/
     Identity/                    # Účty, oprávnění, API i přihlášení
     Security/
     Settings/
-    Text/                        # Čistá příprava a prezentace textu
-    Links/                       # Parsery, metadata a prezentace odkazů
+    Text/                        # Lexikální práce s textem a URL
+    Links/                       # Obecná metadata a mechanismy odkazů
     Files/                       # Souborové mechanismy a reference vlastníků
-    Feeds/                       # Parser a technický průchod importem
-    Tasks/                       # Úlohy: běh, plánování, API, administrace a historie
+    Feeds/                       # Parser RSS, Atom a JSON Feed
+    Tasks/                       # Běh, plánování, API, administrace a historie úloh
+      Health/                    # Diagnostické sondy a upozornění
     Mail/
     Notifications/
     Discovery/
-    Health/
     Updates/
     Installation/
     Ui/
@@ -63,65 +60,19 @@ App/
       assets/
 ```
 
-Vrstva `Composition` ani produktové bootstrapy neexistují. Vnitřní složky
-Socialu nemají manifesty, aktivační stav ani samostatné položky ve správci.
-Jejich pomocné registrace volá výhradně `Social/Module.php`.
+## Orientace v návodech
 
-Uvnitř Socialu profily volají přímo jeho autorské stránky, statistiky a
-notifikační události. Příspěvky používají přímo vlastní notifikační služby;
-tyto pevné vazby nepotřebují další callbackový registr. Lazy příspěvky do core
-a veřejné kontrakty mezi modulem a frameworkem zůstávají zachované.
+- [Manuál autora](module-authoring.md) vede od manifestu k funkčnímu modulu.
+- [Doménová data](domain-storage.md) vysvětlují vlastnictví schématu a archivaci migrací.
+- [HTTP transport](modules.md) popisuje resources, dokumenty a příspěvky UI.
+- [Sdílené vykreslování](partials.md) popisuje komponenty a doručování assetů.
+- [Storage](storage.md) určuje souborové mechanismy a životnost pracovních výstupů.
+- [Lokální prostředí](local-environment.md) popisuje synchronizaci a ověření na Laragonu.
 
-`Social/Posts/PostCreation` je jediná příprava a vytvoření sociálního příspěvku,
-společná pro ruční zápis i feed import. `Social/Posts/Tags` vlastní normalizaci,
-vazby tagů a jejich veřejné výpisy bez dědičné mezivrstvy. `Posts/Resource`
-předává vlastní odkazy přímo vlastnímu `Social/Posts/TextResource`.
-Transakční aktualizaci a mazání uložených dat poskytuje `Posts/Repository`.
-Diskuse a reakce volají přímo `Posts/InteractionPolicy`; vlastní interní registr
-vlastníků nemají. Nastavení a lokalizaci URL čtou z core a blokování odkazů
-z vlastní `Posts/Policy`. Sociální text připravuje přímo `Posts/PostCreation`, importní redakční čištění vlastní Bots.
-
-Účtové akce, uživatelská jména a avatary se volají přímo přes `Core/Identity`.
-Social nemá přeposílací třídy `Profiles/Actions`, `Profiles/Usernames`,
-`Profiles/Avatar`, `Profiles/Avatars` ani `Profiles/Accounts`. `Profiles/Roles` vlastní pouze sociální
-vlastnosti rolí; přihlašování a správa účtů používají `Core/Identity/Roles`.
-Klientský Social přispívá do core navigace načtením a vykreslením stránky;
-historii, scroll a řízení souběžných přechodů vlastní společný mechanismus.
-
-`Social/Module` je jediný poskytovatel modulových kontraktů. Registrace profilů,
-příspěvků, botů, moderace, hledání a webu vlastní jeho pojmenované privátní
-metody; doménové `Api` zůstávají oddělené. Šest sad příspěvků skládá přes
-`Registries`, které ověřují duplicity a pořadí.
-Jediným zdrojem inventáře tabulek jsou příslušná `Schema`;
-hlavní modul z nich skládá úplný seznam. Aktivační stav účtu mění
-`Core/Identity/Administration`, Social připojuje lazy callback pro své botí zdroje.
-Reference souborů poskytuje přímo `Module::fileReferences()` i pro instalovaný
-vypnutý Social; SQL běží až při volání. `Posts/ContentLinks` vlastní sociální UTM
-politiku a předává ověřený obsah společnému resolveru. `Bots/FeedPublication`
-poskytuje samostatně volatelné `defaultSourceTemplate()`, `renderPost()`,
-`prepareImage()`, `prepare()` a `attachments()`; příprava nepublikuje ani nemění
-plánování či GUID. `Importer` vlastní běh zdrojů a tyto metody nepřeposílá.
-Historické migrační streamy, baseline soubory a checksumy se tím nemění.
-
-Profily neposkytují účtové stránky, administrativní view data ani obálku
-administrativní navigace. Veřejné autorské stránky registruje `PublicPages`
-přímo přes `Posts/AuthorPages`. `Profiles/Profiles::resource()` doplňuje k identitě
-sociální URL; sledovaní autoři používají přímo společné komponenty. Sledování i jeho
-odstranění patří do `Profiles/Following`.
-
-Klientské účty používají `TinyCat.accounts`, sociální vztahy
-`TinyCat.socialUsers`. Sdílený objekt ani alias `TinyCat.users` neexistuje.
-Editor, přehrávače a překlady používají přímo `TinyCat.publishing.controllers`;
-Social k nim nekopíruje druhé ovladače. Mobilní sociální URL vlastní jeho
-samostatná navigační politika. `Site/Sidebar` připravuje totožná data
-pro počáteční HTML i deferred resource.
-
-Výchozí jazyk dokumentů zajišťuje `Localization::defaultLocale()` nezávisle na
-jazyku návštěvníka. Technické oEmbed URL ověřuje core; Social poskytuje data
-viditelného statusu. Strojové chyby dokumentů používají `Http/Document`, API dál
-společnou API obálku. HTTP CSP čerpá podporované přehrávače přímo z core katalogu,
-Moduly neudržují globální kopii povolených originů. Inicializace Socialu
-neresetuje URL konfiguraci ani vlastnictví textových politik jiných poskytovatelů.
+Social má jeden manifest a jediný registrační vstup `src/Module.php`.
+Profily, příspěvky, diskuse, moderace, hledání a importy jsou jeho vnitřní části,
+nikoli samostatně aktivovatelné moduly. Pevné vazby uvnitř vlastníka mohou být
+přímá volání; typované lazy příspěvky jsou určeny pro rozšíření core.
 
 ## Načtení a vlastnictví
 
@@ -179,7 +130,7 @@ univerzální publikační tabulky. Podrobný [inventář a mechanismy](domain-s
 rozlišují technickou podporu od doménového SQL. Souběh ani stejné ID nevytváří
 vazbu mezi vlastníky.
 
-Core poskytuje společný dokument, editor, seznamy a dialogy. Moduly přispívají
+Core poskytuje společný dokument, formulářové prvky, seznamy a dialogy. Moduly přispívají
 stránkami, homepage a dashboardy. `/` a `/admin` vybírá core z aktivních
 definic; vypnutí jednoho modulu neodstraní účet ani data druhého.
 
@@ -191,27 +142,18 @@ do formuláře nového zdroje. Stejný rám se neskládá podruhé v modulu.
 
 ## Migrace a kompatibilita
 
-Podepsaný descriptor odděluje `selection` od povinného `framework`
-bez Publishingu. `schemaOwners` přiřazuje historické streamy aktuálním vlastníkům.
-Social vlastní Users, Moderation, Bots, Publishing verze 4 a Status verze 3;
-Historické ID není aktivační jednotka. Publikované migrační
-bajty a checksumy se nemění. Vestavěná historie je od 6.0.9 archivní prefix
-formátu 4 s původními ID, pořadím, checksumy a explicitním `file: null`.
-Každý vlastník má samostatnou podepsanou `fresh` baseline bez řetězení starých
-datových převodů. Původní journalové záznamy se nepřepisují.
-Aktualizační cesta a retirement historie jsou v [datovém kontraktu](domain-storage.md).
+Podepsaný descriptor odděluje `selection` funkčních modulů od povinného
+`framework`. `schemaOwners` přiřazuje historické streamy aktuálním vlastníkům;
+historické ID není aktivační jednotka. Každý vlastník deklaruje vlastní
+historii a aktuální fresh baseline. Publikované bajty, checksumy a journalové
+záznamy se nemění. Archivní prefix a podporované schéma vlastníka popisují
+[doménová data](domain-storage.md#archivace-migrační-historie).
 
-Současné vývojové zdroje podporují descriptor formátu 3 i 4 a vyžadují
-dokončenou 9.0.5 bez tabulky `module_installations`. Starší instalace nejprve
-projdou neměnným podepsaným řetězcem až na 9.0.5 podle
-[aktuálního provozního návodu](../operations/updates.md#supported-update-baseline).
-Archivovaný prefix vyžaduje také odpovídající dokončené
-schéma vlastníka. Starší aktivační ID převádí nezměněný podepsaný release
-6.0.6, archivní čtení přidává neměnná 6.0.8; současný core nemá seznam částí
-Socialu ani převodní adaptér. Povinné
-technické schopnosti deklaruje `Core/Runtime/Framework::CAPABILITIES`.
-Nainstalovaný vypnutý vlastník zůstane vypnutý a zachová vlastnictví dat.
-Neznámý nainstalovaný modul nelze přechodem zahodit ani přejmenovat.
+Runtime vyžaduje dokončenou 9.0.5 bez tabulky `module_installations`.
+Samotné číslo verze nedokládá dokončený přechod. Starší a nedokončené instalace
+řeš podle [provozního návodu](../operations/updates.md#supported-update-baseline),
+nikoli obnovením historických adaptérů. Nainstalovaný vypnutý vlastník zachovává
+data i svůj aktivační stav; neznámý modul nelze aktualizací zahodit či přejmenovat.
 
 Popisky tabulek pro instalátor a klientskou prezentaci vlastních nastavení
 dodává vlastník ve svých překladech a assetech. Core vybírá tabulky z registrací;
@@ -226,26 +168,23 @@ Postup instalace, aktivace a aktualizace popisuje
 [provozní návod](../operations/module-deployment.md). Závazné transportní
 a UI kontrakty zůstávají v [modulech a transportu](modules.md).
 
-Identity exposes five lazy extension points through `Core/Identity/Integration`: `register`,
-`recovery` (Mail delivery), and `landing`, `profile`, `next` (optional module navigation).
-Registration availability uses the core setting; URL localization, metadata, page rendering
-and HTTP errors use their canonical core services directly. Authentication applies account
-and browser locale before locale routing; the Identity service provider owns the lazy
-readiness probe. Neither runs SQL during metadata registration. Administration owns primary
-admin protection, with a single explicit primary-ID snapshot per listing and fresh locking
-reads during account writes. No process-static primary-ID cache is retained.
+## Rozšíření identity a společné služby
 
-Shared view rendering, declarative PHP/browser components, HTML escaping and the
-explicit trusted `Markup` value belong to `Core/Ui`. Ordinary strings remain
-escaped; only server-composed `Markup` can enter trusted component slots, and
-API resources reject this presentation value. Lexical text mechanisms live in
-`Core/Text/Text`; ordered positive ID normalization is `Support/Values`.
-Settings owns its date/time/timezone option catalogs in `Settings/Sections`;
-`Support/Dates` retains conversions and its independent option resolver.
-`Modules/DeploymentIdentity` owns module/package selection identity;
-`Updates/Cleanup` retires backups and generated release files using shared updater
-admission, one cleanup lock and one verified rollback selection. The existing
-`update_files` maintenance contribution handles both in one bounded pass;
-`retired_build_files` remains readable only in historical task results.
-OPCache diagnostics and resets live in `Runtime/Debug`,
-while data cache diagnostics retain their private Memcached client.
+`Core/Identity/Integration` poskytuje lazy body `register`, `recovery`, `landing`,
+`profile` a `next`. Mail dodává doručení obnovy, funkční modul může připojit
+navigaci účtu. Registrace těchto callbacků neprovádí SQL. Ochranu primárního
+administrátora vlastní Identity: seznam použije explicitní snapshot ID,
+zápis aktuální zamykací čtení.
+
+`Core/Ui/Platform` registruje `HttpPolicy` pod `tinycat.core`; tok požadavku
+řídí `Core/Runtime/HttpKernel`. Externí originy přehrávačů dodává vlastník
+lazy přes `PlayerOrigins` v `Contributions`, core validuje a skládá CSP.
+Bez přispívajícího modulu core externí přehrávače nepovoluje.
+
+Vykreslování, escapování a důvěryhodný `Markup` vlastní `Core/Ui`;
+[použití komponent](partials.md) nesmí propouštět prezentační hodnoty do API.
+`Core/Text/Text` poskytuje lexikální operace, `Support/Values` normalizaci ID.
+Katalogy časových nastavení vlastní `Settings/Sections`, převody `Support/Dates`.
+Diagnostiku a reset OPcache vlastní `Runtime/Debug`; provozní použití popisuje
+[debugging](../operations/debugging.md). Identitu sestavy a úklid assetů popisuje
+[storage](storage.md#generated-assets).

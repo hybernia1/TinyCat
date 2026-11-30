@@ -52,8 +52,9 @@ V izolovaném checkoutu s CI službou lze použít `cp tests/fixtures/config.ci.
 config.php` a `php tests/release/installation-api.php`. Nepřepisuj tím provozní
 ani osobní konfiguraci. Lokální Windows průchod nedokládá POSIX garance.
 
-Příkazy spouštěj z kořene repozitáře. `composer test` spouští explicitních
-101 skupin přes [hlavní runner](run.php), včetně 40 frontendových scénářů.
+Příkazy spouštěj z kořene repozitáře. `composer test` spouští explicitně vybrané
+skupiny přes [hlavní runner](run.php), včetně frontendových scénářů. Aktuální
+seznam poskytují příkazy `--list` níže.
 `composer preflight` navíc přidává metadata, dependency audit, styl, lint,
 PHPStan, překlady a repository security.
 
@@ -97,14 +98,6 @@ Záporné případy mají vlastní reporty; společný výsledek je v jejich
 `.work/tests/parallel-runner-*/results.json`. Stejnou regresi spouští quality CI
 samostatným krokem před zdrojovým ověřením.
 
-Souběžný výběr všech 24 prověřených skupin 28. 11. 2026 prošel za 197,8 s
-včetně úvodního asset buildu. Součet samostatných časů sourozeneckých skupin
-v témže běhu je 254,1 s; jejich překrytí se proto nesmí vydávat za 254,1 s
-celkového času. Jde o měření souběžného výběru, nikoli kontrolovaný sériový
-benchmark ani nové měření celého preflightu. Report je v
-`.work/tests/runs/20261128-223837-37a6c0d46b/report.json`; přeskok se týkal
-nepodporovaného vytvoření symlinku ve Windows.
-
 Pro výběr kontrol, pořadí cílených běhů, závěrečný preflight a postup po
 selhání platí [postup testování během práce](../AGENTS.md#postup-testování-během-práce).
 Závěrečný běh vyžaduje stabilní zdroje i vůči jiným vláknům; úpravy během
@@ -132,12 +125,7 @@ Stejný výběr nabízí ruční quality CI přes vstup `test_groups`; bez výb�
 zůstává celý průchod. Pro izolovaný hotfix lze cílený rozsah použít jako
 zdrojové ověření vydání podle [pravidel dopadu](../AGENTS.md#rozsah-ověření-podle-dopadu).
 Výchozí rozsah je úplný release průchod aktuálního runtime a podporovaných
-aktualizací. Výpis navíc označuje ruční kontrolu archivního reportu:
-`php tests/run.php --only=tests/performance/performance-baseline.php`.
-Ta ověřuje pouze zachované hodnoty ve statickém reportu 2.0.25, nikoli aktuální
-aplikaci, proto není součástí `composer test` ani preflightu. Původní ID,
-testovací soubor a historická data zůstávají dostupné. Report ji eviduje jako
-nevybranou položku (`selected: false`), nikoli provedenou kontrolu.
+aktualizací.
 
 PHP lint dávkuje stejné soubory po 16. Klientská assetová fixture sdílí
 neměnný build jen uvnitř jednoho běhu; každý scénář má vlastní VM. Update
@@ -148,12 +136,6 @@ Nativní validace formulářů připravuje minifikované klientské bundly z jed
 neměnného buildu pro celý scénář. Každá kombinace routy a jazyka má vlastní
 PHP čtení; opakovaný anglický scheduler používá již načtený bundle. Všech
 24 případů dál běží v samostatných profilech skutečného Chrome.
-Jednotlivé lokální běhy 28. 11. 2026 naměřily 101,2 s před sdílením buildu
-a 52,4 s po něm. Reporty jsou v `.work/tests/runs/20261128-213804-3a3d50f38d/`
-a `.work/tests/runs/20261128-222219-5903810434/`. Nejde o opakovaný benchmark
-ani o záruku stejné úspory v CI. Ukázkový cílený preflight s jednou regresí
-parseru odkazů trval 23,8 s; report je v
-`.work/tests/runs/20261128-222149-fd0254e9e1/`.
 
 Dotyková popover matice zachovává 21 variant ve třech šířkách a dvou površích
 (126 kombinací). Používá tři browserové kontexty podle viewportu. Každý scénář
@@ -171,25 +153,20 @@ každé podepsané generace kontroluje jejich klientské katalogy. Jeho updatero
 scénáře tak opakovaně negenerují celou překladovou matici; kompletní zdrojové
 katalogy a reálné balíčkové testy dál ověřují všech dvanáct jazyků. Ořez se
 týká pouze pracovní kopie fixture, nikoli zdrojů nebo vydávaných artefaktů.
-Jednotlivé lokální běhy 28. 11. 2026 naměřily pro tuto skupinu 573,8 s před
-zmenšením jazykové fixture a 283,2 s po něm. Původní lifecycle scénáře zůstaly;
-přibylo ověření dvou katalogů v každé podepsané generaci. Reporty jsou v
-`.work/tests/runs/20261128-213804-3a3d50f38d/` a
-`.work/tests/runs/20261128-224754-76c13d3e5e/`. Nejde o opakovaný benchmark;
-úplný preflight nebyl kvůli této změně znovu spuštěn.
 
-Tyto změny přípravy testů zatím nemají nové měření doby běhu. Dosavadní reporty
-ze 17. 11. 2026 ukazují 228 s pro lifecycle, 196 s pro frontend (z toho 90 s
-dotyková matice), 130 s update/rollback, 86 s API a 63 s izolovaný Blog.
-Jde o dva navazující běhy po opravě testu, nikoli kontrolovaný benchmark nové sady.
-
-Samostatný modul účtů ověřuje `php tests/domains/accounts/module.php`: instalaci,
-start, API, HTML a build v kopii bez Users, Status a Bots.
+Core identitu ověřuje `php tests/domains/accounts/module.php`: instalaci,
+start, API, HTML a build v kopii fyzicky bez Socialu. PHP i HTTP worker kontrolují,
+že se nenačte žádná třída z namespace `TinyCat\Social\`.
 Stejná fixture ověřuje také core schránku, obecný neprůhledný předmět, health
 upozornění, fallback po vypnutí vlastníka a zachování dat při payload migraci.
-Čisté core (8 tabulek) a doménové úložiště Socialu ověřuje
+Čisté core a doménové úložiště Socialu ověřuje
 `php tests/domains/publishing/module.php` v izolované kopii. `social-boundaries.php` ve stejné složce
-ověřuje sledování, sociální projekce a transakční úklid bez Notifications.
+ověřuje sledování, sociální projekce a transakční úklid bez tabulek notifikací.
+
+Obě izolované kopie pro identitu a doménové úložiště vznikají pod `.work/tests/tmp/`.
+Pro build kopírují pouze kompilátor a jeho validátory, nikoli všechny nástroje.
+Zůstává úplný build jazykových katalogů, databázové regrese a HTTP scénáře identity.
+
 `php tests/release/module-lifecycle.php` sestaví podepsané core a volitelné
 manifestové moduly; ověřuje fresh CLI, HTTP zdroje, aktivaci, neaktivní
 upgrady, starého načteného poskytovatele, chybu migrace, přerušení a rollback.
@@ -264,8 +241,8 @@ PHP generátory a workers pro klientské testy jsou v `tests/presentation/fixtur
 JavaScript fixture v `tests/frontend/fixtures/`, HTTP router a data v
 `tests/http/fixtures/` a zahrnované scénáře v `tests/http/cases/`.
 Společná podpora patří do `tests/support/`; sdílená data a konfigurace do
-`tests/fixtures/`. Výchozí seznam obsahuje 101 skupin a frontendový 40
-scénářů. Nová skupina `tests/release/build-preparation.php` ověřuje životnost
+`tests/fixtures/`. Aktuální seznam skupin a frontendových scénářů vypíšou
+jejich runnery pomocí `--list`. `tests/release/build-preparation.php` ověřuje životnost
 cache, invalidaci, oba ZIP backendy a publikaci připraveného výstupu.
 `tests/quality/module-catalog.php` ověřuje offline načtení metadat, závislosti,
 hranice zdrojových cest a přechodovou registraci dnešních modulů.
@@ -277,8 +254,7 @@ navigace a health; jejich vlastníky, vyřazení a minimální technický start.
 Fixture `tests/fixtures/modules/minimal-boot.php` běží v samostatném procesu
 s dočasnou databází MySQL. Nastavení fixture načte lokální přístup ke službě;
 samotný runtime start nepřibírá lokální config ani sociální domény.
-Historický performance baseline v `tests/performance/` je ruční kontrolou
-archivních dat. Současné query budgets nad živými testovacími dotazy ověřuje
+Současné query budgets nad živými testovacími dotazy ověřuje
 `tests/performance/hot-read-query-budgets.php` ve výchozím průchodu.
 
 ## Samostatné kontroly a pomocné soubory
@@ -331,7 +307,7 @@ reset hesla, role a stavy, ochranu nejstaršího administrátora a opakovanou
 kontrolu dříve připravených dat v transakci. Běží jen nad `users`; integraci
 se soubory avatarů a rollback při SQL chybě dále pokrývá HTTP API sada.
 
-`tests/domains/accounts/avatars.php` kopíruje aplikaci bez `App/Modules/Users` do
+`tests/domains/accounts/avatars.php` kopíruje aplikaci bez `App/Modules/Social` do
 izolovaného workspace a ověřuje účtové resources, SVG, cache hlavičky,
 skutečný multipart upload, CSRF, limiter a souborový rollback. HTTP worker
 `tests/fixtures/accounts/avatar-worker.php` používá jen tuto kopii; nespouští
@@ -341,24 +317,27 @@ Development outputs use ignored `.work/`, separated from application `storage/`.
 See [filesystem storage](../docs/development/storage.md#development-outputs).
 
 `tests/infrastructure/read-indexes.php` verifies current account/inbox indexes,
-stable ordering and recipient isolation on disposable MySQL databases. Historical
-version-two upgrade scenarios are no longer part of preflight. Notification polling
+stable ordering and recipient isolation on disposable MySQL databases. Notification polling
 regressions cover state-only reads, bounded previews, mutation races, focus and
 timer disposal in `notifications-state.cjs` and the native popover touch scenario.
 
 ## Update baseline
 
-Produkční baseline této etapy je dokončená 9.0.6. Výchozí preflight již
-nespouští převody starých globálních tabulek, historických avatarových schémat,
-numerických tagů, botích intervalů ani assetový reader bridge. Doménové fixture
-vytvářejí současné tabulky přímo; aktuální schéma moderace ověřuje
+Historickou fixture zachovej, pokud ověřuje aktuálně podporovaný update,
+odmítnutí nepodporovaného stavu, neměnnost publikovaných checksumů nebo obnovu.
+Samotný starý název či číslo verze není důvodem k odstranění testu. Nové doménové
+regrese mají používat současné schéma; staré aplikace se nemají udržovat jako
+druhá integrační sada.
+
+Doménové fixture vytvářejí současné tabulky přímo; aktuální schéma moderace ověřuje
 [test schématu](domains/moderation/schema.php). Atomické zápisy nastavení a
 invalidaci cache zachovává [infrastrukturní test](infrastructure/settings-writes.php).
 
 Deklarovaná minimální podporovaná aktualizace runtime zůstává 9.0.5.
 [Update rehearsal](release/update-rehearsal.php) proto dál ověřuje podepsaný update
 z této baseline, opakování, obnovu po přerušení a přesný rollback; parametr
-`--baseline-version=9.0.6` vybírá dokončenou aktuální verzi. Již načtené původní
+`--baseline-version` přijímá pouze minimální podporovanou nebo aktuální verzi
+podle konstant `Version::MINIMUM_UPDATE` a `Version::CURRENT`. Již načtené původní
 PHP třídy zůstávají součástí rehearsal. Výstupy jsou v izolovaných instalacích.
 
 [Test migračního journalu](infrastructure/migrations.php) vlastní jediný průchod

@@ -1,5 +1,30 @@
 # Pravidla UI komponent a stylů
 
+## Obsah
+
+- [Jeden zdroj struktury](#jeden-zdroj-struktury)
+- [Registrovaná prezentační metadata](#registrovaná-prezentační-metadata)
+- [Vlastnictví CSS](#vlastnictví-css)
+- [Pořadí a varianty](#pořadí-a-varianty)
+- [JavaScript — názvy a odpovědnosti](#javascript--názvy-a-odpovědnosti)
+- [Formulářové helpery](#formulářové-helpery)
+- [Kontroly](#kontroly)
+- [UI scale](#ui-scale)
+- [Shared theme surfaces](#shared-theme-surfaces)
+- [Form help](#form-help)
+- [Typed inputs and validation](#typed-inputs-and-validation)
+- [Settings presentation](#settings-presentation)
+- [Flash messages and transient toasts](#flash-messages-and-transient-toasts)
+- [Code presentation and copying](#code-presentation-and-copying)
+- [Public workspaces and search presentation](#public-workspaces-and-search-presentation)
+- [Responsive layout boundary](#responsive-layout-boundary)
+- [Status decoration](#status-decoration)
+- [Link decoration](#link-decoration)
+- [Neutral interaction surfaces](#neutral-interaction-surfaces)
+- [Client lifecycle and form boundaries](#client-lifecycle-and-form-boundaries)
+- [Account avatar fallback](#account-avatar-fallback)
+- [Component sizes and global scale](#component-sizes-and-global-scale)
+
 Pro všechny modaly je závazný [jednotný kontrakt modalů](modal-contract.md),
 včetně vytváření záznamů, lokálních pomocných dialogů a vymezení filtrů.
 Je vynucovaný také při buildu a společným lifecycle/factory API.
@@ -80,8 +105,8 @@ Povrch nemá vnější padding; rozměry voleb používají společné control t
 Ovladače načítání další stránky používají `ui/load-more` a `load-more.css`.
 Modul dodává atributy pro svůj loader a přeložené popisky. Rám obsahuje
 tlačítko i stav načítání; po vyčerpání stránek se odstraní celý rám.
-Informační upozornění přebírají barvy `alert-info`, cookie lišta sdílené
-tokeny zaoblení a stínu.
+Informační upozornění používají `alert-info` a společnou stavovou dekoraci.
+Cookie lišta používá sdílené tokeny zaoblení a stínu.
 
 Komponenty sdílené serverem a prohlížečem mají definici v
 `App/Core/Ui/assets/components.json` nebo `App/Modules/<Name>/assets/components.json`.
@@ -149,7 +174,8 @@ Centrální CSS index ani paralelní seznam pořadí neexistuje.
 Kořenová `assets/` obsahuje pouze generovaný veřejný výstup buildu.
 Zdrojové obrázky, ikony, CSS a JS zůstávají u vlastníka; společné doručování
 publikuje jen povolené assety s hashem obsahu. Relativní URL v CSS přepisuje
-stejný compiler pro runtime cache i release, aby byl adresář tématu přenositelný.
+společný compiler při explicitním sestavení i releasu, aby byl adresář tématu
+přenositelný. HTTP používá pouze nainstalovaný build.
 
 Soubory pojmenovávat podle rodiny komponent a případně varianty:
 `fields.css`, `table-identity.css`, `pagination-desktop.css`,
@@ -184,37 +210,39 @@ dekorace a záměrné viewport breakpointy, nikoli pro běžné mezery nebo veli
 Rám modalu řídí
 společná komponenta a její pojmenované varianty; modul vlastní jeho obsah.
 Samostatný embed dokument si zachovává svou stávající vizuální variantu
-a samostatný stylesheet. Tento refaktor nemění jeho vzhled ani jej nenutí
-načítat CSS celé aplikace.
+a samostatný stylesheet. Nenačítá CSS celé aplikace.
 
 ## JavaScript — názvy a odpovědnosti
 
 JS používá stejné pojmenování podle skutečné odpovědnosti. Umístění rozlišuje
-obecné služby v `core`, sdílené ovládání UI v `ui` a doménové chování
-v `modules/<modul>`. Importy a manifesty určují načítání i pořadí inicializace.
+obecné služby v `App/Core/Ui/assets/runtime/`, sdílené ovládání UI
+v `App/Core/Ui/assets/` a doménové chování v assetech vlastníka. Importy
+a manifesty určují načítání i pořadí inicializace. Cesty společných služeb
+v tabulce jsou relativní k `App/Core/Ui/assets/`.
 
 | Soubor / role | Odpovědnost |
 | --- | --- |
-| `core/api-client.js` | JSON transport, CSRF a API odpovědi (`TinyCat.api`) |
-| `core/request-lifecycle.js` | Vlastnictví požadavků, rušení a odmítání zastaralých odpovědí |
-| `core/component-renderer.js` | Vykreslení deklarativního katalogu do DOM |
-| `ui/component-builders.js` | Skládání polí, tlačítek, záložek a editorových dialogů |
-| `ui/form-requests.js` | Odeslání a navázání formulářových požadavků |
-| `ui/ajax-bindings.js` | Delegované AJAX formuláře a odkazy, autosubmit a předání výsledků modulům |
-| `ui/form-state.js` | Validace, dirty state a ochrana rozepsaných formulářů |
-| `ui/confirm-actions.js` | Potvrzování akcí |
-| `ui/list-navigation.js` | Navigace, filtry a obnova seznamů |
-| `ui/content-updates.js` | Výměna obsahu se správným dispose/hydrate cyklem |
-| `ui/image-uploads.js` | Příprava obrázků pro upload |
-| `ui/avatar-rendering.js` | Vykreslení avatarů a jejich fallbacků |
+| `runtime/api-client.js` | JSON transport, CSRF a API odpovědi (`TinyCat.api`) |
+| `runtime/request-lifecycle.js` | Vlastnictví požadavků, rušení a odmítání zastaralých odpovědí |
+| `runtime/component-renderer.js` | Vykreslení deklarativního katalogu do DOM |
+| `component-builders.js` | Skládání polí, tlačítek, záložek a editorových dialogů |
+| `form-requests.js` | Odeslání a navázání formulářových požadavků |
+| `ajax-bindings.js` | Delegované AJAX formuláře a odkazy, autosubmit a předání výsledků modulům |
+| `form-state.js` | Validace, dirty state a ochrana rozepsaných formulářů |
+| `confirm-actions.js` | Potvrzování akcí |
+| `list-navigation.js` | Navigace, filtry a obnova seznamů |
+| `content-updates.js` | Výměna obsahu se správným dispose/hydrate cyklem |
+| `image-uploads.js` | Příprava obrázků pro upload |
+| `avatar-rendering.js` | Vykreslení avatarů a jejich fallbacků |
 | Modulový `controller.js` | Zpracování dat, obnova DOM, dialogy a životní cyklus modulu |
 | `site/views.js` | Samotné skládání DOM sidebaru a rich textu |
 | Modulový `index.js` | Vstupní bod, importy a registrace modulu |
 
 Konkrétní dílčí chování pojmenovat konkrétně: `bots/workspace.js`,
 `site/sidebar-data.js`, `site/sticky-sidebars.js`, `site/page-navigation.js`,
-`search/global-search.js`, `users/avatar-editor.js`, `status/feed-loader.js`,
-`status/form-context.js`, `status/form-actions.js` nebo `status/media-preview.js`.
+`Core/Ui/assets/global-search.js`, `Core/Identity/assets/avatar-editor.js`,
+`status/feed-loader.js`, `status/form-context.js` nebo `status/form-actions.js`.
+Core cesty jsou relativní k `App/`, sociální cesty k `modules/Social/assets/`.
 Název `views.js` nepoužívat pro soubor řídící požadavky, polling a změny dat.
 
 Přejmenování souboru samo nemění jméno služby, `TinyCat.*` API, registrace,
@@ -255,9 +283,8 @@ společnou factory; nesestavují si vlastní rám ani historii. Settings dodržu
 resource kontrakt přes `/api/settings/editor`; jejich původní serverová
 renderovací cesta je odstraněná.
 
-Renderer a překlady settings jsou součástí cacheovaného admin JS. Jejich
-přesun ze serverového formuláře vyžadoval zkontrolované navýšení admin JS
-rozpočtů; veřejné stránky a instalace settings controller nenačítají.
+Settings controller a jeho překlady vybírá manifest pro administraci; veřejné
+stránky a instalace jej nenačítají. Rozpočty ověřuje asset report.
 
 - `php tests/quality/ui-contracts.php` — katalogy, závislosti, vlastnictví a výběr CSS.
 - `node tests/frontend/styles.cjs` — parita obsahu a pořadí pravidel.
@@ -420,8 +447,9 @@ heading, collection headings and shared result-list/identity rows. Core Discover
 passes the normalized query to the common page context. Pagination stays with
 its owning collection and no optional module layout is required.
 
-Shared alerts are borderless. Info/success/warning/danger use their semantic text
-and soft-background tokens; do not add per-page outline variants.
+Shared alerts are borderless and use the neutral surface/text plus semantic
+symbols defined in [status decoration](#status-decoration); do not add per-page
+outline variants.
 
 
 ## Public workspaces and search presentation
@@ -462,10 +490,11 @@ select a third layout. Confirm button desktop sizing lives with desktop modal
 styles; no confirm-mobile stylesheet remains.
 
 
-### Status decoration
+## Status decoration
 
 Severity variants of badges, inline alerts and toasts derive their decorative
-symbol from shared CSS `::before` masks. Their HTML carries variant classes and
+symbol from shared CSS pseudo-elements: a coloured square and an icon mask.
+Their HTML carries variant classes and
 readable text; do not append SVG severity icons or icon wrappers. Info uses
 `info`, success uses `check-circle`, warning uses `alert` and danger uses
 `x-circle`. General state badges use the information variant when no severity applies. Icon-only indicators and
@@ -475,13 +504,20 @@ The generated mask section in core UI tokens comes from the canonical sprite
 through `php tools/assets/status-icons.php --write`. The UI contract checks its
 freshness; do not maintain separate SVG paths. The production stylesheet contains
 ordinary CSS and inline SVG masks, with no runtime generation or image fetch.
-Masks use current colour and shared size/spacing tokens. Alert masks stay
-vertically centred within the whole notice, including multiline text.
 Readable text and the existing live-region roles carry accessible meaning;
 pseudo-elements have empty content and convey no extra announcement.
 
 
-### Link decoration
+Status badges, notices and toasts share a neutral surface and readable text.
+Severity belongs to the coloured square symbol; its foreground uses the shared
+`--on-status-symbol` token in both colour schemes. Badges use the compact symbol;
+notices and toasts use the larger symbol aligned with the beginning of the text.
+Toasts have no border. Long explanations must wrap without moving the symbol.
+Buttons retain their established primary, secondary, danger and ghost variants.
+Retain accessible names, focus feedback and the existing confirmation and
+notification lifecycle.
+
+## Link decoration
 
 Links share the core reset: no underline at rest, hover or focus. Hover may use
 the existing stronger link colour; keyboard focus keeps the shared visible
@@ -489,7 +525,7 @@ outline. Do not reintroduce underline overrides in owner styles or link-like
 buttons. Standalone embed and fallback documents follow the same rule. Semantic
 text-diff removal marks retain their line-through decoration.
 
-### Neutral interaction surfaces
+## Neutral interaction surfaces
 
 Use `--surface-soft` for transient hover and keyboard-focus backgrounds of
 interactive rows, disclosure summaries, menu items, filter chips and selectable
@@ -497,7 +533,7 @@ cards. Keep semantic selection, unread and severity surfaces distinct; do not
 replace their state colors with hover colors. Reuse existing component selectors
 and global focus outlines instead of adding utility classes or per-page colors.
 
-### Client lifecycle and form boundaries
+## Client lifecycle and form boundaries
 
 Lifecycle hooks are isolated: a failing initializer, hydration or disposer reports
 its exception without preventing unrelated hooks from running. Successful
@@ -527,16 +563,6 @@ live field errors share `applyErrors`; advisory statuses do not become field
 errors. Live checks do not move focus or reveal another tab; submission uses the
 shared native error/focus flow. Reset resynchronizes constraints after native
 values are restored, and asynchronous owners cancel their pending work.
-
-
-Status badges, notices and toasts share a neutral surface and readable text.
-Severity belongs to the coloured square symbol; its foreground uses the shared
-`--on-status-symbol` token in both colour schemes. Badges use the compact symbol;
-notices and toasts use the larger symbol aligned with the beginning of the text.
-Toasts have no border. Long explanations must wrap without moving the symbol.
-Buttons retain their established primary, secondary, danger and ghost variants.
-Retain accessible names, focus feedback and the existing confirmation and
-notification lifecycle.
 
 ## Account avatar fallback
 

@@ -107,13 +107,15 @@ Rezervované Core kořeny nelze tímto seznamem obejít.
   a stáří příprav a zachovává rozpočty i checkpointy. Chybějící manifest nebo PHP
   provider zastaví mazací část před prvním unlink; neúplná mapa není prázdná mapa.
 
-## Povinné ověření
+## Úlohy a jejich administrativní výchozí hodnoty
 
 `ScheduledTask::adminOptions` may override declared integer defaults for manual
 administration only. Explicit options take precedence; CLI and HTTP defaults do
 not change. The administrative task list displays these manual defaults. A task
 owns its lazy `detail` callback and contributes generic detail sections; Tasks
 does not interpret module-specific maintenance IDs or results.
+
+## Povinné ověření
 
 Ověř prázdné core, samotný modul, vypnutí a opětovnou aktivaci. Registrace musí
 fungovat bez provozní DB; vypnutý modul nesmí dodávat routy, běžné úlohy ani

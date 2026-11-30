@@ -59,4 +59,4 @@ if ($failures !== []) {
     exit(1);
 }
 
-echo 'PASS monolith API and call-site inventory (' . $checks . " checks)\n";
+echo 'PASS API and call-site inventory (' . $checks . " checks)\n";

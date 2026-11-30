@@ -7,12 +7,12 @@ větší viewport `mqdefault.jpg`. Malá varianta má běžně 120 × 90 px a st
 Výběr je podle viewportu, nikoli hustoty pixelů. Mobil s vyšším DPI proto
 automaticky nestahuje střední nebo velkou variantu.
 
-URL odvozuje `Status/Providers::youtubeThumbnails()` z ověřené adresy videa,
+URL odvozuje `Social/Posts/Providers::youtubeThumbnails()` z ověřené adresy videa,
 včetně krátkých odkazů, Shorts a live videí. Nepřebírá libovolný hostitel nebo
 ID z metadat. Stejný resource slouží PHP vykreslení, JSON/AJAX i exportovanému
 přehrávači. oEmbed používá střední náhled.
 
-`links.image_url` u těchto videí zůstává prázdné. Příprava i ukládání metadat
+`social_links.image_url` u těchto videí zůstává prázdné. Příprava i ukládání metadat
 odmítají uchování lokálního obrázku; YouTube nevstupuje do fronty ke stahování
 obrázků. Import navíc nestahuje thumbnail jako obrázkovou přílohu, ani když má
 zdroj v šabloně `{{image}}`. Názvy, popisy a přehrávání se nemění. Ostatní
@@ -20,7 +20,10 @@ poskytovatelé a vlastní obrázkové přílohy nadále používají své dosava
 
 ## Oprava existujících záznamů
 
-Pouze CLI:
+Pouze CLI z kořene zdrojové kopie se správně připraveným modulem Social
+a konfigurací cílové databáze. Tento nástroj nemá parametr `--root`; před
+spuštěním ověř, ke které instalaci konfigurace patří. Distribuční ZIP nástroj
+neobsahuje. Vývojová kopie může odkazovat na živou DB, není to izolovaná fixture.
 
 ```sh
 php tools/maintenance/youtube-thumbnail-cleanup.php
@@ -37,11 +40,6 @@ mazáním je nutné zkontrolovat zbývající reference a přesnou cestu
 `/uploads/links/YYYY/MM/<40 hex>.webp`. Sdílené obrázky se nesmějí smazat.
 Při vzdáleném nasazení nejdřív nasadit runtime, sdílené komponenty a sestavené
 assety s manifestem, potom opravit databázi a nakonec odstranit ověřené soubory.
-
-Na apokalypsa.net dne 2026-11-01 vyčištěno 73 hodnot `image_url` a po ověření
-referencí odstraněno 66 souborů (980 266 bajtů). Zálohy databázových hodnot,
-souborů a původního kódu jsou lokálně v chráněném `storage/backups/`, spolu
-s výsledkem kontroly. Veřejný detail i vložený přehrávač byly ověřeny přes HTTP.
 
 Regrese: `php tests/domains/status/link-parser.php`, `php tests/tools/youtube-thumbnails.php`,
 `php tests/domains/bots/run.php`, `php tests/presentation/view-templates.php`,

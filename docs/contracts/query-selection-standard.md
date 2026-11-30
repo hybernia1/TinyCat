@@ -20,7 +20,7 @@ Omezení musí platit pro práci, ne jen pro počet vrácených řádků. `LIMIT
 
 Sonda musí mít omezenou velikost a zdokumentovanou cenu neúspěchu. Levná kontrola nutné podmínky může práci přeskočit (např. tag má méně vazeb než velikost stránky). Počet vazeb není počet viditelných příspěvků; kontrola nesmí nahradit filtr aktivního autora nebo publikace.
 
-V TinyCat mechanismus vlastní `Status\Feed::recent_ids()`: tagy používají okno `max(256, limit × 16)`, mediální home feed `max(256, limit × 32)`, limit je nejvýše 100. Fallback pozitivních home filtrů nevynucuje chronologický index. Tyto velikosti jsou omezený kompromis ověřovaný na datech, nikoli záruka optimálního plánu pro každou distribuci.
+V TinyCat mechanismus vlastní `Social\Posts\Feed::recent_ids()`: tagy používají okno `max(256, limit × 16)`, mediální home feed `max(256, limit × 32)`, limit je nejvýše 100. Fallback pozitivních home filtrů nevynucuje chronologický index. Tyto velikosti jsou omezený kompromis ověřovaný na datech, nikoli záruka optimálního plánu pro každou distribuci.
 
 Pro feedy, odvozená okna a obsahové hledání existuje jedna definice kurzoru `Posts/Archive::cursor()` s aliasem `c`. `Feed::public_status_apply_cursor()` ji aplikuje do query builderu. Normalizaci filtru, jeho predikát a viditelnost vlastní přímo `Posts/Archive::type()`, `predicate()` a `visible()`. Nevytváříme další globální správce dotazů ani oddělený cursor parser pro každou větev.
 

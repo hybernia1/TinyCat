@@ -27,7 +27,10 @@ exceptions use the same format. Explicitly suppressed PHP errors (`@`) remain
 suppressed. An exception reported at multiple boundaries is recorded once.
 Records do not collect request bodies, cookies, headers, command arguments or
 stack arguments. Exception messages can still contain sensitive application
-data; keep this private file protected and manage its retention on the host.
+data; keep this private file protected. At 5 MiB the writer rotates it under
+`storage/debug.lock`. The shared cleanup task removes recognized rotated logs
+after 30 days, preserving the current log, lock and unrelated files. Include
+rotation files in any host-specific retention or incident-preservation policy.
 
 Core owns the handlers; modules do not register debug modes. Existing technical
 catch boundaries call `TinyCat\Core\Runtime\Debug::report($exception)` when

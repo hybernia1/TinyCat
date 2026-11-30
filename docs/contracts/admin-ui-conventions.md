@@ -1,5 +1,26 @@
 # Administration lists and editors
 
+## Obsah
+
+- [List structure](#list-structure)
+- [Mobile tables](#mobile-tables)
+- [Mobile modal navigation](#mobile-modal-navigation)
+- [Tooltips](#tooltips)
+- [Editors](#editors)
+- [Filters](#filters)
+- [Avatars](#avatars)
+- [Modal actions](#modal-actions)
+- [Tabbed entity dialogs](#tabbed-entity-dialogs)
+- [Settings](#settings)
+- [Asset scope and review](#asset-scope-and-review)
+- [Activation](#activation)
+- [Viewport containment](#viewport-containment)
+- [Modal URLs and browser history](#modal-urls-and-browser-history)
+- [Validation in tabbed editors](#validation-in-tabbed-editors)
+- [Declared list and editor wiring](#declared-list-and-editor-wiring)
+- [Optional help](#optional-help)
+- [Registered dashboard widgets and cache diagnostics](#registered-dashboard-widgets-and-cache-diagnostics)
+
 Functional-module administration is rooted at `/admin/<httpNamespace>/...` and
 its resources at `/api/<httpNamespace>/...`. Social contributes one lazy group
 with four direct links: bot accounts, sources, publication queue and reports.
@@ -142,9 +163,8 @@ screens scroll the table within its wrapper without widening the document.
 - Preserve search, filters, sorting, and page size when refreshing a list
   after a mutation. Changing filters starts at the first page.
 
-The cron overview contains sibling task cards followed by a history card.
-Task cards must not be nested inside the history card. Bot details use a tabbed modal; their source and post lists retain separate
-query state.
+The task overview table and run-history card are siblings. Bot details use a
+tabbed modal; their source and post lists retain separate query state.
 Bot account fields contain biography only. Avatar belongs to a separate
 Avatar tab using the same `users/avatar-control` as user administration;
 the avatar editor saves independently and the parent tab has no competing
@@ -209,7 +229,8 @@ links and buttons keep their normal click action.
 
 - Use `TinyCat.ui.adminDialog()` for JavaScript administration editors.
   It selects `data-modal-kind="editor"` and `data-modal-size="workspace"`.
-- Server-rendered editor dialogs use the same attributes and component.
+- Server and client share the editor component definitions; resource editor
+  DOM is created only after opening through the authorized resource loader.
 - Modal kinds are `content`, `editor` and `confirm`. Sizes are `default`,
   `compact`, `wide`, `reading`, `workspace` and `confirm`; dimensions and
   frame padding belong to shared `--modal-*` tokens. Modules do not add
@@ -262,20 +283,11 @@ Sorting choices likewise keep their menu open across an AJAX refresh,
 including scroll and keyboard focus. `data-menu-key` scopes restoration to
 the list target; a menu dismissed during the request must stay closed.
 
-## Consolidation summary
-
-Bot source lists now share search, page size, pagination, and remote
-editing with the standard lists. Bot account dialogs are outside the
-replaceable list body. User, bot account, and source editors share the
-administration frame. Bot details have one tabbed workspace. Cron task cards and run history are siblings, and cron history
-uses the shared list toolbar. Table overflow containment is owned by
-`table-wrap` instead of individual list components.
-
 ## Avatars
 
 Public profiles and administration use `users/avatar-control`, opening
 `/api/users/{id}/avatar` through the existing frontend avatar dialog.
-Avatar upload, generated appearance, and removal are separate saves;
+Avatar upload and removal are separate saves;
 account forms contain no competing avatar file inputs or removal flags.
 Updating the avatar refreshes its visible instances without replacing
 an account editor or discarding its unsaved fields.
@@ -295,7 +307,7 @@ Footer submits use the HTML `form` attribute. Form loading must include
 associated controls through `form.elements`, so external save buttons
 are disabled and restored together with the fields. Tabbed profiles have
 one `data-tab-submit` action targeting the active panel. Avatar dialogs
-retain their upload/appearance form selection and separate remove action.
+retain their upload form and separate remove action.
 Source preview confirmation also belongs in the footer.
 
 The bot workspace moves each list tab's existing pagination into the modal
@@ -315,7 +327,8 @@ Use `pinDialogTabs()` to move only the tab buttons and make the panel their
 shared tab root; fields and forms remain in the scrolling body. Both editor
 factories and the bot workspace use this helper. Never overlay tab navigation
 on the scrolling content or compensate with a guessed tab-height offset.
-Horizontal tab scrolling remains available on narrow screens.
+Below 900px, the synchronized section select replaces the tab strip, as defined
+in [mobile modal navigation](#mobile-modal-navigation).
 
 Bot account pencils and bot links in sources/queue open a bot-only detail
 modal with Account, Sources, History, and Posts tabs. The account uses the
@@ -363,10 +376,11 @@ template with its fields, or create the dialog during hydration. The settings
 module implements `modal(url, response, id)` and delegates opening to
 `dialog.openResource`. Tabs, history, focus, cancellation, validation and the
 unsaved-change guard belong to the shared services.
-One multipart PATCH form retains image uploads, SMTP controls and password
-masking. A successful save keeps the editor open, marks the submitted form
-clean and clears submitted file/password/removal controls. Closing disposes
-the dialog; reopening fetches current values. Reload/deep links restore it
+Each section owns an independent multipart PATCH form, retaining image uploads,
+SMTP controls and password masking. The shared footer submits the active section.
+A successful save keeps the editor open, marks only that form clean and clears
+its submitted file/password/removal controls; sibling drafts remain unchanged.
+Closing disposes the dialog; reopening fetches current values. Reload/deep links restore it
 from `#modal=settings/editor&tab=...`, without session-storage drafts.
 Blocked websites belong to the Security settings tab and use the shared save action; their rules are normalized by the moderation service.
 Settings and frontend profile forms use the standard responsive grid,
@@ -381,27 +395,27 @@ open. Source, post and run lists load through their paginated endpoints;
 do not preload retired page snapshots or the public profile URL.
 Bot administration reuses the post composer without public feed-card,
 thread or notification-list definitions and without public-only styles.
-The removed `/admin/social/bots/detail` asset scope is consolidated into
-`/admin/social/bots`, whose JS ceiling inherits the former detail's 320 KiB raw /
-64 KiB gzip limits. Its CSS ceiling is 50 KiB raw / 10 KiB gzip. Reviewed
-shared editor/filter growth is recorded per scope in `asset-budgets.json`;
-keep four scripts, one stylesheet and no unreachable asset sources.
+The `/admin/social/bots` asset scope covers the workspace. Delivery ceilings
+are authoritative in [asset budgets](../../tests/fixtures/asset-budgets.json);
+verify them through the asset report rather than copying numeric limits here.
+Keep four initial scripts, one stylesheet and no unreachable asset sources.
 
 ## Activation
 
-Status results use `ui/status-badge` as a success `check-circle`, danger
-`x-circle`, or warning `alert` triangle, without visible status text.
-Colors come from the shared success, danger and warning tokens; result
-rows must not force a color onto all child icons. The localized label is preserved in
-`title` and `aria-label`. Account activity uses the same indicators.
+Table state badges use `ui/status-badge` with `text: true` and a readable
+localized label. Severity decoration follows the shared
+[status decoration contract](ui-conventions.md#status-decoration); result rows
+must not force a color onto all child icons. The component retains its compact
+icon-only mode for other explicitly selected surfaces.
 Progress, skipped work and unknown states retain distinct labels;
 do not present them as completed successes or failures.
 
 User, bot account, and source lists omit the Status column. Use the shared
 `ui/activation-action` in `table-actions`, with explicit desired state,
 localized Activate/Deactivate labels, and the same play/pause icons.
-Inactive records use `table-row-inactive`: muted content and a soft
-background, while action buttons retain normal contrast. Keep the actual
+Inactive records use `table-row-inactive`: muted italic descriptive content,
+while badges and action buttons retain normal contrast and upright text.
+The shared hover/focus surface remains visible. Keep the actual
 status available to assistive technology and retain status filters.
 
 Activation is independent of editing. Editors must omit existing status
@@ -455,8 +469,9 @@ Legacy full-page bot links provide only their list fallback to `openResource`.
 ## Validation in tabbed editors
 
 Moving editor sections into tabs must retain controls outside those sections,
-including hidden status, scope and CSRF inputs. Native constraint failures and
-JSON validation errors use the shared form-state service: mark all failing
+including hidden scope and CSRF inputs. Existing activation state remains outside
+editor submissions as required by [activation](#activation). Native constraint
+failures and JSON validation errors use the shared form-state service: mark all failing
 controls, reveal the first failing tab, synchronize its mobile selector, focus
 the field and scroll only the modal body. Preserve existing help descriptions.
 Editing clears only that field's feedback. Unknown or non-editable field errors

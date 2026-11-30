@@ -90,5 +90,7 @@ Missing or incomplete output returns 503 through the existing emergency document
 Regrese patří do existujících Identity, presentation, HTTP a client-assets
 scénářů. Pokrývají přepnutí tam i zpět, instalaci bez modulů, všechny role,
 lokalizované přímé odkazy, HTML i JSON transporty a zdrojové i release assety.
-Změna společného runtime nebo asset selection vyžaduje závěrečný úplný
-preflight podle pravidel repozitáře.
+Rozsah kontrol vybírej podle ovlivněných konzumentů a
+[pravidel ověření](../../AGENTS.md#ověření). Změna společného runtime nebo výběru
+assetů sama o sobě nevyžaduje úplný preflight; povinné regrese dotčeného chování
+zůstávají zachované.

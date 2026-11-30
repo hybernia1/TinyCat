@@ -71,11 +71,17 @@ core komponenty nemají vlastní seznam sociálních nebo jiných doménových t
 Po vypnutí nebo odebrání vlastníka záznamy zůstávají. Vrátí se obecná zpráva
 a odkaz do schránky, bez doménového textu. Nové doručování takového typu se odmítá.
 
-## Úklid a migrace
+## Úklid a zachování historie
 
 Mazání a slučování předmětů provádí vlastník ve své transakci. Dotazy musí
 omezit také typy, aby stejné ID objednávky, příspěvku nebo komentáře neoznačovalo
 stejný objekt. Nainstalovaný neaktivní vlastník se účastní úklidu účtu.
+
+### Kompatibilita publikované historie
+
+Následující převod popisuje publikovanou migrační historii, nikoli práci
+registrace nebo nového runtime. Podporovaný update a checksumy se řídí
+[návodem aktualizací](../operations/updates.md).
 
 Core migrace 002-subjects uchová původní neprůhledné reference a přesný původní
 payload v dočasné obálce payload_json, přidá subject_id a odstraní historické
@@ -85,16 +91,19 @@ payload. Pokud vlastník pro zachované historické reference nemá převod,
 obálka zůstává zachovaná; data se při odstranění sloupců nezahodí.
 
 ID, deduplikační klíče, časy a stav přečtení se zachovávají. Publikované migrační
-soubory a checksumy se nemění. Nové instalace používají baseline fresh-v2 bez
-sociálních sloupců. Převod se spouští pouze explicitní instalací/aktualizací.
+soubory a checksumy se nemění. Nové instalace používají aktuální
+`fresh-current.php` bez sociálních sloupců. Převod se spouští pouze explicitní
+instalací/aktualizací.
 
 ## Cílené ověření
 
 Společný test používá stejnou registraci pro systémový, sociální a ukázkový
-modulový typ a ověřuje migraci, zachování historie, viditelnost i izolaci ID:
+modulový typ a ověřuje současné schéma, zachování historického payloadu,
+viditelnost i izolaci ID:
 
-- php tests/domains/notifications/inbox.php
-- php tests/domains/notifications/inbox.php --mysql
+- `php tests/run.php --only=tests/domains/notifications/inbox.php`
 
-MySQL varianta vytváří a odstraňuje pouze vlastní dočasnou databázi na místní
-službě. Dále se ověřují související write-path, cleanup a frontendové scénáře.
+Test vytváří a odstraňuje pouze vlastní dočasné MySQL databáze na místní
+službě. Převody podporovaných instalací ověřují update scénáře podle
+[návodu testů](../../tests/README.md#update-baseline). Dále se ověřují související
+write-path, cleanup a frontendové scénáře.

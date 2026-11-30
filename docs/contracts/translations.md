@@ -142,13 +142,6 @@ Source validation and compilation share an operation-local document/inventory sn
 a new operation reads sources afresh, with roots and selection revisions kept distinct.
 Runtime catalog caches never supply build input.
 
-Non-count translation identifiers remain stable. Count families now have explicit
-plural variants. The public client catalog
-adds three explicit Users dependencies (`notifications.load_more`, `users.edit_user`,
-`users.new_user`) referenced in its shared views script; the old prefix filter
-excluded them. Other existing page catalogs keep their exact keys and values.
-Existing per-scope delivery budgets still pass.
-
 ## API and presentation boundary
 
 Every outcome has a top-level `code`, `params` object and readable fallback

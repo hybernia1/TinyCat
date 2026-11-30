@@ -12,7 +12,7 @@ $root = dirname(__DIR__);
 require_once __DIR__ . '/support/execution.php';
 $tests = [
     'Canonical module source preparation' => 'tests/tools/module-sources.php',
-    'Module catalog and legacy composition' => 'tests/quality/module-catalog.php',
+    'Module catalog and offline selection' => 'tests/quality/module-catalog.php',
     'File-based module availability and activation' => 'tests/quality/module-availability.php',
     'Unified module resources and selection' => 'tests/quality/module-resources.php',
     'Offline registries and technical startup' => 'tests/quality/runtime-registries.php',
@@ -32,7 +32,7 @@ $tests = [
     'Standalone RSS presentation' => 'tests/presentation/rss.php',
     'Standalone oEmbed presentation' => 'tests/presentation/oembed.php',
     'JSON AJAX client' => 'tests/frontend/run.php',
-    'Monolith API inventory' => 'tests/quality/monolith-inventory.php',
+    'API and call-site inventory' => 'tests/quality/monolith-inventory.php',
     'Metadata DNS scope' => 'tests/infrastructure/network/metadata-dns.php',
     'HTTP batch connection reuse' => 'tests/infrastructure/network/http-client-reuse.php',
     'Link parser' => 'tests/domains/status/link-parser.php',
@@ -58,7 +58,7 @@ $tests = [
     'Immutable avatar storage and crash recovery' => 'tests/domains/accounts/avatar-storage.php',
     'Standalone account administration' => 'tests/domains/accounts/administration.php',
     'Standalone account resources and avatars' => 'tests/domains/accounts/avatars.php',
-    'Standalone Accounts module and presentation' => 'tests/domains/accounts/module.php',
+    'Core identity without Social' => 'tests/domains/accounts/module.php',
     'Core without domain data and Social-owned storage' => 'tests/domains/publishing/module.php',
     'Social data ownership and optional composition' => 'tests/domains/publishing/social-boundaries.php',
     'Render-only partials' => 'tests/quality/render-only-partials.php',
@@ -116,12 +116,7 @@ $tests = [
     'MySQL installer rehearsal' => 'tests/release/mysql-installer-rehearsal.php',
 ];
 
-$manualTests = [
-    'Archived 2.0.25 report integrity (manual)' => 'tests/performance/performance-baseline.php',
-];
-$allTests = [...$tests, ...$manualTests];
-
-$allItems = array_flip($allTests);
+$allItems = array_flip($tests);
 if (\TinyCatTests\Execution::listing()) { foreach ($allItems as $id => $label) { echo $id . ' ' . $label . "\n"; } exit(0); }
 $concurrency = \TinyCatTests\Execution::jobs();
 foreach (array_slice($_SERVER['argv'] ?? [], 1) as $argument) {
@@ -140,7 +135,7 @@ $buildExit = \TinyCatTests\Execution::run('tests/setup-assets', 'Source test ass
 if ($buildExit !== 0) { exit($buildExit > 0 ? $buildExit : 1); }
 
 $jobs = [];
-foreach ($allTests as $label => $relative) {
+foreach ($tests as $label => $relative) {
     if (!isset($items[$relative])) { continue; }
     $jobs[$relative] = ['label' => $label, 'command' => [PHP_BINARY, $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative)]];
     if (isset($parallel[$relative])) { $jobs[$relative]['processes'] = $parallel[$relative]; }
@@ -148,4 +143,4 @@ foreach ($allTests as $label => $relative) {
 $exitCode = \TinyCatTests\Execution::batch($jobs, $concurrency);
 if ($exitCode !== 0) { fwrite(STDERR, "\nFAIL test suite; running fixtures drained, queued groups not started.\n"); exit($exitCode > 0 ? $exitCode : 1); }
 
-echo "\nPASS TinyCat monolith test suite (" . count($jobs) . " groups)\n";
+echo "\nPASS TinyCat test suite (" . count($jobs) . " groups)\n";

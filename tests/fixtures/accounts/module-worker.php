@@ -11,7 +11,7 @@ define('TINYCAT', true);
 require $workspace . '/App/Core/Runtime/autoload.php';
 register_shutdown_function(static function () use ($workspace): void {
     foreach (get_declared_classes() as $class) {
-        if (preg_match('/^TinyCat\\\\(?:Users|Status|Bots|Settings|Site|Moderation|Notifications)\\\\/', $class)) { file_put_contents($workspace . '/product-loads.log', $class . "\n", FILE_APPEND); }
+        if (str_starts_with($class, 'TinyCat\\Social\\')) { file_put_contents($workspace . '/product-loads.log', $class . "\n", FILE_APPEND); }
     }
 });
 $pdo = \tinycat_test_database($workspace . '/accounts.database.json');

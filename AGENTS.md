@@ -89,8 +89,8 @@ vývojové nástroje nekopíruj do produkční distribuce.
   HTTP chyby a fallback Core/Runtime, locale URL Core/Http. Vlastníci deklarují
   `LocalizedRoute` včetně povolených query parametrů. Informační stránky a technický
   dashboard hostuje core; moduly připojují lazy `InformationSection` a `DashboardWidget`.
-- Článek a status ani jejich komentáře nesdílejí tabulku. Stejné číslo ID
-  není stejný objekt. Sociální dotazy, exporty a údržba používají vlastní tabulky.
+- Stejné číselné ID v různých doménách není stejný objekt. Dotazy, exporty
+  a údržba používají tabulky příslušného vlastníka.
 - `Core/Feeds/FeedParser` čte RSS, Atom a JSON Feed bez publikačních pravidel.
   Zachovává obsah a formátová metadata; neodstraňuje odkazy ani redakční dovětky.
   Importní průchod, zdroje, GUID, přílohy a WordPress obohacování vlastní
@@ -127,9 +127,8 @@ vývojové nástroje nekopíruj do produkční distribuce.
 - `Core/Support/Config` je čistý vstup před DB. Cache a překladač neimportují
   Settings; Core/Settings přispívá vlastní provozní politiky.
 - Sdílené HTTP, DB a technické služby patří do Core; nevytvářej jejich druhé
-  implementace. Zachovej ID úloh a migračních streamů a podporované aktualizace a rollback.
-  Aktivační ID jsou od dokončené 6.0.6 kanonická. Starší převody provádí pouze
-  nezměněný release 6.0.6; core neobsahuje seznam částí Socialu ani Blogu.
+  implementace. Zachovej kanonická aktivační ID, ID úloh a migračních streamů,
+  podporované aktualizace a rollback. Core neobsahuje seznam částí Socialu ani Blogu.
 - Runner, historie, kontext a údržba jsou v `Core/Tasks`, store v
   `Core/Settings` a SMTP v `Core/Mail`. Používej jejich kanonické názvy;
   staré modulové názvy jsou kompatibilní aliasy, nikoli další implementace.
@@ -208,14 +207,13 @@ Před historickým updatem z 6.0.10 obnov privátní rescue launcher
 příkazem `php App/Console.php rescue` a ověř jeho `help`; starší launchery ve
 storage mohou stále načítat odstraněné `App/autoload.php`. Publikovaný updater
 tuto podmínku nevynucuje. Externí skripty načítají přímo core runtime loader.
-Archivní aplikované SQL
-slouží ověření historie; nevracej kvůli němu odstraněné runtime adaptéry.
+Archivní SQL slouží ověření historie; nevracej kvůli němu odstraněné runtime adaptéry.
 Archivní migrační prefix může ve formátu 4 nést původní ID, pořadí a checksum
 s explicitním `file: null`. Vyžaduje samostatnou spustitelnou fresh baseline;
-stav pod archivovaným prefixem se odmítá před změnou dat či souborů. Podporu
-nového čtení nejprve vydej ve formátu 3 s původními soubory; navazující zdroje
-archivují vestavěné streamy ve formátu 4 a vyžadují checkpoint-aware updater 6.0.8.
-Neměň publikované migrace ani journalové záznamy. Aktuální fresh baseline neřetěz s historickými datovými převody. Při odstranění
+stav pod archivovaným prefixem se odmítá před změnou dat či souborů.
+Historický přechod formátů a jeho aktualizační řetězec zachovává
+[aktualizační postup](docs/operations/updates.md).
+Neměň journalové záznamy. Aktuální fresh baseline neřetěz s historickými datovými převody. Při odstranění
 adaptéru prověř také nepřímá `require` z instalačních snapshotů.
 
 ## Lokální prostředí
@@ -265,8 +263,6 @@ procesů, `--jobs=1` zachovává postupný běh. Nezávislé skupiny mohou měni
 pořadí startu; vnitřní scénáře skupin a rozsah závěrečných kontrol se nemění.
 Při změně fixture, spawnování workeru či sdíleného zápisu znovu prověř její
 procesní rezervaci; bez doložené izolace skupinu ze souběžného seznamu vyřaď.
-Po průběžné změně spusť jen dotčené kontroly;
-úspěšné kontroly opakuj až po další relevantní změně nebo novém zjištění.
 
 Vol odpovídající kontroly podle změny. Hlavní úplná kontrola je `composer preflight`
 po instalaci dev závislostí; nevytvářej alternativní univerzální runner.
@@ -308,12 +304,9 @@ testovací sady není důvod povinnou kontrolu vynechat. Pro lokální opravu
 nepřidávej nový univerzální testovací profil ani test kopírující hodnoty CSS.
 Před úplným preflightem pojmenuj konkrétní změněný kontrakt a důvod, proč
 cílené kontroly nestačí, nebo uveď výslovný požadavek uživatele.
-Pokud žádný takový důvod není, dokonči práci po cíleném ověření; nepřidávej
-úplný preflight jako závěrečný rituál.
-Plný preflight je výjimečná kontrola celé sestavy, ne běžná podmínka releasu.
-Ani oprava v autentizaci, migraci nebo updateru jej sama nevyžaduje: vyžaduje
-důkladné příslušné regrese. Pravidelný úplný CI průchod poskytuje širší kontrolu,
-ale není důvodem znovu spouštět celou sadu lokálně nebo při každém vydání.
+Bez takového důvodu dokonči práci po cíleném ověření. Ani oprava autentizace,
+migrace, updateru nebo samotný release nevyžaduje nesouvisející sady;
+vyžaduje důkladné regrese dotčeného chování podle tabulky výše.
 
 Vizuální kontrolu prováděj na `https://tinycat.test/` po synchronizaci pouze
 dotčených runtime souborů podle pravidel lokálního prostředí. U sdílené
@@ -357,9 +350,8 @@ ověření nebylo dostupné, výslovně to uveď; průchod statické kontroly je
   stabilními zdroji; cílem je jeden platný finální průchod, ne zákaz opakování
   po skutečné opravě. `source_changes_during_run` musí být prázdné, jinak běh
   nevydávej za úplné ověření finálního stavu.
-- Čistě dokumentační změna vyžaduje kontrolu diffu, odkazů a věcné správnosti,
-  nikoli aplikační preflight. Změní-li dokumentace také spustitelné vstupy
-  nebo kontrakt chování, ověř příslušnou implementaci.
+- Změní-li dokumentace také spustitelné vstupy nebo kontrakt chování,
+  ověř příslušnou implementaci.
 - Při releasu rozlišuj zdrojový preflight od ověření konkrétního podepsaného
   artefaktu. ZIP, podpis, podporovaný update a rollback nenahrazuje zelené CI.
   Již úspěšné CI stejného commitu lze využít pro stejný rozsah a prostředí;
@@ -394,17 +386,16 @@ nebo vyžadovalo nedostupné prostředí.
 
 ## Dokumentace a nástroje
 
-Pravidla patří do `docs/contracts/`, reference do `docs/reference/`, provozní
-návody do `docs/operations/`, vývojové do `docs/development/` a postupy měření
-do `docs/performance/`. Otevřené návrhy v `docs/plans/` nejsou popisem
-implementovaného stavu; audity zachycují stav k uvedenému datu.
+Dokumenty zařazuj podle účelu a aktualizuj [rozcestník](docs/README.md).
+Návrhy v `docs/plans/` nejsou popisem implementovaného stavu;
+historické audity zachycují stav k uvedenému datu.
 
 Při přesunech aktualizuj společně odkazy a volající, včetně Composeru, CI,
 relativních importů a kopírování nástrojů do testovacích fixture. UI inventář
-obnovuj přes `python tools/assets/ui-inventory.py`. Výsledky běhů patří do ignorovaného
-storage. Nové nástroje zařaď podle účelu a zdokumentuj jejich vstup. Samotné
+obnovuj přes `python tools/assets/ui-inventory.py`.
+Nové nástroje zařaď podle účelu a zdokumentuj jejich vstup. Samotné
 stáří ani chybějící interní volající neprokazují nepotřebnost CLI příkazu.
 
-Developer outputs belong in `.work/`, through `tools/support/workspace.php`,
-not runtime `storage/`. Preserve keys, backups and resumable import state there.
-See `docs/development/storage.md`.
+Vývojové výstupy ukládej do `.work/` přes `tools/support/workspace.php`,
+nikoli do runtime `storage/`. Zachovej zdejší klíče, zálohy a stav rozpracovaných
+importů podle [pravidel storage](docs/development/storage.md).
