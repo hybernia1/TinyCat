@@ -1,5 +1,10 @@
 # Changelog
 
+## 9.3.1 - 2026-11-30
+
+- Resolve module availability inside the fresh asset worker, using the same rule as runtime boot. Preserve stored activation and module data when a later core update temporarily suspends an incompatible module.
+- Install this bridge before crossing to the format-2-only module contract. This release retains the original 9.3.0 contracts and introduces no migrations.
+
 ## 9.2.0 - 2026-11-29
 
 - Default release builds to core without functional modules. Discover complete signed update assets for the installed product across a bounded set of stable releases, so newer module-only releases do not block core updates. Invalid signatures and manifests still stop discovery.
