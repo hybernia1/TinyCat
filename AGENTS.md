@@ -367,6 +367,10 @@ ověření nebylo dostupné, výslovně to uveď; průchod statické kontroly je
   skutečně nabízenou cestu s původními třídami updateru včetně asset workeru.
   Oprava v novém souboru nenahradí již načtenou starou PHP třídu; nutný bridge
   vynuť minimální verzí podepsaného následného balíčku před první změnou souborů.
+- U živého webu ověř zachování původních řádků k hranici zálohy a rozlišuj
+  nově přibývající provozní historii plánovače. Aktivační stav kontroluj
+  strukturovaně: verze v `storage/deployment.json` se aktualizací záměrně mění;
+  konfigurace a uživatelské soubory vyžadují samostatné ověření neměnnosti.
 - Malý hotfix se nestává plošnou změnou pouhým zvýšením verze. Projdi celý
   diff od poslední ověřené verze, zaznamenej dopad a vyber regrese příslušných
   konzumentů. `composer preflight -- --tests=ID1,ID2` spojuje všechny levné
