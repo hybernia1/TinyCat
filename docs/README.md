@@ -63,6 +63,7 @@ a vztah k referencím, provozním návodům a historickým podkladům:
 
 - [Audity a výsledky ověření podle témat](audits/README.md).
 - [Průběh vydání 10.0.0 a poznatky k release procesu](audits/release-10.0.0-2026-11-30.md).
+- [Vydání 10.0.1 a ověřený produkční přechod](audits/release-10.0.1-2026-11-30.md).
 - [Původní plány a jejich stav](plans/README.md).
 - [Historie vydání](../CHANGELOG.md).
 

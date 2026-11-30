@@ -48,6 +48,7 @@ Původní návrhy mají vlastní [přehled stavu](../plans/README.md).
 ## Testy, nástroje a sestavení
 
 - [Vydání 10.0.0: průběh a podklady k vyhodnocení — 30. 11. 2026](release-10.0.0-2026-11-30.md).
+- [Vydání 10.0.1 a produkční přechod](release-10.0.1-2026-11-30.md).
 - [Audit sestavení release balíčku](release-build-2026-11-10.md).
 - [Optimalizace sestavení 5.22.2](release-build-optimization.md).
 - [Audit úklidu repozitáře](repository-cleanup-2026-11-10.md).
