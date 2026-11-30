@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace TinyCat\Core\Identity;
+use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
 use TinyCat\Core\Identity\Authentication;
 use TinyCat\Core\Identity\Participants;
 use TinyCat\Core\Identity\Integration;
@@ -17,7 +18,15 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
         $data = Setup::input($input + ['password_confirm' => $input['password'] ?? '']);
         Setup::administrator($data['username'], $data['password'], $data['locale']);
     }
-    public static function schemas(): array { return ['tinycat.accounts' => Schema::schema()]; }
+    public static function schemas(): array
+    {
+        return ['tinycat.accounts' => new ModuleSchema(4, ['users', 'password_reset_tokens'], [
+            'tinycat.accounts.initial' => '5cb72aa5ac46c2fa23649f3778c6db11f4b84ce54821bfef1c9a4b4ca1358911',
+            'tinycat.accounts.avatar-version' => 'bbb394d76860429a8974fefd2b30243e5ae87fbe4796fce0d2fcd5342f004e92',
+            'tinycat.accounts.read-indexes' => 'e9e54321aa32defd7268e213e1603e6f7925b8b462e386a0ff5772738660f907',
+            'tinycat.accounts.initials-avatar' => '8b0332a345270f7b1578dead18337927f09dc0de1552723729c5dabe5ca0ff12',
+        ], new SchemaMigration(4, 'tinycat.accounts.fresh-current', __DIR__ . '/migrations/fresh-current.php'), gateRoutes: false)];
+    }
 
     public static function initialize(): void
     {

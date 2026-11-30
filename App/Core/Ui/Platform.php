@@ -7,7 +7,7 @@ use TinyCat\Core\Runtime\{Errors, HttpPolicy, Startup};
 use TinyCat\Http\{LocaleRouting, Request, Response, Router};
 
 /** Mandatory web surface. Functional modules contribute content, never the HTTP pipeline. */
-final class Platform
+final class Platform implements \TinyCat\Core\Modules\ProvidesContributions
 {
     public static function initialize(): void
     {

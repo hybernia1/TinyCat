@@ -20,7 +20,7 @@ try {
         if (is_link($root . '/modules') || (is_dir($root . '/modules') && !ModuleAutoload::inside(realpath($root . '/modules') ?: '', $root))) { throw new RuntimeException('Canonical module sources must stay inside the checkout.'); }
         if (file_exists($directory)) { throw new RuntimeException('Module directory already exists.'); }
         $segment = strtolower(preg_replace('/(?<!^)[A-Z]/', '-$0', $name) ?? $name);
-        $manifest = ['format' => 2, 'coreApi' => 1, 'id' => 'example.' . strtolower($name), 'namespace' => 'TinyCat\\' . $name . '\\', 'httpNamespace' => $segment, 'providers' => ['routes']];
+        $manifest = ['format' => 2, 'coreApi' => 2, 'id' => 'example.' . strtolower($name), 'namespace' => 'TinyCat\\' . $name . '\\', 'httpNamespace' => $segment, 'providers' => ['routes']];
         Definition::httpNamespace($segment);
         $source = <<<'PHP'
 <?php

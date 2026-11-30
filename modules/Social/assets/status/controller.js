@@ -18,7 +18,7 @@ import "../../../../Core/Ui/assets/component-builders.js";
     },
     fragment: function (items) { var fragment = document.createDocumentFragment(); (items || []).forEach(function (item) { fragment.appendChild(T.status.card(item)); }); return { content: fragment }; },
     comment: function (item, context, viewer) {
-      return T.components.render("status/comment", { item: item, context: context || "", viewer: viewer, show_replies: true, show_reply_form: true });
+      return T.components.render("publishing/comment", { item: item, context: context || "", viewer: viewer, show_replies: true, show_reply_form: true, api_base: "/api/social/statuses/" + item.content_id, suggest_url: "/api/social/search/suggestions", constraints: item.constraints });
     },
     method: function (form, action) {
       if (action === "react" || action === "like" || action === "comment_like") {

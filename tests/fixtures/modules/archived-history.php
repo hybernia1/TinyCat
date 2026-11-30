@@ -20,8 +20,8 @@ return static function (PDO $fresh, PDO $upgrade) use ($directory, $assert, $rej
     $record = static fn (int $version, string $file): array => ['version' => $version, 'id' => 'fixture.checkpoint.step' . $version, 'file' => $relative . $file, 'checksum' => ModuleSchemas::checksum($base . '/' . $relative . $file)];
     $first = $record(1, '001.php'); $second = $record(2, '002.php');
     $old = [new SchemaMigration(1, $first['id'], $base . '/' . $first['file']), new SchemaMigration(2, $second['id'], $base . '/' . $second['file'])];
-    $initial = new ModuleSchema(1, ['checkpoint_items'], require $old[0]->file, [$old[0]]);
-    $complete = new ModuleSchema(2, ['checkpoint_items'], static function (PDO $pdo): void {}, $old);
+    $initial = new ModuleSchema(1, ['checkpoint_items'], [$old[0]]);
+    $complete = new ModuleSchema(2, ['checkpoint_items'], $old);
     ModuleSchemas::install($upgrade, ['fixture.checkpoint' => $initial]);
     $upgrade->exec("INSERT INTO checkpoint_items(id, body) VALUES (7, 'Preserved checkpoint data')");
     $plan = ['format' => 4, 'product' => 'fixture.checkpoint', 'selection' => ['fixture.checkpoint' => 'App/Modules/Checkpoint/module.json'],
@@ -70,7 +70,7 @@ return static function (PDO $fresh, PDO $upgrade) use ($directory, $assert, $rej
     $invalid = $plan; $invalid['schemas']['fixture.checkpoint']['migrations'][1]['id'] = $first['id'];
     $reject(static fn () => Distribution::validate($invalid), 'Duplicate archived migration identity');
     $package = ['format' => 2, 'kind' => 'tinycat-module', 'id' => 'fixture.checkpoint', 'directory' => 'Checkpoint', 'version' => '1.0.0',
-        'minimum_core' => SchemaMigration::ARCHIVE_RUNTIME, 'minimum_php' => '8.4.0', 'manifest' => ['id' => 'fixture.checkpoint', 'coreApi' => 1],
+        'minimum_core' => SchemaMigration::ARCHIVE_RUNTIME, 'minimum_php' => '8.4.0', 'manifest' => ['id' => 'fixture.checkpoint', 'coreApi' => 2],
         'schemas' => $plan['schemas'], 'files' => ['module.json' => str_repeat('a', 64)]];
     $assert(ModulePackage::validate($package)['format'] === 2, 'Independent module packages share the archival schema contract');
     $invalid = $package; $invalid['minimum_core'] = '6.0.7';

@@ -51,27 +51,7 @@
       "data-notification-id": {"get": "item.id"}
     },
     "children": [
-      {
-        "tag": "a",
-        "attrs": {
-          "class": "identity-row identity-row-inset",
-          "href": {"get": "item.url"},
-          "data-ajax": {"if": [{"get": "item.unread"}, "", null]},
-          "data-method": "PATCH",
-          "data-url": {"concat": ["/api/notifications/", {"get": "item.id"}, "?open=1"]}
-        },
-        "children": [
-          {
-            "component": "ui/avatar",
-            "data": {
-              "user": {"get": "item.actor"},
-              "alt": {"get": "item.actor.username"},
-              "fallback_icon": {"or": [{"get": "item.icon"}, "bell"]}
-            }
-          },
-          {"component": "notifications/copy", "data": {"item": {"get": "item"}}}
-        ]
-      },
+      {"component": "notifications/link", "data": {"item": {"get": "item"}, "class": "identity-row identity-row-inset"}},
       {
         "tag": "div",
         "attrs": {"class": "notification-actions"},
@@ -86,33 +66,6 @@
       }
     ]
   },
-  "notifications/preview-item": {
-    "tag": "a",
-    "attrs": {
-      "class": {
-        "concat": [
-          "identity-row identity-row-compact notification-preview-item",
-          {"if": [{"get": "item.unread"}, " is-unread", ""]}
-        ]
-      },
-      "data-notification-id": {"get": "item.id"},
-      "href": {"get": "item.url"},
-      "data-ajax": {"if": [{"get": "item.unread"}, "", null]},
-      "data-method": "PATCH",
-      "data-url": {"concat": ["/api/notifications/", {"get": "item.id"}, "?open=1"]}
-    },
-    "children": [
-      {
-        "component": "ui/avatar",
-        "data": {
-          "user": {"get": "item.actor"},
-          "alt": {"get": "item.actor.username"},
-          "fallback_icon": {"or": [{"get": "item.icon"}, "bell"]}
-        }
-      },
-      {"component": "notifications/copy", "data": {"item": {"get": "item"}, "preview": true}}
-    ]
-  },
   "notifications/items": [
     {
       "component": "ui/empty-state",
@@ -123,7 +76,20 @@
       "each": {"get": "items"},
       "as": "item",
       "children": [
-        {"component": "notifications/preview-item", "data": {"item": {"get": "item"}}, "when": {"get": "preview"}},
+        {
+          "component": "notifications/link",
+          "data": {
+            "item": {"get": "item"},
+            "class": {
+              "concat": [
+                "identity-row identity-row-compact notification-preview-item",
+                {"if": [{"get": "item.unread"}, " is-unread", ""]}
+              ]
+            },
+            "id": {"get": "item.id"}
+          },
+          "when": {"get": "preview"}
+        },
         {"component": "notifications/item", "data": {"item": {"get": "item"}}, "when": {"not": {"get": "preview"}}}
       ]
     }
@@ -269,6 +235,28 @@
           }
         ]
       }
+    ]
+  },
+  "notifications/link": {
+    "tag": "a",
+    "attrs": {
+      "class": {"get": "class"},
+      "data-notification-id": {"get": "id"},
+      "href": {"get": "item.url"},
+      "data-ajax": {"if": [{"get": "item.unread"}, "", null]},
+      "data-method": "PATCH",
+      "data-url": {"concat": ["/api/notifications/", {"get": "item.id"}, "?open=1"]}
+    },
+    "children": [
+      {
+        "component": "ui/avatar",
+        "data": {
+          "user": {"get": "item.actor"},
+          "alt": {"get": "item.actor.username"},
+          "fallback_icon": {"or": [{"get": "item.icon"}, "bell"]}
+        }
+      },
+      {"component": "notifications/copy", "data": {"item": {"get": "item"}}}
     ]
   }
 }

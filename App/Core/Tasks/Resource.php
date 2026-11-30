@@ -23,7 +23,7 @@ final class Resource
         $items = [];
         foreach ($definitions as $name => $definition) {
             $latest = $records['latest'][$name] ?? null;
-            $manual = \TinyCat\Core\Modules\Registrations::current()->task($name)->adminOptions;
+            $manual = \TinyCat\Core\Modules\Resources::registries()->task($name)->adminOptions;
             $items[] = ['name' => $name, 'options' => array_replace($definition['options'], $manual), 'latest' => $latest !== null ? self::run($latest) : null,
                 'run_url' => AdminViews::admin_list_url($listDefinition['endpoint'] . '/' . $name . '/runs', $params + ['page' => $page])];
         }

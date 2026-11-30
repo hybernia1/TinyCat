@@ -8,7 +8,7 @@ use TinyCat\Support\Dates;
 /** Durable inbox writes; subject meaning and mail delivery belong to the producer. */
 final class Delivery
 {
-    public static function available(): bool { return \TinyCat\Core\Modules\Registrations::current()->entries->notificationInbox; }
+    public static function available(): bool { return \TinyCat\Core\Modules\Resources::registries()->entries->notificationInbox; }
 
     /** @param array<string, mixed>|null $payload
      * @return array{id: int, created: bool} */

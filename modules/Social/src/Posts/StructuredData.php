@@ -20,7 +20,7 @@ final class StructuredData
             'headline' => ViewData::status_meta_title($item),
             'text' => trim((string) ($item['body'] ?? '')) !== '' ? (string) $item['body'] : null,
             'keywords' => Tags::extractTags((string) ($item['body'] ?? '')),
-            'image' => \TinyCat\Social\Posts\Images::status_image_jsonld($item) ?? (ViewData::status_meta_link_image($item) ?: null),
+            'image' => \TinyCat\Social\Posts\StructuredData::image($item) ?? (ViewData::status_meta_link_image($item) ?: null),
             'datePublished' => !empty($item['published_at']) ? Dates::dateTime((string) $item['published_at'], DATE_ATOM) : null,
             'author' => self::author($item),
         ], static fn (mixed $value): bool => $value !== null);
@@ -48,5 +48,25 @@ final class StructuredData
                 'url' => \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url((int) $item['id'])),
                 'item' => self::post($item),
             ], $items, array_keys($items))];
+    }
+    /** @param array<mixed> $item
+     * @return array<mixed>|null */
+    public static function image(array $item): ?array
+    {
+        $url = ImageStorage::url($item);
+
+        if ($url === '') {
+            return null;
+        }
+
+        return array_filter([
+            '@type' => 'ImageObject',
+            'contentUrl' => \TinyCat\Http\LocalUrls::absolute($url),
+            'url' => \TinyCat\Http\LocalUrls::absolute($url),
+            'width' => max(0, (int) ($item['image_width'] ?? $item['width'] ?? 0)) ?: null,
+            'height' => max(0, (int) ($item['image_height'] ?? $item['height'] ?? 0)) ?: null,
+            'encodingFormat' => 'image/webp',
+            'caption' => ViewData::imageAlt($item),
+        ], static fn (mixed $value): bool => $value !== null && $value !== '');
     }
 }

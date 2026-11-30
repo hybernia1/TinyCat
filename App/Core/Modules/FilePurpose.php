@@ -14,7 +14,7 @@ final readonly class FilePurpose
 
     public static function current(string $id): RasterStorage|DocumentStorage
     {
-        foreach (Registrations::current()->entries->filePurposes as $purpose) {
+        foreach (Resources::registries()->entries->filePurposes as $purpose) {
             if ($purpose->id === $id) { return ($purpose->resolve)(); }
         }
         throw new \InvalidArgumentException('Unknown file purpose.');

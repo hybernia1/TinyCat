@@ -49,7 +49,8 @@ class Inbox
     {
         if ($userId < 1) { return []; }
         $query = \TinyCat\Database\Query::select('SELECT n.*, u.username AS actor_name, u.username AS actor_username, u.avatar_exists AS actor_avatar_exists,  u.avatar_version AS actor_avatar_version, u.updated_at AS actor_updated_at FROM notifications n LEFT JOIN users u ON u.id = n.actor_id')->where('n.user_id = ?', $userId);
-        if ($cursorAt !== '' && $cursorId > 0) { $query->where('(n.created_at < ? OR (n.created_at = ? AND n.id < ?))', $cursorAt, $cursorAt, $cursorId); }
+        [$condition, $params] = \TinyCat\Database\Query::seek(['n.created_at' => 'DESC', 'n.id' => 'DESC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
+        $query->where($condition, ...$params);
         return Types::hydrate($query->order('n.created_at DESC, n.id DESC')->limit(max(1, min(200, $limit)))->all());
     }
 
@@ -58,8 +59,6 @@ class Inbox
      */
     public static function page(int $userId, string $cursorAt = '', int $cursorId = 0): array
     {
-        $cursorAt = self::validCursor($cursorAt) ? $cursorAt : '';
-        $cursorId = max(0, $cursorId);
         $items = self::items($userId, self::PAGE_LIMIT + 1, $cursorAt, $cursorId);
         $hasMore = count($items) > self::PAGE_LIMIT;
 
@@ -156,11 +155,6 @@ class Inbox
         if ($id > 0 && $userId > 0) {
             \TinyCat\Database\Connection::delete('notifications', ['id' => $id, 'user_id' => $userId]);
         }
-    }
-
-    private static function validCursor(string $cursorAt): bool
-    {
-        return preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $cursorAt) === 1;
     }
 
     private static function pageUrl(string $cursorAt, int $cursorId): string

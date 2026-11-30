@@ -71,7 +71,7 @@ final class Pages
         $comments = $discussion['items'];
 
         $statusTitle = ViewData::status_meta_title($item);
-        $statusImageUrl = \TinyCat\Social\Posts\Images::status_image_url($item);
+        $statusImageUrl = \TinyCat\Social\Posts\ImageStorage::url($item);
 
         return PublicPages::resource('status', [
             'title' => $statusTitle,
@@ -86,7 +86,7 @@ final class Pages
                 'image_type' => $statusImageUrl !== '' ? 'image/webp' : '',
                 'image_width' => (int) ($item['image_width'] ?? 0),
                 'image_height' => (int) ($item['image_height'] ?? 0),
-                'image_alt' => $statusImageUrl !== '' ? \TinyCat\Social\Posts\Images::status_image_alt_text($item) : '',
+                'image_alt' => $statusImageUrl !== '' ? \TinyCat\Social\Posts\ViewData::imageAlt($item) : '',
                 'type' => 'article',
                 'published_time' => (string) ($item['published_at'] ?? ''),
                 'author' => \TinyCat\Http\LocalUrls::absolute(Profiles::author_url((int) ($item['author_id'] ?? 0))),

@@ -256,31 +256,15 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "users.table_user"}, "order": {"get": "sorting.username"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "common.role"}, "order": {"get": "sorting.role"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "common.updated"}, "order": {"get": "sorting.updated_at"}}
-                      },
-                      {
-                        "tag": "th",
-                        "attrs": {"class": "table-actions-cell", "scope": "col"},
-                        "children": [{"t": "common.actions"}]
-                      }
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "users.table_user"}, "order": {"get": "sorting.username"}},
+                    {"label": {"t": "common.role"}, "order": {"get": "sorting.role"}},
+                    {"label": {"t": "common.updated"}, "order": {"get": "sorting.updated_at"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell", "scope": "col"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -526,21 +510,21 @@
   "users/filter-form": {
     "tag": "form",
     "attrs": {
-      "class": "stack",
-      "method": "get",
-      "action": {"admin_ref": "core.users", "field": "endpoint"},
-      "data-api-method": "GET",
-      "data-ajax-form": "",
-      "data-ajax-target": {"admin_ref": "core.users", "field": "target"},
-      "data-history": {"admin_ref": "core.users", "field": "path"}
+      "use": "ui/filter-attributes",
+      "data": {
+        "url": {"admin_ref": "core.users", "field": "endpoint"},
+        "target": {"admin_ref": "core.users", "field": "target"},
+        "history": {"admin_ref": "core.users", "field": "path"}
+      }
     },
     "children": [
       {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": {"get": "filters.q"}}},
+      {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
       {
         "component": "ui/select",
         "data": {
           "label": {"t": "common.role"},
-          "attributes": {"class": "select", "name": "role", "disabled": null},
+          "attributes": {"class": "select", "name": "role"},
           "value": {"get": "filters.role"},
           "choices": {
             "options": {"get": "roles"},
@@ -557,7 +541,7 @@
         "component": "ui/select",
         "data": {
           "label": {"t": "common.status"},
-          "attributes": {"class": "select", "name": "status", "disabled": null},
+          "attributes": {"class": "select", "name": "status"},
           "value": {"get": "filters.status"},
           "choices": {
             "options": {"get": "statuses"},
@@ -589,7 +573,6 @@
           "attributes": {"class": "input", "name": "updated_to", "type": "date", "value": {"get": "filters.updated_to"}}
         }
       },
-      {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
       {"tag": "input", "attrs": {"type": "hidden", "name": "page", "value": "1"}}
     ]
   },

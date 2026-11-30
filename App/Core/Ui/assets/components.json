@@ -1,22 +1,18 @@
 {
-  "ui/menu-item": {
-    "each": [{"get": "attributes"}],
-    "as": "action",
-    "children": [
-      {
-        "tag": "a",
-        "attrs": {"get": "action"},
-        "when": {"get": "action.href"},
-        "children": [{"icon": {"get": "icon"}, "when": {"get": "icon"}}, {"get": "label"}]
-      },
-      {
-        "tag": "button",
-        "attrs": {"get": "action"},
-        "when": {"not": {"get": "action.href"}},
-        "children": [{"icon": {"get": "icon"}, "when": {"get": "icon"}}, {"get": "label"}]
-      }
-    ]
-  },
+  "ui/menu-item": [
+    {
+      "tag": "a",
+      "attrs": {"get": "attributes"},
+      "when": {"get": "attributes.href"},
+      "children": [{"icon": {"get": "icon"}, "when": {"get": "icon"}}, {"get": "label"}]
+    },
+    {
+      "tag": "button",
+      "attrs": {"get": "attributes"},
+      "when": {"not": {"get": "attributes.href"}},
+      "children": [{"icon": {"get": "icon"}, "when": {"get": "icon"}}, {"get": "label"}]
+    }
+  ],
   "ui/switcher": {
     "tag": "div",
     "attrs": {
@@ -27,19 +23,18 @@
     "children": [
       {
         "each": {"get": "items"},
-        "as": "option",
         "children": [
           {
             "tag": "a",
-            "attrs": {"get": "option.attributes"},
-            "when": {"get": "option.attributes.href"},
-            "children": [{"icon": {"get": "option.icon"}, "when": {"get": "option.icon"}}, {"get": "option.label"}]
+            "attrs": {"get": "entry.attributes"},
+            "when": {"get": "entry.attributes.href"},
+            "children": [{"icon": {"get": "entry.icon"}, "when": {"get": "entry.icon"}}, {"get": "entry.label"}]
           },
           {
             "tag": "button",
-            "attrs": {"get": "option.attributes"},
-            "when": {"not": {"get": "option.attributes.href"}},
-            "children": [{"icon": {"get": "option.icon"}, "when": {"get": "option.icon"}}, {"get": "option.label"}]
+            "attrs": {"get": "entry.attributes"},
+            "when": {"not": {"get": "entry.attributes.href"}},
+            "children": [{"icon": {"get": "entry.icon"}, "when": {"get": "entry.icon"}}, {"get": "entry.label"}]
           }
         ]
       }
@@ -293,13 +288,13 @@
   "ui/search-form": {
     "tag": "form",
     "attrs": {
-      "class": "admin-search-form",
-      "method": "get",
-      "action": {"get": "url"},
-      "data-api-method": "GET",
-      "data-ajax-form": "",
-      "data-ajax-target": {"get": "target"},
-      "data-history": {"get": "history"}
+      "use": "ui/filter-attributes",
+      "data": {
+        "url": {"get": "url"},
+        "target": {"get": "target"},
+        "history": {"get": "history"},
+        "class": "admin-search-form"
+      }
     },
     "children": [
       {
@@ -331,13 +326,13 @@
   "ui/per-page": {
     "tag": "form",
     "attrs": {
-      "class": "admin-per-page-form",
-      "method": "get",
-      "action": {"get": "url"},
-      "data-api-method": "GET",
-      "data-ajax-form": "",
-      "data-ajax-target": {"get": "target"},
-      "data-history": {"get": "history"}
+      "use": "ui/filter-attributes",
+      "data": {
+        "url": {"get": "url"},
+        "target": {"get": "target"},
+        "history": {"get": "history"},
+        "class": "admin-per-page-form"
+      }
     },
     "children": [
       {
@@ -356,22 +351,21 @@
             "attrs": {"class": "select select-sm", "name": "per_page", "data-submit-on-change": ""},
             "children": [
               {
-                "each": {"get": "choices"},
-                "as": "choice",
+                "each": [10, 25, 50, 100],
                 "children": [
                   {
                     "tag": "option",
                     "attrs": {
-                      "value": {"get": "_key"},
+                      "value": {"get": "entry"},
                       "selected": {
                         "if": [
-                          {"eq": [{"string": {"get": "_key"}}, {"string": {"get": "pagination.per_page"}}]},
+                          {"eq": [{"string": {"get": "entry"}}, {"string": {"get": "pagination.per_page"}}]},
                           true,
                           null
                         ]
                       }
                     },
-                    "children": [{"get": "choice"}]
+                    "children": [{"get": "entry"}]
                   }
                 ]
               }
@@ -415,8 +409,7 @@
                   "target": {"get": "target"},
                   "history": {"get": "history"},
                   "filters": {"get": "filters"},
-                  "pagination": {"get": "pagination"},
-                  "choices": {"10": "10", "25": "25", "50": "50", "100": "100"}
+                  "pagination": {"get": "pagination"}
                 }
               }
             ]
@@ -712,28 +705,6 @@
       }
     ]
   },
-  "ui/stat-card": {
-    "tag": "article",
-    "attrs": {"class": "stack stack-gap-4 min-w-0"},
-    "children": [
-      {
-        "tag": {"or": [{"get": "heading"}, "h3"]},
-        "attrs": {"class": "text-base m-0 cluster gap-2"},
-        "children": [{"icon": {"get": "icon"}, "when": {"get": "icon"}}, {"get": "label"}]
-      },
-      {
-        "tag": "p",
-        "attrs": {"class": "text-xl m-0"},
-        "when": {"not": {"eq": [{"get": "value"}, null]}},
-        "children": [
-          {"tag": "strong", "attrs": {"get": "value_attributes"}, "children": [{"get": "value"}]},
-          " ",
-          {"tag": "small", "attrs": {"class": "table-meta"}, "when": {"get": "unit"}, "children": [{"get": "unit"}]}
-        ]
-      },
-      {"tag": "p", "attrs": {"class": "table-meta m-0"}, "when": {"get": "note"}, "children": [{"get": "note"}]}
-    ]
-  },
   "ui/notice": {
     "tag": "div",
     "attrs": {
@@ -807,7 +778,6 @@
       {"tag": "div", "attrs": {"class": "popover-panel filter-menu-panel", "data-filter-panel": {"get": "id"}}}
     ]
   },
-  "ui/filter-content": {"tag": "form", "attrs": {"get": "attributes"}, "children": [{"slot": {"get": "body"}}]},
   "ui/list-summary": {
     "tag": "div",
     "attrs": {
@@ -1497,18 +1467,15 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {"tag": "th", "children": [{"t": "modules.module"}]},
-                      {"tag": "th", "children": [{"t": "common.status"}]},
-                      {"tag": "th", "children": [{"t": "modules.dependencies"}]},
-                      {"tag": "th", "attrs": {"class": "table-actions-cell"}, "children": [{"t": "common.actions"}]}
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "modules.module"}},
+                    {"label": {"t": "common.status"}},
+                    {"label": {"t": "modules.dependencies"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -1651,15 +1618,14 @@
       },
       "default": [null]
     },
-    "as": "input_icon",
     "children": [
       {
         "tag": "span",
         "attrs": {"class": "input-icon"},
-        "when": {"get": "input_icon"},
-        "children": [{"icon": {"get": "input_icon"}}, {"tag": "input", "attrs": {"get": "attributes"}}]
+        "when": {"get": "entry"},
+        "children": [{"icon": {"get": "entry"}}, {"tag": "input", "attrs": {"get": "attributes"}}]
       },
-      {"tag": "input", "attrs": {"get": "attributes"}, "when": {"not": {"get": "input_icon"}}}
+      {"tag": "input", "attrs": {"get": "attributes"}, "when": {"not": {"get": "entry"}}}
     ]
   },
   "ui/public-workspace": {
@@ -2027,11 +1993,6 @@
       }
     ]
   },
-  "ui/sort-column": {
-    "tag": "th",
-    "attrs": {"scope": "col", "aria-sort": {"get": "order.aria"}},
-    "children": [{"component": "ui/sort-heading", "data": {"label": {"get": "label"}, "order": {"get": "order"}}}]
-  },
   "ui/button": {
     "tag": "button",
     "attrs": {"get": "attributes"},
@@ -2039,9 +2000,8 @@
   },
   "ui/filter-attributes": {
     "or": [
-      {"get": "attributes"},
       {
-        "class": "stack",
+        "class": {"or": [{"get": "class"}, "stack"]},
         "method": "get",
         "action": {"get": "url"},
         "data-api-method": "GET",
@@ -2077,5 +2037,27 @@
         ]
       }
     ]
-  }
+  },
+  "ui/table-head": {
+    "tag": "thead",
+    "children": {
+      "tag": "tr",
+      "children": {
+        "each": {"get": "columns"},
+        "children": {
+          "tag": "th",
+          "attrs": {
+            "scope": "col",
+            "aria-sort": {"get": "entry.order.aria"},
+            "class": {"get": "entry.attributes.class"}
+          },
+          "children": {"component": "ui/sort-heading", "data": {"get": "entry"}}
+        }
+      }
+    }
+  },
+  "ui/filter-state": [
+    {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": {"get": "q"}}},
+    {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "per_page"}}}
+  ]
 }

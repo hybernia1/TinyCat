@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Ui\Admin;
 
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 use TinyCat\Support\Localization;
 
 /** Registry-backed statistics: owners load counts only when the widget or API requests them. */
@@ -12,7 +12,7 @@ final class Statistics
     public static function groups(): array
     {
         $result = [];
-        foreach (Registrations::current()->entries->statistics as $group) {
+        foreach (Resources::registries()->entries->statistics as $group) {
             try {
                 if ($group->visible !== null && !($group->visible)()) { continue; }
                 $result[] = ['id' => $group->id, 'label' => ($group->label)()];
@@ -25,7 +25,7 @@ final class Statistics
      * @return array<string, mixed> */
     public static function resource(string $id): array
     {
-        foreach (Registrations::current()->entries->statistics as $group) {
+        foreach (Resources::registries()->entries->statistics as $group) {
             if ($group->id !== $id) { continue; }
             try { $visible = $group->visible === null || ($group->visible)(); }
             catch (\Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure); $visible = false; }
@@ -45,7 +45,7 @@ final class Statistics
     public static function fieldLookup(): array
     {
         $result = [];
-        foreach (Registrations::current()->entries->statistics as $group) {
+        foreach (Resources::registries()->entries->statistics as $group) {
             foreach (($group->fields)() as $key => $field) {
                 $result[$group->id . '.' . $key] = $field;
             }

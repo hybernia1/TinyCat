@@ -80,7 +80,7 @@ for both initial HTML and AJAX. API serialization rejects presentation fields.
 Module-owned code-to-translation maps travel in external hashed assets. Clients
 use their current catalog and preserve server fallbacks for unknown codes.
 
-Administration reuses the dashboard's `ui/stat-card`, the shared
+Administration reuses the dashboard's `ui/dashboard-metrics`, the shared
 `ui/status-badge` and `ui/notice` components, and existing card, badge, alert and
 grid styles. Semantic colors come from the theme variables. Keep task-specific
 data in module components rather than creating parallel page-specific styles.

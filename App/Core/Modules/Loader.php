@@ -26,11 +26,12 @@ final readonly class Loader
     }
 
     /** Suspend unavailable modules and their dependents without changing saved activation.
+     * @param array{selection: array<string, string>, definitions: array<string, Definition>, errors: array<string, string>}|null $inventory
      * @param array<string, string> $selection
      * @return array<string, string> */
-    public static function availableSelection(string $root, array $selection): array
+    public static function availableSelection(string $root, array $selection, ?array $inventory = null): array
     {
-        return self::filterAvailable($selection, SourceModules::inventory($root));
+        return self::filterAvailable($selection, $inventory ?? SourceModules::inventory($root));
     }
 
     /** @param array<string, string> $selection
@@ -91,7 +92,7 @@ final readonly class Loader
     public function registries(?Catalog $selection = null): Registries
     {
         $catalog = $selection ?? $this->catalog;
-        return new Registries(($catalog->has('tinycat.ui') ? ['tinycat.ui' => \TinyCat\Core\Ui\Platform::contributions()] : []) + Providers::contributions($catalog));
+        return new Registries(Providers::contributions($catalog));
     }
 
     /** @return array<string, ModuleSchema> */

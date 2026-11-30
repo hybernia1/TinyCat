@@ -17,7 +17,7 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     $published = array_map(static fn (ModuleSchema $schema): ModuleSchema => tinycat_test_historical_schema($schema, rtrim($archive, '/')), $schemas);
     foreach (['tinycat.accounts' => 'App/Core/Identity/migrations/fresh-v4.php', 'tinycat.notifications' => 'App/Core/Notifications/migrations/fresh-v3.php'] as $id => $path) {
         $schema = $published[$id]; $file = $archive . $path;
-        $published[$id] = new ModuleSchema($schema->version, $schema->tables, require $file, $schema->migrations, new SchemaMigration($schema->version, $id . '.published-fresh', $file));
+        $published[$id] = new ModuleSchema($schema->version, $schema->tables, $schema->migrations, new SchemaMigration($schema->version, $id . '.published-fresh', $file));
     }
     $old = tinycat_test_database();
     ModuleSchemas::synchronize($old, $published);

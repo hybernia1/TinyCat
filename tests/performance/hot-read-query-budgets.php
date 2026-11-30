@@ -214,7 +214,7 @@ function exerciseStatus(): void
         throw new RuntimeException('Status fixture was not found.');
     }
 
-    \TinyCat\Social\Posts\Feed::status_preload_feed([$item]);
+    \TinyCat\Social\Posts\Resource::preloadPosts([$item], $user);
     $comments = \TinyCat\Social\Discussion\Comments::status_comments(1);
     \TinyCat\Social\Posts\Resource::comments($comments, $user);
     exerciseStatusImages([$item]);
@@ -277,8 +277,8 @@ function exerciseStatusImages(array $items): void
 {
     foreach ($items as $item) {
         if (!str_starts_with(\TinyCat\Social\Profiles\Profiles::avatarUrl((array) $item), '/avatar/initials/v3/')) { throw new RuntimeException('Feed projection lost canonical username initials.'); }
-        \TinyCat\Social\Posts\Images::status_image_url((array) $item);
-        \TinyCat\Social\Posts\Images::status_image_jsonld((array) $item);
+        \TinyCat\Social\Posts\ImageStorage::url((array) $item);
+        \TinyCat\Social\Posts\StructuredData::image((array) $item);
     }
 }
 

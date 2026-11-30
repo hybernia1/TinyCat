@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Discovery;
 
-use TinyCat\Core\Modules\{Registrations, Resources, SitemapSection};
+use TinyCat\Core\Modules\{Resources, SitemapSection};
 use TinyCat\Support\Cache;
 use TinyCat\Http\LocalUrls;
 use TinyCat\Support\Xml;
@@ -13,10 +13,10 @@ final class Sitemap
 {
     public const FILE_PATTERN = 'sitemap-[a-z][a-z0-9_-]{0,63}-[1-9][0-9]*[.]xml';
     /** @return list<string> */
-    public static function sections(): array { return array_map(static fn (SitemapSection $s): string => $s->id, Registrations::current()->entries->sitemaps); }
+    public static function sections(): array { return array_map(static fn (SitemapSection $s): string => $s->id, Resources::registries()->entries->sitemaps); }
     private static function section(string $id): SitemapSection
     {
-        foreach (Registrations::current()->entries->sitemaps as $s) { if ($s->id === $id) { return $s; } }
+        foreach (Resources::registries()->entries->sitemaps as $s) { if ($s->id === $id) { return $s; } }
         throw new \InvalidArgumentException('Sitemap section is not registered: ' . $id);
     }
     public static function hasSection(string $id): bool { return in_array($id, self::sections(), true); }
@@ -25,7 +25,7 @@ final class Sitemap
     /** @return array<string, int> */
     public static function pageCounts(): array
     {
-        return Cache::rememberArray('sitemap-page-counts-v2-' . Resources::fingerprint(), 60, static function (): array { $result = []; foreach (Registrations::current()->entries->sitemaps as $section) { $result[$section->id] = (int) ceil(max(0, ($section->count)()) / 1000); } return $result; });
+        return Cache::rememberArray('sitemap-page-counts-v2-' . Resources::fingerprint(), 60, static function (): array { $result = []; foreach (Resources::registries()->entries->sitemaps as $section) { $result[$section->id] = (int) ceil(max(0, ($section->count)()) / 1000); } return $result; });
     }
     /** @return list<array{url: string, last_modified: ?string, image_url?: string}> */
     public static function entries(string $id, int $limit, int $offset): array { return (self::section($id)->entries)(max(1, min(1000, $limit)), max(0, $offset)); }

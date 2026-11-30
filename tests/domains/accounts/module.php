@@ -43,15 +43,15 @@ $modules = TinyCat\Core\Modules\Loader::load($workspace);
 TinyCat\Core\Runtime\Application::boot(new TinyCat\Core\Runtime\Context(locale: static fn (): string => 'en'), $modules);
 $assert(TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']->tables === ['users', 'password_reset_tokens'], 'Accounts owns only account tables');
 $assert(array_keys(TinyCat\Core\Identity\Participants::current()) === ['tinycat.accounts'], 'Only selected lifecycle providers are resolved');
-$assert(TinyCat\Core\Modules\Registrations::current()->owner('maintenance', 'orphan_avatar_files') === 'tinycat.accounts', 'Stable avatar maintenance has its new owner');
+$assert(TinyCat\Core\Modules\Resources::registries()->owner('maintenance', 'orphan_avatar_files') === 'tinycat.accounts', 'Stable avatar maintenance has its new owner');
 $pdo = \tinycat_test_database();
 
 TinyCat\Database\Connection::set($pdo);
 $assert(!TinyCat\Core\Identity\ServiceProvider::ready(), 'Missing account schema is unready without DDL at startup');
-TinyCat\Core\Identity\Schema::install($pdo); TinyCat\Core\Security\Schema::install($pdo);
-TinyCat\Core\Identity\Schema::install($pdo); // Fresh install is safe to repeat.
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.security' => \TinyCat\Core\Security\ServiceProvider::schemas()['tinycat.security']]);
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]); // Fresh install is safe to repeat.
 $tables = $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
-$assert($tables === ['ip_action_limits', 'password_reset_tokens', 'users'], 'Fresh assembly creates no social, bot or content tables');
+$assert($tables === ['ip_action_limits', 'migrations', 'password_reset_tokens', 'users'], 'Fresh assembly creates only account/security tables and their shared migration journal');
 $pdo = \tinycat_test_database($workspace . '/accounts.database.json');
 
 TinyCat\Database\Connection::set($pdo);
@@ -187,12 +187,12 @@ try {
     [$status] = $request('/api/settings', 'PATCH', ['settings' => ['site.public_enabled' => true]], 'admin');
     $assert($status === 200, 'Core-only settings can reopen the public surface without a build');
     // Use the same physical copy (without Social) to exercise shared inbox/health services.
-    \TinyCat\Core\Notifications\Schema::install($pdo);
+    \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.notifications' => \TinyCat\Core\Notifications\ServiceProvider::schemas()['tinycat.notifications']]);
     $foreignTables = array_column($pdo->query("SELECT REFERENCED_TABLE_NAME AS `table` FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notifications' AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(PDO::FETCH_ASSOC), 'table');
     $assert(array_diff($foreignTables, ['users']) === [], 'Fresh inbox has no foreign keys to publication or social tables');
-    $savedRegistries = \TinyCat\Core\Modules\Registrations::current();
+    $savedRegistries = \TinyCat\Core\Modules\Resources::registries();
     $orderType = new \TinyCat\Core\Modules\NotificationType('fixture.order', static fn (array $rows): array => $rows, static fn (array $row): string => '/orders/' . (int) json_decode((string) $row['payload_json'], true)['order_id']);
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture.platform' => new \TinyCat\Core\Modules\Contributions(notificationTypes: [$orderType, ...\TinyCat\Core\Tasks\Health\Alerts::types()], tasks: [\TinyCat\Core\Tasks\Health\Inspection::scheduledTask()])]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture.platform' => new \TinyCat\Core\Modules\Contributions(notificationTypes: [$orderType, ...\TinyCat\Core\Tasks\Health\Alerts::types()], tasks: [\TinyCat\Core\Tasks\Health\Inspection::scheduledTask()])]));
     $notice = \TinyCat\Core\Notifications\Delivery::record(1, 'fixture.order', 'order:42', payload: ['order_id' => 42]);
     $assert($notice['created'] && \TinyCat\Core\Notifications\Inbox::open($notice['id'], 1) === '/orders/42', 'Opaque non-publication subjects work without Social');
     $duplicate = \TinyCat\Core\Notifications\Delivery::record(1, 'fixture.order', 'order:42', payload: ['order_id' => 42], refresh: false);
@@ -202,9 +202,9 @@ try {
     $inspection = \TinyCat\Core\Tasks\Execution::run('site-health', [], 'admin', 1)['tasks']['site-health'];
     $assert($inspection['ok'] && $inspection['changed'] === 1, 'Health delivers to the active administrator without Social or fake actors');
     $assert(\TinyCat\Core\Notifications\Inbox::items(1)[0]['actor_id'] === null, 'Inbox lists actorless system notices without social tables');
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries());
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries());
     $assert(\TinyCat\Core\Notifications\Inbox::open($notice['id'], 1) === '/notifications', 'Inactive subject owner falls back safely');
-    \TinyCat\Core\Modules\Registrations::configure($savedRegistries);
+    \TinyCat\Core\Modules\Resources::configureRegistries($savedRegistries);
 
     [$status] = $request('/api/users/1', 'DELETE', [], 'admin'); $assert($status === 409, 'Primary administrator remains protected');
     [$status] = $request('/api/users/2', 'DELETE', [], 'admin'); $assert($status === 200, 'Selected account lifecycle supports deletion without social tables');

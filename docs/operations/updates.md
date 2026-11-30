@@ -15,9 +15,20 @@ Routine release changes belong in [CHANGELOG](../../CHANGELOG.md). The historica
 sections retained here describe still-relevant upgrade prerequisites and recovery;
 apply those packages from their original signed releases, not today's builder.
 
+Development sources now target module PHP API 2 for the next major release.
+This is not a 10.0.x hotfix: publish a matching Social package requiring that new
+core version. Existing API 1 modules remain recorded with their data and saved
+activation, but runtime suspends them until replacement. Rehearse the actual
+published Core 10.0.1 / Social 10.0.0 pair, including the original loaded updater
+classes, followed by module replacement and independent latest-operation rollback.
+The next major requires completed 10.0.1: the original 10.0.0 asset worker still
+loads the saved module selection strictly and cannot complete an API 2 transition.
+The signed minimum rejects that direct path before mutation; install the immutable
+10.0.1 correction first. Published 10.0.1 retains its original 9.3.1 minimum.
+
 ## Supported update baseline
 
-Current packages require completed **9.3.1 or newer**,
+Development packages for the next major require completed **10.0.1 or newer**,
 PHP 8.4 and
 MySQL/MariaDB through `pdo_mysql`. The release builder takes the minimum from
 `TinyCat\Support\Version::MINIMUM_UPDATE` and rejects a lower minimum or
@@ -43,7 +54,8 @@ For older sites, use the immutable signed releases in this order:
 | Completed 6.0.10–8.0.13 | Prepare the [rescue launcher](#retiring-the-autoload-facade) on 6.0.10, then install the signed 8.0.14 HTTP metadata reader bridge. |
 | Completed 8.0.14–9.0.4 | Matching signed Core/Social 9.0.5 and its explicit retirement lifecycle. |
 | Completed 9.0.5–9.3.0 | The signed 9.3.1 bridge before 10.0.1. Observe the Social/core handoff below. |
-| Completed 9.3.1 or newer | Current artifact for the same product and compatible module replacements. |
+| Completed 9.3.1–10.0.0 | Complete the Social/core handoff below where needed, then install published Core 10.0.1 before the next major. |
+| Completed 10.0.1 or newer | Current artifact for the same product and compatible module replacements. |
 
 If a historical 9.0.2 asset transition stopped with `Asset transition failed`
 and an undefined `ctype_*` function, retain maintenance, restore the backup

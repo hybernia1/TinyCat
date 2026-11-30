@@ -4,9 +4,9 @@ $root = getenv('TINYCAT_EXPORT_FIXTURE_ROOT');
 if (!is_string($root) || $root === '') { throw new RuntimeException('Missing export fixture root.'); }
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
 use TinyCat\Core\Exports\{Service, Context};
-use TinyCat\Core\Modules\{Loader, Resources, Registrations};
+use TinyCat\Core\Modules\{Loader, Resources};
 $loader = Loader::fromSelection($root, ['fixture.exports' => 'App/Modules/ExportFixture/module.json']);
-Resources::configure($loader->catalog); Registrations::configure($loader->registries());
+Resources::configure($loader->catalog); Resources::configureRegistries($loader->registries());
 try {
     $actor = ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Bearer fixture-admin' ? ['role' => 'admin'] : null;
     $result = Service::generate('fixture.table', new Context($actor));

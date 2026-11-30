@@ -16,9 +16,7 @@ $replacement = <<<'PHP'
     {
         $root = dirname(__DIR__);
         $fresh = new \TinyCat\Core\Modules\SchemaMigration(2, 'fixture.addon.fresh-v2', $root . '/migrations/fresh-v2.php');
-        return ['fixture.addon' => new \TinyCat\Core\Modules\ModuleSchema(2, ['lifecycle_addon'], static function (\PDO $pdo) use ($root): void {
-            $apply = require $root . '/migrations/fresh-v2.php'; $apply($pdo);
-        }, [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.addon.1', null, '@@CHECKSUM@@'),
+        return ['fixture.addon' => new \TinyCat\Core\Modules\ModuleSchema(2, ['lifecycle_addon'], [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.addon.1', null, '@@CHECKSUM@@'),
             new \TinyCat\Core\Modules\SchemaMigration(2, 'fixture.addon.2', $root . '/migrations/2.php')], $fresh)];
     }
 

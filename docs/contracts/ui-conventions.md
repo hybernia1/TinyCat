@@ -75,9 +75,16 @@ Zobrazení uloženého avataru používá `ui/avatar`; klikací ovladače mohou 
 se nepřidávají. Editor uploadu vlastní rozpracovaný obrázek, oba vstupy do
 úpravy avataru používají tentýž resource editor.
 
-Řaditelná záhlaví tabulek používají `ui/sort-column` s `label` a `order`.
-Komponenta vlastní buňku `th`, `scope`, `aria-sort` a skládá `ui/sort-heading`;
+Záhlaví tabulky skládá `ui/table-head` z `columns`: každý sloupec má `label`,
+řaditelný také `order`; běžný může předat `attributes.class`. Všechny buňky
+používají `scope="col"`; bez pořadí se zobrazí obyčejný text místo řadicího odkazu.
+Core vlastní buňky `th`, `aria-sort` a skládání `ui/sort-heading`;
 vlastník dodává pořadí a URL.
+Statické sloupce a vazby zůstávají v katalogu vlastníka, data řazení připravuje
+stávající `sortHeadings()`. Nepřidávej druhou definici sloupců do API ani JS.
+Skrytý vyhledávací a stránkovací stav filtrovacího formuláře vykresluje
+`ui/filter-state` z `q` a `per_page`; atributy formuláře poskytuje
+`ui/filter-attributes`. Konkrétní pole, názvy parametrů a oprávnění vlastní funkce.
 
 Řádky s avatarem používají `.identity-row` a `.identity-copy` ze společného
 `identity-rows.css`. Varianta `identity-row-compact` odvozuje avatar z

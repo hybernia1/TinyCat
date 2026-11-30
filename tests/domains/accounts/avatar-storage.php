@@ -12,12 +12,12 @@ $copy = static function (string $from, string $to) use (&$copy): void {
 };
 $copy($source . '/App', $root . '/App');
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
-use TinyCat\Core\Identity\{Avatar, Avatars, Schema};
+use TinyCat\Core\Identity\{Avatar, Avatars, ServiceProvider};
 use TinyCat\Database\{Connection, ModuleSchemas};
 $checks = 0;
 $assert = static function (bool $ok, string $message) use (&$checks): void { $checks++; if (!$ok) { throw new RuntimeException($message); } };
 $db = \tinycat_test_database($root . '/avatars.database.json');
-Connection::set($db); ModuleSchemas::install($db, ['tinycat.accounts' => Schema::schema()]);
+Connection::set($db); ModuleSchemas::install($db, ['tinycat.accounts' => ServiceProvider::schemas()['tinycat.accounts']]);
 $db->exec("INSERT INTO users (id, username, avatar_exists) VALUES (1, 'retained', 1)");
 mkdir($root . '/uploads/avatars', 0700, true); $legacy = $root . '/uploads/avatars/1.webp'; file_put_contents($legacy, 'legacy');
 $assert(str_starts_with(Avatars::user_avatar_url(Connection::find('users', ['id' => 1])), '/uploads/avatars/1.webp?'), 'Legacy database references keep their public path');
@@ -73,7 +73,7 @@ if (is_file($configFile) && in_array('mysql', PDO::getAvailableDrivers(), true))
     $server->exec('CREATE DATABASE ' . $name . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
     try {
         $mysql = new PDO($dsn . ';dbname=' . $name, $settings['user'], $settings['password'], $options);
-        ModuleSchemas::install($mysql, ['tinycat.accounts' => Schema::schema()]);
+        ModuleSchemas::install($mysql, ['tinycat.accounts' => ServiceProvider::schemas()['tinycat.accounts']]);
         $mysql->exec("INSERT INTO users (id, username, avatar_exists, bio) VALUES (1, 'retained', 1, 'retained')");
         // A real competing worker prepares its immutable bytes before waiting for users row lock.
         Connection::set($mysql); file_put_contents($legacy, 'legacy current image');

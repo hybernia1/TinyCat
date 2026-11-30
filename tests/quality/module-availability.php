@@ -57,7 +57,7 @@ mkdir($directory . '/migrations', 0700);
 file_put_contents($directory . '/migrations/1.php', <<<'PHP'
 <?php return static function (PDO $pdo): void { $pdo->exec('CREATE TABLE local_notes (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, body TEXT)'); };
 PHP);
-file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.localnotes', 'httpNamespace' => 'local-notes', 'namespace' => 'Fixture\\LocalNotes\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
+file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.localnotes', 'httpNamespace' => 'local-notes', 'namespace' => 'Fixture\\LocalNotes\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
 file_put_contents($directory . '/src/Module.php', <<<'PHP'
 <?php
 namespace Fixture\LocalNotes;
@@ -68,14 +68,14 @@ final class Module implements \TinyCat\Core\Modules\Module, \TinyCat\Core\Module
     public static function schemas(): array
     {
         $file = dirname(__DIR__) . '/migrations/1.php';
-        return ['fixture.localnotes' => new \TinyCat\Core\Modules\ModuleSchema(1, ['local_notes'], require $file, [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.localnotes.initial', $file)])];
+        return ['fixture.localnotes' => new \TinyCat\Core\Modules\ModuleSchema(1, ['local_notes'], [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.localnotes.initial', $file)])];
     }
 }
 PHP);
 
 $dependent = $root . '/App/Modules/LocalDependent';
 mkdir($dependent, 0700);
-file_put_contents($dependent . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.dependent', 'namespace' => 'Fixture\\Dependent\\', 'requires' => ['fixture.localnotes']], JSON_THROW_ON_ERROR));
+file_put_contents($dependent . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.dependent', 'namespace' => 'Fixture\\Dependent\\', 'requires' => ['fixture.localnotes']], JSON_THROW_ON_ERROR));
 $snapshot = Administration::snapshot();
 $assert(in_array('fixture.localnotes', array_column($snapshot['items'], 'id'), true), 'A copied module appears without editing a central list');
 $assert(!is_file($directory . '/src/loaded') && !is_file($root . '/' . PackageRegistry::FILE), 'Discovery loads no module PHP and writes no package registry');
@@ -83,16 +83,19 @@ $assert(!Loader::load($root)->catalog->has('fixture.localnotes'), 'A copied modu
 $result = Administration::change('fixture.dependent', true, $snapshot['revision']);
 $assert(in_array('fixture.localnotes', $result['active'], true) && in_array('fixture.dependent', $result['active'], true) && Loader::load($root)->catalog->has('fixture.localnotes'), 'Explicit activation registers and enables a copied module');
 $assert(isset(PackageRegistry::read($root)['fixture.localnotes']), 'Activation retains local ownership for updates and rollback');
+$historicalPackage = PackageRegistry::read($root)['fixture.localnotes'];
+$historicalPackage['manifest']['coreApi'] = 1;
+$assert(\TinyCat\Core\Modules\ModulePackage::validate($historicalPackage)['manifest']['coreApi'] === 1, 'Stored package metadata remains readable independently of PHP API compatibility');
 $pdo->exec("INSERT INTO local_notes VALUES (1, 'Keep this record')");
 $savedState = file_get_contents($root . '/storage/deployment.json');
 $savedPackages = file_get_contents($root . '/' . PackageRegistry::FILE);
 $manifest = file_get_contents($directory . '/module.json');
 $selection = Deployment::selection($root, []);
 $incompatible = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
-$incompatible['format'] = 1;
+$incompatible['coreApi'] = 1;
 file_put_contents($directory . '/module.json', json_encode($incompatible, JSON_THROW_ON_ERROR));
 try { Loader::fromSelection($root, $selection); $assert(false, 'Explicit invalid selections must remain strict'); }
-catch (InvalidArgumentException) { $assert(true, 'The removed manifest format is still rejected'); }
+catch (InvalidArgumentException) { $assert(true, 'The previous module PHP API is rejected before loading its provider'); }
 // Model a parent updater that selected modules before replacing core sources.
 // The fresh worker must resolve availability itself, just like HTTP boot.
 \TinyCat\Support\AssetCompiler::rebuild($selection, \TinyCat\Support\Version::CURRENT);

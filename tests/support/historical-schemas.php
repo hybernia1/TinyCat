@@ -23,5 +23,5 @@ function tinycat_test_historical_schema(ModuleSchema $schema, string $archive): 
         if ($file !== null && !hash_equals(ModuleSchemas::migrationChecksum($migration), ModuleSchemas::checksum($file))) { throw new RuntimeException('Historical fixture checksum mismatch.'); }
         $migrations[] = $file === null ? $migration : new SchemaMigration($migration->version, $migration->id, $file, ModuleSchemas::migrationChecksum($migration));
     }
-    return new ModuleSchema($schema->version, $schema->tables, $schema->install, $migrations, $schema->baseline, $schema->repairOnInstall, $schema->gateRoutes);
+    return new ModuleSchema($schema->version, $schema->tables, $migrations, $schema->baseline, $schema->gateRoutes);
 }

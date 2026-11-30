@@ -95,8 +95,8 @@ final class Actions
         $draft = self::status_draft();
         $userId = (int) ($user['id'] ?? 0);
         $body = $draft->body;
-        $imageFile = \TinyCat\Social\Posts\Images::status_image_uploaded_file();
-        $hasImage = $imageFile !== null;
+        $imageFile = \TinyCat\Http\Request::current()->files()['image'] ?? null;
+        $hasImage = is_array($imageFile) && (int) ($imageFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
 
         if (trim($body) === '' && !$hasImage) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_required'), 422, 'status_required', [
@@ -119,7 +119,7 @@ final class Actions
             $image = $hasImage ? \TinyCat\Social\Posts\ImageStorage::current()->upload((array) $imageFile) : null;
         } catch (LengthException) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_compression'), 422, 'status_image_compression');
-        } catch (\TinyCat\Core\Files\InvalidImage $error) {
+        } catch (\TinyCat\Core\Files\InvalidFile $error) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_invalid', ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]), 422, 'status_image_invalid', [], ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]);
         }
 
@@ -249,8 +249,8 @@ final class Actions
         $draft = self::status_draft();
         $payload = $draft->payload();
         $body = $payload['body'];
-        $imageFile = \TinyCat\Social\Posts\Images::status_image_uploaded_file();
-        $hasNewImage = $imageFile !== null;
+        $imageFile = \TinyCat\Http\Request::current()->files()['image'] ?? null;
+        $hasNewImage = is_array($imageFile) && (int) ($imageFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
         $removeImage = in_array(\TinyCat\Http\Request::current()->input('remove_image', null), [true, 1, '1', 'true', 'on'], true);
 
         if ($hasNewImage && !\TinyCat\Social\Posts\ImageStorage::current()->policy->enabled) {
@@ -266,7 +266,7 @@ final class Actions
             $newImage = $hasNewImage ? \TinyCat\Social\Posts\ImageStorage::current()->upload((array) $imageFile) : null;
         } catch (LengthException) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_compression'), 422, 'status_image_compression');
-        } catch (\TinyCat\Core\Files\InvalidImage $error) {
+        } catch (\TinyCat\Core\Files\InvalidFile $error) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_image_invalid', ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]), 422, 'status_image_invalid', [], ['size' => (ImageStorage::current()->policy->maxBytes / 1024)]);
         }
 

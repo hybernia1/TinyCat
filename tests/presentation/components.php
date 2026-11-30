@@ -18,7 +18,7 @@ $database->exec('CREATE TABLE social_post_images (content_id INT UNSIGNED, path 
 $database->exec('CREATE TABLE social_post_likes (content_id INT UNSIGNED, user_id INT UNSIGNED)');
 $database->exec('CREATE TABLE social_comment_likes (comment_id INT UNSIGNED, user_id INT UNSIGNED)');
 \TinyCat\Database\Connection::set($database);
-\TinyCat\Core\Settings\Schema::install($database);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
 (new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, []);
 $admin = ['id' => 1, 'username' => 'Admin <unsafe>', 'role' => 'admin', 'status' => 'active', 'avatar_exists' => 0];
 $member = ['id' => 2, 'username' => 'Member', 'role' => 'user', 'status' => 'active', 'avatar_exists' => 0];
@@ -185,10 +185,10 @@ $assert(str_contains($accounts, '/api/social/bots/accounts'), 'Bot accounts reta
 $item = ['id' => 7, 'likes_count' => 2, 'comments_count' => 1];
 $actions = \TinyCat\Core\Ui\Components::render('status/actions', ['item' => \TinyCat\Social\Posts\Resource::post($item, $member), 'open_modal' => true]);
 $assert(str_contains($actions, 'action="/api/social/statuses/7/likes/me"'), 'Status reactions use the resource action.');
-$form = \TinyCat\Core\Ui\Components::render('status/comment-form', ['content_id' => 7, 'constraints' => \TinyCat\Social\Posts\Resource::constraints(), 'viewer' => \TinyCat\Social\Profiles\Profiles::resource($member), 'parent_id' => 0, 'mention' => '']);
+$form = \TinyCat\Core\Ui\Components::render('publishing/comment-form', ['api_base' => '/api/social/statuses/7', 'suggest_url' => '/api/social/search/suggestions', 'content_id' => 7, 'constraints' => \TinyCat\Social\Posts\Resource::constraints(), 'viewer' => \TinyCat\Social\Profiles\Profiles::resource($member), 'parent_id' => 0, 'mention' => '']);
 $assert(str_contains($form, 'action="/api/social/statuses/7/comments"') && str_contains($form, 'status-comment-input-shell'), 'Comment forms preserve the API action and editor structure.');
 foreach ([null, 0, 20] as $parentId) {
-    $commentForm = \TinyCat\Core\Ui\Components::render('status/comment-form', ['content_id' => 7, 'constraints' => \TinyCat\Social\Posts\Resource::constraints(), 'viewer' => \TinyCat\Social\Profiles\Profiles::resource($member), 'parent_id' => $parentId]);
+    $commentForm = \TinyCat\Core\Ui\Components::render('publishing/comment-form', ['api_base' => '/api/social/statuses/7', 'suggest_url' => '/api/social/search/suggestions', 'content_id' => 7, 'constraints' => \TinyCat\Social\Posts\Resource::constraints(), 'viewer' => \TinyCat\Social\Profiles\Profiles::resource($member), 'parent_id' => $parentId]);
     $assert(str_contains($commentForm, 'name="parent_id" value="' . ($parentId ?? 0) . '"'), 'Comment forms submit a numeric zero for root comments and preserve reply parent IDs.');
 }
 $discussionForm = \TinyCat\Core\Ui\Components::render('publishing/comment-form', ['content_id' => 7, 'api_base' => '/api/articles/7', 'viewer' => \TinyCat\Social\Profiles\Profiles::resource($member)]);
@@ -207,11 +207,19 @@ $combinedScheduler = \TinyCat\Core\Ui\Components::render('scheduler/page', ['tar
 $assert(str_contains($combinedScheduler, 'id="scheduler-list"') && str_contains($combinedScheduler, 'data-history-fixture') && !str_contains($combinedScheduler, '<details') && !str_contains($combinedScheduler, 'fixture-token'), 'The task page renders only its independently refreshed list, without hidden connection details or credentials.');
 $rotationHtml = \TinyCat\Core\Ui\Components::render('scheduler/actions');
 $runDetailHtml = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => ['id' => 99, 'task' => 'cleanup', 'status' => 'completed', 'started_at' => '2026-11-24T01:00:00Z', 'finished_at' => '2026-11-24T01:00:01Z', 'duration_ms' => 1000, 'mode' => 'cli', 'actor' => ['username' => 'operator'], 'options' => ['cleanup_batch' => 50], 'summary' => ['count' => 0, 'changed' => 0]]]);
-$httpRun = \TinyCat\Core\Tasks\Health\Inspection::detail(['id' => 100, 'task' => 'site-health', 'summary' => ['health' => ['checks' => [['id' => 'http', 'status' => 'critical', 'duration_ms' => 12, 'metrics' => ['total_ms' => 12], 'limits' => ['ttfb_warning_ms' => 800, 'ttfb_critical_ms' => 1800]]]]]]);
-$httpRunReport = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => $httpRun]);
+$httpRun = \TinyCat\Core\Tasks\Health\Inspection::details(['id' => 100, 'task' => 'site-health', 'summary' => ['health' => ['checks' => [['id' => 'http', 'status' => 'critical', 'duration_ms' => 12, 'metrics' => ['total_ms' => 12], 'limits' => ['ttfb_warning_ms' => 800, 'ttfb_critical_ms' => 1800]]]]]]);
+$httpRunReport = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => ['details' => $httpRun]]);
 $assert(str_contains($httpRunReport, '>12</span>') && !str_contains($httpRunReport, '800') && !str_contains($httpRunReport, '1800'), 'The common run detail shows diagnostic measurements through shared tables without repeating configured thresholds.');
 $otherRunReport = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => ['id' => 101, 'task' => 'fixture.other', 'summary' => [], 'details' => [['title' => 'Other <task>', 'rows' => [['name' => 'Metric', 'value' => '<unsafe>']]]]]]);
 $assert(str_contains($otherRunReport, 'Other &lt;task&gt;') && str_contains($otherRunReport, '&lt;unsafe&gt;') && !str_contains($otherRunReport, '<unsafe>'), 'Any task can use the existing run modal and safe shared detail table without a task-specific component catalog.');
+$feedDetails = \TinyCat\Social\Bots\Resource::details(['id' => 102, 'summary' => [
+    'summary' => ['posted' => 3, 'skipped' => 1],
+    'sources' => [['source_id' => 7, 'source_name' => 'Archived <source>', 'status' => 'error', 'error' => 'Failure <unsafe>']],
+    'skipped_items' => [['source_id' => 7, 'code' => 'status_required', 'params' => [], 'item_hash' => 'hash-<unsafe>']],
+]]);
+$feedReport = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => ['id' => 102, 'details' => $feedDetails]]);
+$assert(count($feedDetails) === 3 && str_contains($feedReport, 'Archived &lt;source&gt;') && str_contains($feedReport, 'Failure &lt;unsafe&gt;') && str_contains($feedReport, 'hash-&lt;unsafe&gt;') && !str_contains($feedReport, '<unsafe>'), 'Feed task details retain archived sources, counters, skipped hashes and escaped failures through the shared renderer without querying retained source runs.');
+$assert($feedDetails[2]['rows'][0]['badge'] && $feedDetails[2]['rows'][0]['tone'] === 'critical', 'Feed diagnostics retain the source failure status decoration in common detail rows.');
 $assert(!str_contains($runDetailHtml, 'class="card"') && str_contains($runDetailHtml, '<details class="disclosure-item">') && str_contains($runDetailHtml, '>99</dd>') && str_contains($runDetailHtml, 'operator') && str_contains($runDetailHtml, '>50</dd>'), 'Run details keep execution metadata and options inside a collapsed disclosure without nested cards.');
 $assert(!str_contains($schedulerHtml, '/api/scheduler/tokens') && str_contains($rotationHtml, 'action="/api/scheduler/tokens"') && str_contains($rotationHtml, 'data-confirm=') && str_contains($rotationHtml, 'name="_csrf"'), 'The resource dialog rotation action retains confirmation and CSRF without duplication in access details.');
 $assert($schedulerXPath->query('//section/header')->length === 0 && $schedulerXPath->query('//section/p//*[@data-help]')->length === 0 && $schedulerXPath->query('//section//*[@class="field"]//*[@data-help]')->length >= 2 && $schedulerXPath->query('//details')->length === 0, 'Configuration tabs omit duplicate headings and retain contextual field and scheduling hints.');
@@ -304,6 +312,20 @@ foreach (['/uploads/avatars/member.webp', ''] as $avatarUrl) {
     $identityHtml = \TinyCat\Core\Ui\Components::render('users/identity-row', ['user' => ['id' => 17, 'username' => 'Member <unsafe>', 'status' => 'waiting', 'avatar_url' => $avatarUrl]]);
     $assert(str_contains($identityHtml, 'avatar sm') && str_contains($identityHtml, 'data-avatar-user-id="17"') && str_contains($identityHtml, 'Member &lt;unsafe&gt;'), 'Shared account cells preserve avatar identity and escaped names.');
     $assert($avatarUrl === '' ? !str_contains($identityHtml, '<img') && str_contains($identityHtml, 'avatar-fallback') : str_contains($identityHtml, 'src="' . $avatarUrl . '"'), 'Shared account cells render uploaded avatars or the existing fallback.');
+}
+$runFilter = \TinyCat\Core\Ui\Components::render('bots/run-filter-form', ['api_url' => '/api/social/bots/1/runs', 'filters' => [], 'sources' => []]);
+$assert(str_contains($runFilter, 'data-ajax-target="#bot-detail-runs-list"') && !str_contains($runFilter, '#bot-detail-posts-list'), 'Run filters fall back to their own list when no target is supplied.');
+$runFilter = \TinyCat\Core\Ui\Components::render('bots/run-filter-form', ['api_url' => '/api/social/bots/1/runs', 'list_target' => '#custom-runs', 'filters' => [], 'sources' => []]);
+$assert(str_contains($runFilter, 'data-ajax-target="#custom-runs"'), 'Run filters preserve an explicit list target.');
+foreach ([['', ''], ['Alice', ''], ['', 'Excerpt'], ['Alice', 'Excerpt']] as [$author, $excerpt]) {
+    $item = ['id' => 7, 'context' => ['author' => $author, 'excerpt' => $excerpt]];
+    $contextKey = $author !== '' ? ($excerpt !== '' ? 'author_excerpt' : 'author') : ($excerpt !== '' ? 'excerpt' : 'for');
+    $permalinkKey = $author !== '' ? ($excerpt !== '' ? 'context' : 'author') : ($excerpt !== '' ? 'excerpt' : 'for');
+    $values = ['author' => $author, 'excerpt' => $excerpt, 'id' => 7];
+    foreach ([false => 'account.status_context_' . $contextKey, true => 'account.status_permalink_' . $permalinkKey] as $permalink => $key) {
+        $label = \TinyCat\Core\Ui\Components::render('status/context', ['item' => $item, 'permalink' => (bool) $permalink]);
+        $assert(html_entity_decode($label, ENT_QUOTES | ENT_HTML5, 'UTF-8') === \TinyCat\Support\Localization::t($key, $values), 'Shared context preserves the action and permalink wording for every author/excerpt combination.');
+    }
 }
 restore_error_handler();
 foreach ([['onclick' => 'alert(1)'], ['style' => 'color:red'], ['srcdoc' => '<script>bad</script>'], ['src' => 'javascript:alert(1)'], ['formaction' => "java\nscript:alert(1)"], ['src' => 'data:text/html,bad']] as $attributes) {

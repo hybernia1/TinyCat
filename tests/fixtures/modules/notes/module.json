@@ -1,7 +1,7 @@
 {
   "format": 2,
   "id": "demo.notes",
-  "coreApi": 1,
+  "coreApi": 2,
   "namespace": "TinyCat\\Modules\\PilotNotes\\",
   "requires": [
     "tinycat.scheduler"

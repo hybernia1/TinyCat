@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Http;
 
 /** An explicitly safe public failure. Numeric codes on other exceptions are not HTTP statuses. */
-final class HttpException extends \InvalidArgumentException
+final class HttpException extends \Exception
 {
     /** @param array<string, mixed> $details */
     public function __construct(

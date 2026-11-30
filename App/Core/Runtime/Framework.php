@@ -42,12 +42,13 @@ final class Framework
             if (count($ids) !== count($required) || array_diff($ids, $required) !== [] || array_diff($required, $ids) !== []) { throw new \RuntimeException('The framework registry must contain every mandatory capability exactly once.'); }
         }
         foreach ([
-            'support' => ['Support', ['translations' => 'App/Core/Support/lang', 'templates' => 'App/Core/Support/templates', 'migrations' => 'App/Core/Tasks/migrations']],
-            'ui' => ['Core\\Ui', ['assets' => 'App/Core/Ui/assets/module.json', 'components' => 'App/Core/Ui/assets/components.json', 'translations' => 'App/Core/Ui/lang', 'templates' => 'App/Core/Ui/templates']],
-            'admin' => ['Core\\Admin', ['assets' => 'App/Core/Ui/assets/admin/module.json', 'components' => 'App/Core/Ui/assets/admin/components.json']],
-        ] as $id => [$namespace, $resources]) {
+            'support' => ['Support', ['translations' => 'App/Core/Support/lang', 'templates' => 'App/Core/Support/templates', 'migrations' => 'App/Core/Tasks/migrations'], []],
+            'ui' => ['Core\\Ui', ['assets' => 'App/Core/Ui/assets/module.json', 'components' => 'App/Core/Ui/assets/components.json', 'translations' => 'App/Core/Ui/lang', 'templates' => 'App/Core/Ui/templates'], ['contributions' => \TinyCat\Core\Ui\Platform::class]],
+            'admin' => ['Core\\Admin', ['assets' => 'App/Core/Ui/assets/admin/module.json', 'components' => 'App/Core/Ui/assets/admin/components.json'], []],
+        ] as $id => [$namespace, $resources, $providers]) {
             $resources = array_filter($resources, static fn (string $path): bool => file_exists($root . '/' . $path));
-            $definitions[] = Definition::fromMetadata((object) ['format' => 1, 'coreApi' => 1, 'id' => 'tinycat.' . $id, 'namespace' => 'TinyCat\\' . $namespace . '\\', 'resources' => (object) $resources], $root);
+            $providers = array_filter($providers, static fn (string $class): bool => is_file($root . '/App/' . str_replace('\\', '/', substr($class, strlen('TinyCat\\'))) . '.php'));
+            $definitions[] = Definition::fromMetadata((object) ['format' => 1, 'coreApi' => 1, 'id' => 'tinycat.' . $id, 'namespace' => 'TinyCat\\' . $namespace . '\\', 'resources' => (object) $resources, 'providers' => (object) $providers], $root);
         }
         if (self::$snapshot !== null) { self::$snapshot[$root] = $definitions; }
         return $definitions;

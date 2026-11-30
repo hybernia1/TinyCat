@@ -356,9 +356,9 @@
   if (mode === 'social-constraints') {
     const constraints = window.socialConstraints, form = T.ui.form('/api/social/statuses', 'POST');
     form.append(T.components.render('status/composer-body', {constraints,viewer:{id:1},value:''}));
-    const commentForm = T.components.render('status/comment-form', {constraints,content_id:7,parent_id:0,viewer:{id:1}});
+    const commentForm = T.components.render('publishing/comment-form', {api_base:'/api/social/statuses/7',suggest_url:'/api/social/search/suggestions',constraints,content_id:7,parent_id:0,viewer:{id:1}});
     check(new FormData(commentForm).get('parent_id') === '0', 'Root comments submit numeric zero through native FormData');
-    const replyForm = T.components.render('status/comment-form', {constraints,content_id:7,parent_id:20,viewer:{id:1}});
+    const replyForm = T.components.render('publishing/comment-form', {api_base:'/api/social/statuses/7',suggest_url:'/api/social/search/suggestions',constraints,content_id:7,parent_id:20,viewer:{id:1}});
     check(new FormData(replyForm).get('parent_id') === '20', 'Replies retain their parent ID through native FormData');
     document.body.append(form, commentForm); T.lifecycle.start(); T.publishing.controllers.editor.hydrate(document);
     for (const [host,name] of [[form,'body'],[commentForm,'comment']]) {

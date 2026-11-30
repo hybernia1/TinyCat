@@ -71,7 +71,7 @@ try {
         copy($directory . '/Notes/database/migrations/0001.php', $base . '/database/0001.php');
         if ($source !== '') { file_put_contents($base . '/src/Module.php', str_replace('class Provider', 'class Module', $source)); }
         file_put_contents($base . '/module.json', json_encode([
-            'format' => 2, 'coreApi' => 1, 'id' => 'fixture.' . strtolower($name), 'namespace' => $namespace,
+            'format' => 2, 'coreApi' => 2, 'id' => 'fixture.' . strtolower($name), 'namespace' => $namespace,
             'providers' => array_keys($providers), 'resources' => ['migrations' => 'database'],
         ], JSON_THROW_ON_ERROR));
         $map = $selection;
@@ -91,7 +91,7 @@ declare(strict_types=1);
 namespace Fixture\Collision;
 final class Provider implements \TinyCat\Core\Modules\ProvidesSchemas {
     public static function schemas(): array {
-        return ['fixture.collision' => new \TinyCat\Core\Modules\ModuleSchema(1, ['users'], static function (\PDO $pdo): void { throw new \RuntimeException('DDL must not execute'); }, [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.collision.0001', dirname(__DIR__) . '/database/0001.php')])];
+        return ['fixture.collision' => new \TinyCat\Core\Modules\ModuleSchema(1, ['users'], [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.collision.0001', dirname(__DIR__) . '/database/0001.php')])];
     }
 }
 PHP;
@@ -168,7 +168,7 @@ PHP;
         ModuleSchemas::install($fresh, ['demo.notes' => $schema]);
         ModuleSchemas::install($fresh, ['demo.notes' => $schema]);
         $assert(ModuleSchemas::ready($fresh, ['demo.notes' => $schema]), 'Fresh install is ready and repeat-safe');
-        $initial = new ModuleSchema(1, $schema->tables, require $schema->migrations[0]->file, [$schema->migrations[0]]);
+        $initial = new ModuleSchema(1, $schema->tables, [$schema->migrations[0]]);
         ModuleSchemas::install($upgrade, ['demo.notes' => $initial]);
         $upgrade->exec("INSERT INTO pilot_notes (title, created_by) VALUES ('preserved', 7)");
         ModuleSchemas::upgrade($upgrade, ['demo.notes' => $schema]);
@@ -187,12 +187,12 @@ PHP;
     };
     $matrix($pdo, $old);
     $failure = \tinycat_test_database();
-    $initial = new ModuleSchema(1, $schema->tables, require $schema->migrations[0]->file, [$schema->migrations[0]]);
+    $initial = new ModuleSchema(1, $schema->tables, [$schema->migrations[0]]);
     ModuleSchemas::install($failure, ['demo.notes' => $initial]);
     $beforeFailure = $structure($failure);
     $failureFile = $directory . '/Notes/database/migrations/failure.php';
     file_put_contents($failureFile, '<?php declare(strict_types=1); return static function (PDO $pdo): void { $pdo->exec("ALTER TABLE pilot_notes ADD COLUMN aborted INTEGER"); throw new RuntimeException("injected migration failure"); };');
-    $badSchema = new ModuleSchema(2, $schema->tables, $schema->install, [$schema->migrations[0], new \TinyCat\Core\Modules\SchemaMigration(2, 'demo.notes.failure', $failureFile)]);
+    $badSchema = new ModuleSchema(2, $schema->tables, [$schema->migrations[0], new \TinyCat\Core\Modules\SchemaMigration(2, 'demo.notes.failure', $failureFile)]);
     $reject(static fn () => ModuleSchemas::upgrade($failure, ['demo.notes' => $badSchema]), 'Failed module migration');
     $assert(in_array('aborted', array_column($structure($failure)['columns'], 'Field'), true) && (int) ModuleSchemas::state($failure, 'demo.notes')['version'] === 1, 'MySQL retains partial DDL without advancing the migration journal');
     $failure = null;

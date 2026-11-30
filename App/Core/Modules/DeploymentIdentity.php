@@ -56,12 +56,7 @@ final class DeploymentIdentity
             $selected = Deployment::selection($root, static fn (): array => require $root . '/App/modules.php');
             $available = Loader::availableSelection($root, $selected);
             if ($available === $selected) { return false; }
-            $fingerprint = static function (array $selection): string {
-                $ids = [...\TinyCat\Core\Runtime\Framework::CAPABILITIES, ...array_keys($selection)];
-                sort($ids, SORT_STRING);
-                return hash('sha256', json_encode($ids, JSON_THROW_ON_ERROR));
-            };
-            return $manifest['selection'] === $fingerprint($selected) && Resources::fingerprint() === $fingerprint($available);
+            return $manifest['selection'] === Resources::fingerprint($selected) && Resources::fingerprint() === Resources::fingerprint($available);
         }
         return !is_file(Storage::path('deployment.json'));
     }

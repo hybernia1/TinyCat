@@ -97,12 +97,7 @@ final class Installer
     public static function create_tables(): void
     {
         $pdo = \TinyCat\Database\Connection::get();
-        $catalog = \TinyCat\Core\Modules\Resources::catalog();
-        foreach (\TinyCat\Core\Modules\Providers::schemas($catalog) as $id => $schema) {
-            \TinyCat\Database\ModuleSchemas::synchronize($pdo, [$id => $schema]);
-            // Owners explicitly opt into repairing restartable DDL, such as missing indexes.
-            if ($schema->repairOnInstall) { ($schema->install)($pdo); }
-        }
+        \TinyCat\Database\ModuleSchemas::synchronize($pdo, \TinyCat\Core\Modules\Providers::schemas(\TinyCat\Core\Modules\Resources::catalog()));
         \TinyCat\Database\Migrations::prepare($pdo);
     }
 

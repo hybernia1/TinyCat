@@ -11,17 +11,17 @@ $copy = static function (string $from, string $to) use (&$copy): void {
 $copy($source . '/App/Core', $root . '/App/Core');
 mkdir($root . '/App/Modules/ExportFixture/src', 0700, true);
 copy($source . '/tests/fixtures/exports/Module.php', $root . '/App/Modules/ExportFixture/src/Module.php');
-$manifest = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.exports', 'httpNamespace' => 'fixture-exports', 'namespace' => 'TinyCat\\Fixture\\Exports\\', 'requires' => [], 'providers' => ['routes', 'contributions'], 'resources' => new stdClass(), 'distribution' => ['product' => 'fixture.exports', 'legacy' => false, 'required' => [], 'artifact' => 'fixture']];
+$manifest = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.exports', 'httpNamespace' => 'fixture-exports', 'namespace' => 'TinyCat\\Fixture\\Exports\\', 'requires' => [], 'providers' => ['routes', 'contributions'], 'resources' => new stdClass(), 'distribution' => ['product' => 'fixture.exports', 'legacy' => false, 'required' => [], 'artifact' => 'fixture']];
 file_put_contents($root . '/App/Modules/ExportFixture/module.json', json_encode($manifest, JSON_THROW_ON_ERROR));
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
 use TinyCat\Core\Exports\{Service, Context, Plan, Format, Table, Document, Policy, Lifetime, Temporary, Result};
 use TinyCat\Core\Files\FileStorage;
-use TinyCat\Core\Modules\{Loader, Resources, Registrations, Registries, Contributions, ExportDefinition, Distribution, Deployment};
+use TinyCat\Core\Modules\{Loader, Resources, Registries, Contributions, ExportDefinition, Distribution, Deployment};
 $checks = 0;
 $assert = static function (bool $ok, string $message) use (&$checks): void { $checks++; if (!$ok) { throw new RuntimeException($message); } };
 $selection = ['fixture.exports' => 'App/Modules/ExportFixture/module.json'];
 $loader = Loader::fromSelection($root, $selection); Resources::configure($loader->catalog);
-$registry = $loader->registries(); Registrations::configure($registry);
+$registry = $loader->registries(); Resources::configureRegistries($registry);
 $assert(($GLOBALS['export_preparations'] ?? 0) === 0 && !class_exists(TinyCat\Core\Exports\ThirdParty\tFPDF::class, false), 'Registration never prepares data or loads codecs');
 $assert($registry->owner('export', 'fixture.table') === 'fixture.exports', 'Export ownership is registered');
 try { new Registries(['one' => new Contributions(exports: $registry->entries->exports), 'two' => new Contributions(exports: $registry->entries->exports)]); $assert(false, 'Duplicate export accepted'); }
@@ -33,10 +33,10 @@ $csv = file_get_contents($result->path);
 $assert(str_starts_with($csv, "\xEF\xBB\xBF") && str_contains($csv, 'Žluťoučký kůň') && str_contains($csv, "'=1+1"), 'CSV preserves UTF-8 and escapes spreadsheet formulas');
 $downloadPath = $result->path; unset($result);
 $assert(!is_file($downloadPath), 'Download-only handle releases output when discarded by the request');
-Registrations::configure(new Registries());
+Resources::configureRegistries(new Registries());
 try { Service::generate('fixture.table', new Context(['role' => 'admin'])); $assert(false, 'Inactive export accepted'); }
 catch (InvalidArgumentException) {}
-Registrations::configure($registry);
+Resources::configureRegistries($registry);
 $rows = [['00123', 123, 12.5, true, null, '=SUM(A1)', '<tag>&text']];
 $table = new Table(['Identifier', 'Integer', 'Decimal', 'Flag', 'Empty', 'Text', 'Escaped'], $rows);
 $xlsx = Service::render(new Plan(Format::Xlsx, 'tabulka.xlsx', $table, new Policy(Lifetime::Temporary)));
@@ -78,7 +78,7 @@ $assert(!class_exists('tFPDF', false) && !class_exists('TTFontFile', false), 'Bu
 // Installed inactive owner still protects references, independent of export availability.
 $plan = Distribution::describe($root, 'fixture.exports', $selection, []); file_put_contents($root . '/App/distribution.json', json_encode($plan, JSON_THROW_ON_ERROR));
 Deployment::write($root, $plan, [], ['fixture.exports'], TinyCat\Support\Version::CURRENT);
-$inactive = Loader::fromSelection($root, []); Resources::configure($inactive->catalog); Registrations::configure($inactive->registries());
+$inactive = Loader::fromSelection($root, []); Resources::configure($inactive->catalog); Resources::configureRegistries($inactive->registries());
 $GLOBALS['export_references'] = [$stored->storedPath]; $stored->discard();
 $assert(is_file($stored->path), 'Installed inactive owner protects a stored export');
 $GLOBALS['export_references'] = []; $stored->discard(); $assert(!is_file($stored->path), 'After-commit release permits stored export removal');
@@ -102,10 +102,10 @@ foreach ([new Policy(maxRows: 1), new Policy(maxBytes: 8)] as $policy) {
     catch (LengthException) { $assert((glob(Temporary::directory() . '/*') ?: []) === $before, 'Failed export never publishes a partial result'); }
 }
 $failingBundle = new Contributions(exports: [new ExportDefinition('fixture.failed-auth', static function (Context $context): bool { throw new RuntimeException('authorization storage failed'); }, static function (Context $context): Plan { throw new LogicException('Preparation must never run'); })]);
-Registrations::configure(new Registries(['fixture.exports' => $failingBundle]));
+Resources::configureRegistries(new Registries(['fixture.exports' => $failingBundle]));
 try { Service::generate('fixture.failed-auth', new Context()); $assert(false, 'Authorization failure was ignored'); }
 catch (RuntimeException $error) { $assert($error->getMessage() === 'authorization storage failed', 'Operational authorization failure propagates before preparation'); }
-Registrations::configure($inactive->registries());
+Resources::configureRegistries($inactive->registries());
 $throwing = static function (): Generator { yield ['first']; throw new RuntimeException('owner row failure'); };
 try { Service::render(new Plan(Format::Xlsx, 'failure.xlsx', new Table(['Column'], $throwing()))); $assert(false, 'Owner failure was swallowed'); }
 catch (RuntimeException $error) { $assert($error->getMessage() === 'owner row failure', 'Owner generator failure retains original cause'); }

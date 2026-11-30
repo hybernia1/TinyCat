@@ -185,6 +185,20 @@ try {
     $planText = (string) $plan->fetchColumn();
     file_put_contents(\TinyCat\Tools\Workspace::directory('tests') . '/stage4-discussion-query-plan.txt', $planText);
     echo "Measured discussion query plan: .work/tests/stage4-discussion-query-plan.txt\n";
+    $instrumented->queries = $instrumented->reads = 0;
+    $continued = \TinyCat\Social\Discussion\Comments::page(2, 0, '2020-01-01 00:00:00', 3500, 20);
+    $assert(array_column($continued['items'], 'id') === range(3501, 3520) && $instrumented->queries === 1 && $instrumented->reads === 20, 'Deep chronological continuation retains its bounded query and exact IDs');
+    $cursorSql = $instrumented->lastSql; $cursorParams = $instrumented->lastParams;
+    // Compare the former bare integer binding with the shared exact-integer binding on identical data.
+    $referenceSql = str_replace('CAST(? AS SIGNED)', '?', $cursorSql);
+    $reference = $db->prepare($referenceSql); $reference->execute($cursorParams);
+    $assert(array_column($reference->fetchAll(PDO::FETCH_ASSOC), 'id') === array_column($continued['items'], 'id'), 'Shared cursor SQL preserves the former continuation selection');
+    foreach (['reference' => $referenceSql, 'shared' => $cursorSql] as $name => $sql) {
+        $plan = $db->prepare($prefix . $sql); $plan->execute($cursorParams);
+        $text = (string) $plan->fetchColumn();
+        $assert(str_contains($text, 'content_comments_content_index'), 'Continuation retains the content-owned index: ' . $name);
+        file_put_contents(\TinyCat\Tools\Workspace::directory('tests') . '/stage4-cursor-' . $name . '-query-plan.txt', $text);
+    }
     $insertReply = $db->prepare("INSERT INTO social_comments (id, content_id, parent_id, user_id, body, created_at) VALUES (?, 2, 3000, 1, 'reply', '2020-01-01 00:00:00')");
     for ($id = 4000; $id < 5000; $id++) { $insertReply->execute([$id]); }
     $instrumented->queries = 0; $instrumented->reads = 0;

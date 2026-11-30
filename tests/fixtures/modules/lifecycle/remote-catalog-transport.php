@@ -19,7 +19,11 @@ final class Client
             $registryRace = ($race['kind'] ?? '') === 'registry';
             $path = $race['root'] . ($registryRace ? '/App/module-packages.json' : '/storage/deployment.json');
             $state = json_decode((string) file_get_contents($path), true, 64, JSON_THROW_ON_ERROR);
-            if ($registryRace) { $state['packages']['fixture.notes']['version'] = '10.0.1-race'; }
+            if ($registryRace) {
+                $parts = explode('.', $state['packages']['fixture.notes']['version']);
+                $parts[2] = ((int) $parts[2] + 1) . '-race';
+                $state['packages']['fixture.notes']['version'] = implode('.', $parts);
+            }
             else { $state['version'] .= '-race'; }
             $next = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
             if (file_put_contents($path, $next, LOCK_EX) !== strlen($next) || file_put_contents($race['marker'], $next, LOCK_EX) !== strlen($next)) { throw new \RuntimeException('Cannot simulate deployment change.'); }

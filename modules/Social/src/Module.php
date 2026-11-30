@@ -178,11 +178,24 @@ final class Module implements
     public static function schemas(): array
     {
         return [
-            'tinycat.publishing' => Posts\Schema::schema(),
-            'tinycat.status' => Discussion\Schema::schema(),
-            'tinycat.users' => Profiles\Schema::schema(),
-            'tinycat.moderation' => Moderation\Schema::schema(),
-            'tinycat.bots' => Bots\Schema::schema(),
+            'tinycat.publishing' => new Core\ModuleSchema(5, ['social_posts', 'social_post_redirects', 'social_post_images', 'social_terms', 'social_post_tags', 'social_links', 'social_post_links'], [
+                'tinycat.publishing.initial' => '49b77a46cc768f5e5d9cae3db8bb7bd249c1eaeeda824abf7d92d03a28d0f43c',
+                'tinycat.publishing.kinds' => 'dae1d419a620d0979bcf560e2351895a839c86fbfcba7c1602e7e56af2966c0d',
+                'tinycat.publishing.interaction-ownership' => 'f8fb56260fda59a2a551ec708474635700c23a1936d9a91efa29fd7f12343e3a',
+                'tinycat.publishing.owned-storage' => '4d758c21e734f197136a0d02b41db6de93dd97239fdfd2c45b5b19be9a18c4ae',
+                'tinycat.publishing.posts-only' => '94630af49ff39b937ed2018c7ab19b3c57632c704a9275182cd96ce884978bc6',
+            ], new Core\SchemaMigration(5, 'tinycat.publishing.fresh-v5', dirname(__DIR__) . '/migrations/publishing/fresh-v5.php'), gateRoutes: false),
+            'tinycat.status' => new Core\ModuleSchema(3, ['social_comments', 'social_post_likes', 'social_comment_likes'], [
+                'tinycat.status.initial' => 'e94c1eba1a0c100ba9b8518a52d86c6a647d6ba5cefb92c18b79e77b2172d54b',
+                'tinycat.status.owned-storage' => 'ce7f29e138ebb726138646e90b9be45f325206ea3403896bea3a74d243cb36f3',
+                'tinycat.status.notification-subjects' => '7323c8bd227a9401f4f973b4992d49a85bde0bd07aab3712f6fae3f48ea7b281',
+            ], new Core\SchemaMigration(3, 'tinycat.status.fresh-current', dirname(__DIR__) . '/migrations/publishing/interactions/fresh-v2.php'), gateRoutes: false),
+            'tinycat.users' => new Core\ModuleSchema(1, ['user_followers'], ['tinycat.users.initial' => '459a4a3f59643b7048acb129f40128a3f773eff556791900c673d5d574452bd3'], new Core\SchemaMigration(1, 'tinycat.users.fresh-v1', dirname(__DIR__) . '/migrations/users/fresh-v1.php'), gateRoutes: false),
+            'tinycat.moderation' => new Core\ModuleSchema(2, ['social_reports'], [
+                'tinycat.moderation.initial' => 'bf120152d2498441543a70f777024762d9dc313ba3e3339c9100d421887cf8f1',
+                'tinycat.moderation.social-reports' => '3ca45da5df81e72c074ee6b51287ed5c963b920b19a70c20b918496f8f2e8622',
+            ], new Core\SchemaMigration(2, 'tinycat.moderation.fresh-v2', dirname(__DIR__) . '/migrations/moderation/fresh-v2.php'), gateRoutes: false),
+            'tinycat.bots' => new Core\ModuleSchema(1, ['bot_sources', 'bot_feed_history', 'bot_source_posts', 'bot_source_runs'], ['tinycat.bots.initial' => 'd0075f47e63e30c14a3ff4b040d146347a050b6392bd96377b40ee51b83c043a'], new Core\SchemaMigration(1, 'tinycat.bots.fresh-v1', dirname(__DIR__) . '/migrations/bots/fresh-v1.php'), gateRoutes: false),
         ];
     }
 

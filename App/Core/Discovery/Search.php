@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Discovery;
 
-use TinyCat\Core\Modules\{Registrations, SearchSource};
+use TinyCat\Core\Modules\{Resources, SearchSource};
 use TinyCat\Http\{Api, Request, Router};
 use TinyCat\Core\Ui\Components;
 use TinyCat\Support\Localization;
@@ -21,7 +21,7 @@ final class Search
     public static function valid(string $query, int $minimum = 2): bool { $length = mb_strlen($query, 'UTF-8'); return $length >= $minimum && $length <= self::MAX_QUERY_LENGTH; }
     public static function normalize(string $query): string { return trim((string) preg_replace('/\s+/u', ' ', $query)); }
     /** @return list<SearchSource> */
-    public static function sources(): array { return Registrations::current()->entries->search; }
+    public static function sources(): array { return Resources::registries()->entries->search; }
     /** @param list<string> $selected
      * @return array<string, mixed> */
     public static function suggestions(string $query, int $limit = 5, array $selected = [], int $minimum = 2): array

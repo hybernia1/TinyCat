@@ -196,7 +196,7 @@ final class Queries
             $linkParams = [...$linkParams, ...$mediaParams];
         }
         $now = \TinyCat\Support\Dates::dateDb();
-        [$cursorSql, $cursorParams] = \TinyCat\Social\Posts\Archive::cursor($cursorAt, $cursorId);
+        [$cursorSql, $cursorParams] = \TinyCat\Database\Query::seek(['c.published_at' => 'DESC', 'c.id' => 'DESC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
         $cursorSql = $cursorSql === '' ? '' : ' AND ' . $cursorSql;
         // A source ORDER/LIMIT can make MySQL choose a full chronological scan
         // for rare literal LIKE terms. Keep their selective plan; still limit
@@ -271,7 +271,8 @@ final class Queries
         if ((int) ($cursor['cursor_id'] ?? 0) > 0 && isset($cursor['cursor_rank'], $cursor['cursor_name'])) {
             $rank = (int) $cursor['cursor_rank'];
             $name = (string) $cursor['cursor_name'];
-            $selection->where('(search_rank > (? + 0) OR (search_rank = (? + 0) AND (' . $column . ' > ? OR (' . $column . ' = ? AND id > ?))))', $rank, $rank, $name, $name, (int) $cursor['cursor_id']);
+            [$condition, $params] = \TinyCat\Database\Query::seek(['search_rank' => 'ASC', $column => 'ASC', 'id' => 'ASC'], [$rank, $name, (int) $cursor['cursor_id']]);
+            $selection->where($condition, ...$params);
         }
         $rows = array_values($selection->order('search_rank ASC, ' . $column . ' ASC, id ASC')->limit($limit)->all());
         if ($tag) { $rows = self::tagCounts($rows); }

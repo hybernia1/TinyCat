@@ -6,7 +6,6 @@ use TinyCat\Core\Modules\Deployment;
 use TinyCat\Core\Modules\Lifecycle;
 use TinyCat\Core\Modules\Loader;
 use TinyCat\Core\Modules\Resources;
-use TinyCat\Core\Modules\Registrations;
 
 
 /** Production CLI entry: no dev tools, Composer or public setup endpoint required. */

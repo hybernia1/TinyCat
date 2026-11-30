@@ -189,7 +189,7 @@ $run = $database->query('SELECT * FROM bot_source_runs ORDER BY id DESC LIMIT 1'
 $assert(!$result['ok'] && (int) $run['scheduler_run_id'] === $parentId && $run['status'] === 'error', 'A failed manual import is linked to the common scheduler run.');
 $assert($database->query("SELECT status FROM bot_source_runs WHERE started_at = '2026-01-01 00:00:00'")->fetchColumn() === 'interrupted', 'A new feeds lock owner marks abandoned source imports interrupted.');
 $detail = \TinyCat\Core\Tasks\Administration::runDetail($parentId);
-$assert(count($detail['sources']) === 1 && $detail['sources'][0]['source_name'] === 'Fixture feed', 'Scheduler details expose only the sources belonging to that execution.');
+$assert(count($detail['summary']['sources']) === 1 && $detail['summary']['sources'][0]['source_name'] === 'Fixture feed' && $detail['details'] !== [] && !array_key_exists('sources', $detail), 'Scheduler details expose execution sources through canonical history and shared presentation sections.');
 $html = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => $detail]);
 $assert(str_contains($html, 'Fixture feed') && str_contains($html, 'Feed import failed.') && !str_contains($html, 'Feed could not be downloaded.'), 'The common run modal renders safe source diagnostics without raw exception details when debug is off.');
 $lockResult = 0;
@@ -244,7 +244,7 @@ $successful = \TinyCat\Core\Tasks\History::lastSuccessfulFor(['cleanup', 'feeds'
 $assert(isset($successful['cleanup']), 'Bulk health history includes meaningful successful work.');
 $assert(\TinyCat\Core\Tasks\History::latestFor([]) === [] && \TinyCat\Core\Tasks\History::lastSuccessfulFor([]) === [], 'Empty task selections require no history query.');
 
-$registered = \TinyCat\Core\Modules\Registrations::current();
+$registered = \TinyCat\Core\Modules\Resources::registries();
 $normalizations = 0; $observed = null; $lockName = '';
 $database->advisoryLock = static function (string $name) use (&$lockName): int { $lockName = $name; return 1; };
 $taskId = 'fixture.task_with_long_identifier_12345';
@@ -255,7 +255,7 @@ $fixture = new \TinyCat\Core\Modules\ScheduledTask($taskId, static function (arr
     $normalizations++; $options['batch']++; return $options;
 }, healthAge: static fn (): int => 3600, batchOption: 'batch');
 try {
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(tasks: [$fixture])]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(tasks: [$fixture])]));
     $execution = \TinyCat\Core\Tasks\Execution::run($taskId);
     $assert($execution['ok'] && $normalizations === 1 && $observed === 2, 'Execution normalizes exactly once even for a non-idempotent owner callback.');
     $assert(strlen($lockName) <= 64, 'Long valid task IDs fit the MySQL advisory lock name limit.');
@@ -272,7 +272,7 @@ try {
     $assert(!$failed['ok'] && $releases === $beforeRelease + 1, 'A final history write failure reports failure and releases the lock.');
     $database->exec('DROP TRIGGER reject_history_finish');
     $assert(\TinyCat\Core\Tasks\History::latest($taskId)['status'] === 'failed', 'History records failure when the completion write fails.');
-} finally { \TinyCat\Core\Modules\Registrations::configure($registered); }
+} finally { \TinyCat\Core\Modules\Resources::configureRegistries($registered); }
 
 foreach (['invalid', 1.5, true, null] as $invalidDefault) {
     $rejected = false;
@@ -288,17 +288,17 @@ foreach (['all', str_repeat('a', 41)] as $invalidTask) {
     $assert($rejected, 'Registration rejects reserved and oversized task IDs.');
 }
 
-$originalRegistrations = \TinyCat\Core\Modules\Registrations::current();
+$originalRegistrations = \TinyCat\Core\Modules\Resources::registries();
 $callbackCalls = 0;
 $never = static function () use (&$callbackCalls): array { $callbackCalls++; throw new RuntimeException('Runtime callback evaluated while building presentation.'); };
 $neverHealth = static function () use (&$callbackCalls): ?int { $callbackCalls++; throw new RuntimeException('Health callback evaluated while building presentation.'); };
-$custom = new \TinyCat\Core\Modules\ScheduledTask('fixture.import', $never, ['batch' => 7], ['icon' => 'rss', 'title' => 'cron.task', 'schedule' => 'health.schedule_short'], normalize: $never, healthAge: $neverHealth, detail: $never, optionLabels: ['batch' => 'cron.options.bot_limit']);
+$custom = new \TinyCat\Core\Modules\ScheduledTask('fixture.import', $never, ['batch' => 7], ['icon' => 'rss', 'title' => 'cron.task', 'schedule' => 'health.schedule_short'], normalize: $never, healthAge: $neverHealth, details: $never, optionLabels: ['batch' => 'cron.options.bot_limit']);
 $lookups = \TinyCat\Core\Tasks\ServiceProvider::contributions()->componentLookups;
 try {
     $bundle = new \TinyCat\Core\Modules\Contributions(tasks: [$custom], componentLookups: $lookups);
     $registrations = new \TinyCat\Core\Modules\Registries(['fixture.owner' => $bundle]);
     $assert($callbackCalls === 0 && $registrations->owner('component-lookup', 'scheduler.tasks') === 'fixture.owner', 'Task presentation catalogs register lazily with explicit ownership.');
-    \TinyCat\Core\Modules\Registrations::configure($registrations);
+    \TinyCat\Core\Modules\Resources::configureRegistries($registrations);
     $presentationQueries = $database->prepared;
     $presentation = \TinyCat\Core\Tasks\Presentation::tasks();
     $assert(array_keys($presentation) === ['fixture.import'] && $presentation['fixture.import']['icon'] === 'rss' && $presentation['fixture.import']['title'] === ['t' => 'cron.task'], 'Presentation follows an arbitrary registered task instead of a fixed task list.');
@@ -309,11 +309,11 @@ try {
     $encoded = json_encode($clientDefinitions, JSON_THROW_ON_ERROR);
     $assert(str_contains($encoded, 'fixture.import') && !str_contains($encoded, '"catalog":"scheduler.tasks"'), 'Client components receive the resolved registration data rather than a second lookup mechanism.');
     $assert($callbackCalls === 0 && $database->prepared === $presentationQueries, 'Building task presentation performs no SQL and invokes no runner, normalizer or detail callback.');
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture.owner' => new \TinyCat\Core\Modules\Contributions(componentLookups: $lookups)]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture.owner' => new \TinyCat\Core\Modules\Contributions(componentLookups: $lookups)]));
     $assert(\TinyCat\Core\Tasks\Presentation::tasks() === [], 'Removing a task registration removes its presentation metadata.');
     $historical = \TinyCat\Core\Ui\Components::withFreshTemplates(static fn (): string => \TinyCat\Core\Ui\Components::render('scheduler/task-row', ['task' => ['name' => 'fixture.import', 'options' => [], 'latest' => null, 'run_url' => '/api/scheduler/tasks/fixture.import/runs']]));
     $assert(str_contains($historical, '#clock') && str_contains($historical, 'fixture.import'), 'Unknown historical tasks retain a safe generic icon and literal identifier.');
-} finally { \TinyCat\Core\Modules\Registrations::configure($originalRegistrations); }
+} finally { \TinyCat\Core\Modules\Resources::configureRegistries($originalRegistrations); }
 
 // Zero affected rows may mean an idempotent checkpoint, but never silent loss.
 $checkpointId = \TinyCat\Core\Tasks\History::start('fixture.checkpoint', []);
@@ -332,8 +332,8 @@ foreach ([$checkpointId, 2147483647] as $invalidId) {
 $historicalBefore = \TinyCat\Core\Tasks\Administration::runDetail($parentId);
 $database->exec('DELETE FROM bot_source_runs WHERE scheduler_run_id = ' . $parentId);
 $historicalAfter = \TinyCat\Core\Tasks\Administration::runDetail($parentId);
-$assert($historicalBefore['sources'] === $historicalAfter['sources'] && count($historicalAfter['sources']) === 1, 'Source retention cannot erase the persisted scheduler source detail.');
-$assert(array_keys($historicalAfter['sources'][0]) === ['id', 'source_id', 'started_at', 'items_seen', 'source_name', 'status', 'error', 'scheduler_run_id'], 'Source snapshots contain only bounded canonical diagnostic fields.');
+$assert($historicalBefore['details'] === $historicalAfter['details'] && count($historicalAfter['summary']['sources']) === 1, 'Source retention cannot erase the persisted scheduler source detail.');
+$assert(array_keys($historicalAfter['summary']['sources'][0]) === ['id', 'source_id', 'started_at', 'items_seen', 'source_name', 'status', 'error'], 'Source snapshots contain only bounded canonical diagnostic fields.');
 $contradictory = \TinyCat\Core\Tasks\Runner::run('cleanup', static function (): array {
     $value = \TinyCat\Core\Tasks\Tasks::result('has_more', 3, 2, true);
     $value['summary'] = ['count' => 999, 'changed' => 998, 'has_more' => false, 'owner' => 'retained'];
@@ -343,7 +343,7 @@ $persisted = json_decode(\TinyCat\Core\Tasks\History::latest('cleanup')['summary
 $assert($contradictory['summary'] === $persisted && $persisted === ['count' => 3, 'changed' => 2, 'has_more' => true, 'owner' => 'retained'], 'Conflicting summary counters normalize to the validated top-level result in both API and history.');
 
 // Isolated maintenance owners exercise full traversal without production files or tables.
-$original = \TinyCat\Core\Modules\Registrations::current();
+$original = \TinyCat\Core\Modules\Resources::registries();
 $fullCalls = 0; $more = false; $throw = false; $seenNext = null; $seenCursors = [];
 $maintenance = new \TinyCat\Core\Modules\MaintenanceTask('fixture_part', static function (int $batch, array $checkpoint) use (&$fullCalls, &$more, &$throw, &$seenNext, &$seenCursors): array {
     $fullCalls++;
@@ -353,7 +353,7 @@ $maintenance = new \TinyCat\Core\Modules\MaintenanceTask('fixture_part', static 
     return ['changed' => 0, 'has_more' => $more, 'checkpoint' => ['cursor' => ($checkpoint['cursor'] ?? 0) + 1]];
 });
 try {
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(tasks: [\TinyCat\Core\Tasks\Cleanup\Task::scheduledTask()], maintenance: [$maintenance])]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(tasks: [\TinyCat\Core\Tasks\Cleanup\Task::scheduledTask()], maintenance: [$maintenance])]));
     // Seed old legacy settings: the first full run must retire their authority.
     (new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, ['cron.cleanup_last_run' => time() + 86400, 'cron.cleanup_next_task' => 'obsolete']);
     $database->exec("DELETE FROM scheduler_runs WHERE task = 'cleanup'");
@@ -375,7 +375,7 @@ try {
     $assert(\TinyCat\Core\Tasks\History::lastCheckpoint('cleanup')['checkpoint']['maintenance']['fixture_part']['cursor'] === 3, 'A failed owner batch preserves its last successful checkpoint for retry.');
     $database->exec("UPDATE scheduler_runs SET summary_json = JSON_SET(summary_json, '$.checkpoint.last_completed_start', 'invalid') WHERE task = 'cleanup' AND JSON_EXTRACT(summary_json, '$.checkpoint') IS NOT NULL");
     $assert(!\TinyCat\Core\Tasks\Execution::run('cleanup')['ok'], 'Invalid cleanup checkpoint cannot silently reactivate legacy settings.');
-} finally { \TinyCat\Core\Modules\Registrations::configure($original); }
+} finally { \TinyCat\Core\Modules\Resources::configureRegistries($original); }
 
 // Real MySQL locks, including our own connection, exclude recovery regardless of age.
 $database->advisoryLock = null; $database->advisoryRelease = null;

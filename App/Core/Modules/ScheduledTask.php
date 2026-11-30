@@ -17,8 +17,8 @@ final readonly class ScheduledTask
     public ?Closure $normalize;
     /** @var Closure(): (int|null)|null */
     public ?Closure $healthAge;
-    /** @var Closure(array<string, mixed>): array<string, mixed>|null */
-    public ?Closure $detail;
+    /** @var Closure(array<string, mixed>): list<array<string, mixed>>|null */
+    public ?Closure $details;
 
     /** @param callable(array<string, mixed>): array<string, mixed> $runner
      * @param array<string, mixed> $options
@@ -26,10 +26,10 @@ final readonly class ScheduledTask
      * @param array<string, list<string>> $modeOptions
      * @param (callable(array<string, int>): array<string, int>)|null $normalize
      * @param (callable(): (int|null))|null $healthAge
-     * @param (callable(array<string, mixed>): array<string, mixed>)|null $detail
+     * @param (callable(array<string, mixed>): list<array<string, mixed>>)|null $details
      * @param array<string, string> $optionLabels
      * @param array<string, int> $adminOptions */
-    public function __construct(public string $id, callable $runner, array $options = [], public array $admin = [], public int $order = 100, public array $modeOptions = [], ?callable $normalize = null, ?callable $healthAge = null, ?callable $detail = null, public ?string $batchOption = null, public array $optionLabels = [], public array $adminOptions = [])
+    public function __construct(public string $id, callable $runner, array $options = [], public array $admin = [], public int $order = 100, public array $modeOptions = [], ?callable $normalize = null, ?callable $healthAge = null, ?callable $details = null, public ?string $batchOption = null, public array $optionLabels = [], public array $adminOptions = [])
     {
         if ($id === 'all' || preg_match('/^' . self::ID_PATTERN . '$/D', $id) !== 1) { throw new \InvalidArgumentException('Invalid scheduled task ID.'); }
         $validated = [];
@@ -46,7 +46,7 @@ final readonly class ScheduledTask
         $this->runner = Closure::fromCallable($runner);
         $this->normalize = $normalize === null ? null : Closure::fromCallable($normalize);
         $this->healthAge = $healthAge === null ? null : Closure::fromCallable($healthAge);
-        $this->detail = $detail === null ? null : Closure::fromCallable($detail);
+        $this->details = $details === null ? null : Closure::fromCallable($details);
         $allowed = array_keys($options);
         foreach ($modeOptions as $names) { $allowed = [...$allowed, ...$names]; }
         foreach ($optionLabels as $name => $label) {

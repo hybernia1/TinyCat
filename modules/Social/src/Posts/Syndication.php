@@ -87,11 +87,11 @@ final class Syndication
             $itemUrl = \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url((int) ($item['id'] ?? 0)));
             $publishedAt = (string) ($item['published_at'] ?? '');
             $publishedDate = $publishedAt !== '' ? \TinyCat\Support\Dates::dateTime($publishedAt, DATE_RSS) : '';
-            $attachedImage = \TinyCat\Social\Posts\Images::status_image_url($item);
+            $attachedImage = \TinyCat\Social\Posts\ImageStorage::url($item);
             $imageUrl = $attachedImage !== '' ? $attachedImage : ViewData::status_meta_link_image($item);
             $imageUrl = $imageUrl !== '' ? \TinyCat\Http\LocalUrls::absolute($imageUrl) : '';
             $imageType = $attachedImage !== '' ? 'image/webp' : '';
-            $imageAlt = $attachedImage !== '' ? \TinyCat\Social\Posts\Images::status_image_alt_text($item) : $itemTitle;
+            $imageAlt = $attachedImage !== '' ? \TinyCat\Social\Posts\ViewData::imageAlt($item) : $itemTitle;
             $imageBytes = max(0, (int) ($item['image_bytes'] ?? 0));
             $rssBody = \TinyCat\Core\Ui\Rss::html($body);
             if ($imageUrl !== '') {

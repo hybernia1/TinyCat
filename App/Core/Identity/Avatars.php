@@ -4,9 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Core\Identity;
 use TinyCat\Core\Identity\Authentication;
 
-use Throwable;
 
-use InvalidArgumentException;
 
 final class Avatars
 {
@@ -50,11 +48,7 @@ final class Avatars
         if ($action === 'upload' && !is_array($file)) {
             \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.avatar_required'), 422, 'avatar_required');
         }
-        try {
-            $updated = self::save($user, [], $action === 'upload' ? (array) $file : null, $action === 'remove');
-        } catch (InvalidArgumentException $exception) {
-            \TinyCat\Http\Response::error($exception->getMessage(), 422, 'avatar_invalid');
-        }
+        $updated = self::save($user, [], $action === 'upload' ? (array) $file : null, $action === 'remove');
         return [
             'user' => Resource::identity($updated),
             'avatar_url' => self::user_avatar_url($updated),
@@ -98,8 +92,8 @@ final class Avatars
         if ($file !== null) {
             \TinyCat\Core\Security\RequestLimits::requireAllowed('upload', (int) (Authentication::auth()['id'] ?? $user['id']));
             try { $prepared = Avatar::prepare($file); }
-            catch (Throwable $exception) {
-                throw new InvalidArgumentException(\TinyCat\Support\Localization::t('account.messages.avatar_invalid'), 0, $exception);
+            catch (\TinyCat\Core\Files\InvalidFile|\LengthException $exception) {
+                throw new \TinyCat\Http\HttpException(\TinyCat\Support\Localization::t('account.messages.avatar_invalid'), 422, 'avatar_invalid', previous: $exception);
             }
         }
         return Avatar::replace((int) $user['id'], $prepared, $remove, static function (array $locked) use ($payload, $afterWrite, $write): array {

@@ -11,6 +11,33 @@ use TinyCat\Core\Ui\Markup;
 /** Module-owned, metadata-only wiring; queries and authorization stay with their handlers. */
 final class Definitions
 {
+    public static function menu(\TinyCat\Core\Modules\Definition $definition): \TinyCat\Core\Modules\NavigationItem
+    {
+        $menu = $definition->menu ?? throw new \LogicException('Module has no admin menu.');
+        return new \TinyCat\Core\Modules\NavigationItem($definition->id . '.admin', static function () use ($definition, $menu): array {
+            $entries = array_filter($definition->admin, static fn (array $entry): bool => isset($entry['menu']));
+            uasort($entries, static fn (array $a, array $b): int => $a['menu'] <=> $b['menu']);
+            return ['icon' => $menu['icon'], 'label' => Localization::t($menu['title']),
+                'children' => array_map(self::navigation(...), array_keys($entries))];
+        }, $menu['order']);
+    }
+
+    public static function register(\TinyCat\Core\Modules\Definition $definition): void
+    {
+        foreach ($definition->admin as $id => $entry) {
+            if (!isset($entry['path'])) { continue; }
+            \TinyCat\Http\Router::route('GET', $entry['path'], static function () use ($id, $entry, $definition): void {
+                \TinyCat\Core\Identity\Access::require_admin();
+                $handler = $entry['handler'] ?? $entry['load'];
+                [$handlerClass] = explode('::', $handler);
+                if (!class_exists($handlerClass) || !is_callable($handler)) { throw new \InvalidArgumentException('Invalid admin page handler.'); }
+                \TinyCat\Core\Modules\Providers::verifyOwnership($definition, $handlerClass);
+                if (isset($entry['load'])) { self::page($id, $handler()); }
+                else { $handler(); }
+            });
+        }
+    }
+
     /** @return array<string, array<string, mixed>> */
     public static function all(?string $path = null): array
     {

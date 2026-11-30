@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Exports;
 
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 use TinyCat\Support\Storage;
 
 /** Shared execution. Owner callbacks retain authorization, query selection and domain persistence. */
@@ -10,7 +10,7 @@ final class Service
 {
     public static function generate(string $id, Context $context): Result
     {
-        foreach (Registrations::current()->entries->exports as $definition) {
+        foreach (Resources::registries()->entries->exports as $definition) {
             if ($definition->id !== $id) { continue; }
             if (!(($definition->authorize)($context))) { throw new \TinyCat\Http\HttpException('Export not allowed.', 403, 'export_forbidden'); }
             return self::render(($definition->prepare)($context));

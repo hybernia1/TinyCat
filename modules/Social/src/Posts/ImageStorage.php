@@ -29,4 +29,17 @@ final class ImageStorage
         return $storage instanceof RasterStorage ? $storage : throw new \LogicException('Post images require raster storage.');
     }
 
+    /** @param array<mixed> $item */
+    public static function url(array $item): string
+    {
+        $hasSelectedPath = array_key_exists('image_path', $item) || array_key_exists('path', $item);
+        $path = trim((string) ($item['image_path'] ?? $item['path'] ?? ''));
+
+        if (!$hasSelectedPath) {
+            $id = (int) ($item['id'] ?? $item['content_id'] ?? 0);
+            $path = $id > 0 ? (string) \TinyCat\Database\Connection::value('SELECT path FROM social_post_images WHERE content_id = ? LIMIT 1', [$id]) : '';
+        }
+
+        return self::files()->url($path);
+    }
 }

@@ -256,18 +256,16 @@ final class Actions
     /** @template T
      * @param callable(): T $write
      * @return T */
-    private static function accountWrite(callable $write): mixed
+    public static function accountWrite(callable $write): mixed
     {
         try { return $write(); }
         catch (\TinyCat\Core\Identity\ValidationException $exception) {
             $errors = [];
             foreach ($exception->issues as $field => $keys) {
                 foreach ($keys as $key) {
-                    if ($key === 'account.messages.email_invalid' || $key === 'account.messages.email_taken') {
-                        $errors[$field][] = self::emailIssue(substr($key, strlen('account.messages.')));
-                        continue;
-                    }
                     $code = match ($key) {
+                        'account.messages.email_invalid' => 'email_invalid',
+                        'account.messages.email_taken' => 'email_taken',
                         'users.messages.username_invalid' => 'user_username_invalid',
                         'users.messages.username_taken' => 'user_username_taken',
                         'users.validation.password_required' => 'user_password_required',
@@ -286,9 +284,13 @@ final class Actions
             }
             \TinyCat\Http\Response::validation($errors);
         } catch (\DomainException $exception) {
-            if ($exception->getMessage() === 'user_not_found') { \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
-            if ($exception->getMessage() !== 'forbidden') { throw $exception; }
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('auth.forbidden'), 403, 'forbidden');
+            [$status, $key] = match ($exception->getMessage()) {
+                'user_not_found' => [404, 'users.messages.not_found'],
+                'forbidden' => [403, 'auth.forbidden'],
+                'super_admin_protected' => [409, 'users.messages.super_admin_protected'],
+                default => throw $exception,
+            };
+            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t($key), $status, $exception->getMessage());
         }
     }
 

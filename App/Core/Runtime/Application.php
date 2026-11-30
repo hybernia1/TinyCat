@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace TinyCat\Core\Runtime;
 use TinyCat\Core\Modules\Loader;
 use TinyCat\Core\Modules\Resources;
-use TinyCat\Core\Modules\Registrations;
 use TinyCat\Core\Modules\Lifecycle;
 
 
@@ -62,8 +61,7 @@ final class Application
             if ($catalog->has('tinycat.ui')) { \TinyCat\Core\Ui\Platform::initialize(); }
             if ($modules !== null) { $modules->initialize(); self::$initialized = true; }
         }
-        Registrations::bind($modules);
-        Registrations::configure($registries);
+        Resources::configureRegistries($registries);
         Localization::configure($context->locale(...));
         $api = new Api($context->identity(...));
         $tables = $modules?->register($api) ?? [];

@@ -54,8 +54,8 @@ $assert(!str_contains(json_encode($report), 'SECRET'), 'Diagnostic reports never
 $assert(Inspection::inspect(['warning' => static fn (): string => 'warning'])['status'] === 'warning', 'Warnings produce an attention result.');
 $assert(Inspection::inspect([])['status'] === 'unknown', 'An empty diagnostic is never reported healthy.');
 $assert(Inspection::snapshot()['stale'], 'Before the first run, health is unknown and stale.');
-$findingsDetail = \TinyCat\Core\Tasks\Health\Inspection::detail(['summary' => ['health' => ['checks' => [['id' => 'scheduler', 'status' => 'warning', 'duration_ms' => 1, 'metrics' => ['custom-owner-task' => 'missing', 'site-health' => 'ok']]]]]]);
-$findings = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => $findingsDetail]);
+$findingsDetail = \TinyCat\Core\Tasks\Health\Inspection::details(['summary' => ['health' => ['checks' => [['id' => 'scheduler', 'status' => 'warning', 'duration_ms' => 1, 'metrics' => ['custom-owner-task' => 'missing', 'site-health' => 'ok']]]]]]);
+$findings = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => ['details' => $findingsDetail]]);
 $assert(str_contains($findings, 'custom-owner-task') && str_contains($findings, \TinyCat\Support\Localization::t('health.title')), 'Scheduler findings show arbitrary owner tasks and use registered labels instead of a fixed task list.');
 $db->exec("INSERT INTO scheduler_runs (task, status, started_at) VALUES ('cleanup', 'completed', UTC_TIMESTAMP())");
 $schedulerCheck = \TinyCat\Core\Tasks\Health\Checks::definitions()['scheduler'];
@@ -93,7 +93,7 @@ $assert($detail !== null && count($detail['details']) === count($task['summary']
 $html = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => $detail]);
 $assert(str_contains($html, \TinyCat\Support\Localization::t('health.checks.http')) && str_contains($html, \TinyCat\Support\Localization::t('health.checks.scheduler')), 'The common run modal renders diagnostic checks from owner data.');
 $plainDetail = \TinyCat\Core\Tasks\Administration::runDetail((int) $db->query("SELECT MAX(id) FROM scheduler_runs WHERE task = 'cleanup'")->fetchColumn());
-$assert(!array_key_exists('details', $plainDetail), 'Other tasks do not receive health-specific detail data.');
+$assert($plainDetail['details'] === [], 'Other tasks do not receive health-specific detail data.');
 $repeat = Execution::run('site-health');
 $assert($repeat['tasks']['site-health']['status'] === 'not_due' && (int) $db->query('SELECT COUNT(*) FROM notifications')->fetchColumn() === 2, 'Repeated cron requests on the same day do not rerun probes or send duplicate notifications.');
 $assert(Inspection::snapshot()['status'] === 'ok' && !Inspection::snapshot()['stale'], 'A skipped duplicate does not replace the latest diagnostic report.');

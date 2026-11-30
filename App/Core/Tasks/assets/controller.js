@@ -50,7 +50,7 @@ import "../../Ui/assets/component-builders.js";
     },
     modal: function (url, response, id) {
       if (url.pathname === "/api/scheduler/configuration") {
-        var content = T.components.render("scheduler/configuration", response.data);
+        var content = T.components.render("scheduler/administration", response.data);
         var sections = Array.from(content.querySelectorAll("[data-configuration-section]")).map(function (section) {
           return { name: section.dataset.configurationSection, label: section.dataset.configurationLabel, icon: section.dataset.configurationIcon, content: section };
         });

@@ -58,8 +58,8 @@ register_shutdown_function(static function () use (&$completed): void {
 ]));
 \TinyCat\Core\Settings\Store::reset(); \TinyCat\Support\Localization::reset(); \TinyCat\Core\Identity\Authentication::reset(); \TinyCat\Database\Connection::set($database);
 // Reactions and discussion writes enforce the real account action budget.
-\TinyCat\Core\Security\Schema::install($database);
-\TinyCat\Core\Settings\Schema::install($database);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.security' => \TinyCat\Core\Security\ServiceProvider::schemas()['tinycat.security']]);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
 \TinyCat\Core\Modules\Loader::load(\TinyCat\Support\Paths::basePath())->initialize();
 
 $checks = 0;

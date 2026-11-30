@@ -116,7 +116,8 @@ $gaps = \TinyCat\Core\Ui\Components::render('ui/pagination', ['navigation' => \T
 $assert(substr_count($gaps, 'class="pagination-ellipsis"') === 2, 'Non-adjacent page ranges are separated by ellipses.');
 
 
-$comment = \TinyCat\Core\Ui\Components::render('status/comment', [
+$comment = \TinyCat\Core\Ui\Components::render('publishing/comment', [
+    'api_base' => '/api/social/statuses/7', 'suggest_url' => '/api/social/search/suggestions',
     'item' => \TinyCat\Social\Posts\Resource::comment([
         'id' => 13, 'content_id' => 7, 'author_name' => 'Alice <unsafe>', 'author_id' => 1,
         'body' => 'Hello #tinycat <unsafe>', 'created_at' => '2026-08-09 12:01:00', 'likes_count' => 4, 'replies' => [],

@@ -4,7 +4,7 @@ Generováno příkazem `python tools/assets/ui-inventory.py`. Pravidla viz [UI k
 
 Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je lexikální; opakované selektory jsou kandidáty ke kontrole, nikoli prokázané duplicity. Seznam JS metod zachycuje syntaxi `name: function`, ne všechny exporty.
 
-188 definic komponent, 385 CSS tříd, 121 CSS importů, 106 JS souborů, 30 UI služeb, 0 PHP partialů.
+179 definic komponent, 385 CSS tříd, 121 CSS importů, 105 JS souborů, 30 UI služeb, 0 PHP partialů.
 
 ## Deklarativní komponenty
 
@@ -12,10 +12,10 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | --- | --- | --- |
 | `users/admin-fields` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field, ui/select, users/avatar-control |
 | `users/admin-row` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/activation-action, ui/api-action, ui/modal-trigger, users/identity-row |
-| `users/list` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/empty-state, ui/list-toolbar, ui/pagination, ui/sort-column, users/admin-row |
+| `users/list` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/empty-state, ui/list-toolbar, ui/pagination, ui/table-head, users/admin-row |
 | `users/auth-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/captcha, ui/field |
 | `users/auth-content` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/notice, users/auth-form, users/recovery-form |
-| `users/filter-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field, ui/select |
+| `users/filter-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field, ui/filter-attributes, ui/select |
 | `users/avatar-control` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/avatar-content |
 | `users/logout-page` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | — |
 | `users/account-home` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/modal-trigger |
@@ -36,24 +36,24 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `installation/steps` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
 | `installation/language` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
 | `installation/database` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/field |
-| `installation/tables` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/notice |
+| `installation/tables` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/notice, ui/table-head |
 | `installation/admin` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/field |
 | `installation/done` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
 | `installation/recovery` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
 | `installation/page` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | installation/admin, installation/database, installation/done, installation/language, installation/recovery, installation/steps, installation/tables, ui/notice |
 | `notifications/copy` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | — |
 | `notifications/action` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | — |
-| `notifications/item` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/action, notifications/copy, ui/avatar |
-| `notifications/preview-item` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/copy, ui/avatar |
-| `notifications/items` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/item, notifications/preview-item, ui/empty-state |
+| `notifications/item` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/action, notifications/link |
+| `notifications/items` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/item, notifications/link, ui/empty-state |
 | `notifications/page` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/items, ui/load-more |
 | `notifications/menu` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/items |
+| `notifications/link` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/copy, ui/avatar |
 | `settings/sections` | [App/Core/Settings/assets/components.json](../../App/Core/Settings/assets/components.json) | settings/field |
 | `settings/field` | [App/Core/Settings/assets/components.json](../../App/Core/Settings/assets/components.json) | settings/field, ui/help, ui/input |
 | `settings/editor-form` | [App/Core/Settings/assets/components.json](../../App/Core/Settings/assets/components.json) | settings/sections |
 | `scheduler/status` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/status-badge |
-| `scheduler/list` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/icon, scheduler/name, scheduler/status, scheduler/task-row, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/sort-column |
-| `scheduler/filter-form` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/select |
+| `scheduler/list` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/icon, scheduler/name, scheduler/status, scheduler/task-row, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `scheduler/filter-form` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
 | `scheduler/run-detail` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/option, scheduler/status, ui/detail-table, ui/status-badge |
 | `scheduler/name` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
 | `scheduler/icon` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
@@ -62,7 +62,6 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `scheduler/administration` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/code-block, ui/help |
 | `scheduler/task-row` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/icon, scheduler/name, scheduler/option, scheduler/status, ui/api-action |
 | `scheduler/page` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
-| `scheduler/configuration` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/administration |
 | `scheduler/configuration-action` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/modal-trigger |
 | `ui/menu-item` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/switcher` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
@@ -72,8 +71,8 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `ui/api-action` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/modal` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/captcha` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/search-form` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/input |
-| `ui/per-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
+| `ui/search-form` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-attributes, ui/input |
+| `ui/per-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-attributes |
 | `ui/list-toolbar` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-trigger, ui/list-summary, ui/per-page, ui/search-form |
 | `ui/avatar` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/avatar-content |
 | `ui/avatar-content` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
@@ -83,12 +82,10 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `ui/pagination-step` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/sort-heading` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/status-badge` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/stat-card` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/notice` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/empty-state` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/activation-action` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/api-action |
 | `ui/filter-trigger` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/filter-content` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/list-summary` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-chip |
 | `ui/editor-refresh` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/editor-actions` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
@@ -103,7 +100,7 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `ui/consent` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/privacy-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/module-activation` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/modules-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/module-activation, ui/notice, ui/status-badge |
+| `ui/modules-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/module-activation, ui/notice, ui/status-badge, ui/table-head |
 | `ui/help` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/input` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/public-workspace` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
@@ -113,47 +110,43 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `ui/cache-service` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/detail-table, ui/notice, ui/status-badge |
 | `ui/detail-table` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/status-badge |
 | `ui/dashboard-metrics` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/dashboard-metric, ui/empty-state |
-| `ui/sort-column` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/sort-heading |
 | `ui/button` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/filter-attributes` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `ui/dashboard-metric` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
+| `ui/table-head` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/sort-heading |
+| `ui/filter-state` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
 | `updates/actions` | [App/Core/Updates/assets/components.json](../../App/Core/Updates/assets/components.json) | ui/modal-trigger |
-| `updates/page` | [App/Core/Updates/assets/components.json](../../App/Core/Updates/assets/components.json) | ui/empty-state, ui/notice |
+| `updates/page` | [App/Core/Updates/assets/components.json](../../App/Core/Updates/assets/components.json) | ui/empty-state, ui/notice, ui/table-head |
 | `users/following-profile` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/avatar |
-| `status/time` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/permalink, ui/action-label |
-| `status/image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/attached-image, status/permalink |
+| `status/time` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/context, ui/action-label |
+| `status/image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/attached-image, status/context |
 | `status/delete` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/menu-item |
 | `status/menu` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/delete, ui/menu-item |
 | `status/manage` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/menu |
-| `status/like` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/like |
-| `status/actions` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/context, status/like, ui/action-label |
+| `status/actions` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/like, status/context, ui/action-label |
 | `status/card` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/link, status/actions, status/body, status/image, status/manage, status/time, ui/avatar |
-| `status/comment-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment-form |
-| `status/comment` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment |
-| `status/thread` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/comment, status/comment-form |
+| `status/thread` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment, publishing/comment-form |
 | `status/composer-body` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/editor, publishing/image-field, ui/avatar |
 | `status/feed-more` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/load-more |
 | `status/context` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `status/permalink` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `status/body` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/segments |
 | `bots/source-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field, ui/select |
-| `bots/sources` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/account-status, ui/action-label, ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/sort-column |
-| `bots/accounts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/sort-column, users/identity-row |
-| `bots/runs` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/run-status, ui/empty-state, ui/sort-column |
+| `bots/sources` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/account-status, ui/action-label, ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `bots/accounts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head, users/identity-row |
+| `bots/runs` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/run-status, ui/empty-state, ui/table-head |
 | `bots/run-status` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/status-badge |
-| `bots/posts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/post-source, ui/empty-state, ui/list-toolbar, ui/pagination, ui/sort-column, ui/status-badge |
-| `bots/queue` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/post-source, ui/account-status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/sort-column |
-| `bots/queue-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
+| `bots/posts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/post-source, ui/empty-state, ui/list-toolbar, ui/pagination, ui/status-badge, ui/table-head |
+| `bots/queue` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/post-source, ui/account-status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `bots/queue-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
 | `bots/post-source` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `bots/source-preview` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/notice |
 | `bots/post-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
 | `bots/account-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field |
 | `bots/runs-list` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/runs, ui/list-toolbar, ui/pagination |
 | `bots/run-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
-| `bots/scheduler-run-detail` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/run-status |
-| `moderation/reports` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/sort-column |
-| `moderation/filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/select |
-| `moderation/history` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status, ui/empty-state, ui/modal-trigger |
+| `moderation/reports` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `moderation/filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
+| `moderation/history` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status, ui/empty-state, ui/modal-trigger, ui/table-head |
 | `moderation/report-preview` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status |
 | `moderation/status` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/status-badge |
 | `site/sidebar` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/avatar, ui/empty-state |
@@ -161,10 +154,9 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `site/archive-filter` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | site/archive-filter-name, ui/menu-item |
 | `site/archive-actions` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | site/archive-filter |
 | `site/archive-filter-name` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `status/comment-menu` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/menu |
 | `bots/account-creation-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field |
-| `bots/account-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
-| `bots/source-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
+| `bots/account-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
+| `bots/source-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
 | `status/rss-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `status/dialog-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `status/report-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field, ui/select |
@@ -181,7 +173,7 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `users/following-dialog` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/load-more, users/following-profiles |
 | `users/follow-label` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `bots/source-preview-state` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `site/privacy-section` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
+| `site/privacy-section` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/table-head |
 | `search/posts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/card |
 | `publishing/segments` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/segments |
 | `publishing/link` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/link-image, publishing/link-summary |
@@ -190,9 +182,8 @@ Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je l
 | `publishing/image-field` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `publishing/attached-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `publishing/comment-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/editor, ui/avatar |
-| `publishing/comment` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment, publishing/comment-form, publishing/like, publishing/segments, ui/avatar |
+| `publishing/comment` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment, publishing/comment-form, publishing/like, publishing/segments, status/menu, ui/avatar |
 | `publishing/like` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/discussion` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment, publishing/comment-form, publishing/like |
 | `publishing/comment-history` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `publishing/comment-replies` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `publishing/link-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
@@ -311,9 +302,8 @@ Trasy označují přímé vstupní body manifestů. Další soubory se načítaj
 | [modules/Social/assets/bots/controller.js](../../modules/Social/assets/bots/controller.js) | [App/Core/Ui/assets/content-updates.js](../../App/Core/Ui/assets/content-updates.js), [App/Core/Ui/assets/list-navigation.js](../../App/Core/Ui/assets/list-navigation.js), [App/Core/Ui/assets/runtime/dates.js](../../App/Core/Ui/assets/runtime/dates.js), [App/Core/Ui/assets/runtime/component-renderer.js](../../App/Core/Ui/assets/runtime/component-renderer.js), [App/Core/Ui/assets/runtime/api-client.js](../../App/Core/Ui/assets/runtime/api-client.js), [App/Core/Ui/assets/avatar-rendering.js](../../App/Core/Ui/assets/avatar-rendering.js), [App/Core/Ui/assets/dialogs.js](../../App/Core/Ui/assets/dialogs.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js), [App/Core/Ui/assets/filters.js](../../App/Core/Ui/assets/filters.js), [App/Core/Ui/assets/form-state.js](../../App/Core/Ui/assets/form-state.js), [App/Core/Ui/assets/form-requests.js](../../App/Core/Ui/assets/form-requests.js), [App/Core/Ui/assets/toasts.js](../../App/Core/Ui/assets/toasts.js), [modules/Social/assets/bots/source-preview.js](../../modules/Social/assets/bots/source-preview.js), [modules/Social/assets/bots/workspace.js](../../modules/Social/assets/bots/workspace.js) | přes importy / společný runtime |
 | [modules/Social/assets/bots/index.js](../../modules/Social/assets/bots/index.js) | [App/Core/Ui/assets/runtime/modules.js](../../App/Core/Ui/assets/runtime/modules.js), [modules/Social/assets/bots/controller.js](../../modules/Social/assets/bots/controller.js), [App/Core/Ui/assets/list-navigation.js](../../App/Core/Ui/assets/list-navigation.js) | /admin/social/bots |
 | [modules/Social/assets/bots/source-preview.js](../../modules/Social/assets/bots/source-preview.js) | [App/Core/Ui/assets/runtime/lifecycle.js](../../App/Core/Ui/assets/runtime/lifecycle.js), [App/Core/Ui/assets/runtime/component-renderer.js](../../App/Core/Ui/assets/runtime/component-renderer.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js), [App/Core/Ui/assets/form-requests.js](../../App/Core/Ui/assets/form-requests.js) | přes importy / společný runtime |
-| [modules/Social/assets/bots/workspace.js](../../modules/Social/assets/bots/workspace.js) | [App/Core/Ui/assets/content-updates.js](../../App/Core/Ui/assets/content-updates.js), [App/Core/Ui/assets/list-navigation.js](../../App/Core/Ui/assets/list-navigation.js), [App/Core/Ui/assets/runtime/dom.js](../../App/Core/Ui/assets/runtime/dom.js), [App/Core/Ui/assets/runtime/api-client.js](../../App/Core/Ui/assets/runtime/api-client.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js), [App/Core/Ui/assets/filters.js](../../App/Core/Ui/assets/filters.js), [App/Core/Ui/assets/tabs.js](../../App/Core/Ui/assets/tabs.js) | přes importy / společný runtime |
+| [modules/Social/assets/bots/workspace.js](../../modules/Social/assets/bots/workspace.js) | [App/Core/Ui/assets/content-updates.js](../../App/Core/Ui/assets/content-updates.js), [App/Core/Ui/assets/list-navigation.js](../../App/Core/Ui/assets/list-navigation.js), [App/Core/Ui/assets/runtime/dom.js](../../App/Core/Ui/assets/runtime/dom.js), [App/Core/Ui/assets/runtime/api-client.js](../../App/Core/Ui/assets/runtime/api-client.js), [App/Core/Ui/assets/runtime/request-lifecycle.js](../../App/Core/Ui/assets/runtime/request-lifecycle.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js), [App/Core/Ui/assets/filters.js](../../App/Core/Ui/assets/filters.js), [App/Core/Ui/assets/tabs.js](../../App/Core/Ui/assets/tabs.js) | přes importy / společný runtime |
 | [modules/Social/assets/content/comments.js](../../modules/Social/assets/content/comments.js) | [modules/Social/assets/content/reactions.js](../../modules/Social/assets/content/reactions.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js), [App/Core/Ui/assets/runtime/dates.js](../../App/Core/Ui/assets/runtime/dates.js), [App/Core/Ui/assets/content-updates.js](../../App/Core/Ui/assets/content-updates.js), [App/Core/Ui/assets/runtime/dom.js](../../App/Core/Ui/assets/runtime/dom.js), [modules/Social/assets/content/runtime.js](../../modules/Social/assets/content/runtime.js), [App/Core/Ui/assets/dialogs.js](../../App/Core/Ui/assets/dialogs.js) | přes importy / společný runtime |
-| [modules/Social/assets/content/discussion.js](../../modules/Social/assets/content/discussion.js) | [App/Core/Ui/assets/runtime/modules.js](../../App/Core/Ui/assets/runtime/modules.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js), [App/Core/Ui/assets/content-updates.js](../../App/Core/Ui/assets/content-updates.js), [modules/Social/assets/content/comments.js](../../modules/Social/assets/content/comments.js), [modules/Social/assets/content/editor-entry.js](../../modules/Social/assets/content/editor-entry.js) | přes importy / společný runtime |
 | [modules/Social/assets/content/editor-entry.js](../../modules/Social/assets/content/editor-entry.js) | [App/Core/Ui/assets/runtime/dom-scope.js](../../App/Core/Ui/assets/runtime/dom-scope.js), [App/Core/Ui/assets/runtime/modules.js](../../App/Core/Ui/assets/runtime/modules.js), [modules/Social/assets/content/editor.js](../../modules/Social/assets/content/editor.js), [modules/Social/assets/content/media.js](../../modules/Social/assets/content/media.js) | /admin/social/bots |
 | [modules/Social/assets/content/editor.js](../../modules/Social/assets/content/editor.js) | [App/Core/Ui/assets/runtime/dom-scope.js](../../App/Core/Ui/assets/runtime/dom-scope.js), [App/Core/Ui/assets/runtime/deferred-request.js](../../App/Core/Ui/assets/runtime/deferred-request.js), [App/Core/Ui/assets/runtime/dom.js](../../App/Core/Ui/assets/runtime/dom.js), [App/Core/Ui/assets/runtime/api-client.js](../../App/Core/Ui/assets/runtime/api-client.js), [App/Core/Ui/assets/runtime/navigation.js](../../App/Core/Ui/assets/runtime/navigation.js), [modules/Social/assets/content/runtime.js](../../modules/Social/assets/content/runtime.js), [App/Core/Ui/assets/avatar-rendering.js](../../App/Core/Ui/assets/avatar-rendering.js), [App/Core/Ui/assets/component-builders.js](../../App/Core/Ui/assets/component-builders.js) | přes importy / společný runtime |
 | [modules/Social/assets/content/index.js](../../modules/Social/assets/content/index.js) | [modules/Social/assets/content/presentation.js](../../modules/Social/assets/content/presentation.js) | přes importy / společný runtime |

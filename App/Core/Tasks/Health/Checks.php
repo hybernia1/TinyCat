@@ -14,7 +14,7 @@ final class Checks
     public static function definitions(): array
     {
         $definitions = [];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->health as $probe) { $definitions[$probe->id] = $probe->run; }
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->health as $probe) { $definitions[$probe->id] = $probe->run; }
         return $definitions;
     }
 
@@ -72,7 +72,7 @@ final class Checks
     public static function scheduler(): array
     {
         $tasks = [];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->tasks as $task) {
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) {
             $age = $task->healthAge !== null ? ($task->healthAge)() : null;
             if ($age !== null) {
                 if ($age < 1) { throw new \InvalidArgumentException('Task health interval must be positive.'); }

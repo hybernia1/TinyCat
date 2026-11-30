@@ -141,7 +141,7 @@ final class Distribution
                 if (!str_starts_with($fresh['file'], $prefix)) { throw new \RuntimeException('Fresh schema belongs to another owner.'); }
                 $operations[$operation] = new SchemaMigration($fresh['version'], $fresh['id'], $fresh['file']);
             }
-            new ModuleSchema($schema['version'], $tables, static function (\PDO $pdo): void {}, $migrations, $operations['fresh'] ?? null);
+            new ModuleSchema($schema['version'], $tables, $migrations, $operations['fresh'] ?? null);
         }
         if (array_diff(array_keys($data['schemaOwners']), array_keys($data['schemas'])) !== []) { throw new \RuntimeException('Unknown schema ownership entry.'); }
         self::$validated = $snapshot;
@@ -157,14 +157,15 @@ final class Distribution
         return $strings;
     }
 
-    /** @return array<string, mixed>|null */
-    public static function read(string $root): ?array
+    /** @param array<string, array<string, mixed>>|null $packages
+     * @return array<string, mixed>|null */
+    public static function read(string $root, ?array $packages = null): ?array
     {
         $file = $root . '/App/distribution.json';
         if (!is_file($file)) { return null; }
         $data = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
         if (!is_array($data)) { throw new \RuntimeException('Invalid distribution descriptor.'); }
-        return PackageRegistry::extend($root, self::validate($data));
+        return PackageRegistry::extend($root, self::validate($data), $packages);
     }
 
     /** Add metadata for present modules without loading their PHP or installing schemas.
@@ -175,7 +176,7 @@ final class Distribution
     {
         $inventory = SourceModules::inventory($root);
         $selected = [];
-        foreach ($ids as $id) { if (!isset($plan['selection'][$id]) && isset($inventory['selection'][$id])) { $selected += SourceModules::selection($root, $id); } }
+        foreach ($ids as $id) { if (!isset($plan['selection'][$id]) && isset($inventory['selection'][$id])) { $selected += SourceModules::selection($root, $id, $inventory); } }
         foreach ($selected as $id => $binding) {
             if (isset($plan['selection'][$id])) {
                 if ($plan['selection'][$id] !== $binding) { throw new \RuntimeException('Module location differs from its recorded owner: ' . $id); }
@@ -263,7 +264,7 @@ final class Distribution
                 if (!is_file($file) || !hash_equals($item['checksum'], ModuleSchemas::checksum($file))) { throw new \RuntimeException('Fresh schema integrity mismatch: ' . $id); }
                 $operations[$operation] = new SchemaMigration($item['version'], $item['id'], $file, $item['checksum']);
             }
-            $schemas[$id] = new ModuleSchema($record['version'], $record['tables'], static function (\PDO $pdo): void { throw new \LogicException('Use migration synchronization for signed plans.'); }, $migrations, $operations['fresh'] ?? null);
+            $schemas[$id] = new ModuleSchema($record['version'], $record['tables'], $migrations, $operations['fresh'] ?? null);
         }
         return $schemas;
     }

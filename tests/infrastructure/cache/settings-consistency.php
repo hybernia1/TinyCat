@@ -22,7 +22,7 @@ foreach (['filesystem', 'memcached'] as $driver) {
     $config = ['database' => ['driver' => 'mysql'], 'install' => ['complete' => true], 'cache' => ['directory' => $directory . '/cache', 'driver' => $driver, 'memcached' => ['prefix' => 'tinycat-settings-race-' . bin2hex(random_bytes(10)) . ':']]];
     Config::configure(new \TinyCat\Core\Runtime\Configuration($config));
     foreach (['driver' => null, 'memcachedClient' => null, 'memcachedInitialized' => false, 'memcachedConfig' => null] as $name => $value) { (new ReflectionProperty(Cache::class, $name))->setValue(null, $value); }
-    $db = \tinycat_test_database_as(SettingsCommitPDO::class, $directory . '/settings.database.json'); Connection::set($db); TinyCat\Core\Settings\Schema::install($db);
+    $db = \tinycat_test_database_as(SettingsCommitPDO::class, $directory . '/settings.database.json'); Connection::set($db); \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
     Store::reset(); Store::setSetting('site.public_enabled', true, 'bool');
     $state = $directory . '/state.json'; file_put_contents($state, json_encode(['source' => $source, 'directory' => $directory, 'config' => $config], JSON_THROW_ON_ERROR));
     $worker = proc_open([PHP_BINARY, $source . '/tests/fixtures/cache/settings-worker.php', $state], [0 => ['pipe', 'r'], 1 => ['file', $directory . '/worker.log', 'a'], 2 => ['file', $directory . '/worker.log', 'a']], $pipes);

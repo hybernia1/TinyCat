@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Discovery;
 
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Ui\Site;
 use TinyCat\Http\{Document, Web};
 
@@ -35,7 +35,7 @@ final class Oembed
         $url = Web::get('url'); $width = self::dimension('maxwidth', 550); $height = self::dimension('maxheight', 600);
         if (!is_string($url) || $url === '' || $width === null || $height === null) { Document::jsonError(400, 'Invalid oEmbed parameters.'); return; }
         $path = self::localPath($url); $data = null;
-        if ($path !== null) { foreach (Registrations::current()->entries->embeds as $source) { $data = ($source->resolve)($path, $width, $height); if ($data !== null) { break; } } }
+        if ($path !== null) { foreach (Resources::registries()->entries->embeds as $source) { $data = ($source->resolve)($path, $width, $height); if ($data !== null) { break; } } }
         if ($data === null) { Document::jsonError(404, 'Content not found.'); return; }
         $data += ['type' => 'rich', 'provider_name' => Site::site_name(), 'provider_url' => \TinyCat\Http\LocalUrls::absolute('/'), 'width' => $width, 'height' => $height, 'cache_age' => 0];
         \TinyCat\Core\Ui\Oembed::respond($data, $format);

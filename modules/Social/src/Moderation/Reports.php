@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Moderation;
 
-use DomainException;
 
 final class Reports
 {
@@ -35,68 +34,59 @@ final class Reports
         }
 
         $contentId = (int) \TinyCat\Database\Connection::value('SELECT content_id FROM social_reports WHERE id = ?', [$reportId]);
-        try {
-            $result = \TinyCat\Database\Transactions::run(static function () use ($reportId, $decision, $contentId): array {
-                // Serialize reviews for the same post even when moderators choose different reports.
-                $content = \TinyCat\Database\Connection::one(
-                    'SELECT * FROM social_posts WHERE id = ? FOR UPDATE', [$contentId]
-                );
-                $report = \TinyCat\Database\Connection::one(
-                    'SELECT * FROM social_reports WHERE id = ? AND status = ? LIMIT 1 FOR UPDATE',
-                    [$reportId, 'open']
-                );
-
-                if ($report === null) {
-                    throw new DomainException('report_not_open');
-                }
-
-                if ($content === null) {
-                    throw new DomainException('reported_content_not_found');
-                }
-
-                $actor = \TinyCat\Core\Identity\Authentication::auth() ?? [];
-                $status = $decision === 'remove' ? 'resolved' : 'dismissed';
-                $note = $decision === 'remove' ? 'hidden' : 'kept';
-
-                if ($decision === 'remove') {
-                    \TinyCat\Social\Moderation\Restrictions::user_mute((int) ($content['author_id'] ?? 0), $actor, '+24 hours', 'moderation_remove');
-                }
-
-                \TinyCat\Social\Posts\NotificationHistory::notifyReporters(
-                    $contentId,
-                    $decision === 'remove' ? 'report_resolved' : 'report_dismissed',
-                    $actor,
-                    'open',
-                    $decision !== 'remove'
-                );
-
-                \TinyCat\Database\Connection::exec(
-                    'UPDATE social_reports
-                    SET status = ?, reviewed_at = ?, reviewed_by = ?, action_note = ?
-                    WHERE content_id = ? AND status = ?',
-                    [$status, \TinyCat\Support\Dates::dateDb(), (int) ($actor['id'] ?? 0), $note, $contentId, 'open']
-                );
-
-                if ($decision === 'remove') {
-                    \TinyCat\Database\Connection::update('social_posts', ['status' => 'hidden'], ['id' => $contentId]);
-                }
-
-                return [
-                    'report_id' => $reportId,
-                    'content_id' => $contentId,
-                    'decision' => $decision,
-                    'status' => $status,
-                ];
-            });
-
-            return $result;
-        } catch (DomainException $exception) {
-            \TinyCat\Http\Response::error(
-                \TinyCat\Support\Localization::t('moderation.messages.report_not_found'),
-                $exception->getMessage() === 'report_not_open' ? 409 : 404,
-                $exception->getMessage()
+        return \TinyCat\Database\Transactions::run(static function () use ($reportId, $decision, $contentId): array {
+            // Serialize reviews for the same post even when moderators choose different reports.
+            $content = \TinyCat\Database\Connection::one(
+                'SELECT * FROM social_posts WHERE id = ? FOR UPDATE', [$contentId]
             );
-        }
+            $report = \TinyCat\Database\Connection::one(
+                'SELECT * FROM social_reports WHERE id = ? AND status = ? LIMIT 1 FOR UPDATE',
+                [$reportId, 'open']
+            );
+
+            if ($report === null) {
+                throw new \TinyCat\Http\HttpException(\TinyCat\Support\Localization::t('moderation.messages.report_not_found'), 409, 'report_not_open');
+            }
+
+            if ($content === null) {
+                throw new \TinyCat\Http\HttpException(\TinyCat\Support\Localization::t('moderation.messages.report_not_found'), 404, 'reported_content_not_found');
+            }
+
+            $actor = \TinyCat\Core\Identity\Authentication::auth() ?? [];
+            $status = $decision === 'remove' ? 'resolved' : 'dismissed';
+            $note = $decision === 'remove' ? 'hidden' : 'kept';
+
+            if ($decision === 'remove') {
+                \TinyCat\Social\Moderation\Restrictions::user_mute((int) ($content['author_id'] ?? 0), $actor, '+24 hours', 'moderation_remove');
+            }
+
+            \TinyCat\Social\Posts\NotificationHistory::notifyReporters(
+                $contentId,
+                $decision === 'remove' ? 'report_resolved' : 'report_dismissed',
+                $actor,
+                'open',
+                $decision !== 'remove'
+            );
+
+            \TinyCat\Database\Connection::exec(
+                'UPDATE social_reports
+                SET status = ?, reviewed_at = ?, reviewed_by = ?, action_note = ?
+                WHERE content_id = ? AND status = ?',
+                [$status, \TinyCat\Support\Dates::dateDb(), (int) ($actor['id'] ?? 0), $note, $contentId, 'open']
+            );
+
+            if ($decision === 'remove') {
+                \TinyCat\Database\Connection::update('social_posts', ['status' => 'hidden'], ['id' => $contentId]);
+            }
+
+            return [
+                'report_id' => $reportId,
+                'content_id' => $contentId,
+                'decision' => $decision,
+                'status' => $status,
+            ];
+        });
+
     }
 
     /**

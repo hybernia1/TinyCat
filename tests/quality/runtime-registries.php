@@ -6,7 +6,6 @@ require_once __DIR__ . '/../support/mysql.php';
 require_once __DIR__ . '/../../tools/support/workspace.php';
 
 use TinyCat\Core\Modules\Loader;
-use TinyCat\Core\Modules\Registrations;
 use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Modules\Catalog;
 use TinyCat\Core\Modules\Contributions;
@@ -31,9 +30,9 @@ $purposeBundle = new Contributions(filePurposes: [$purpose]);
 $purposeRegistry = new Registries(['fixture.owner' => $purposeBundle]);
 $assert($purposeCalls === 0 && $purposeRegistry->owner('file-purpose', 'fixture.documents') === 'fixture.owner', 'File purposes retain ownership without resolving runtime policy');
 $reject(static fn () => new Registries(['fixture.one' => $purposeBundle, 'fixture.two' => $purposeBundle]), 'Duplicate file purpose');
-Registrations::configure($purposeRegistry);
+Resources::configureRegistries($purposeRegistry);
 $assert(\TinyCat\Core\Modules\FilePurpose::current('fixture.documents') instanceof \TinyCat\Core\Files\DocumentStorage && $purposeCalls === 1, 'File purpose resolves its selected capability on demand');
-Registrations::configure(new Registries());
+Resources::configureRegistries(new Registries());
 $reject(static fn () => \TinyCat\Core\Modules\FilePurpose::current('fixture.documents'), 'Inactive purpose is unavailable');
 
 $originCalls = 0;
@@ -43,9 +42,9 @@ $originRegistry = new Registries(['fixture.one' => $originBundle, 'fixture.two' 
 $assert($originCalls === 0, 'Player origins remain lazy at registration');
 $assert($originRegistry->owner('player-origins', 'fixture.players') === 'fixture.one', 'Player origins retain their owner');
 $reject(static fn () => new Registries(['fixture.one' => $originBundle, 'fixture.two' => $originBundle]), 'Duplicate player origin contribution');
-Registrations::configure($originRegistry);
+Resources::configureRegistries($originRegistry);
 $assert(\TinyCat\Core\Modules\PlayerOrigins::current() === ['https://other.example', 'https://player.example'], 'Modules merge and deduplicate player origins');
-Registrations::configure(new Registries());
+Resources::configureRegistries(new Registries());
 $assert(\TinyCat\Core\Modules\PlayerOrigins::current() === [], 'Core alone adds no external players');
 foreach (["https://player.example; script-src *", 'https://*.example', 'http://example.com', 'https://example.com/path', "https://example.com\r\nX-Test: yes", 'https://user@example.com', 'https://example.com:99999'] as $invalid) {
     $reject(static fn () => \TinyCat\Core\Modules\PlayerOrigins::validate([$invalid]), 'Unsafe player origin');
@@ -74,7 +73,7 @@ $values['nested']['value'] = 'after';
 $assert($snapshot->get('nested.value') === 'before', 'A configuration snapshot does not observe later input mutations');
 $modules = Loader::load($root);
 $registries = $modules->registries();
-Registrations::configure($registries);
+Resources::configureRegistries($registries);
 $healthCapability = $modules->catalog->get('tinycat.health');
 $assert($healthCapability->providers === [] && $healthCapability->resources === [], 'The signed Health capability is metadata only, with no independent provider or assets');
 $assert($registries->owner('task', 'site-health') === 'tinycat.scheduler' && $registries->owner('task', 'cleanup') === 'tinycat.scheduler', 'Tasks owns both built-in tasks without a separate Health service');
@@ -183,19 +182,26 @@ $fingerprint = Resources::fingerprint();
 Resources::withCatalog(new Catalog([]), static function () use ($assert, $fingerprint): void {
     $assert(Resources::fingerprint() !== $fingerprint, 'A scoped selection invalidates the cached fingerprint');
     $assert(\TinyCat\Core\Tasks\Tasks::definitions() === [] && \TinyCat\Core\Ui\Admin\Navigation::administration() === [] && \TinyCat\Core\Tasks\Health\Checks::definitions() === [] && \TinyCat\Core\Tasks\Cleanup\Task::taskIds() === [], 'An empty selection has no domain contributions');
+    $empty = Resources::registries();
+    Resources::withCatalog(new Catalog([]), static function () use ($assert, $empty): void {
+        $assert(Resources::registries() !== $empty && Resources::registries()->entries->tasks === [], 'Nested selection scopes rebuild only their own current registries');
+    });
+    $assert(Resources::registries()->entries->tasks === [], 'Leaving a nested scope restores the outer empty selection');
 });
 $assert(Resources::fingerprint() === $fingerprint, 'Leaving a scope restores the fingerprint of the original selection');
+$assert(Resources::fingerprint(\TinyCat\Core\Modules\SourceModules::selection($root)) === $fingerprint, 'Saved activation and the current complete catalog use one fingerprint algorithm');
+$assert(Resources::fingerprint([]) !== $fingerprint && Resources::fingerprint() === $fingerprint, 'Explicit activation fingerprints do not overwrite the scoped fingerprint cache');
 
 $temporary = \TinyCat\Tools\Workspace::directory('tests/tmp') . '/registry-provider-' . bin2hex(random_bytes(6));
 mkdir($temporary . '/App/Modules/RegistryFixture/src', 0700, true);
 copy($root . '/tests/fixtures/modules/registry-provider.php', $temporary . '/App/Modules/RegistryFixture/src/Module.php');
-file_put_contents($temporary . '/App/Modules/RegistryFixture/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.provider', 'httpNamespace' => 'registry-fixture', 'namespace' => 'TinyCat\\RegistryFixture\\', 'providers' => ['routes', 'contributions']], JSON_THROW_ON_ERROR));
+file_put_contents($temporary . '/App/Modules/RegistryFixture/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.provider', 'httpNamespace' => 'registry-fixture', 'namespace' => 'TinyCat\\RegistryFixture\\', 'providers' => ['routes', 'contributions']], JSON_THROW_ON_ERROR));
 try {
     $fixture = Loader::fromSelection($temporary, ['fixture.provider' => 'App/Modules/RegistryFixture/module.json']);
     $selection = new Catalog([$fixture->catalog->get('fixture.provider')]);
     $collected = $fixture->registries($selection);
     $assert($collected->owner('task', 'fixture.task') === 'fixture.provider', 'A selected provider contributes without editing a central list');
-    $ownership = new ReflectionProperty(\TinyCat\Core\Modules\Providers::class, 'ownership');
+    $ownership = new ReflectionProperty(\TinyCat\Core\Modules\Providers::class, 'validated');
     $definition = $selection->get('fixture.provider');
     \TinyCat\Core\Modules\Providers::duringStartup($selection, static function () use ($selection, $definition, $ownership, $assert, $reject, $root): void {
         \TinyCat\Core\Modules\Providers::validateAll($selection);
@@ -228,7 +234,7 @@ try {
     $assert($invalid, 'Mutating a referenced descriptor value cannot mutate its successful validation snapshot');
     $consumerSelection = new Catalog([$fixture->catalog->get('fixture.provider'), ...array_values(array_filter($modules->catalog->definitions(), static fn ($definition): bool => in_array($definition->id, ['tinycat.security', 'tinycat.accounts', 'tinycat.notifications', 'tinycat.settings', 'tinycat.scheduler'], true)))]);
     Resources::withCatalog($consumerSelection, static function () use ($collected, $assert, $reject): void {
-        Registrations::configure($collected);
+        Resources::configureRegistries($collected);
         $assert(\TinyCat\Core\Tasks\Tasks::definitions()['fixture.task']['admin']['title'] === 'fixture.task', 'A task without custom admin labels still has safe display metadata');
         $context = \TinyCat\Core\Tasks\Tasks::context('fixture.task', ['mode' => 'admin', 'options' => ['batch' => '-2', 'target' => '7']]);
         $assert($context['options'] === ['batch' => 1, 'target' => 7], 'A new task owns its normalization and administrator-only parameters');
@@ -244,7 +250,7 @@ if ($exitCode !== 0) { throw new RuntimeException('Minimal runtime failed: ' . i
 echo implode("\n", $output) . "\n";
 
 // An unknown owner needs no client registration and contributes only lazily.
-$savedRegistries = \TinyCat\Core\Modules\Registrations::current();
+$savedRegistries = \TinyCat\Core\Modules\Resources::registries();
 $settingsCalls = 0;
 $settingsEntry = new \TinyCat\Core\Modules\SettingsSection('fixture.settings', 'fixture', static function () use (&$settingsCalls): array {
     $settingsCalls++;
@@ -253,7 +259,7 @@ $settingsEntry = new \TinyCat\Core\Modules\SettingsSection('fixture.settings', '
     ]];
 });
 try {
-    \TinyCat\Core\Modules\Registrations::configure(new Registries(['fixture.owner' => new Contributions(settings: [$settingsEntry])]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new Registries(['fixture.owner' => new Contributions(settings: [$settingsEntry])]));
     $assert($settingsCalls === 0, 'Settings registration never evaluates the owner callback');
     $presentation = \TinyCat\Core\Settings\Sections::presentation();
     $assert($presentation['sections']['fixture']['label'] === 'Fixture "<section>"' && $presentation['fields']['fixture.secret'] === ['label' => 'Secret <field>'], 'Unknown owners derive presentation without client declarations or private data');
@@ -263,10 +269,10 @@ try {
         try { \TinyCat\Core\Settings\Sections::presentation(['fixture' => $invalid]); throw new RuntimeException('Incomplete settings presentation was accepted'); }
         catch (LogicException $error) { $assert(str_contains($error->getMessage(), 'fixture'), 'Incomplete presentation identifies the section or field owner'); }
     }
-    \TinyCat\Core\Modules\Registrations::configure(new Registries());
+    \TinyCat\Core\Modules\Resources::configureRegistries(new Registries());
     $emptyPresentation = \TinyCat\Core\Settings\Sections::presentation();
     $assert($emptyPresentation['sections'] === [] && $emptyPresentation['fields'] === [], 'Removing the owner removes its settings presentation');
-} finally { \TinyCat\Core\Modules\Registrations::configure($savedRegistries); }
+} finally { \TinyCat\Core\Modules\Resources::configureRegistries($savedRegistries); }
 $assert($exitCode === 0, 'The minimal runtime works in its own clean process');
 
 $output = [];

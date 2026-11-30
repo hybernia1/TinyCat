@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Ui\Admin;
 
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Ui\Components;
 use TinyCat\Support\Localization;
 use TinyCat\Core\Ui\Markup;
@@ -14,7 +14,7 @@ final class Dashboard
     public static function widgets(): array
     {
         $result = [];
-        foreach (Registrations::current()->entries->widgets as $widget) {
+        foreach (Resources::registries()->entries->widgets as $widget) {
             try { if ($widget->visible !== null && !($widget->visible)()) { continue; } }
             catch (\Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure); continue; }
             $view = ['id' => $widget->id, 'type' => $widget->type, 'title' => $widget->id, 'icon' => $widget->icon];

@@ -22,6 +22,37 @@ final class Query
         return new self($sql);
     }
 
+    /** @return array{cursor_at: string, cursor_id: int}|array{} */
+    public static function dateCursor(string $at, int $id): array
+    {
+        $at = trim($at);
+        return $id > 0 && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $at) === 1
+            ? ['cursor_at' => $at, 'cursor_id' => $id] : [];
+    }
+
+    /** Bound lexicographic continuation in the owner's exact column order.
+     * @param array<string, string> $order Trusted SQL columns mapped to ASC/DESC.
+     * @param array<int|string, int|string> $values Cursor values in the same order, or [] for the first page.
+     * @return array{string, list<int|string>} */
+    public static function seek(array $order, array $values): array
+    {
+        foreach ($order as $column => $direction) {
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/D', $column) !== 1 || !in_array($direction, ['ASC', 'DESC'], true)) { throw new InvalidArgumentException('Invalid cursor ordering.'); }
+        }
+        if ($values === []) { return ['', []]; }
+        if ($order === [] || count($order) !== count($values)) { throw new InvalidArgumentException('Cursor must match its ordering.'); }
+        $values = array_values($values); $condition = ''; $params = [];
+        foreach (array_reverse(array_keys($order), true) as $index => $column) {
+            $value = $values[$index];
+            // Derived numeric ranks have no column affinity; PDO may bind them as strings.
+            $placeholder = is_int($value) ? 'CAST(? AS SIGNED)' : '?';
+            $next = $column . ($order[$column] === 'ASC' ? ' > ' : ' < ') . $placeholder;
+            $condition = $condition === '' ? $next : '(' . $next . ' OR (' . $column . ' = ' . $placeholder . ' AND ' . $condition . '))';
+            $params = $params === [] ? [$value] : [$value, $value, ...$params];
+        }
+        return [$condition, $params];
+    }
+
     /** @param array<string|int, mixed> $params */
     public function __construct(string $sql, array $params = [])
     {

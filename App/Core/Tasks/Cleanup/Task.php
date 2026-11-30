@@ -23,16 +23,16 @@ final class Task
                 (string) ($errors[0] ?? ''), $results,
             );
         }, options: ['cleanup_batch' => 500], admin: ['icon' => 'database', 'title' => 'cron.tasks.cleanup', 'help' => 'cron.tasks.cleanup_help', 'schedule' => 'cron.tasks.cleanup_schedule', 'cadence' => 'cron.cadence.cleanup'],
-            order: 20, normalize: static fn (array $options): array => ['cleanup_batch' => self::batchSize($options['cleanup_batch'])], healthAge: static fn (): int => 4 * 3600, detail: self::detail(...), batchOption: 'cleanup_batch', optionLabels: ['cleanup_batch' => 'cron.options.cleanup_batch'], adminOptions: ['cleanup_batch' => 5000]);
+            order: 20, normalize: static fn (array $options): array => ['cleanup_batch' => self::batchSize($options['cleanup_batch'])], healthAge: static fn (): int => 4 * 3600, details: self::details(...), batchOption: 'cleanup_batch', optionLabels: ['cleanup_batch' => 'cron.options.cleanup_batch'], adminOptions: ['cleanup_batch' => 5000]);
     }
 
     /** Historical IDs remain readable even after their owner is disabled or removed.
      * @param array<string, mixed> $run
-     * @return array<string, mixed> */
-    public static function detail(array $run): array
+     * @return list<array<string, mixed>> */
+    public static function details(array $run): array
     {
-        if (empty($run['summary']['tasks']) || !is_array($run['summary']['tasks'])) { return $run; }
-        $run['details'] = [];
+        $details = [];
+        if (empty($run['summary']['tasks']) || !is_array($run['summary']['tasks'])) { return $details; }
         foreach ($run['summary']['tasks'] ?? [] as $result) {
             if (!is_array($result)) { continue; }
             $error = (string) ($result['error'] ?? '');
@@ -46,9 +46,9 @@ final class Task
             ];
             if ($error !== '') { $rows[] = ['name' => \TinyCat\Support\Localization::t('cron.error'), 'value' => $error]; }
             $tone = match ($status) { 'failed' => 'critical', 'has_more' => 'warning', default => 'ok' };
-            $run['details'][] = ['title' => (string) ($result['task'] ?? ''), 'status' => ['code' => $tone, 'name' => \TinyCat\Support\Localization::t('cron.statuses.' . $status)], 'rows' => $rows];
+            $details[] = ['title' => (string) ($result['task'] ?? ''), 'status' => ['code' => $tone, 'name' => \TinyCat\Support\Localization::t('cron.statuses.' . $status)], 'rows' => $rows];
         }
-        return $run;
+        return $details;
     }
 
     public static function batchSize(mixed $value): int
@@ -63,7 +63,7 @@ final class Task
      * @return array<string, \TinyCat\Core\Modules\MaintenanceTask> */
     private static function maintenanceTasks(): array
     {
-        $active = \TinyCat\Core\Modules\Registrations::current();
+        $active = \TinyCat\Core\Modules\Resources::registries();
         $result = [];
         foreach ($active->entries->maintenance as $task) { $result[$task->id] = $task; }
         $owners = \TinyCat\Core\Files\References::owners();
@@ -122,7 +122,7 @@ final class Task
         $maintenance = (array) ($history['checkpoint']['maintenance'] ?? []);
         $results = [];
         if ($fullRun) {
-            $nextTask = $history !== null ? (string) $history['checkpoint']['next_task'] : \TinyCat\Core\Modules\Registrations::current()->initialMaintenance();
+            $nextTask = $history !== null ? (string) $history['checkpoint']['next_task'] : \TinyCat\Core\Modules\Resources::registries()->initialMaintenance();
             $offset = array_search($nextTask, $tasks, true);
             if (is_int($offset)) { $tasks = [...array_slice($tasks, $offset), ...array_slice($tasks, 0, $offset)]; }
         }
@@ -155,7 +155,7 @@ final class Task
         // Full traversal completion is durable before Runner finalization. File effects are
         // already done; a crash before this marker may repeat idempotent maintenance.
         if ($fullRun && $runId > 0 && !$hasMore && !$hasErrors) {
-            \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? \TinyCat\Core\Modules\Registrations::current()->initialMaintenance(), 'last_completed_start' => $now, 'maintenance' => $maintenance], 'tasks' => $results]);
+            \TinyCat\Core\Tasks\History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? \TinyCat\Core\Modules\Resources::registries()->initialMaintenance(), 'last_completed_start' => $now, 'maintenance' => $maintenance], 'tasks' => $results]);
         }
 
         return [
@@ -201,7 +201,7 @@ final class Task
 
     public static function hasPending(string $task): bool
     {
-        $definition = \TinyCat\Core\Modules\Registrations::current();
+        $definition = \TinyCat\Core\Modules\Resources::registries();
         foreach ($definition->entries->maintenance as $entry) {
             if ($entry->id === $task) { return $entry->pending !== null && ($entry->pending)(); }
         }

@@ -79,21 +79,21 @@ final class Inspection
     {
         return new \TinyCat\Core\Modules\ScheduledTask('site-health', self::run(...),
             admin: ['icon' => 'shield', 'title' => 'health.title', 'help' => 'health.intro', 'schedule' => 'health.schedule', 'cadence' => 'health.schedule_short'],
-            order: 30, detail: self::detail(...));
+            order: 30, details: self::details(...));
     }
 
     /** @param array<string, mixed> $run
-     * @return array<string, mixed> */
-    public static function detail(array $run): array
+     * @return list<array<string, mixed>> */
+    public static function details(array $run): array
     {
         $report = $run['summary']['health'] ?? null;
-        $run['details'] = [];
+        $details = [];
         if (isset($run['summary']['checkpoint']['completed_day']) && in_array($run['status'] ?? '', ['failed', 'interrupted'], true)) {
-            $run['details'][] = ['title' => \TinyCat\Support\Localization::t('health.title'), 'status' => ['code' => 'ok', 'name' => \TinyCat\Support\Localization::t('cron.statuses.completed')], 'rows' => [
+            $details[] = ['title' => \TinyCat\Support\Localization::t('health.title'), 'status' => ['code' => 'ok', 'name' => \TinyCat\Support\Localization::t('cron.statuses.completed')], 'rows' => [
                 ['name' => \TinyCat\Support\Localization::t('cron.started'), 'value' => (string) $run['summary']['checkpoint']['completed_day']],
             ]];
         }
-        if (!is_array($report)) { return $run; }
+        if (!is_array($report)) { return $details; }
         $tasks = \TinyCat\Core\Tasks\Tasks::definitions();
         foreach ($report['checks'] ?? [] as $check) {
             $id = (string) $check['id'];
@@ -126,9 +126,9 @@ final class Inspection
             if ($id === 'scheduler' && ($check['metrics'] ?? []) === []) {
                 $rows[] = ['name' => \TinyCat\Support\Localization::t('cron.result'), 'value' => \TinyCat\Support\Localization::t('health.scheduler.unknown')];
             }
-            $run['details'][] = ['title' => $title, 'status' => ['name' => \TinyCat\Support\Localization::t('health.status.' . $status), 'code' => $status], 'rows' => $rows];
+            $details[] = ['title' => $title, 'status' => ['name' => \TinyCat\Support\Localization::t('health.status.' . $status), 'code' => $status], 'rows' => $rows];
         }
-        return $run;
+        return $details;
     }
     /** @return array<string, mixed> */
     public static function widget(): array

@@ -2,14 +2,15 @@
 declare(strict_types=1);
 
 $remoteDir = $workspace . '/remote-catalog'; mkdir($remoteDir);
-[$exit, $text, $error] = $run([PHP_BINARY, $candidate . '/tools/release/build-module.php', '--module=App/Modules/Notes', '--version=10.0.1', '--minimum-core=' . $versions[2], '--output=' . $remoteDir], $candidate);
+$catalogVersion = $major . '.' . $minor . '.' . ($patch + 4);
+[$exit, $text, $error] = $run([PHP_BINARY, $candidate . '/tools/release/build-module.php', '--module=App/Modules/Notes', '--version=' . $catalogVersion, '--minimum-core=' . $versions[2], '--output=' . $remoteDir], $candidate);
 $assert($exit === 0, 'Build the catalog module fixture: ' . $text . $error);
-$zip = $remoteDir . '/fixture.notes-10.0.1.zip';
+$zip = $remoteDir . '/fixture.notes-' . $catalogVersion . '.zip';
 $url = 'https://raw.githubusercontent.com/example/catalog/catalog.json';
 $sigUrl = 'https://raw.githubusercontent.com/example/catalog/catalog.sig';
-$zipUrl = 'https://github.com/example/catalog/releases/download/v10.0.1/notes.zip';
+$zipUrl = 'https://github.com/example/catalog/releases/download/v' . $catalogVersion . '/notes.zip';
 $catalogPath = $remoteDir . '/catalog.json'; $signaturePath = $remoteDir . '/catalog.sig';
-$record = ['format' => 1, 'modules' => [['id' => 'fixture.notes', 'name' => 'Notes', 'source' => 'Notes/module.json', 'description' => 'Fixture', 'releases' => [['version' => '10.0.1', 'minimum_core' => $versions[2], 'minimum_php' => '8.4.0', 'url' => $zipUrl, 'sha256' => hash_file('sha256', $zip), 'bytes' => filesize($zip)]]]]];
+$record = ['format' => 1, 'modules' => [['id' => 'fixture.notes', 'name' => 'Notes', 'source' => 'Notes/module.json', 'description' => 'Fixture', 'releases' => [['version' => $catalogVersion, 'minimum_core' => $versions[2], 'minimum_php' => '8.4.0', 'url' => $zipUrl, 'sha256' => hash_file('sha256', $zip), 'bytes' => filesize($zip)]]]]];
 $publish = static function (array $data) use ($catalogPath, $signaturePath, $secret): void {
     $bytes = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     file_put_contents($catalogPath, $bytes);
@@ -17,8 +18,8 @@ $publish = static function (array $data) use ($catalogPath, $signaturePath, $sec
 };
 $publish($record);
 $workerInput = $remoteDir . '/input.json';
-$worker = static function (array $changes = []) use ($run, $fixture, $root, $url, $sigUrl, $zipUrl, $catalogPath, $signaturePath, $zip, $workerInput, $secret): array {
-    $input = ['root' => $root, 'url' => $url, 'key' => base64_encode(sodium_crypto_sign_publickey_from_secretkey($secret)), 'network' => [$url => $catalogPath, $sigUrl => $signaturePath, $zipUrl => $zip], 'mode' => 'install', 'id' => 'fixture.notes', 'version' => '10.0.1', 'revision' => str_repeat('0', 64)];
+$worker = static function (array $changes = []) use ($run, $fixture, $root, $url, $sigUrl, $zipUrl, $catalogPath, $signaturePath, $zip, $workerInput, $secret, $catalogVersion): array {
+    $input = ['root' => $root, 'url' => $url, 'key' => base64_encode(sodium_crypto_sign_publickey_from_secretkey($secret)), 'network' => [$url => $catalogPath, $sigUrl => $signaturePath, $zipUrl => $zip], 'mode' => 'install', 'id' => 'fixture.notes', 'version' => $catalogVersion, 'revision' => str_repeat('0', 64)];
     file_put_contents($workerInput, json_encode(array_replace($input, $changes), JSON_THROW_ON_ERROR));
     return $run([PHP_BINARY, $fixture . '/remote-catalog-worker.php', $workerInput], $root);
 };
@@ -29,7 +30,7 @@ $getRevision = static function () use ($worker, $assert): string {
 };
 $revision = $getRevision();
 [$exit, $text] = $worker(['mode' => 'read']); $listed = json_decode($text, true, 32, JSON_THROW_ON_ERROR)['items'][0];
-$assert($exit === 0 && $listed['action'] === 'update' && $listed['selected_version'] === '10.0.1' && $listed['installed_version'] === '10.0.0', 'Catalog presents one compatible update with installed version.');
+$assert($exit === 0 && $listed['action'] === 'update' && $listed['selected_version'] === $catalogVersion && $listed['installed_version'] === $separatedModuleVersion, 'Catalog presents one compatible update with installed version.');
 [$exit, $text, $error] = $worker(['version' => '9.0.0', 'revision' => $revision]);
 $assert($exit !== 0 && str_contains($text . $error, 'unavailable for installation'), 'A client cannot request an unselected or lower version.');
 file_put_contents($signaturePath, base64_encode(str_repeat('x', SODIUM_CRYPTO_SIGN_BYTES)));

@@ -34,7 +34,7 @@ final class Settings
         $options = ['' => \TinyCat\Support\Localization::t('settings.fields.automatic')];
         if ($kind === 'themes') { $options += \TinyCat\Core\Ui\Theme::choices(); }
         else {
-            foreach (\TinyCat\Core\Modules\Registrations::current()->entries->homepages as $entry) { $options[$entry->id] = ($entry->label)(); }
+            foreach (\TinyCat\Core\Modules\Resources::registries()->entries->homepages as $entry) { $options[$entry->id] = ($entry->label)(); }
         }
         $selected = (string) \TinyCat\Core\Runtime\Startup::option($kind === 'themes' ? 'site.theme' : 'site.homepage', '');
         if ($selected !== '' && !isset($options[$selected])) { $options[$selected] = $selected . ' (' . \TinyCat\Support\Localization::t('common.not_found') . ')'; }

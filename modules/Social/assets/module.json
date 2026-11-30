@@ -604,21 +604,6 @@
     ]
   },
   {
-    "id": "publishing.discussion",
-    "routes": [],
-    "uses": [
-      "publishing.discussion-base"
-    ],
-    "entries": [
-      "App/Modules/Social/assets/content/discussion.js"
-    ],
-    "components": [
-      "publishing/discussion"
-    ],
-    "styles": [],
-    "translations": []
-  },
-  {
     "routes": [
       "/privacy",
       "/access/privacy"

@@ -244,17 +244,14 @@
                     "attrs": {"class": "table"},
                     "children": [
                       {
-                        "tag": "thead",
-                        "children": [
-                          {
-                            "tag": "tr",
-                            "children": [
-                              {"tag": "th", "children": [{"t": "updates.migration"}]},
-                              {"tag": "th", "children": [{"t": "updates.version"}]},
-                              {"tag": "th", "children": [{"t": "updates.applied_at"}]}
-                            ]
-                          }
-                        ]
+                        "component": "ui/table-head",
+                        "data": {
+                          "columns": [
+                            {"label": {"t": "updates.migration"}},
+                            {"label": {"t": "updates.version"}},
+                            {"label": {"t": "updates.applied_at"}}
+                          ]
+                        }
                       },
                       {
                         "tag": "tbody",

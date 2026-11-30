@@ -53,7 +53,7 @@ $assert = static function (bool $condition, string $message) use (&$checks): voi
 $assert($identityCalls === 0 && $readyCalls === 0, 'Boot must not evaluate identity or account readiness.');
 $assert(!class_exists(\TinyCat\Database\Connection::class, false), 'Boot does not connect to the database.');
 $assert(\TinyCat\Database\Schema::app_required_tables() === [], 'The minimal app has no business tables.');
-$assert(\TinyCat\Core\Modules\Registrations::current()->entries->tasks === [], 'The minimal app has no domain tasks.');
+$assert(\TinyCat\Core\Modules\Resources::registries()->entries->tasks === [], 'The minimal app has no domain tasks.');
 $assert(\TinyCat\Support\Localization::locale() === 'cs', 'Locale uses the supplied configuration.');
 $assert((new ReflectionMethod(\TinyCat\Support\Cache::class, 'driver'))->invoke(null) === 'filesystem', 'Cache uses supplied technical configuration.');
 $assert(\TinyCat\Database\Schema::app_db_ready() && $readyCalls === 1, 'Readiness uses the supplied callback and in-memory DSN.');

@@ -34,7 +34,7 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
         $insert->execute([$id, $name]);
     }
     \TinyCat\Core\Settings\Store::reset(); \TinyCat\Support\Localization::reset(); \TinyCat\Core\Identity\Authentication::reset(); \TinyCat\Database\Connection::set($database);
-    \TinyCat\Core\Settings\Schema::install($database);
+    \TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
     $assert(\TinyCat\Core\Identity\Usernames::taken('ŽANETA.NOVÁK'), 'A differently cased username must remain taken.');
     $assert(!\TinyCat\Core\Identity\Usernames::taken('ŽANETA.NOVÁK', 1), 'The current account must be excluded from duplicate checks.');
     $assert(
@@ -49,7 +49,7 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
     $assert(\TinyCat\Social\Posts\Mentions::normalize_mentions_for_storage('mail@Jan-Novak.test @@2Pac') === 'mail@Jan-Novak.test @@2Pac', 'Email-like text and doubled @ signs must remain text.');
     $assert(\TinyCat\Social\Posts\NotificationEvents::mentionedUserIds('@7Unknown @7.Unknown @7.') === [7], 'Unresolved digit-prefixed names must not notify a matching numeric-ID prefix.');
     $assert(\TinyCat\Social\Posts\Mentions::mentions_for_editing('@7.Unknown @7') === '@7.Unknown @2Pac', 'Mention editing must leave unresolved dotted names intact.');
-    $assert(\TinyCat\Social\Posts\InlinePresentation::text('@7.Unknown') === [['type' => 'text', 'text' => '@7.Unknown']], 'Unresolved dotted names must not link a numeric-ID prefix.');
+    $assert(\TinyCat\Social\Posts\TextResource::text('@7.Unknown') === [['type' => 'text', 'text' => '@7.Unknown']], 'Unresolved dotted names must not link a numeric-ID prefix.');
 }
 
 foreach ([

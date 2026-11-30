@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use TinyCat\Core\Modules\{Contributions, Registrations, Registries, SettingsSection};
+use TinyCat\Core\Modules\{Contributions, Resources, Registries, SettingsSection};
 
-$core = Registrations::current()->entries;
+$core = Resources::registries()->entries;
 $section = new SettingsSection('fixture.settings', 'fixture', static fn (): array => [
     'label' => 'Fixture', 'icon' => 'settings', 'fields' => [
         ['key' => 'fixture.images.enabled', 'label' => 'Images', 'type' => 'bool', 'default' => true],
@@ -15,4 +15,4 @@ $section = new SettingsSection('fixture.settings', 'fixture', static fn (): arra
         ['key' => 'fixture.links.utm.campaign', 'label' => 'Campaign', 'type' => 'optional_text', 'default' => ''],
     ],
 ]);
-Registrations::configure(new Registries(['core' => $core, 'fixture.settings' => new Contributions(settings: [$section])]));
+Resources::configureRegistries(new Registries(['core' => $core, 'fixture.settings' => new Contributions(settings: [$section])]));

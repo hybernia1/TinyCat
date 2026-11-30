@@ -33,12 +33,12 @@ final class RasterStorage
             throw new RuntimeException('The server could not receive the uploaded image.');
         }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new InvalidImage('Uploaded image is not valid.');
+            throw new InvalidFile('Uploaded image is not valid.');
         }
 
         $tmpName = (string) ($file['tmp_name'] ?? '');
         if ($tmpName === '' || !is_uploaded_file($tmpName)) {
-            throw new InvalidImage('Uploaded image is too large or not valid.');
+            throw new InvalidFile('Uploaded image is too large or not valid.');
         }
         return $this->storeFile($tmpName, (int) ($file['size'] ?? 0));
     }
@@ -83,7 +83,7 @@ final class RasterStorage
         );
 
         if ($sourceError !== '') {
-            throw new InvalidImage(match ($sourceError) {
+            throw new InvalidFile(match ($sourceError) {
                 'size' => 'Uploaded image is too large or has an invalid size.',
                 'not_image', 'mime' => 'Image type is not allowed.',
                 default => 'Image dimensions are too large.',
@@ -91,14 +91,14 @@ final class RasterStorage
         }
 
         if (!is_array($info)) {
-            throw new InvalidImage('Image type is not allowed.');
+            throw new InvalidFile('Image type is not allowed.');
         }
 
         $mime = strtolower((string) $info['mime']);
         $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
 
         if (!$source instanceof GdImage) {
-            throw new InvalidImage('Uploaded image could not be read.');
+            throw new InvalidFile('Uploaded image could not be read.');
         }
 
         try { $canvas = $this->resize($source); }

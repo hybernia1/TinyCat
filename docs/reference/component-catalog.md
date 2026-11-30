@@ -70,7 +70,7 @@ nejsou automaticky překlepem instrukce. Build rozlišuje uzly, vazby a výrazy.
 
 ## Editor a diagnostika
 
-Jednotný formát všech devíti zdrojových katalogů spravuje
+Jednotný formát zdrojových katalogů spravuje
 [component-format.php](../../tools/quality/component-format.php):
 
 ```sh
@@ -127,6 +127,12 @@ Factory ověří kořen `FORM`, doplní společný transport, třídu `stack` a 
 neuložených změn. Struktura polí a atributy konkrétního editoru patří katalogu.
 Statusové formuláře používají společný AJAX transport; Social vlastní přípravu
 svých akcí a zpracování doménové odpovědi.
+
+GET formuláře seznamů sdílejí `ui/filter-attributes`: endpoint, cíl obnovy,
+historii a volitelnou CSS třídu. Platí také pro hledání a výběr počtu řádků.
+Konkrétní pole, uchované filtry a stránkování nadále vlastní příslušný seznam.
+Sociální komentáře mají jediný controller; katalog neudržuje alternativní
+obecnou diskusi ani přepínač jejího způsobu odesílání.
 
 Controllery s označením `@component-owned` kontroluje modalový build guard proti
 návratu běžných ručních DOM builderů. Jde o cílenou kontrolu konvence, nikoli

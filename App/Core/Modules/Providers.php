@@ -18,8 +18,6 @@ final class Providers
     private static ?Catalog $startupCatalog = null;
     /** @var \WeakMap<Definition, true>|null */
     private static ?\WeakMap $validated = null;
-    /** @var \WeakMap<Definition, array<string, true>>|null */
-    private static ?\WeakMap $ownership = null;
     /** @var \WeakMap<Definition, array<string, ModuleSchema>>|null */
     private static ?\WeakMap $streams = null;
     /** @var \WeakMap<Catalog, array<string, ModuleSchema>>|null */
@@ -33,19 +31,19 @@ final class Providers
     public static function duringStartup(Catalog $catalog, callable $action): mixed
     {
         if (self::$startupCatalog === $catalog) { return $action(); }
-        $previous = [self::$startupCatalog, self::$validated, self::$ownership, self::$streams, self::$schemas, self::$revision];
+        $previous = [self::$startupCatalog, self::$validated, self::$streams, self::$schemas, self::$revision];
         self::$startupCatalog = $catalog;
-        self::$validated = new \WeakMap(); self::$ownership = new \WeakMap();
+        self::$validated = new \WeakMap();
         self::$streams = new \WeakMap(); self::$schemas = new \WeakMap();
         self::$revision = Resources::revision();
         try { return $action(); }
-        finally { [self::$startupCatalog, self::$validated, self::$ownership, self::$streams, self::$schemas, self::$revision] = $previous; }
+        finally { [self::$startupCatalog, self::$validated, self::$streams, self::$schemas, self::$revision] = $previous; }
     }
 
     private static function refreshValidation(): void
     {
         if (self::$startupCatalog !== null && self::$revision !== Resources::revision()) {
-            self::$validated = new \WeakMap(); self::$ownership = new \WeakMap();
+            self::$validated = new \WeakMap();
             self::$streams = new \WeakMap(); self::$schemas = new \WeakMap();
             self::$revision = Resources::revision();
         }
@@ -70,12 +68,7 @@ final class Providers
                 }
                 if ($definition->menu !== null) {
                     $bundle = $bundles[$definition->id] ?? new Contributions();
-                    $navigation = new NavigationItem($definition->id . '.admin', static function () use ($definition): array {
-                        $entries = array_filter($definition->admin, static fn (array $entry): bool => isset($entry['menu']));
-                        uasort($entries, static fn (array $a, array $b): int => $a['menu'] <=> $b['menu']);
-                        return ['icon' => $definition->menu['icon'], 'label' => \TinyCat\Support\Localization::t($definition->menu['title']),
-                            'children' => array_map(\TinyCat\Core\Ui\Admin\Definitions::navigation(...), array_keys($entries))];
-                    }, $definition->menu['order']);
+                    $navigation = \TinyCat\Core\Ui\Admin\Definitions::menu($definition);
                     $bundles[$definition->id] = new Contributions(...array_replace(get_object_vars($bundle), ['navigation' => [...$bundle->navigation, $navigation]]));
                 }
                 if (isset($definition->providers['routes'])) { self::provider($definition, 'routes', Module::class); }
@@ -132,18 +125,7 @@ final class Providers
                     if ($definition->httpNamespace !== null) { $moduleApi = $moduleApi->forModule($definition->httpNamespace, $definition->legacyReadRoutes); }
                     \TinyCat\Http\Router::registerModule(static function () use ($class, $moduleApi, $definition): void {
                         $class::register($moduleApi);
-                        foreach ($definition->admin as $id => $entry) {
-                            if (!isset($entry['path'])) { continue; }
-                            \TinyCat\Http\Router::route('GET', $entry['path'], static function () use ($id, $entry, $definition): void {
-                                \TinyCat\Core\Identity\Access::require_admin();
-                                $handler = $entry['handler'] ?? $entry['load'];
-                                [$handlerClass] = explode('::', $handler);
-                                if (!class_exists($handlerClass) || !is_callable($handler)) { throw new \InvalidArgumentException('Invalid admin page handler.'); }
-                                self::verifyOwnership($definition, $handlerClass);
-                                if (isset($entry['load'])) { \TinyCat\Core\Ui\Admin\Definitions::page($id, $handler()); }
-                                else { $handler(); }
-                            });
-                        }
+                        \TinyCat\Core\Ui\Admin\Definitions::register($definition);
                     }, $definition->httpNamespace, $definition->legacyReadRoutes);
                 }
             }
@@ -176,14 +158,13 @@ final class Providers
         $class = $definition->providers[$kind];
         if (!is_subclass_of($class, $interface)) { throw new \InvalidArgumentException('Invalid ' . $kind . ' provider: ' . $class); }
         self::refreshValidation();
-        if (self::$ownership !== null && isset(self::$ownership[$definition][$kind])) { return $class; }
+        if (self::$validated !== null && isset(self::$validated[$definition])) { return $class; }
         self::verifyOwnership($definition, $class);
-        if (self::$ownership !== null) { self::$ownership[$definition] = (self::$ownership[$definition] ?? []) + [$kind => true]; }
         return $class;
     }
 
     /** @param class-string $class */
-    private static function verifyOwnership(Definition $definition, string $class): void
+    public static function verifyOwnership(Definition $definition, string $class): void
     {
         $file = (new \ReflectionClass($class))->getFileName();
         $root = realpath($definition->root . ($definition->manifest === null ? '' : '/src'));

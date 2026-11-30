@@ -20,7 +20,7 @@ final readonly class DocumentStorage
             throw new \RuntimeException('The server could not receive the uploaded document.');
         }
         $temporary = (string) ($file['tmp_name'] ?? '');
-        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($temporary)) { throw new InvalidDocument('Invalid document upload.'); }
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($temporary)) { throw new InvalidFile('Invalid document upload.'); }
         return $this->storeFile($temporary, (int) ($file['size'] ?? 0));
     }
 
@@ -31,10 +31,10 @@ final readonly class DocumentStorage
         clearstatcache(true, $source);
         $bytes = @filesize($source);
         if ($bytes === false) { throw new \RuntimeException('Could not read document size.'); }
-        if ($bytes < 1 || $bytes !== $reportedBytes || $bytes > $this->maxBytes) { throw new InvalidDocument('Invalid document size.'); }
+        if ($bytes < 1 || $bytes !== $reportedBytes || $bytes > $this->maxBytes) { throw new InvalidFile('Invalid document size.'); }
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($source);
         if ($mime === false) { throw new \RuntimeException('Could not inspect document type.'); }
-        if (!in_array($mime, $this->allowedMimes, true)) { throw new InvalidDocument('Document type is not allowed.'); }
+        if (!in_array($mime, $this->allowedMimes, true)) { throw new InvalidFile('Document type is not allowed.'); }
         $path = $this->files->publish(static function (string $target) use ($source, $bytes): void {
             $input = @fopen($source, 'rb');
             if ($input === false) { throw new \RuntimeException('Could not open document.'); }

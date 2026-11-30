@@ -7,14 +7,14 @@ define('TINYCAT', true);
 $root = dirname(__DIR__, 3);
 require $root . '/App/Core/Runtime/autoload.php';
 
-use TinyCat\Core\Modules\{Contributions, Loader, NotificationType, Registrations, Registries, Resources};
-use TinyCat\Core\Notifications\{Delivery, Inbox, Resource, Schema, Types};
+use TinyCat\Core\Modules\{Contributions, Loader, NotificationType, Resources, Registries};
+use TinyCat\Core\Notifications\{Delivery, Inbox, Resource, ServiceProvider, Types};
 use TinyCat\Database\Connection;
 
 $db = \tinycat_test_database();
 $db->exec('CREATE TABLE users (id INT UNSIGNED PRIMARY KEY, username VARCHAR(40), status VARCHAR(20), role VARCHAR(20))');
 $db->exec("INSERT INTO users VALUES (1,'recipient','active','admin'),(2,'actor','active','user')");
-Schema::install($db);
+\TinyCat\Database\ModuleSchemas::synchronize($db, ServiceProvider::schemas());
 $db->exec("INSERT INTO notifications(id,user_id,actor_id,subject_id,type,notification_key,payload_json,read_at,created_at,updated_at) VALUES
 (1,1,2,20,'comment_like','comment:20','{\"context\":\"keep\"}','2026-01-02','2026-01-01','2026-01-03'),
 (2,1,2,10,'content_like','post:10',NULL,NULL,'2026-01-01','2026-01-03'),
@@ -30,7 +30,7 @@ $unknown = json_decode($db->query('SELECT payload_json FROM notifications WHERE 
 $assert($unknown['_tinycat_legacy_subject']['content_id'] === 99, 'References of an unavailable historical producer are not discarded');
 $fresh = \tinycat_test_database();
 $fresh->exec('CREATE TABLE users (id INT UNSIGNED PRIMARY KEY)');
-Schema::install($fresh);
+\TinyCat\Database\ModuleSchemas::synchronize($fresh, ServiceProvider::schemas());
 $assert(!in_array('content_id', array_column($fresh->query("SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notifications'")->fetchAll(PDO::FETCH_ASSOC), 'name'), true), 'Fresh installations never create social reference columns');
 
 Connection::set($db);
@@ -42,7 +42,7 @@ $registries = new Registries([
     'social' => new Contributions(notificationTypes: $social),
     'fixture' => new Contributions(notificationInbox: true, notificationTypes: [$custom], localizedRoutes: [new \TinyCat\Core\Modules\LocalizedRoute('fixture.orders', '^/orders/[0-9]+$')]),
 ]);
-Registrations::configure($registries);
+Resources::configureRegistries($registries);
 $reject(static fn () => new NotificationType('bad id', static fn (array $rows): array => $rows, static fn (array $row): string => '/'));
 $reject(static fn () => new NotificationType('valid', static fn (array $rows): array => $rows, static fn (array $row): string => '/', subject: 'unknown'));
 $reject(static fn () => new Registries(['one' => new Contributions(notificationTypes: [$custom]), 'two' => new Contributions(notificationTypes: [$custom])]));
@@ -118,7 +118,23 @@ $assert(Types::target(['type' => 'fixture.order', 'target' => '/en/orders/10?vie
 $assert(Types::target(['type' => 'fixture.order', 'target' => '/admin/orders/10']) === '/admin/orders/10', 'Internal notification destinations remain available');
 \TinyCat\Http\Router::configurePublicWeb(static fn (): bool => true);
 $assert(Types::target(['type' => 'fixture.order', 'subject_id' => 10]) === '/orders/10', 'Re-enabling public presentation restores the original target');
-Registrations::configure(new Registries());
+Resources::configureRegistries(new Registries());
 $assert(Inbox::open($notice['id'], 1) === '/notifications' && Resource::item($hydrated[0])['type'] === 'generic', 'Inactive owners retain rows and use a safe generic presentation');
 $reject(static fn () => Delivery::record(1, 'fixture.order', 'inactive', subjectId: 10));
+
+$paging = \tinycat_test_database();
+\TinyCat\Database\ModuleSchemas::synchronize($paging, \TinyCat\Core\Identity\ServiceProvider::schemas() + \TinyCat\Core\Notifications\ServiceProvider::schemas());
+$paging->exec("INSERT INTO users(id,username) VALUES (1,'Inbox owner'),(2,'Other owner')");
+Connection::set($paging);
+try {
+    $insert = $paging->prepare("INSERT INTO notifications(id,user_id,type,notification_key,created_at,updated_at) VALUES (?,?,'vendor.unknown',?,'2020-01-01','2020-01-01')");
+    for ($id = 1; $id <= 46; $id++) { $insert->execute([$id, $id === 46 ? 2 : 1, 'paging:' . $id]); }
+    $first = Inbox::page(1);
+    $assert(array_column($first['items'], 'id') === range(45, 6) && !$first['done'], 'Inbox timestamp ties respect descending IDs and recipient isolation');
+    parse_str((string) parse_url($first['next_url'], PHP_URL_QUERY), $cursor);
+    $paging->exec("INSERT INTO notifications(id,user_id,type,notification_key,created_at,updated_at) VALUES (47,1,'vendor.unknown','paging:newer','2020-01-02','2020-01-02')");
+    $last = Inbox::page(1, $cursor['cursor_at'], (int) $cursor['cursor_id']);
+    $assert(array_column($last['items'], 'id') === range(5, 1) && $last['done'] && $last['next_url'] === '', 'Inbox continuation excludes newer insertions and retains exact limit-plus-one termination');
+    $assert(array_column(Inbox::items(1, 1, 'invalid', 6), 'id') === [47], 'Malformed inbox cursors consistently select the first page');
+} finally { Connection::set($db); }
 echo "PASS registered notification subjects, ownership, visibility and fallback ({$checks} checks)\n";

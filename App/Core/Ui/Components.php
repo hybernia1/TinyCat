@@ -67,7 +67,7 @@ final class Components
                 $id = $node['catalog'];
                 if (!array_key_exists($id, $lookups)) {
                     $lookups[$id] = [];
-                    foreach (\TinyCat\Core\Modules\Registrations::current()->entries->componentLookups as $catalog) {
+                    foreach (\TinyCat\Core\Modules\Resources::registries()->entries->componentLookups as $catalog) {
                         if ($catalog->id === $id) { $lookups[$id] = ($catalog->entries)(); break; }
                     }
                 }

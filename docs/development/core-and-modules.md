@@ -76,6 +76,18 @@ přímá volání; typované lazy příspěvky jsou určeny pro rozšíření co
 
 ## Načtení a vlastnictví
 
+`Resources` drží aktuální katalog i jeho lazy `Registries`. Změna katalogu nebo
+vstup do vnořeného `withCatalog()` zneplatní registry stejnou revizí; opuštění
+scope obnoví původní výběr. Další globální vazba loaderu na registry není potřeba.
+Povinná UI platforma poskytuje příspěvky běžným kontraktem `ProvidesContributions`;
+její inicializace zůstává explicitní součástí startu frameworku.
+
+Inventář metadat se v jednom čtecím průchodu předává mezi výběrem, kontrolou
+dostupnosti a administrací. Nejde o trvalou cache: mutace znovu ověřují skutečné
+zdroje pod společným deployment zámkem. Balíčky, aktivace i oddělení core používají
+stejný workspace a staging s náhodným 32znakovým hexadecimálním názvem. Úklid
+rozpozná také opuštěné starší stagingy aktivace a oddělení; cizí adresáře nemaže.
+
 HTTP vstup načítá přímo `Core/Runtime/autoload.php`, explicitně volá
 `Application::start()` a předává požadavek `HttpKernel::respond()`. Samostatná
 bootstrapová obálka není potřeba. Stejný loader používají produkční CLI vstupy;
@@ -160,7 +172,7 @@ dodává vlastník ve svých překladech a assetech. Core vybírá tabulky z reg
 instalační text nepředpokládá přítomnost konkrétního funkčního modulu.
 
 Core nemá publikační renderer ani registr publikačních textových politik.
-`Social/Posts/InlinePresentation`, `TextResource` a `PostCreation` vlastní zpracování
+`Social/Posts/TextResource` a `PostCreation` vlastní zpracování
 sociálního textu včetně kontextu příspěvku a komentáře. Core poskytuje pouze
 lexikální mechanismy; aktivní Social nemění text jiného vlastníka.
 

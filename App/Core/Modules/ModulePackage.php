@@ -10,6 +10,7 @@ use TinyCat\Database\{Connection, ModuleSchemas};
 final class ModulePackage extends \TinyCat\Core\Updates\Package
 {
     public const MAX_BYTES = 33554432;
+    private const STAGE = '(?:[a-f0-9]{32}|(?:activation|separation)-[a-f0-9]{24})';
 
     /** @param array<string, mixed> $data
      * @return array<string, mixed> */
@@ -19,7 +20,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
             || !in_array($data['format'] ?? null, [1, 2], true) || ($data['kind'] ?? null) !== 'tinycat-module'
             || !is_string($data['id'] ?? null) || preg_match('/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/D', $data['id']) !== 1
             || !is_string($data['directory'] ?? null) || preg_match('/^[A-Za-z][A-Za-z0-9]*$/D', $data['directory']) !== 1
-            || !is_array($data['manifest'] ?? null) || ($data['manifest']['id'] ?? null) !== $data['id'] || ($data['manifest']['coreApi'] ?? null) !== 1
+            || !is_array($data['manifest'] ?? null) || ($data['manifest']['id'] ?? null) !== $data['id'] || !is_int($data['manifest']['coreApi'] ?? null) || $data['manifest']['coreApi'] < 1
             || !is_array($data['files'] ?? null) || $data['files'] === [] || count($data['files']) > 4999 || !is_array($data['schemas'] ?? null)) { throw new \RuntimeException('Invalid module package metadata.'); }
         foreach (['version', 'minimum_core', 'minimum_php'] as $key) { if (!is_string($data[$key] ?? null) || !self::validVersion($data[$key])) { throw new \RuntimeException('Invalid module package version.'); } }
         self::path($data['directory']);
@@ -78,7 +79,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
         }
         if (!is_string($raw) || strlen($raw) > 1048576) { throw new \RuntimeException('Module package descriptor is missing or too large.'); }
         $package = self::validate(self::decodeJson($raw, 'module package', 64));
-        $stage = Storage::path('modules/staging/' . bin2hex(random_bytes(16)));
+        $stage = self::stage();
         try {
             self::extractVerifiedPackage($archive, $stage, $package['files'] + ['package.json' => hash('sha256', $raw)], self::path(...), 5000, 104857600, 'module');
             $definition = Definition::fromManifest($stage . '/module.json');
@@ -190,11 +191,11 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
                         $changed = 0;
                         foreach ($files as $file) {
                             $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-                            if (preg_match('/^retiring-([a-f0-9]{32})\.json$/D', $relative, $marker) === 1) {
+                            if (preg_match('/^retiring-(' . self::STAGE . ')\.json$/D', $relative, $marker) === 1) {
                                 if (!is_dir($root . '/staging/' . $marker[1]) && \TinyCat\Support\FileSweep::remove($file->getPathname())) { $changed++; }
                                 continue;
                             }
-                            if (preg_match('~^(?:uploads/[a-f0-9]{32}\.zip|staging/[a-f0-9]{32}/.+)$~D', $relative) !== 1) { continue; }
+                            if (preg_match('~^(?:uploads/[a-f0-9]{32}\.zip|staging/' . self::STAGE . '/.+)$~D', $relative) !== 1) { continue; }
                             clearstatcache(true, $file->getPathname());
                             $modified = @filemtime($file->getPathname());
                             if ($modified !== false && $modified < $cutoff && \TinyCat\Support\FileSweep::remove($file->getPathname())) { $changed++; }
@@ -203,7 +204,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
                     }, 'abandoned-module-packages', true, static function (string $relative) use ($root, $cutoff): bool {
                         $parts = explode('/', $relative);
                         if ($relative === 'uploads' || $relative === 'staging') { return true; }
-                        if ($parts[0] !== 'staging' || preg_match('/^[a-f0-9]{32}$/D', $parts[1] ?? '') !== 1) { return false; }
+                        if ($parts[0] !== 'staging' || preg_match('/^' . self::STAGE . '$/D', $parts[1] ?? '') !== 1) { return false; }
                         $marker = $root . '/retiring-' . $parts[1] . '.json';
                         if (is_link($marker)) { throw new \RuntimeException('Unsafe module retirement marker.'); }
                         if (is_file($marker)) { return true; }
@@ -226,7 +227,7 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
     /** @template T of array<mixed>
      * @param callable(): T $operation
      * @return ($wait is true ? T : T|array{changed: int, has_more: bool}) */
-    private static function workspace(callable $operation, bool $wait = true): array
+    public static function workspace(callable $operation, bool $wait = true): array
     {
         $directory = Storage::path('modules');
         self::ensureDirectory($directory);
@@ -240,6 +241,15 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
             }
             return $operation();
         } finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    /** Allocate only while workspace() holds the module mutation lock. */
+    public static function stage(): string
+    {
+        $stage = Storage::path('modules/staging/' . bin2hex(random_bytes(16)));
+        if (is_link(dirname($stage))) { throw new \RuntimeException('Unsafe module staging directory.'); }
+        self::ensureDirectory($stage);
+        return $stage;
     }
 
     public static function cleanup(string $stage): void

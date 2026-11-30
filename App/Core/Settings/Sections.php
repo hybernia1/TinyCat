@@ -59,7 +59,7 @@ final class Sections
     public static function current(bool $translate = true): array
     {
         $result = []; $keys = [];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->settings as $entry) {
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->settings as $entry) {
             $section = ($entry->render)();
             foreach ($section['fields'] as $field) {
                 if (isset($keys[$field['key']])) { throw new \LogicException('Duplicate setting owner: ' . $field['key']); }

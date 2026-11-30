@@ -15,6 +15,8 @@ final class Resources
     private static int $revision = 0;
     private static int $fingerprintRevision = -1;
     private static string $fingerprint = '';
+    private static ?Registries $registries = null;
+    private static int $registriesRevision = -1;
 
     public static function catalog(?string $root = null): Catalog
     {
@@ -33,14 +35,30 @@ final class Resources
     public static function revision(): int { return self::$revision; }
     public static function isScoped(): bool { return self::$selected !== null; }
 
-    public static function fingerprint(): string
+    /** @param array<string, string>|null $selection Saved activation, or the current scoped catalog. */
+    public static function fingerprint(?array $selection = null): string
     {
-        if (self::$fingerprintRevision === self::$revision) { return self::$fingerprint; }
-        $ids = array_map(static fn (\TinyCat\Core\Modules\Definition $definition): string => $definition->id, self::catalog()->definitions());
+        if ($selection === null && self::$fingerprintRevision === self::$revision) { return self::$fingerprint; }
+        $ids = $selection !== null ? [...\TinyCat\Core\Runtime\Framework::CAPABILITIES, ...array_keys($selection)]
+            : array_map(static fn (Definition $definition): string => $definition->id, self::catalog()->definitions());
         sort($ids, SORT_STRING);
-        self::$fingerprint = hash('sha256', json_encode($ids, JSON_THROW_ON_ERROR));
-        self::$fingerprintRevision = self::$revision;
-        return self::$fingerprint;
+        $fingerprint = hash('sha256', json_encode($ids, JSON_THROW_ON_ERROR));
+        if ($selection === null) { self::$fingerprint = $fingerprint; self::$fingerprintRevision = self::$revision; }
+        return $fingerprint;
+    }
+
+    public static function configureRegistries(Registries $registries): void
+    {
+        self::$registries = $registries;
+        self::$registriesRevision = self::$revision;
+    }
+
+    public static function registries(): Registries
+    {
+        if (self::$registries === null || self::$registriesRevision !== self::$revision) {
+            self::configureRegistries(new Registries(Providers::contributions(self::catalog())));
+        }
+        return self::$registries ?? throw new \LogicException('Registries were not configured.');
     }
 
     /** Build/test selection scope; no route or installation lifecycle is activated.

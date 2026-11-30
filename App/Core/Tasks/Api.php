@@ -18,7 +18,7 @@ final class Api
                 return new Result(['task' => $task, 'available' => true], null, [], 'scheduler_healthy');
             }
             $query = $request->query();
-            $batchOption = \TinyCat\Core\Modules\Registrations::current()->task($task)->batchOption;
+            $batchOption = \TinyCat\Core\Modules\Resources::registries()->task($task)->batchOption;
             $options = [];
             if (array_key_exists('batch', $query)) {
                 if ($batchOption === null) { throw new \TinyCat\Http\HttpException('This task does not support a batch.', 400, 'bad_request'); }

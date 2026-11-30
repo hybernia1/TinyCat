@@ -130,8 +130,8 @@ catch (RuntimeException $exception) { $assert($exception->getMessage() === 'inje
 $assert(Connection::value('SELECT status FROM users WHERE id = 3') === 'active', 'Status participant failure rolls account change back');
 
 $pdo->exec("CREATE TABLE social_posts (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, author_id INT UNSIGNED, FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE)");
-TinyCat\Social\Discussion\Schema::install($pdo);
-TinyCat\Core\Notifications\Schema::install($pdo);
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]);
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.notifications' => \TinyCat\Core\Notifications\ServiceProvider::schemas()['tinycat.notifications']]);
 $pdo->exec('CREATE TABLE social_terms (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY)');
 $pdo->exec('CREATE TABLE social_links (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY)');
 $pdo->exec('CREATE TABLE social_post_tags (content_id BIGINT UNSIGNED, term_id INT UNSIGNED, FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE)');

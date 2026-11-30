@@ -22,7 +22,16 @@ Sonda musí mít omezenou velikost a zdokumentovanou cenu neúspěchu. Levná ko
 
 V TinyCat mechanismus vlastní `Social\Posts\Feed::recent_ids()`: tagy používají okno `max(256, limit × 16)`, mediální home feed `max(256, limit × 32)`, limit je nejvýše 100. Fallback pozitivních home filtrů nevynucuje chronologický index. Tyto velikosti jsou omezený kompromis ověřovaný na datech, nikoli záruka optimálního plánu pro každou distribuci.
 
-Pro feedy, odvozená okna a obsahové hledání existuje jedna definice kurzoru `Posts/Archive::cursor()` s aliasem `c`. `Feed::public_status_apply_cursor()` ji aplikuje do query builderu. Normalizaci filtru, jeho predikát a viditelnost vlastní přímo `Posts/Archive::type()`, `predicate()` a `visible()`. Nevytváříme další globální správce dotazů ani oddělený cursor parser pro každou větev.
+Lexikografickou podmínku a bindované parametry skládá `Core/Database/Query::seek()`
+pro libovolný počet klíčů s explicitním směrem každého sloupce. Stejný mechanismus
+používají feedy, obsahové i entitní hledání, komentáře, sledování a notifikace,
+také v ručně skládaném SQL. `Query::dateCursor()` sjednocuje formát dvojice
+`cursor_at` / `cursor_id`; neplatná nebo neúplná dvojice znamená první stránku.
+Číselné hodnoty se porovnávají jako přesná celá čísla, včetně ID nad 2^53.
+Vlastník nadále určuje pořadí, filtry, viditelnost, limity a pokračovací URL.
+`limit + 1` ani způsob určení konce seznamu se nemění automaticky při použití
+společného predikátu. Normalizaci mediálního filtru, jeho predikát a viditelnost
+publikací vlastní `Posts/Archive::type()`, `predicate()` a `visible()`.
 
 ## Podmínky přijetí změny
 

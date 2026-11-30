@@ -86,8 +86,8 @@ try {
     mkdir($sourceRoot . '/App/Modules/Notes', 0775, true);
     mkdir($sourceRoot . '/App/Modules/Extra', 0775, true);
     mkdir($sourceRoot . '/App/Modules/NoManifest', 0775, true);
-    $notes = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.notes', 'namespace' => 'Fixture\\Notes\\', 'requires' => ['fixture.extra']];
-    $extra = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.extra', 'namespace' => 'Fixture\\Extra\\'];
+    $notes = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.notes', 'namespace' => 'Fixture\\Notes\\', 'requires' => ['fixture.extra']];
+    $extra = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.extra', 'namespace' => 'Fixture\\Extra\\'];
     file_put_contents($sourceRoot . '/App/Modules/Notes/module.json', json_encode($notes, JSON_THROW_ON_ERROR));
     file_put_contents($sourceRoot . '/App/Modules/Extra/module.json', json_encode($extra, JSON_THROW_ON_ERROR));
     file_put_contents($sourceRoot . '/App/Modules/Notes/Module.php', '<?php throw new RuntimeException("Module PHP must not execute");');
@@ -193,7 +193,7 @@ try {
     file_put_contents($temporary . '/assets/module.json', '[]');
     $data = $metadata('alpha');
     $data->httpNamespace = 'fixture-alpha';
-    $data->format = 2; $data->providers = ['routes'];
+    $data->format = 2; $data->coreApi = 2; $data->providers = ['routes'];
     $data->resources = (object) ['translations' => 'lang', 'assets' => 'assets/module.json'];
     file_put_contents($temporary . '/module.json', json_encode($data, JSON_THROW_ON_ERROR));
     $catalog = Catalog::fromManifests(['fixture.alpha' => $temporary . '/module.json']);
@@ -241,7 +241,7 @@ try {
     file_put_contents($compactRoot . '/assets/components.json', '{"compact/list":{"tag":"div"},"compact/filter":{"tag":"form"}}');
     file_put_contents($compactRoot . '/lang/en.json', '{"compact":{"title":"Compact","first":"First","second":"Second"}}');
     $compactEntry = ['path' => 'records', 'api' => 'records', 'target' => '#compact-records', 'component' => 'compact/list', 'filter' => 'compact/filter', 'filterId' => 'compact-filter', 'title' => 'compact.first', 'icon' => 'list', 'assets' => 'compact.client', 'handler' => 'Pages::show', 'menu' => 20];
-    $compactData = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.compact', 'namespace' => 'Fixture\\Compact\\', 'httpNamespace' => 'compact', 'providers' => ['routes'],
+    $compactData = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.compact', 'namespace' => 'Fixture\\Compact\\', 'httpNamespace' => 'compact', 'providers' => ['routes'],
         'menu' => ['title' => 'compact.title', 'icon' => 'list', 'order' => 40],
         'admin' => ['compact.first' => $compactEntry, 'compact.second' => array_replace($compactEntry, ['path' => 'other', 'api' => 'other', 'target' => '#compact-other', 'filterId' => 'compact-other-filter', 'title' => 'compact.second', 'menu' => 10])]];
     $compactFile = $compactRoot . '/module.json';
@@ -299,9 +299,9 @@ try {
         $namespace = 'TinyCat\\Fixture' . $owner;
         mkdir($directory . '/migrations');
         file_put_contents($directory . '/migrations/initial.php', '<?php return static function (\PDO $pdo): void { throw new \RuntimeException("Offline registration must not run DDL"); };');
-        $source = '<?php namespace ' . $namespace . '; final class Module implements \\TinyCat\\Core\\Modules\\Module, \\TinyCat\\Core\\Modules\\ProvidesSchemas { public static function schemas(): array { \\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] = (\\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] ?? 0) + 1; return ["fixture.' . strtolower($owner) . '" => new \\TinyCat\\Core\\Modules\\ModuleSchema(1, [' . var_export($table, true) . '], static function (\\PDO $pdo): void { throw new \\RuntimeException("Offline DDL"); }, [new \\TinyCat\\Core\\Modules\\SchemaMigration(1, "fixture.' . strtolower($owner) . '.initial", dirname(__DIR__) . "/migrations/initial.php")])]; } public static function register(\\TinyCat\\Http\\Api $api): void { \\TinyCat\\ModuleFixture\\Calls::$registered[] = ' . var_export(strtolower($owner), true) . '; } }';
+        $source = '<?php namespace ' . $namespace . '; final class Module implements \\TinyCat\\Core\\Modules\\Module, \\TinyCat\\Core\\Modules\\ProvidesSchemas { public static function schemas(): array { \\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] = (\\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] ?? 0) + 1; return ["fixture.' . strtolower($owner) . '" => new \\TinyCat\\Core\\Modules\\ModuleSchema(1, [' . var_export($table, true) . '], [new \\TinyCat\\Core\\Modules\\SchemaMigration(1, "fixture.' . strtolower($owner) . '.initial", dirname(__DIR__) . "/migrations/initial.php")])]; } public static function register(\\TinyCat\\Http\\Api $api): void { \\TinyCat\\ModuleFixture\\Calls::$registered[] = ' . var_export(strtolower($owner), true) . '; } }';
         file_put_contents($directory . '/src/Module.php', $source);
-        file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
+        file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
     }
     $adapter = Loader::fromSelection($temporary, [
         'fixture.beta' => 'App/Modules/FixtureBeta/module.json',
@@ -336,7 +336,7 @@ try {
     $schemaProviders = $legacy->providers(TinyCat\Core\Modules\ProvidesSchemas::class);
     $assert(array_keys($schemaProviders) === ['tinycat.security', 'tinycat.accounts', 'tinycat.notifications', 'tinycat.settings', 'tinycat.social'], 'One schema provider contract enumerates core and optional owners in catalog order');
     $assert(isset($allSchemas['tinycat.accounts'], $allSchemas['tinycat.publishing'], $allSchemas['tinycat.status'], $allSchemas['tinycat.bots']), 'Runtime table inventory includes every explicitly managed historical schema');
-    $assert($allSchemas['tinycat.accounts']->repairOnInstall && !$allSchemas['tinycat.accounts']->gateRoutes && $allSchemas['tinycat.publishing']->repairOnInstall && !$allSchemas['tinycat.publishing']->gateRoutes, 'Explicit installation repair and existing route readiness policies survive interface consolidation');
+    $assert(!$allSchemas['tinycat.accounts']->gateRoutes && !$allSchemas['tinycat.publishing']->gateRoutes, 'Existing route readiness policies survive schema consolidation');
     // End-to-end inventory against all current built-ins, still without executing a handler.
     $expected = [];
     foreach ($legacy->schemas() as $schema) { $expected = [...$expected, ...$schema->tables]; }

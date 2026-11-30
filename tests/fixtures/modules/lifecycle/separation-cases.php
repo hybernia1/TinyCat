@@ -52,7 +52,8 @@ $operation = json_decode(file_get_contents($root . '/storage/updates/operation.j
 [$exit, $text, $error] = $console(['rollback', $operation['backup']]);
 $assert($exit === 0 && file_get_contents($root . '/App/module-packages.json') === $separatedRegistry, 'Core rollback retains separated ownership: ' . $text . $error);
 $makeModule('notes', 3, ['tinycat.accounts']);
-[$exit, $text, $error] = $run([PHP_BINARY, $candidate . '/tools/release/build-module.php', '--module=App/Modules/Notes', '--version=10.0.0', '--minimum-core=' . $versions[2], '--output=' . $workspace . '/separated-notes'], $candidate);
+$separatedModuleVersion = $versions[3];
+[$exit, $text, $error] = $run([PHP_BINARY, $candidate . '/tools/release/build-module.php', '--module=App/Modules/Notes', '--version=' . $separatedModuleVersion, '--minimum-core=' . $versions[2], '--output=' . $workspace . '/separated-notes'], $candidate);
 $assert($exit === 0, 'Build a newer independent package for the previously distributed owner: ' . $text . $error);
-[$exit, $text, $error] = $console(['module-install', $workspace . '/separated-notes/fixture.notes-10.0.0.zip']);
-$assert($exit === 0 && json_decode(file_get_contents($root . '/App/module-packages.json'), true)['packages']['fixture.notes']['version'] === '10.0.0', 'Former distributed owner now accepts independent module updates: ' . $text . $error);
+[$exit, $text, $error] = $console(['module-install', $workspace . '/separated-notes/fixture.notes-' . $separatedModuleVersion . '.zip']);
+$assert($exit === 0 && json_decode(file_get_contents($root . '/App/module-packages.json'), true)['packages']['fixture.notes']['version'] === $separatedModuleVersion, 'Former distributed owner now accepts independent module updates: ' . $text . $error);

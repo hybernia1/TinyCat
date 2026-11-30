@@ -61,14 +61,15 @@ final class Avatar
             throw new RuntimeException('WebP image conversion is not available.');
         }
 
+        if (in_array($file['error'] ?? UPLOAD_ERR_NO_FILE, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) { throw new RuntimeException('The server could not receive the uploaded avatar.'); }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new RuntimeException('Uploaded avatar is not valid.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not valid.');
         }
 
         $tmpName = (string) ($file['tmp_name'] ?? '');
 
         if ($tmpName === '' || !is_uploaded_file($tmpName)) {
-            throw new RuntimeException('Uploaded avatar is not valid.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not valid.');
         }
 
         clearstatcache(true, $tmpName);
@@ -85,7 +86,7 @@ final class Avatar
         );
 
         if ($sourceError !== '') {
-            throw new RuntimeException(match ($sourceError) {
+            throw new \TinyCat\Core\Files\InvalidFile(match ($sourceError) {
                 'size' => 'Avatar image is too large or has an invalid size.',
                 'not_image', 'empty' => 'Uploaded avatar is not an image.',
                 'mime' => 'Only JPEG, PNG, and WebP avatars are allowed.',
@@ -94,7 +95,7 @@ final class Avatar
         }
 
         if (!is_array($info)) {
-            throw new RuntimeException('Uploaded avatar is not an image.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not an image.');
         }
 
         $mime = strtolower((string) $info['mime']);
@@ -102,7 +103,7 @@ final class Avatar
         $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
 
         if (!$source instanceof GdImage) {
-            throw new RuntimeException('Uploaded avatar could not be read.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar could not be read.');
         }
 
         try { $canvas = self::resizeSquare($source); }

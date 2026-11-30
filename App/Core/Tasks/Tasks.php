@@ -8,7 +8,7 @@ class Tasks
     public static function definitions(): array
     {
         $definitions = [];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->tasks as $task) { $definitions[$task->id] = $task->definition(); }
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) { $definitions[$task->id] = $task->definition(); }
         return $definitions;
     }
 
@@ -16,7 +16,7 @@ class Tasks
      * @return array{mode: string, actor_id: int, options: array<string, int>} */
     public static function context(string $name, array $context): array
     {
-        $definition = \TinyCat\Core\Modules\Registrations::current()->task($name);
+        $definition = \TinyCat\Core\Modules\Resources::registries()->task($name);
         $mode = (string) ($context['mode'] ?? 'cli');
         $mode = in_array($mode, ['cli', 'http', 'admin'], true) ? $mode : 'cli';
         $input = (array) ($context['options'] ?? []);

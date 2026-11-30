@@ -1,5 +1,20 @@
 # Changelog
 
+## 11.0.0 - 2026-11-30
+
+- Share rejected file input through `InvalidFile`, preserve avatar infrastructure failures, and keep public HTTP errors separate from generic argument/runtime exceptions. Consolidate account error adaptation and remove moderation's message-based HTTP classification.
+- Remove the unused generic discussion controller and its alternate comment submission mode. Share notification links, accessible post context, administrator filter attributes and scheduler configuration presentation; correct the bot-run filter fallback target.
+- Share table headers and filter state across core and Social catalogs. Remove Social reaction/comment adapters and its component-extension file; task owners return lazy detail sections through the common scheduler presentation.
+- Retire obsolete module files after backup and before lifecycle callbacks rebuild resources, so removed convention-based catalogs cannot break package replacement. Preserve their exact bytes for rollback.
+- Require the published 10.0.1 updater before the next major: the original 10.0.0 asset worker cannot suspend older module PHP after the API change. Earlier sites retain the signed bridge chain through 10.0.1.
+- Keep the selected catalog and lazy contribution registries in Resources; remove the duplicate global registration facade and ownership cache. Reuse operation-local metadata inventories and the selection fingerprint.
+- Register mandatory UI contributions through the normal provider contract and keep declarative admin navigation/routes in the existing UI definitions. Share locked staging across packages, activation and core separation, including cleanup of abandoned older staging names.
+- Share bound keyset predicates and chronological cursor normalization across feeds, search, discussions, following and notifications. Preserve each owner's ordering, visibility and page-ending behavior.
+- Consolidate Social text resources, reuse core URL tokenization, and remove the inline presentation and image facades. Prepare viewer-dependent batches once with explicit identity context.
+- Require module PHP API 2. Declare schemas directly in their owning providers, with compact archived IDs/checksums and no per-stream installer wrappers.
+- Use the same verified migration executor for direct installation and signed deployment. Remove installation repair callbacks and Social's historical tag-index repair; completed installations no longer replay fresh DDL.
+- Preserve published migration identities, checksums, schema versions and signed descriptor formats. Older module PHP stays suspended until replaced; stored package metadata and activation remain available.
+
 ## 10.0.1 - 2026-11-30
 
 - Resolve module availability inside the fresh asset worker, matching runtime suspension and preserving saved activation and data. Remove the redundant availability check from its parent deployment process.

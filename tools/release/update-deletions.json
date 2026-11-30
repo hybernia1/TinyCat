@@ -2546,5 +2546,21 @@
   ],
   "10.0.0": [
     "App/Core/Tasks/Pages.php"
+  ],
+  "11.0.0": [
+    "App/Core/Modules/Registrations.php",
+    "App/Modules/Social/src/Posts/InlinePresentation.php",
+    "App/Modules/Social/src/Posts/Images.php",
+    "App/Core/Identity/Schema.php",
+    "App/Core/Notifications/Schema.php",
+    "App/Core/Security/Schema.php",
+    "App/Core/Settings/Schema.php",
+    "App/Modules/Social/src/Bots/Schema.php",
+    "App/Modules/Social/src/Discussion/Schema.php",
+    "App/Modules/Social/src/Moderation/Schema.php",
+    "App/Modules/Social/src/Posts/Schema.php",
+    "App/Modules/Social/src/Profiles/Schema.php",
+    "App/Core/Files/InvalidImage.php",
+    "App/Core/Files/InvalidDocument.php"
   ]
 }

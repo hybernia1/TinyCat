@@ -6,10 +6,11 @@ namespace TinyCat\Core\Modules;
 /** Manifest inventory shared by runtime and build; discovery never activates modules. */
 final class SourceModules
 {
-    /** @return array<string, string> Module ID => root-relative manifest. */
-    public static function selection(string $root, ?string $module = null): array
+    /** @param array{selection: array<string, string>, definitions: array<string, Definition>, errors: array<string, string>}|null $inventory
+     * @return array<string, string> Module ID => root-relative manifest. */
+    public static function selection(string $root, ?string $module = null, ?array $inventory = null): array
     {
-        $inventory = self::inventory($root);
+        $inventory ??= self::inventory($root);
         if ($module === null && $inventory['errors'] !== []) { throw new \InvalidArgumentException(implode(' ', $inventory['errors'])); }
         $selection = $inventory['selection']; $definitions = $inventory['definitions'];
         if ($module === null) { return $selection; }

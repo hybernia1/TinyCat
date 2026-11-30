@@ -9,7 +9,7 @@ final class Presentation
     public static function tasks(): array
     {
         $entries = [];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->tasks as $task) {
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) {
             $admin = $task->definition()['admin'];
             $icon = (string) $admin['icon'];
             \TinyCat\Core\Ui\Html::assertIconName($icon);
@@ -25,7 +25,7 @@ final class Presentation
     public static function options(): array
     {
         $entries = [];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->tasks as $task) {
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) {
             foreach ($task->optionLabels as $name => $label) { $entries[$task->id . ':' . $name] = ['label' => ['t' => $label]]; }
         }
         return $entries;

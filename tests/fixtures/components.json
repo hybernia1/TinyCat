@@ -246,7 +246,7 @@
     }
   },
   {
-    "component": "status/comment",
+    "component": "publishing/comment",
     "data": {
       "item": {
         "id": 7,
@@ -304,11 +304,14 @@
       },
       "context": "modal",
       "show_replies": true,
-      "show_reply_form": true
+      "show_reply_form": true,
+      "api_base": "/api/social/statuses/10",
+      "suggest_url": "/api/social/search/suggestions",
+      "constraints": null
     }
   },
   {
-    "component": "status/comment",
+    "component": "publishing/comment",
     "data": {
       "item": {
         "id": 7,
@@ -353,7 +356,10 @@
       "context": "",
       "preview": true,
       "show_replies": false,
-      "show_reply_form": false
+      "show_reply_form": false,
+      "api_base": "/api/social/statuses/10",
+      "suggest_url": "/api/social/search/suggestions",
+      "constraints": null
     }
   },
   {
@@ -1823,48 +1829,64 @@
     }
   },
   {
-    "component": "ui/sort-column",
+    "component": "ui/table-head",
     "data": {
-      "label": "Name <unsafe>",
-      "order": null
+      "columns": [
+        {
+          "label": "Name <unsafe>",
+          "order": null
+        }
+      ]
     }
   },
   {
-    "component": "ui/sort-column",
+    "component": "ui/table-head",
     "data": {
-      "label": "Name <unsafe>",
-      "order": {
-        "aria": "none",
-        "url": "/api/users?sort=username&direction=asc",
-        "target": "#users-list",
-        "history": "/admin/users?sort=username&direction=asc"
-      }
+      "columns": [
+        {
+          "label": "Name <unsafe>",
+          "order": {
+            "aria": "none",
+            "url": "/api/users?sort=username&direction=asc",
+            "target": "#users-list",
+            "history": "/admin/users?sort=username&direction=asc"
+          }
+        }
+      ]
     }
   },
   {
-    "component": "ui/sort-column",
+    "component": "ui/table-head",
     "data": {
-      "label": "Name <unsafe>",
-      "order": {
-        "aria": "ascending",
-        "ascending": true,
-        "url": "/api/users?sort=username&direction=desc",
-        "target": "#users-list",
-        "history": "/admin/users?sort=username&direction=desc"
-      }
+      "columns": [
+        {
+          "label": "Name <unsafe>",
+          "order": {
+            "aria": "ascending",
+            "ascending": true,
+            "url": "/api/users?sort=username&direction=desc",
+            "target": "#users-list",
+            "history": "/admin/users?sort=username&direction=desc"
+          }
+        }
+      ]
     }
   },
   {
-    "component": "ui/sort-column",
+    "component": "ui/table-head",
     "data": {
-      "label": "Name <unsafe>",
-      "order": {
-        "aria": "descending",
-        "descending": true,
-        "url": "/api/users?sort=username&direction=asc",
-        "target": "#users-list",
-        "history": "/admin/users?sort=username&direction=asc"
-      }
+      "columns": [
+        {
+          "label": "Name <unsafe>",
+          "order": {
+            "aria": "descending",
+            "descending": true,
+            "url": "/api/users?sort=username&direction=asc",
+            "target": "#users-list",
+            "history": "/admin/users?sort=username&direction=asc"
+          }
+        }
+      ]
     }
   },
   {

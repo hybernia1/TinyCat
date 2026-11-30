@@ -14,13 +14,13 @@ $assert = static function (bool $condition, string $message) use (&$checks): voi
 $database = \tinycat_test_database();
 $database->exec('CREATE TABLE users (id INT UNSIGNED PRIMARY KEY)');
 $database->exec('INSERT INTO users VALUES (1), (2)');
-\TinyCat\Social\Posts\Schema::install($database);
-\TinyCat\Social\Moderation\Schema::install($database);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.moderation' => \TinyCat\Social\Module::schemas()['tinycat.moderation']]);
 $database->exec("INSERT INTO social_posts (id, body, author_id, published_at) VALUES (7, 'Preserved post', 1, '2026-01-01')");
 $database->exec("INSERT INTO social_reports (id, content_id, reporter_id, reason, note, status, reviewed_by, action_note) VALUES (9, 7, 2, 'spam', 'Evidence', 'resolved', 1, 'Decision'), (10, 7, 2, 'abuse', 'New evidence', 'open', NULL, NULL)");
 $reports = $database->query('SELECT * FROM social_reports ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
-\TinyCat\Social\Posts\Schema::install($database);
-\TinyCat\Social\Moderation\Schema::install($database);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]);
+\TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.moderation' => \TinyCat\Social\Module::schemas()['tinycat.moderation']]);
 $assert($database->query('SELECT * FROM social_reports ORDER BY id')->fetchAll(PDO::FETCH_ASSOC) === $reports, 'Repeated schema installation preserves every report and decision.');
 $assert(!in_array('kind', $database->query('SHOW COLUMNS FROM social_posts')->fetchAll(PDO::FETCH_COLUMN), true), 'Current post storage has no content discriminator.');
 $assert($database->query('SELECT status FROM social_posts WHERE id = 7')->fetchColumn() === 'published', 'New posts default to published independently of reports.');

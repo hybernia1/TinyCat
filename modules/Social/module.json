@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "coreApi": 1,
+  "coreApi": 2,
   "id": "tinycat.social",
   "namespace": "TinyCat\\Social\\",
   "requires": [],

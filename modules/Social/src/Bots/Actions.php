@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace TinyCat\Social\Bots;
 
 use Throwable;
-use InvalidArgumentException;
 
 final class Actions
 {
@@ -38,15 +37,11 @@ final class Actions
         ];
         $statusProvided = \TinyCat\Http\Request::current()->input('status', null) !== null;
         if ($statusProvided) { $payload['status'] = $status; }
-        try {
-            \TinyCat\Core\Identity\Avatars::admin_user_avatar_save($account, $payload, static function () use ($id, $status, $statusProvided): void {
-                if ($statusProvided && $status !== 'active') {
-                    \TinyCat\Database\Connection::update('bot_sources', ['enabled' => 0], ['bot_user_id' => $id]);
-                }
-            });
-        } catch (InvalidArgumentException $exception) {
-            \TinyCat\Http\Response::error($exception->getMessage(), 422, 'avatar_invalid');
-        }
+        \TinyCat\Core\Identity\Avatars::admin_user_avatar_save($account, $payload, static function () use ($id, $status, $statusProvided): void {
+            if ($statusProvided && $status !== 'active') {
+                \TinyCat\Database\Connection::update('bot_sources', ['enabled' => 0], ['bot_user_id' => $id]);
+            }
+        });
 
         $response = \TinyCat\Social\Bots\Administration::accountsPayload($id);
 

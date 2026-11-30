@@ -141,7 +141,7 @@ try {
             if ($item === null) {
                 throw new RuntimeException('Representative status was not found.');
             }
-            \TinyCat\Social\Posts\Feed::status_preload_feed([$item]);
+            \TinyCat\Social\Posts\Resource::preloadPosts([$item], \TinyCat\Core\Identity\Authentication::auth());
             \TinyCat\Social\Discussion\Comments::status_comments($statusId);
         },
         'tag' => static function (): void {

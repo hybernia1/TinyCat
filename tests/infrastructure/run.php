@@ -68,8 +68,8 @@ $assert($request->method() === 'PATCH', 'JSON method override is preserved.');
 $assert($request->input('value') === 'body' && $request->input('nested.q') === 1 && $request->input('nested.body') === 2, 'Body precedence and nested query values are preserved.');
 $assert($request->path() === '/api/items/7' && $request->header('Content-Type') === 'application/json', 'Path and headers have a request owner.');
 $assert($request->wantsJson(), 'Request accepts JSON.');
-$throws(static fn () => (new Request(serverData: ['CONTENT_TYPE' => 'application/json'], postData: [], rawBody: '{broken'))->input(), InvalidArgumentException::class);
-$throws(static fn () => (new Request(serverData: ['REQUEST_METHOD' => 'POST'], postData: ['_method' => []]))->method(), InvalidArgumentException::class);
+$throws(static fn () => (new Request(serverData: ['CONTENT_TYPE' => 'application/json'], postData: [], rawBody: '{broken'))->input(), \TinyCat\Http\HttpException::class);
+$throws(static fn () => (new Request(serverData: ['REQUEST_METHOD' => 'POST'], postData: ['_method' => []]))->method(), \TinyCat\Http\HttpException::class);
 $form = new Request(serverData: ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'], postData: [], rawBody: 'name=Alice&nested%5Bid%5D=7');
 $assert($form->input('nested.id') === '7', 'Form-encoded body parsing is preserved.');
 $queryOnly = new Request(serverData: ['REQUEST_METHOD' => 'POST'], queryData: ['_method' => 'DELETE'], postData: [], rawBody: '');
@@ -305,7 +305,7 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
 
         $schemas = [];
         foreach (['fixture.one' => 'ready_table', 'fixture.two' => 'another_table'] as $owner => $table) {
-            $schemas[$owner] = new \TinyCat\Core\Modules\ModuleSchema(1, [$table], static function (PDO $pdo): void {},
+            $schemas[$owner] = new \TinyCat\Core\Modules\ModuleSchema(1, [$table],
                 [new \TinyCat\Core\Modules\SchemaMigration(1, $owner . '.initial', __FILE__)]);
         }
         foreach ($schemas as $owner => $schema) { \TinyCat\Database\Migrations::record($probe, 'schema', $owner, $owner . '.initial', 1, null, \TinyCat\Database\Migrations::checksum(__FILE__)); }
@@ -356,6 +356,18 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
     }
     Connection::exec('CREATE TABLE query_items (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, category TEXT)');
     Connection::exec("INSERT INTO query_items VALUES (1, 'a'), (2, 'a'), (3, 'a'), (4, 'b'), (5, 'b'), (6, 'c')");
+    Connection::exec('CREATE TABLE cursor_items (id BIGINT NOT NULL PRIMARY KEY, stamp DATETIME NOT NULL, label VARCHAR(20), ranking INT NOT NULL)');
+    Connection::exec("INSERT INTO cursor_items VALUES (9007199254740991,'2020-01-02','alpha',0),(9007199254740992,'2020-01-02','alpha',0),(9007199254740993,'2020-01-02','alpha',0),(4,'2020-01-01','beta',0),(5,'2020-01-01','alpha',1)");
+    [$seek, $bindings] = Query::seek(['stamp' => 'DESC', 'id' => 'ASC'], Query::dateCursor('2020-01-02 00:00:00', 9007199254740992));
+    $assert(array_column(Query::select('SELECT id FROM cursor_items')->where($seek, ...$bindings)->order('stamp DESC, id ASC')->all(), 'id') === [9007199254740993, 4, 5], 'Mixed cursor directions preserve equal timestamps and exact BIGINT boundaries.');
+    [$seek, $bindings] = Query::seek(['ranking' => 'ASC', 'label' => 'ASC', 'id' => 'ASC'], [0, 'alpha', 9007199254740992]);
+    $assert(array_column(Query::select('SELECT id FROM cursor_items')->where($seek, ...$bindings)->order('ranking ASC, label ASC, id ASC')->all(), 'id') === [9007199254740993, 4, 5], 'Three-key relevance cursors advance through ID ties, names and numeric rank.');
+    [$seek, $bindings] = Query::seek(['id' => 'DESC'], [9007199254740992]);
+    $assert(array_column(Query::select('SELECT id FROM cursor_items')->where($seek, ...$bindings)->order('id DESC')->limit(1)->all(), 'id') === [9007199254740991], 'Descending cursor comparison does not round adjacent large IDs.');
+    $assert(Query::dateCursor('invalid', 1) === [] && Query::dateCursor('2020-01-02 00:00:00', 0) === [] && Query::seek(['id' => 'ASC'], []) === ['', []], 'Malformed or incomplete date cursors consistently select the first page.');
+    $throws(static fn () => Query::seek(['id; DROP TABLE cursor_items' => 'ASC'], [1]), InvalidArgumentException::class);
+    $throws(static fn () => Query::seek(['id' => 'invalid'], [1]), InvalidArgumentException::class);
+    $throws(static fn () => Query::seek(['id' => 'ASC'], [1, 2]), InvalidArgumentException::class);
     $filtered = (new Query('SELECT id FROM query_items'))->whereIn('category', ['a', 'b'])->order('id DESC')->limit(2, 1);
     $assert($filtered->count() === 5 && array_column($filtered->all(), 'id') === [4, 3], 'Counting ignores pagination without mutating the paginated data query.');
     $grouped = (new Query('SELECT category, COUNT(*) AS total FROM query_items'))->group('category')->order('total DESC')->limit(1);

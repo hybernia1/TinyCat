@@ -7,7 +7,7 @@
       "scheduler/run-detail",
       "scheduler/name",
       "scheduler/icon",
-      "scheduler/configuration",
+      "scheduler/administration",
       "scheduler/actions"
     ],
     "entries": [

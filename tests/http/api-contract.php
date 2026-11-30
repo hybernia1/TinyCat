@@ -366,7 +366,7 @@ try {
     $assert(array_keys($manual['data']['execution']) === array_keys($failed['data']['execution']) && $manual['data']['execution']['count'] === 1 && $manual['data']['execution']['changed'] === 0, 'Manual imports and scheduler failures expose the same normalized execution shape.');
     $assert(json_decode($manualParent['summary_json'], true) === $manual['data']['execution']['summary'], 'The API execution and stored run expose the same prepared summary.');
     [$status, $manualDetail] = $request('GET', '/api/scheduler/runs/' . $manualParent['id'], null, 'admin');
-    $assert($status === 200 && count($manualDetail['data']['item']['sources']) === 1 && (int) $manualDetail['data']['item']['sources'][0]['scheduler_run_id'] === (int) $manualParent['id'], 'Manual source diagnostics are available through the standard scheduler detail endpoint.');
+    $assert($status === 200 && count($manualDetail['data']['item']['details']) >= 1 && !array_key_exists('sources', $manualDetail['data']['item']) && count($manualDetail['data']['item']['summary']['sources']) === 1, 'Manual source diagnostics are available through the standard scheduler detail endpoint.');
     $sourceDatabase->prepare('UPDATE bot_sources SET feed_url = ? WHERE id = ?')->execute([$source['feed_url'], $sourceId]);
 
     $sourceDatabase = null;

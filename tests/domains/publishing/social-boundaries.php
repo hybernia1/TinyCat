@@ -18,7 +18,7 @@ $modules->register($api);
 TinyCat\Core\Identity\Authentication::reset(null, true);
 $pdo = \tinycat_test_database();
  Connection::set($pdo);
-TinyCat\Core\Identity\Schema::install($pdo); TinyCat\Social\Posts\Schema::install($pdo); TinyCat\Social\Profiles\Schema::install($pdo); TinyCat\Social\Discussion\Schema::install($pdo);
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.users' => \TinyCat\Social\Module::schemas()['tinycat.users']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]);
 $pdo->exec("INSERT INTO users(id, username, role) VALUES (1, 'Reader', 'user'), (2, 'Writer', 'user'), (3, 'Other', 'user')");
 $own = PostCreation::create(1, PostCreation::fromText('Own'), [], publishedAt: '2000-01-01 00:00:00');
 $post = PostCreation::create(2, PostCreation::fromText('Followed'), [], publishedAt: '2000-01-01 00:00:00');
@@ -38,8 +38,8 @@ $reply = (int) Connection::insert('social_comments', ['content_id' => $post, 'us
 $pdo->exec('INSERT INTO social_comment_likes(comment_id, user_id) VALUES (' . $reply . ', 1)');
 $summary = \TinyCat\Social\Posts\Resource::summary($post, ['id' => 1]);
 $assert($summary['likes_count'] === 1 && $summary['comments_count'] === 2 && $summary['liked'], 'Reaction and comment projections remain owned by Status');
-TinyCat\Core\Notifications\Schema::install($pdo);
-TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries([
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.notifications' => \TinyCat\Core\Notifications\ServiceProvider::schemas()['tinycat.notifications']]);
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries([
     'fixture' => new TinyCat\Core\Modules\Contributions(notificationInbox: true),
 ]));
 Connection::insert('notifications', ['user_id' => 1, 'actor_id' => 2, 'type' => 'content_like', 'subject_id' => $post, 'notification_key' => 'content_like:' . $post, 'created_at' => '2000-01-01', 'updated_at' => '2000-01-01']);

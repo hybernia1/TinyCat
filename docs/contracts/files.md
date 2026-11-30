@@ -37,8 +37,8 @@ endpoint must authorize its own object and return an attachment with a safe
 filename, conservative content type and `X-Content-Type-Options: nosniff`.
 No document download endpoint is added by core.
 
-`InvalidImage` and `InvalidDocument` distinguish expected input rejection from
-operational failure. Catch only the appropriate typed rejection at the domain
+`InvalidFile` distinguishes expected image, avatar and document input rejection from
+operational failure. Catch only this typed rejection at the domain
 boundary; do not turn arbitrary I/O, codec or implementation failures into HTTP
 422. An image which cannot fit the output compression bound retains its existing
 `LengthException` behavior. See [error handling](error-handling.md).

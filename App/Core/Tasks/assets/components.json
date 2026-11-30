@@ -55,19 +55,16 @@
             "attrs": {"class": "table", "aria-label": {"t": "cron.list_title"}},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "cron.task"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "cron.latest"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "cron.status"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "cron.duration"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "common.actions"}]}
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "cron.task"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "cron.latest"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "cron.status"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "cron.duration"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"scope": "col"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -126,36 +123,20 @@
                         "attrs": {"class": "table"},
                         "children": [
                           {
-                            "tag": "thead",
-                            "children": [
-                              {
-                                "tag": "tr",
-                                "children": [
-                                  {
-                                    "component": "ui/sort-column",
-                                    "data": {"label": {"t": "cron.task"}, "order": {"get": "sorting.task"}}
-                                  },
-                                  {
-                                    "component": "ui/sort-column",
-                                    "data": {"label": {"t": "cron.started"}, "order": {"get": "sorting.started_at"}}
-                                  },
-                                  {
-                                    "component": "ui/sort-column",
-                                    "data": {"label": {"t": "cron.status"}, "order": {"get": "sorting.status"}}
-                                  },
-                                  {
-                                    "component": "ui/sort-column",
-                                    "data": {"label": {"t": "cron.duration"}, "order": {"get": "sorting.duration_ms"}}
-                                  },
-                                  {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "cron.result"}]},
-                                  {
-                                    "tag": "th",
-                                    "attrs": {"scope": "col", "class": "table-actions-cell"},
-                                    "children": [{"t": "common.actions"}]
-                                  }
-                                ]
-                              }
-                            ]
+                            "component": "ui/table-head",
+                            "data": {
+                              "columns": [
+                                {"label": {"t": "cron.task"}, "order": {"get": "sorting.task"}},
+                                {"label": {"t": "cron.started"}, "order": {"get": "sorting.started_at"}},
+                                {"label": {"t": "cron.status"}, "order": {"get": "sorting.status"}},
+                                {"label": {"t": "cron.duration"}, "order": {"get": "sorting.duration_ms"}},
+                                {"label": {"t": "cron.result"}, "attributes": {"scope": "col"}},
+                                {
+                                  "label": {"t": "common.actions"},
+                                  "attributes": {"scope": "col", "class": "table-actions-cell"}
+                                }
+                              ]
+                            }
                           },
                           {
                             "tag": "tbody",
@@ -343,17 +324,15 @@
   "scheduler/filter-form": {
     "tag": "form",
     "attrs": {
-      "class": "stack",
-      "method": "get",
-      "action": {"admin_ref": "core.scheduler-runs", "field": "endpoint"},
-      "data-api-method": "GET",
-      "data-ajax-form": "",
-      "data-ajax-target": {"admin_ref": "core.scheduler-runs", "field": "target"},
-      "data-history": {"admin_ref": "core.scheduler-runs", "field": "path"}
+      "use": "ui/filter-attributes",
+      "data": {
+        "url": {"admin_ref": "core.scheduler-runs", "field": "endpoint"},
+        "target": {"admin_ref": "core.scheduler-runs", "field": "target"},
+        "history": {"admin_ref": "core.scheduler-runs", "field": "path"}
+      }
     },
     "children": [
-      {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": {"get": "filters.q"}}},
-      {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
+      {"component": "ui/filter-state", "data": {"q": {"get": "filters.q"}, "per_page": {"get": "pagination.per_page"}}},
       {
         "component": "ui/select",
         "data": {
@@ -958,16 +937,6 @@
     ]
   },
   "scheduler/page": {"tag": "div", "attrs": {"id": {"get": "target_id"}}, "children": [{"slot": {"get": "content"}}]},
-  "scheduler/configuration": {
-    "tag": "div",
-    "attrs": {"class": "stack stack-gap-16"},
-    "children": [
-      {
-        "component": "scheduler/administration",
-        "data": {"token": {"get": "token"}, "execution_url": {"get": "execution_url"}, "tasks": {"get": "tasks"}}
-      }
-    ]
-  },
   "scheduler/configuration-action": {
     "component": "ui/modal-trigger",
     "data": {

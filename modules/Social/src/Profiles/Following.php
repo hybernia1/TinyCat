@@ -91,19 +91,9 @@ final class Following
         }
 
         $limit = max(1, min(100, $limit));
-        $cursorAt = trim($cursorAt);
-        $cursorId = max(0, $cursorId);
         $params = [$authorId, 'active'];
-        $cursorSql = '';
-
-        if ($cursorId > 0 && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $cursorAt) === 1) {
-            $cursorSql = '
-                    AND (
-                        uf.created_at < ?
-                        OR (uf.created_at = ? AND uf.user_id > ?)
-                    )';
-            array_push($params, $cursorAt, $cursorAt, $cursorId);
-        }
+        [$cursorSql, $cursorParams] = \TinyCat\Database\Query::seek(['uf.created_at' => 'DESC', 'uf.user_id' => 'ASC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
+        array_push($params, ...$cursorParams);
 
         return \TinyCat\Database\Connection::all(
             'SELECT u.id,
@@ -115,7 +105,7 @@ final class Following
                 FROM user_followers uf
                 INNER JOIN users u ON u.id = uf.user_id
                 WHERE uf.follower_id = ?
-                    AND u.status = ?' . $cursorSql . '
+                    AND u.status = ?' . ($cursorSql !== '' ? ' AND ' . $cursorSql : '') . '
                 ORDER BY uf.created_at DESC, uf.user_id ASC
                 LIMIT ' . $limit,
             $params
@@ -128,18 +118,8 @@ final class Following
      */
     public static function author_following_cursor_params(array $profiles): array
     {
-        $last = $profiles !== [] ? end($profiles) : null;
-
-        if (!is_array($last)) {
-            return [];
-        }
-
-        $followedAt = trim((string) ($last['followed_at'] ?? ''));
-        $id = max(0, (int) ($last['id'] ?? 0));
-
-        return preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $followedAt) === 1 && $id > 0
-            ? ['cursor_at' => $followedAt, 'cursor_id' => $id]
-            : [];
+        $last = $profiles !== [] ? end($profiles) : [];
+        return \TinyCat\Database\Query::dateCursor((string) ($last['followed_at'] ?? ''), (int) ($last['id'] ?? 0));
     }
 
 

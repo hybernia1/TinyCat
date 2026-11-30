@@ -61,12 +61,12 @@ final class Comments
         $index = ' FORCE INDEX (content_comments_content_index)';
         $join = ' STRAIGHT_JOIN ';
         $parents = $parentId > 0 ? ['reply'] : ['cc.parent_id IS NULL', 'cc.parent_id = 0'];
+        [$cursorSql, $cursorParams] = \TinyCat\Database\Query::seek(['cc.created_at' => 'ASC', 'cc.id' => 'ASC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
         $branches = [];
         foreach ($parents as $indexNumber => $parentSql) {
             if ($parentId > 0) { $params[] = $parentId; }
             $params[] = $contentId;
-            $cursorSql = '';
-            if ($cursorAt !== '' && $cursorId > 0) { $cursorSql = ' AND (cc.created_at > ? OR (cc.created_at = ? AND cc.id > ?))'; array_push($params, $cursorAt, $cursorAt, $cursorId); }
+            array_push($params, ...$cursorParams);
             if ($parentId > 0) {
                 $from = 'social_comments root' . $join . "users ru ON ru.id = root.user_id AND ru.status = 'active'" . $join . 'social_comments cc' . $index . ' ON cc.parent_id = root.id AND cc.content_id = root.content_id' . $join . "users u ON u.id = cc.user_id AND u.status = 'active'";
                 $where = 'root.id = ? AND root.content_id = ? AND (root.parent_id IS NULL OR root.parent_id = 0)';
@@ -74,7 +74,7 @@ final class Comments
                 $from = 'social_comments cc' . $index . $join . "users u ON u.id = cc.user_id AND u.status = 'active'";
                 $where = 'cc.content_id = ? AND ' . $parentSql;
             }
-            $branches[] = 'SELECT * FROM (SELECT cc.id, cc.created_at FROM ' . $from . ' WHERE ' . $where . $cursorSql . ' ORDER BY cc.created_at ASC, cc.id ASC LIMIT ' . $limit . ') comment_branch_' . $indexNumber;
+            $branches[] = 'SELECT * FROM (SELECT cc.id, cc.created_at FROM ' . $from . ' WHERE ' . $where . ($cursorSql !== '' ? ' AND ' . $cursorSql : '') . ' ORDER BY cc.created_at ASC, cc.id ASC LIMIT ' . $limit . ') comment_branch_' . $indexNumber;
         }
         $selected = 'SELECT id FROM (' . implode(' UNION ALL ', $branches) . ') comment_candidates ORDER BY created_at ASC, id ASC LIMIT ' . $limit;
         $query = new \TinyCat\Database\Query(self::status_comments_sql() . ' INNER JOIN (' . $selected . ') selected_comments ON selected_comments.id = cc.id', $params);

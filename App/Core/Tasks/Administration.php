@@ -60,10 +60,10 @@ final class Administration
     {
         $record = Repository::find($id);
         if ($record === null) { return null; }
-        $item = Resource::detail($record) + ['sources' => []];
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->tasks as $task) {
-            if ($task->id === $item['task'] && $task->detail !== null) { return ($task->detail)($item); }
+        $item = Resource::detail($record);
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) {
+            if ($task->id === $item['task'] && $task->details !== null) { return $item + ['details' => ($task->details)($item)]; }
         }
-        return $item;
+        return $item + ['details' => []];
     }
 }

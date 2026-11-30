@@ -190,6 +190,10 @@ vydání. Historické pole verze může být celý název migrace, například
 `20260801_profile_links_and_legacy_cleanup`, nikoli SemVer do 32 znaků.
 Update testuj i s touto historií a původními PHP třídami již načtenými v updateru;
 čerstvá instalace stejné verze není náhradou tohoto scénáře.
+Při změně PHP API modulů nezvyšuj současně API interních metadat frameworku:
+původní updater může po výměně souborů znovu číst `Core/services.json` svým
+již načteným parserem. Funkční manifesty mají API 2, interní metadata frameworku
+ponechávají formát 1 / API 1; evidenci starších balíčků čti bez spouštění jejich PHP.
 
 Současné vývojové zdroje přijímají pouze dokončenou 9.0.5 a novější bez tabulky
 `module_installations`. Samotné číslo 9.0.5 nedokládá dokončený přechod: updater
@@ -201,8 +205,11 @@ záznam nepotřebuje. Starší weby nejprve projdou neměnným podepsaným řet�
 až na 9.0.5. Instalace 6.0.10–8.0.13 nejprve převádí reader bridge 8.0.14, který přijímá nová
 HTTP metadata modulů před jejich vynucením. Starší podporované weby nejprve
 převádí neměnný podepsaný release 6.0.10 přes jeho podporované předchůdce.
-Historické kroky zachovej; bridge 9.3.1 ověřuj z dokončené 9.0.5 a nový přímý
-update z dokončené 9.3.1 s aktivním publikovaným modulem. Bridge opravuje původní
+Historické kroky zachovej; bridge 9.3.1 ověřuj z dokončené 9.0.5 a publikovanou
+10.0.1 z dokončené 9.3.1. Nový major ověřuj z dokončené 10.0.1 s aktivním
+publikovaným modulem. Původní asset worker 10.0.0 neumí po změně PHP API modul
+pozastavit; nový major proto vyžaduje 10.0.1 podepsaným minimem ještě před změnou
+souborů. Neobnovuj kvůli tomu legacy parser. Bridge 9.3.1 opravuje původní
 asset worker před změnou modulového kontraktu; současný core legacy manifesty nečte.
 Před historickým updatem z 6.0.10 obnov privátní rescue launcher
 příkazem `php App/Console.php rescue` a ověř jeho `help`; starší launchery ve
@@ -229,6 +236,9 @@ uceleném funkčním kroku, ne až před závěrečným ověřením; jde o trval
 vývojový postup bez dalšího potvrzování. Přenášej konzistentní související
 soubory a potřebné assety. Změny DB prováděj přes standardní migrace/lifecycle.
 Nepřenášej místní konfiguraci, storage, uploads, testy ani dev závislosti.
+Změna `App/Core/Support/Version.php` mění také identitu assetů. Při její
+synchronizaci ihned přegeneruj assety standardním `php App/Console.php assets`
+v externí instalaci a ověř HTML i JSON; samotné funkční API neodhalí staré assety.
 Nikdy nezrcadli celý repozitář přes živou instalaci s mazáním cíle.
 Živé CLI operace spouštěj v externí instalaci, aby pracovaly s jejími cestami.
 Ignorovaný `config.php` v repozitáři je pouze CLI/test odkaz na externí
@@ -413,3 +423,14 @@ stáří ani chybějící interní volající neprokazují nepotřebnost CLI př
 Vývojové výstupy ukládej do `.work/` přes `tools/support/workspace.php`,
 nikoli do runtime `storage/`. Zachovej zdejší klíče, zálohy a stav rozpracovaných
 importů podle [pravidel storage](docs/development/storage.md).
+
+## Learnings
+
+Při odstraňování konvenčně objevovaných zdrojů modulu (například
+`assets/component-extensions.json`) ověř i výměnu skutečného starého balíčku.
+Modulový lifecycle musí vyřazené soubory nejprve zálohovat a odstranit před
+callbackem, který může sestavovat assety; pozdější mazání ponechá neplatnou
+kombinaci nového katalogu se starými rozšířeními. Ověř také přesnou obnovu
+vyřazeného souboru při rollbacku.
+Fixture dalších modulových upgradů odvozuj od verze převzaté při oddělení core;
+pevné číslo může po zvýšení podporovaného minima nechtěně testovat downgrade.

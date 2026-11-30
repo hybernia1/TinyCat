@@ -54,14 +54,14 @@ $modules = TinyCat\Core\Modules\Loader::load($workspace);
 $modules->initialize();
 $api = TinyCat\Core\Runtime\Application::boot(new TinyCat\Core\Runtime\Context(new TinyCat\Core\Runtime\Configuration(['datetime' => ['timezone' => 'UTC'], 'publishing' => ['base_url' => 'https://publication.example']]), locale: static fn (): string => 'en'), $modules);
 $assert(array_keys(TinyCat\Core\Identity\Participants::current()) === ['tinycat.accounts', 'tinycat.social'], 'Only selected owners contribute account lifecycle');
-$assert(TinyCat\Core\Modules\Registrations::current()->owner('maintenance', 'orphan_terms') === 'tinycat.social', 'Existing maintenance ID has the publishing owner');
+$assert(TinyCat\Core\Modules\Resources::registries()->owner('maintenance', 'orphan_terms') === 'tinycat.social', 'Existing maintenance ID has the publishing owner');
 $routes = (new ReflectionProperty(TinyCat\Http\Router::class, 'routes'))->getValue();
 $assert(str_contains(json_encode(array_column($routes, 'path')), '/statuses'), 'Services do not silently activate social routes');
 $pdo = \tinycat_test_database();
  Connection::set($pdo);
-TinyCat\Core\Identity\Schema::install($pdo); TinyCat\Core\Security\Schema::install($pdo); TinyCat\Social\Posts\Schema::install($pdo); TinyCat\Social\Discussion\Schema::install($pdo); TinyCat\Social\Posts\Schema::install($pdo); TinyCat\Social\Discussion\Schema::install($pdo);
+\TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.security' => \TinyCat\Core\Security\ServiceProvider::schemas()['tinycat.security']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]);
 $tables = $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
-$assert(count($tables) === 13 && in_array('social_posts', $tables, true) && !in_array('content', $tables, true), 'Social post and discussion schemas exclude following and bot tables');
+$assert(count($tables) === 14 && in_array('migrations', $tables, true) && in_array('social_posts', $tables, true) && !in_array('content', $tables, true), 'Journaled Social post and discussion schemas exclude following and bot tables');
 $pdo->exec("INSERT INTO users(id, username, role, status) VALUES (1, 'Writer', 'user', 'active'), (2, 'Disabled', 'user', 'ban'), (3, 'Admin', 'admin', 'active')");
 $writer = Connection::find('users', ['id' => 1]); $admin = Connection::find('users', ['id' => 3]);
 $draft = PostCreation::fromText(" <b>Hello</b> @reader #Mixed_CASE\r\nhttps://example.test/article?utm_source=x ");
@@ -80,7 +80,7 @@ $assert(!Repository::visible(Repository::find($disabled)) && !Repository::visibl
 $page = Feed::collection('home', 1)['items']; $next = Feed::collection('home', 1, Feed::status_feed_cursor_params($page))['items'];
 $assert((int) $page[0]['id'] === $second && (int) $next[0]['id'] === $id, 'Equal timestamps use a stable descending ID cursor');
 $assert(count(Feed::collection('tag', 50, ['tag' => 'mixed_case'])['items']) === 2 && count(Feed::collection('home', 50, ['media' => 'links'])['items']) === 1 && count(Feed::collection('home', 50, ['media' => 'text'])['items']) === 1, 'Tag and media selection do not depend on social projections');
-$assert(Archive::cursor('invalid', $id) === ['', []] && Archive::type('unknown') === '', 'Malformed cursors and unknown media filters keep existing semantics');
+$assert(\TinyCat\Database\Query::seek(['c.published_at' => 'DESC', 'c.id' => 'DESC'], \TinyCat\Database\Query::dateCursor('invalid', $id)) === ['', []] && Archive::type('unknown') === '', 'Malformed cursors and unknown media filters keep existing semantics');
 $before = (int) Connection::value('SELECT COUNT(*) FROM social_posts');
 $pdo->exec("CREATE TRIGGER reject_link BEFORE INSERT ON social_post_links FOR EACH ROW BEGIN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected relation failure'; END");
 try { $bad = PostCreation::fromText('Rollback #unique https://rollback.test'); PostCreation::create(1, $bad, $bad->links); $assert(false, 'Creation must fail'); }

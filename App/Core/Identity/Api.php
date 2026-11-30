@@ -55,12 +55,7 @@ final class Api
             if ($user === null || !Roles::managedByCoreAdmin((string) ($user['role'] ?? ''))) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
             $data = $r->validated(['enabled' => 'required|boolean']);
             $active = filter_var($data['enabled'], FILTER_VALIDATE_BOOLEAN);
-            try { \TinyCat\Core\Identity\Administration::setActive(self::actor(), $user, $active, \TinyCat\Core\Identity\Participants::current()); }
-            catch (\DomainException $exception) {
-                if ($exception->getMessage() === 'user_not_found') { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
-                if ($exception->getMessage() !== 'super_admin_protected') { throw $exception; }
-                Response::error(\TinyCat\Support\Localization::t('users.messages.super_admin_protected'), 409, 'super_admin_protected');
-            }
+            Actions::accountWrite(static fn () => \TinyCat\Core\Identity\Administration::setActive(self::actor(), $user, $active, \TinyCat\Core\Identity\Participants::current()));
             return Result::from(['item' => Resource::user(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])] + Result::activationNotice($active, '@' . $user['username']));
         }, 'admin');
         $api->get('/users/{id:[0-9]+}/management', static fn (Request $r, array $p): array => self::editable(self::target((int) $p['id'])), 'user');
@@ -77,11 +72,7 @@ final class Api
             $target = ReadModel::tc_admin_user_by_id($id);
             if ($target === null) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
             Actions::tc_admin_user_require_deletable($target);
-            try { \TinyCat\Core\Identity\Administration::delete(self::actor(), $id, \TinyCat\Core\Identity\Participants::current(true)); }
-            catch (\DomainException $exception) {
-                if ($exception->getMessage() !== 'super_admin_protected') { throw $exception; }
-                Response::error(\TinyCat\Support\Localization::t('users.messages.super_admin_protected'), 409, 'super_admin_protected');
-            }
+            Actions::accountWrite(static fn () => \TinyCat\Core\Identity\Administration::delete(self::actor(), $id, \TinyCat\Core\Identity\Participants::current(true)));
             return ['deleted_id' => $id];
         }, 'admin');
         $api->get('/users/{id:[0-9]+}/avatar', static fn (Request $r, array $p): array => ['user' => self::avatarProfile((int) $p['id'])], 'user');
@@ -209,8 +200,7 @@ final class Api
     {
         $id = (int) $target['id'];
         if (!\TinyCat\Core\Identity\Roles::managedByCoreAdmin((string) ($target['role'] ?? ''))) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
-        try { Actions::adminUserUpdate($target); }
-        catch (\InvalidArgumentException $e) { Response::error($e->getMessage(), 422, 'avatar_invalid'); }
+        Actions::adminUserUpdate($target);
         return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.saved'), 'code' => 'user_saved'];
     }
 

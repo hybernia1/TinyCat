@@ -23,11 +23,11 @@ final class Execution
         $selected = $task === 'all' ? array_keys($definitions) : [$task];
         $allowed = [];
         foreach ($selected as $name) { $allowed = [...$allowed, ...array_keys($definitions[$name]['options'])]; }
-        if ($task !== 'all') { $allowed = [...$allowed, ...\TinyCat\Core\Modules\Registrations::current()->task($task)->optionKeys($mode)]; }
+        if ($task !== 'all') { $allowed = [...$allowed, ...\TinyCat\Core\Modules\Resources::registries()->task($task)->optionKeys($mode)]; }
         if (array_diff(array_keys($options), $allowed) !== []) { throw new \TinyCat\Http\HttpException('Unknown scheduled task option.', 400, 'bad_request'); }
         $contexts = [];
         foreach ($selected as $name) {
-            $keys = \TinyCat\Core\Modules\Registrations::current()->task($name)->optionKeys($mode);
+            $keys = \TinyCat\Core\Modules\Resources::registries()->task($name)->optionKeys($mode);
             $contexts[$name] = Tasks::context($name, ['mode' => $mode, 'actor_id' => $actorId, 'options' => array_intersect_key($options, array_flip($keys))]);
         }
         return $contexts;

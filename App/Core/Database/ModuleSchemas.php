@@ -41,11 +41,7 @@ final class ModuleSchemas
         self::validate($schemas);
         foreach ($schemas as $id => $schema) {
             if (self::state($pdo, $id) !== null) { self::upgrade($pdo, [$id => $schema]); continue; }
-            $fresh = new ModuleSchema($schema->version, $schema->tables, static function (PDO $database) use ($schema): void {
-                if ($schema->baseline !== null) { self::applyFile($database, $schema->baseline); }
-                else { foreach ($schema->migrations as $migration) { self::applyFile($database, $migration); } }
-            }, $schema->migrations, $schema->baseline);
-            self::install($pdo, [$id => $fresh]);
+            self::install($pdo, [$id => $schema]);
         }
     }
 
@@ -98,7 +94,7 @@ final class ModuleSchemas
                 foreach ($schema->tables as $table) {
                     if (Schema::exists($pdo, $table)) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $table); }
                 }
-                ($schema->install)($pdo);
+                foreach ($schema->baseline !== null ? [$schema->baseline] : $schema->migrations as $migration) { self::applyFile($pdo, $migration); }
                 foreach ($schema->tables as $table) { if (!Schema::exists($pdo, $table)) { throw new RuntimeException('Module install did not create its declared table: ' . $table); } }
                 foreach ($schema->migrations as $migration) { self::record($pdo, $id, $migration); }
             });

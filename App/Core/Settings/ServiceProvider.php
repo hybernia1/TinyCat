@@ -1,11 +1,15 @@
 <?php
 declare(strict_types=1);
 namespace TinyCat\Core\Settings;
+use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
 use TinyCat\Core\Settings\Store;
 
 final class ServiceProvider implements \TinyCat\Core\Modules\ProvidesFileReferences, \TinyCat\Core\Modules\ProvidesSchemas, \TinyCat\Core\Modules\Module, \TinyCat\Core\Modules\ProvidesContributions, \TinyCat\Core\Runtime\InitializesModule
 {
-    public static function schemas(): array { return ['tinycat.settings' => Schema::schema()]; }
+    public static function schemas(): array
+    {
+        return ['tinycat.settings' => new ModuleSchema(1, ['settings'], ['tinycat.settings.initial' => 'c7c9ea7d4d506ef76f81e49f03f7ae2a478829f946f7af222d6928a04499711e'], new SchemaMigration(1, 'tinycat.settings.fresh-v1', __DIR__ . '/migrations/fresh-v1.php'), gateRoutes: false)];
+    }
 
     public static function initialize(): void
     {

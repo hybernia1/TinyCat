@@ -34,6 +34,23 @@ foreach ([new RuntimeException('private database details', 404), new InvalidArgu
     $assert(Failure::message($error) === 'Server error.', 'Technical details stay private in log mode');
 }
 $public = new HttpException('Record not found.', 404, 'not_found');
+$assert(!$public instanceof InvalidArgumentException && !$public instanceof RuntimeException, 'Public failures are not swallowed by generic input or infrastructure catches');
+$assert(\TinyCat\Core\Identity\Actions::accountWrite(static fn (): int => 7) === 7, 'Shared account adapter preserves successful return values');
+$unexpected = new DomainException('unrelated internal rejection');
+$assert($fails(static fn () => \TinyCat\Core\Identity\Actions::accountWrite(static fn () => throw $unexpected), DomainException::class) === $unexpected, 'Unknown account failures preserve their original cause');
+$assert($fails(static fn () => \TinyCat\Core\Identity\Actions::accountWrite(static fn () => throw $public), HttpException::class) === $public, 'Explicit public errors pass through account writes unchanged');
+if (extension_loaded('gd') && function_exists('imagewebp')) {
+    \TinyCat\Core\Identity\Authentication::reset(['id' => 1, 'role' => 'admin'], true);
+    try {
+        $save = new ReflectionMethod(\TinyCat\Core\Identity\Avatars::class, 'save');
+        foreach ([UPLOAD_ERR_PARTIAL, UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE] as $uploadError) {
+            $invalid = $fails(static fn () => $save->invoke(null, ['id' => 1], [], ['error' => $uploadError], false), HttpException::class);
+            $assert(Failure::code($invalid) === 'avatar_invalid' && Failure::status($invalid) === 422 && $invalid->getPrevious() instanceof \TinyCat\Core\Files\InvalidFile, 'Partial and oversized avatar uploads remain safe input rejections with the original file cause');
+        }
+        $operational = $fails(static fn () => $save->invoke(null, ['id' => 1], [], ['error' => UPLOAD_ERR_CANT_WRITE], false), RuntimeException::class);
+        $assert(!$operational instanceof \TinyCat\Core\Files\InvalidFile && Failure::status($operational) === 500, 'Server upload failures retain infrastructure classification');
+    } finally { \TinyCat\Core\Identity\Authentication::reset(null, false); }
+}
 Failure::report($public);
 $assert(!is_file($directory . '/debug.log'), 'Expected public failures do not create technical diagnostics');
 $fails(static fn () => new HttpException('bad definition', 200), LogicException::class);

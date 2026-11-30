@@ -55,7 +55,7 @@
         "ui/empty-state",
         "ui/list-toolbar",
         "ui/pagination",
-        "ui/sort-column",
+        "ui/table-head",
         "users/admin-row"
       ],
       "inputs": [
@@ -121,6 +121,7 @@
       "source": "App/Core/Identity/assets/components.json",
       "dependencies": [
         "ui/field",
+        "ui/filter-attributes",
         "ui/select"
       ],
       "inputs": [
@@ -376,7 +377,8 @@
       "name": "installation/tables",
       "source": "App/Core/Installation/assets/components.json",
       "dependencies": [
-        "ui/notice"
+        "ui/notice",
+        "ui/table-head"
       ],
       "inputs": [
         "table.exists",
@@ -471,34 +473,12 @@
       "source": "App/Core/Notifications/assets/components.json",
       "dependencies": [
         "notifications/action",
-        "notifications/copy",
-        "ui/avatar"
+        "notifications/link"
       ],
       "inputs": [
         "item",
-        "item.actor",
-        "item.actor.username",
-        "item.icon",
         "item.id",
-        "item.unread",
-        "item.url"
-      ]
-    },
-    {
-      "name": "notifications/preview-item",
-      "source": "App/Core/Notifications/assets/components.json",
-      "dependencies": [
-        "notifications/copy",
-        "ui/avatar"
-      ],
-      "inputs": [
-        "item",
-        "item.actor",
-        "item.actor.username",
-        "item.icon",
-        "item.id",
-        "item.unread",
-        "item.url"
+        "item.unread"
       ]
     },
     {
@@ -506,11 +486,13 @@
       "source": "App/Core/Notifications/assets/components.json",
       "dependencies": [
         "notifications/item",
-        "notifications/preview-item",
+        "notifications/link",
         "ui/empty-state"
       ],
       "inputs": [
         "item",
+        "item.id",
+        "item.unread",
         "items",
         "preview"
       ]
@@ -541,6 +523,25 @@
         "items",
         "latest_id",
         "unread"
+      ]
+    },
+    {
+      "name": "notifications/link",
+      "source": "App/Core/Notifications/assets/components.json",
+      "dependencies": [
+        "notifications/copy",
+        "ui/avatar"
+      ],
+      "inputs": [
+        "class",
+        "id",
+        "item",
+        "item.actor",
+        "item.actor.username",
+        "item.icon",
+        "item.id",
+        "item.unread",
+        "item.url"
       ]
     },
     {
@@ -624,7 +625,7 @@
         "ui/list-toolbar",
         "ui/modal-trigger",
         "ui/pagination",
-        "ui/sort-column"
+        "ui/table-head"
       ],
       "inputs": [
         "_key",
@@ -657,6 +658,8 @@
       "name": "scheduler/filter-form",
       "source": "App/Core/Tasks/assets/components.json",
       "dependencies": [
+        "ui/filter-attributes",
+        "ui/filter-state",
         "ui/select"
       ],
       "inputs": [
@@ -782,18 +785,6 @@
       ]
     },
     {
-      "name": "scheduler/configuration",
-      "source": "App/Core/Tasks/assets/components.json",
-      "dependencies": [
-        "scheduler/administration"
-      ],
-      "inputs": [
-        "execution_url",
-        "tasks",
-        "token"
-      ]
-    },
-    {
       "name": "scheduler/configuration-action",
       "source": "App/Core/Tasks/assets/components.json",
       "dependencies": [
@@ -806,9 +797,8 @@
       "source": "App/Core/Ui/assets/components.json",
       "dependencies": [],
       "inputs": [
-        "action",
-        "action.href",
         "attributes",
+        "attributes.href",
         "icon",
         "label"
       ]
@@ -819,12 +809,12 @@
       "dependencies": [],
       "inputs": [
         "class",
+        "entry.attributes",
+        "entry.attributes.href",
+        "entry.icon",
+        "entry.label",
         "items",
         "label",
-        "option.attributes",
-        "option.attributes.href",
-        "option.icon",
-        "option.label",
         "role"
       ]
     },
@@ -939,6 +929,7 @@
       "name": "ui/search-form",
       "source": "App/Core/Ui/assets/components.json",
       "dependencies": [
+        "ui/filter-attributes",
         "ui/input"
       ],
       "inputs": [
@@ -955,11 +946,12 @@
     {
       "name": "ui/per-page",
       "source": "App/Core/Ui/assets/components.json",
-      "dependencies": [],
+      "dependencies": [
+        "ui/filter-attributes"
+      ],
       "inputs": [
         "_key",
-        "choice",
-        "choices",
+        "entry",
         "filters",
         "history",
         "pagination.per_page",
@@ -1092,20 +1084,6 @@
       ]
     },
     {
-      "name": "ui/stat-card",
-      "source": "App/Core/Ui/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "heading",
-        "icon",
-        "label",
-        "note",
-        "unit",
-        "value",
-        "value_attributes"
-      ]
-    },
-    {
       "name": "ui/notice",
       "source": "App/Core/Ui/assets/components.json",
       "dependencies": [],
@@ -1146,15 +1124,6 @@
       "dependencies": [],
       "inputs": [
         "id"
-      ]
-    },
-    {
-      "name": "ui/filter-content",
-      "source": "App/Core/Ui/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "attributes",
-        "body"
       ]
     },
     {
@@ -1350,7 +1319,8 @@
       "dependencies": [
         "ui/module-activation",
         "ui/notice",
-        "ui/status-badge"
+        "ui/status-badge",
+        "ui/table-head"
       ],
       "inputs": [
         "_key",
@@ -1386,7 +1356,7 @@
       "inputs": [
         "attributes",
         "attributes.type",
-        "input_icon"
+        "entry"
       ]
     },
     {
@@ -1520,18 +1490,6 @@
       ]
     },
     {
-      "name": "ui/sort-column",
-      "source": "App/Core/Ui/assets/components.json",
-      "dependencies": [
-        "ui/sort-heading"
-      ],
-      "inputs": [
-        "label",
-        "order",
-        "order.aria"
-      ]
-    },
-    {
       "name": "ui/button",
       "source": "App/Core/Ui/assets/components.json",
       "dependencies": [],
@@ -1546,7 +1504,7 @@
       "source": "App/Core/Ui/assets/components.json",
       "dependencies": [],
       "inputs": [
-        "attributes",
+        "class",
         "history",
         "target",
         "url"
@@ -1565,6 +1523,28 @@
       ]
     },
     {
+      "name": "ui/table-head",
+      "source": "App/Core/Ui/assets/components.json",
+      "dependencies": [
+        "ui/sort-heading"
+      ],
+      "inputs": [
+        "columns",
+        "entry",
+        "entry.attributes.class",
+        "entry.order.aria"
+      ]
+    },
+    {
+      "name": "ui/filter-state",
+      "source": "App/Core/Ui/assets/components.json",
+      "dependencies": [],
+      "inputs": [
+        "per_page",
+        "q"
+      ]
+    },
+    {
       "name": "updates/actions",
       "source": "App/Core/Updates/assets/components.json",
       "dependencies": [
@@ -1580,7 +1560,8 @@
       "source": "App/Core/Updates/assets/components.json",
       "dependencies": [
         "ui/empty-state",
-        "ui/notice"
+        "ui/notice",
+        "ui/table-head"
       ],
       "inputs": [
         "available",
@@ -1625,7 +1606,7 @@
       "name": "status/time",
       "source": "modules/Social/assets/components.json",
       "dependencies": [
-        "status/permalink",
+        "status/context",
         "ui/action-label"
       ],
       "inputs": [
@@ -1641,7 +1622,7 @@
       "source": "modules/Social/assets/components.json",
       "dependencies": [
         "publishing/attached-image",
-        "status/permalink"
+        "status/context"
       ],
       "inputs": [
         "item",
@@ -1693,24 +1674,11 @@
       ]
     },
     {
-      "name": "status/like",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/like"
-      ],
-      "inputs": [
-        "comment",
-        "content_id",
-        "item",
-        "url"
-      ]
-    },
-    {
       "name": "status/actions",
       "source": "modules/Social/assets/components.json",
       "dependencies": [
+        "publishing/like",
         "status/context",
-        "status/like",
         "ui/action-label"
       ],
       "inputs": [
@@ -1754,45 +1722,16 @@
       ]
     },
     {
-      "name": "status/comment-form",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/comment-form"
-      ],
-      "inputs": [
-        "constraints",
-        "content_id",
-        "mention",
-        "parent_id",
-        "viewer"
-      ]
-    },
-    {
-      "name": "status/comment",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/comment"
-      ],
-      "inputs": [
-        "context",
-        "item",
-        "item.constraints",
-        "item.content_id",
-        "preview",
-        "show_replies",
-        "show_reply_form",
-        "viewer"
-      ]
-    },
-    {
       "name": "status/thread",
       "source": "modules/Social/assets/components.json",
       "dependencies": [
-        "status/comment",
-        "status/comment-form"
+        "publishing/comment",
+        "publishing/comment-form"
       ],
       "inputs": [
         "comment",
+        "comment.constraints",
+        "comment.content_id",
         "comments",
         "comments_next_url",
         "context",
@@ -1845,18 +1784,8 @@
         "item.context.author",
         "item.context.excerpt",
         "item.context.id",
-        "item.id"
-      ]
-    },
-    {
-      "name": "status/permalink",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "item.context.author",
-        "item.context.excerpt",
-        "item.context.id",
-        "item.id"
+        "item.id",
+        "permalink"
       ]
     },
     {
@@ -1913,7 +1842,7 @@
         "ui/list-toolbar",
         "ui/modal-trigger",
         "ui/pagination",
-        "ui/sort-column"
+        "ui/table-head"
       ],
       "inputs": [
         "bot_names",
@@ -1953,7 +1882,7 @@
         "ui/list-toolbar",
         "ui/modal-trigger",
         "ui/pagination",
-        "ui/sort-column",
+        "ui/table-head",
         "users/identity-row"
       ],
       "inputs": [
@@ -1981,7 +1910,7 @@
       "dependencies": [
         "bots/run-status",
         "ui/empty-state",
-        "ui/sort-column"
+        "ui/table-head"
       ],
       "inputs": [
         "run.error",
@@ -2014,8 +1943,8 @@
         "ui/empty-state",
         "ui/list-toolbar",
         "ui/pagination",
-        "ui/sort-column",
-        "ui/status-badge"
+        "ui/status-badge",
+        "ui/table-head"
       ],
       "inputs": [
         "api_url",
@@ -2050,7 +1979,7 @@
         "ui/list-toolbar",
         "ui/modal-trigger",
         "ui/pagination",
-        "ui/sort-column"
+        "ui/table-head"
       ],
       "inputs": [
         "filters",
@@ -2080,6 +2009,7 @@
       "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
+        "ui/filter-state",
         "ui/select"
       ],
       "inputs": [
@@ -2194,28 +2124,6 @@
       ]
     },
     {
-      "name": "bots/scheduler-run-detail",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "bots/run-status"
-      ],
-      "inputs": [
-        "_key",
-        "count",
-        "item.sources",
-        "item.summary.skipped_items",
-        "item.summary.summary",
-        "skipped.code",
-        "skipped.item_hash",
-        "skipped.params.host",
-        "skipped.params.max",
-        "skipped.source_name",
-        "source.error",
-        "source.source_name",
-        "source.status"
-      ]
-    },
-    {
       "name": "moderation/reports",
       "source": "modules/Social/assets/components.json",
       "dependencies": [
@@ -2225,7 +2133,7 @@
         "ui/list-toolbar",
         "ui/modal-trigger",
         "ui/pagination",
-        "ui/sort-column"
+        "ui/table-head"
       ],
       "inputs": [
         "filters",
@@ -2249,6 +2157,7 @@
       "name": "moderation/filter-form",
       "source": "modules/Social/assets/components.json",
       "dependencies": [
+        "ui/filter-attributes",
         "ui/select"
       ],
       "inputs": [
@@ -2266,7 +2175,8 @@
         "moderation/report-reason",
         "moderation/status",
         "ui/empty-state",
-        "ui/modal-trigger"
+        "ui/modal-trigger",
+        "ui/table-head"
       ],
       "inputs": [
         "report.created_at",
@@ -2433,18 +2343,6 @@
       ]
     },
     {
-      "name": "status/comment-menu",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "status/menu"
-      ],
-      "inputs": [
-        "item",
-        "item.content_id",
-        "submit_controller"
-      ]
-    },
-    {
       "name": "bots/account-creation-fields",
       "source": "modules/Social/assets/components.json",
       "dependencies": [
@@ -2460,6 +2358,7 @@
       "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
+        "ui/filter-state",
         "ui/select"
       ],
       "inputs": [
@@ -2474,6 +2373,7 @@
       "source": "modules/Social/assets/components.json",
       "dependencies": [
         "ui/filter-attributes",
+        "ui/filter-state",
         "ui/select"
       ],
       "inputs": [
@@ -2669,7 +2569,9 @@
     {
       "name": "site/privacy-section",
       "source": "modules/Social/assets/components.json",
-      "dependencies": [],
+      "dependencies": [
+        "ui/table-head"
+      ],
       "inputs": [
         "privacyLimitRows",
         "row.comment",
@@ -2812,7 +2714,6 @@
         "content_id",
         "mention",
         "parent_id",
-        "submit_controller",
         "suggest_url",
         "viewer"
       ]
@@ -2825,6 +2726,7 @@
         "publishing/comment-form",
         "publishing/like",
         "publishing/segments",
+        "status/menu",
         "ui/avatar"
       ],
       "inputs": [
@@ -2835,8 +2737,6 @@
         "item.author",
         "item.author.url",
         "item.author.username",
-        "item.capabilities.delete",
-        "item.capabilities.edit",
         "item.capabilities.interact",
         "item.content_id",
         "item.created_at",
@@ -2848,10 +2748,8 @@
         "item.segments",
         "preview",
         "reply",
-        "reply_mentions",
         "show_replies",
         "show_reply_form",
-        "submit_controller",
         "suggest_url",
         "viewer"
       ]
@@ -2867,30 +2765,7 @@
         "item.id",
         "item.liked",
         "item.likes_count",
-        "submit_controller",
         "url"
-      ]
-    },
-    {
-      "name": "publishing/discussion",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/comment",
-        "publishing/comment-form",
-        "publishing/like"
-      ],
-      "inputs": [
-        "capabilities.comment",
-        "capabilities.react",
-        "constraints",
-        "item",
-        "items",
-        "liked",
-        "likes_count",
-        "reply_mentions",
-        "target.api_url",
-        "target.id",
-        "viewer"
       ]
     },
     {
@@ -14618,6 +14493,7 @@
         "App/Core/Ui/assets/list-navigation.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
+        "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/component-builders.js",
         "App/Core/Ui/assets/filters.js",
         "App/Core/Ui/assets/tabs.js"
@@ -14635,23 +14511,6 @@
         "App/Core/Ui/assets/runtime/dom.js",
         "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/dialogs.js"
-      ],
-      "entries": [
-        {
-          "manifest": "modules/Social/assets/module.json",
-          "routes": []
-        }
-      ],
-      "standalone": false
-    },
-    {
-      "source": "modules/Social/assets/content/discussion.js",
-      "imports": [
-        "App/Core/Ui/assets/runtime/modules.js",
-        "App/Core/Ui/assets/component-builders.js",
-        "App/Core/Ui/assets/content-updates.js",
-        "modules/Social/assets/content/comments.js",
-        "modules/Social/assets/content/editor-entry.js"
       ],
       "entries": [
         {

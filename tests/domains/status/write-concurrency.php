@@ -31,9 +31,9 @@ $worker = null;
 try {
     $db = new PDO($dsn . ';dbname=' . $name, $dbConfig['user'], $dbConfig['password'], $options);
     Connection::set($db);
-    TinyCat\Core\Identity\Schema::install($db);
-    TinyCat\Social\Posts\Schema::install($db);
-    TinyCat\Social\Discussion\Schema::install($db);
+    \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]);
+    \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]);
+    \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]);
     $db->exec("INSERT INTO users (id, username, role, status) VALUES (1, 'writer', 'user', 'active'), (2, 'other', 'user', 'active')");
     $actor = ['id' => 1, 'role' => 'user'];
     $image = static function () use ($workspace): array {

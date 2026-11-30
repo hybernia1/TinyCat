@@ -20,14 +20,14 @@ final class LocaleRouting
     private static function definition(string $path): ?\TinyCat\Core\Modules\LocalizedRoute
     {
         if ($path === '/') { $home = \TinyCat\Core\Runtime\EntryPages::homepage(); if ($home !== null) { $path = $home->path; } }
-        foreach (\TinyCat\Core\Modules\Registrations::current()->entries->localizedRoutes as $route) { if ($route->matches($path)) { return $route; } }
+        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->localizedRoutes as $route) { if ($route->matches($path)) { return $route; } }
         return null;
     }
 
     /** @return list<string> */
     public static function patterns(): array
     {
-        return array_map(static fn (\TinyCat\Core\Modules\LocalizedRoute $route): string => $route->pattern, \TinyCat\Core\Modules\Registrations::current()->entries->localizedRoutes);
+        return array_map(static fn (\TinyCat\Core\Modules\LocalizedRoute $route): string => $route->pattern, \TinyCat\Core\Modules\Resources::registries()->entries->localizedRoutes);
     }
 
     /** @return array{locale: ?string, path: string} */

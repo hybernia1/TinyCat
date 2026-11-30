@@ -26,7 +26,7 @@ final readonly class PlayerOrigins
     public static function current(): array
     {
         $origins = [];
-        foreach (Registrations::current()->entries->playerOrigins as $source) { array_push($origins, ...self::validate(($source->resolve)())); }
+        foreach (Resources::registries()->entries->playerOrigins as $source) { array_push($origins, ...self::validate(($source->resolve)())); }
         return array_values(array_unique($origins));
     }
 }

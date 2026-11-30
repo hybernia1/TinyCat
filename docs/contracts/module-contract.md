@@ -147,8 +147,19 @@ Rezervované Core kořeny nelze tímto seznamem obejít.
 `ScheduledTask::adminOptions` may override declared integer defaults for manual
 administration only. Explicit options take precedence; CLI and HTTP defaults do
 not change. The administrative task list displays these manual defaults. A task
-owns its lazy `detail` callback and contributes generic detail sections; Tasks
-does not interpret module-specific maintenance IDs or results.
+owns its lazy `details` callback, which receives the canonical run and returns
+a list of sections (`title`, optional `status`, and `rows` of named values).
+Tasks attaches these sections without allowing the owner to replace execution
+metadata. Historical domain snapshots remain in the stored summary. Tasks does
+not interpret module-specific maintenance IDs or results. Defer a callback in
+another class with a closure: creating its first-class callable would autoload
+that class during registration.
+
+Module replacement backs up both replaced and retired files before mutation.
+It applies the new files and removes retired inputs before invoking lifecycle
+callbacks: a callback can rebuild convention-discovered assets, which must not
+read an obsolete component extension. Standard rollback restores retired files
+alongside the previous package metadata and database snapshot.
 
 Údržba používá `MaintenanceTask`; běh dostává velikost dávky a předchozí
 `checkpoint` vlastníka jako druhý argument. Vrací `changed`, `has_more`
@@ -210,10 +221,20 @@ nepotřebuje schéma ani prázdný seznam tabulek. Kolize tabulek a streamů se 
 před registrací první routy, bez SQL a instalačních callbacků. Všechny historické
 streamy Socialu zůstávají zachované.
 
-`repairOnInstall` povoluje opakovanou opravu idempotentního DDL při explicitní
-instalační synchronizaci; `gateRoutes` zapíná automatickou readiness JSON rout
-modulu. Nové moduly používají výchozí hodnoty `false` a `true`. Core a Social
-zachovávají své dosavadní explicitní readiness a opravy DDL pomocí `true` a `false`.
+Modulové PHP API má `coreApi: 2`. `ModuleSchema` deklaruje pouze verzi, tabulky,
+historii, volitelnou fresh baseline a `gateRoutes`; instalační callback ani
+`repairOnInstall` neexistují. Archivovanou historii lze zapsat jako uspořádanou
+mapu `ID => checksum`; pořadí určuje původní číselné verze. Spustitelné kroky
+deklaruje `SchemaMigration`. ID, pořadí ani checksumy publikované historie se nemění.
+Přímá instalace i podepsaná synchronizace používají stejný executor: fresh baseline,
+je-li deklarována, jinak všechny spustitelné migrace. Hotová instalace DDL neopakuje;
+změna schématu patří do nové migrace. Přerušené DDL obnovuje společný lifecycle
+ze snapshotu, nikoli opakovaná doménová oprava při startu instalátoru.
+`gateRoutes` zapíná automatickou readiness JSON rout a má výchozí hodnotu `true`.
+Core a Social zachovávají dosavadní explicitní readiness hodnotou `false`.
+Interní metadata povinného frameworku zachovávají formát 1 a `coreApi: 1`:
+původní updater je může po výměně souborů znovu číst svými již načtenými třídami.
+Nejde o podporu starého PHP API funkčních modulů; ty loader přijímá pouze s API 2.
 Podepsaný updater rekonstruuje schémata z ověřených descriptorů a migračních
 souborů, nikoli z providerů již načtených v PHP. Publikované formáty descriptorů,
 ID streamů, verze a checksumy se nemění.
@@ -221,7 +242,7 @@ ID streamů, verze a checksumy se nemění.
 Aktivace přijímá pouze ID modulů a doplňuje jejich skutečné závislosti.
 Pořadí registrace určuje validovaný katalog. Skupiny aktivace neexistují.
 
-Social používá přímo `Posts/PostCreation`, `InlinePresentation` a `TextResource`;
+Social používá přímo `Posts/PostCreation` a `TextResource`;
 textové politiky nejsou příspěvkový kontrakt ani registry ownerů/kindů.
 Komentáře zachovávají vlastní pravidla URL a autorizovanou historii
 `Discussion/Comments::readHistory()` / `appendHistory()` nad `comments_diff`.

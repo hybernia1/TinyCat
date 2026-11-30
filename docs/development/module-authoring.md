@@ -140,7 +140,7 @@ Prázdné zdroje nemusíš deklarovat. `module.json`:
 ```json
 {
   "format": 2,
-  "coreApi": 1,
+  "coreApi": 2,
   "id": "tinycat.notes",
   "namespace": "TinyCat\\Notes\\",
   "httpNamespace": "notes",
@@ -353,12 +353,13 @@ posloupnost `SchemaMigration` od verze 1. Soubory patří do vlastního
 `migrations/`, deklarovaného v `resources`. [Testovací Notes](../../tests/fixtures/modules/notes/src/Module.php)
 ověřuje lifecycle modulu; není vzorem úplného CRUD editoru.
 
-Existují dvě cesty čerstvého schématu. Přímá `ModuleSchemas::install` volá
-instalační callback `ModuleSchema::install` a zaznamená historii. Podepsaný
-deployment používá `ModuleSchemas::synchronize` bez načítání nového provideru:
-spustí samostatnou executable `baseline`, je-li deklarována, jinak postupně
-všechny migrační soubory. Obě cesty musí vytvořit stejné aktuální schéma a
-semena. Archivovaný prefix s `file: null` vyžaduje executable baseline;
+Čerstvé schéma má jediný způsob provedení. Přímá `ModuleSchemas::install` i
+podepsaný deployment přes `ModuleSchemas::synchronize` spustí samostatnou
+executable `baseline`, je-li deklarována, jinak postupně všechny migrační soubory.
+Instalační callback se nedeklaruje a hotová instalace DDL neopakuje. Podepsaný
+deployment nepotřebuje načíst nový provider. Archivovaný prefix lze zapisovat
+jako uspořádanou mapu `ID => checksum`; ve výsledném descriptoru zůstává původní
+číselná verze i `file: null`. Archivovaný prefix vyžaduje executable baseline;
 neřetěz ji s historickými datovými převody. Publikované migrace neměň.
 
 Používej vlastní prefix, například `notes_entries`. Modul vlastní celý záznam
@@ -370,16 +371,17 @@ Publikované migrační soubory, ID a checksumy jsou neměnné. Změna znamená 
 migraci a aktualizaci současného instalačního schématu; fresh a upgrade musí
 dosáhnout stejného stavu. Jediný kontrakt `ProvidesSchemas` zachovává i více
 historických streamů. `ModuleSchema::tables` je jediný zdroj vlastnictví tabulek;
-bezdatový provider žádný prázdný seznam neimplementuje. `repairOnInstall` výslovně
-povoluje opakovanou opravu idempotentního DDL při explicitní instalaci a
-`gateRoutes` určuje automatickou readiness JSON rout. Běžný nový modul používá
-výchozí hodnoty `false` a `true`. Na MySQL má účet `INT UNSIGNED`;
+bezdatový provider žádný prázdný seznam neimplementuje. `gateRoutes` určuje
+automatickou readiness JSON rout a má výchozí hodnotu `true`. Deklarace patří
+přímo do registračního vstupu vlastníka; přeposílací třídy pro jednotlivé streamy
+nejsou potřeba. Na MySQL má účet `INT UNSIGNED`;
 vazby na účet musí mít odpovídající typ. Vlastní entity a jejich vztahy
 zapisuj atomicky. Média a metadata připrav před transakcí, staré soubory
 maž po commitu.
 
 Povinný framework se vždy inicializuje před funkčními manifesty. `coreApi`
-deklaruje jeho kontrakt; `requires` potřebuje uvádět funkční modulové závislosti,
+deklaruje jeho kontrakt, aktuálně verzi `2`; starší API se odmítá před načtením PHP.
+`requires` potřebuje uvádět funkční modulové závislosti,
 nikoli aktivaci povinných služeb core.
 
 API registruj přes předaný `TinyCat\Http\Api`. Databázové API

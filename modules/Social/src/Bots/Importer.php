@@ -33,7 +33,7 @@ final class Importer
             ], order: 10, modeOptions: ['admin' => ['source_id']],
             normalize: self::normalizeTaskOptions(...),
             healthAge: static fn (): ?int => (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM bot_sources WHERE enabled = 1') > 0 ? 1800 : null,
-            detail: static fn (array $run): array => Resource::runDetails($run),
+            details: static fn (array $run): array => Resource::details($run),
             batchOption: 'bot_limit', optionLabels: ['bot_limit' => 'cron.options.bot_limit', 'source_id' => 'cron.options.source_id'],
         );
     }

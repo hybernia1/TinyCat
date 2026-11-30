@@ -12,21 +12,21 @@ final class Administration
     /** @return array<string, mixed> */
     public static function snapshot(): array
     {
-        $root = Paths::basePath(); $plan = Distribution::read($root); $state = Deployment::read($root);
+        $root = Paths::basePath(); $packages = PackageRegistry::read($root); $plan = Distribution::read($root, $packages); $state = Deployment::read($root);
         $selection = $plan['selection'] ?? require $root . '/App/modules.php';
         $inventory = SourceModules::inventory($root);
         $present = $inventory['selection'];
         $definitions = $inventory['definitions'];
         $active = $state['active'] ?? $plan['active'] ?? array_keys($selection);
         $required = $plan['required'] ?? [];
-        $packages = PackageRegistry::read($root);
         $rows = [];
-        $available = Loader::fromSelection($root, Loader::availableSelection($root, array_intersect_key($selection, array_flip($active))));
+        $available = Loader::availableSelection($root, array_intersect_key($selection, array_flip($active)), $inventory);
+        $running = new Catalog([...\TinyCat\Core\Runtime\Framework::definitions($root), ...array_values(array_intersect_key($definitions, $available))]);
         foreach (array_unique([...array_keys($present), ...($state['installed'] ?? [])]) as $id) {
             $dependencies = array_values(array_filter($definitions[$id]->requires ?? $plan['requires'][$id] ?? [], static fn (string $dependency): bool => !in_array($dependency, \TinyCat\Core\Runtime\Framework::CAPABILITIES, true)));
             $dependents = [];
             foreach ($active as $other) { if (in_array($id, $definitions[$other]->requires ?? $plan['requires'][$other] ?? [], true)) { $dependents[] = $other; } }
-            $rows[] = ['id' => $id, 'name' => self::name($id), 'available' => isset($present[$id]), 'running' => $available->catalog->has($id), 'package_version' => (($packages[$id]['version'] ?? '') === '0.0.0' ? '' : (string) ($packages[$id]['version'] ?? '')), 'active' => in_array($id, $active, true), 'installed' => in_array($id, $state['installed'] ?? $active, true), 'required' => in_array($id, $required, true), 'requires' => $dependencies, 'dependents' => $dependents];
+            $rows[] = ['id' => $id, 'name' => self::name($id), 'available' => isset($present[$id]), 'running' => $running->has($id), 'package_version' => (($packages[$id]['version'] ?? '') === '0.0.0' ? '' : (string) ($packages[$id]['version'] ?? '')), 'active' => in_array($id, $active, true), 'installed' => in_array($id, $state['installed'] ?? $active, true), 'required' => in_array($id, $required, true), 'requires' => $dependencies, 'dependents' => $dependents];
         }
         return ['items' => $rows, 'manageable' => $plan !== null, 'problems' => $inventory['errors'], 'revision' => self::revision($plan, $state, $inventory['definitions'], $packages)];
     }

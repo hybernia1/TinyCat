@@ -111,7 +111,7 @@ $database->exec("UPDATE scheduler_runs SET task = 'feeds', summary_json = '{\"co
 $withoutBots = new \TinyCat\Core\Modules\Catalog(array_values(array_filter(\TinyCat\Core\Modules\Resources::catalog()->definitions(), static fn ($definition): bool => $definition->id !== 'tinycat.social')));
 \TinyCat\Core\Modules\Resources::withCatalog($withoutBots, static function () use ($assert): void {
     $detail = \TinyCat\Core\Tasks\Administration::runDetail(1);
-    $assert($detail !== null && $detail['sources'] === [] && $detail['summary'] === ['count' => 2], 'Inactive task history loads without any bot tables or detail callbacks');
+    $assert($detail !== null && $detail['details'] === [] && $detail['summary'] === ['count' => 2], 'Inactive task history loads without any bot tables or detail callbacks');
 });
 
 $database->exec('ALTER TABLE users ADD COLUMN created_at DATETIME');

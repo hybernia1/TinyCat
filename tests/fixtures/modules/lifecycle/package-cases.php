@@ -19,6 +19,7 @@ if ($packagePhase === 'install') {
     $assert($exit === 0 && $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME= 'lifecycle_addon'")->fetchColumn() === 'lifecycle_addon', 'First activation migrates the module through the common lifecycle: ' . $text . $error);
     $pdo->exec("INSERT INTO lifecycle_addon(body) VALUES ('Retained addon data')");
     $addonHash = hash_file('sha256', $root . '/App/Modules/Addon/src/Module.php');
+    $addonExtension = file_get_contents($root . '/App/Modules/Addon/assets/component-extensions.json');
     // An inventory cannot authorize paths outside the module, extra ZIP files or changed bytes.
     foreach (['traversal', 'tampered', 'namespace', 'http-namespace', 'missing-dependency', 'core-table'] as $attack) {
         $bad = $workspace . '/bad-' . $attack . '.zip'; copy($moduleZip, $bad);
@@ -62,6 +63,7 @@ if ($packagePhase === 'after-core-update') {
     [$exit, $text, $error] = $run([PHP_BINARY, $candidate . '/tools/release/build-module.php', '--module=App/Modules/Addon', '--version=2.0.0', '--minimum-core=' . $versions[0], '--output=' . $workspace . '/module-v2'], $candidate); $assert($exit === 0, 'Build module upgrade: ' . $text . $error);
     [$exit, $text, $error] = $run([PHP_BINARY, $fixture . '/module-update-worker.php', $root, $moduleV2], $root);
     $assert($exit === 0 && (json_decode($text, true)['cached_version'] ?? null) === 1 && (int) $pdo->query('SELECT revision FROM lifecycle_addon')->fetchColumn() === 2, 'Module upgrade uses immutable migration files despite a cached old provider: ' . $text . $error);
+    $assert(!is_file($root . '/App/Modules/Addon/assets/component-extensions.json'), 'Obsolete component extensions retire before the updated package discovers resources and rebuilds assets.');
     [$exit, $text, $error] = $run([PHP_BINARY, $fixture . '/prepared-worker.php', $root, '--source'], $root);
     $assert($exit === 0, 'A fresh process reads the rebuilt module inventory despite cached providers: ' . $text . $error);
     $http = $startHttp();
@@ -71,6 +73,7 @@ if ($packagePhase === 'after-core-update') {
     $operation = json_decode(file_get_contents($root . '/storage/updates/operation.json'), true);
     [$exit, $text, $error] = $console(['rollback', $operation['backup']]);
     $assert($exit === 0 && file_get_contents($root . '/App/module-packages.json') === $registryBytes && hash_file('sha256', $root . '/App/Modules/Addon/src/Module.php') === $addonHash, 'Shared rollback restores exact module files and catalog bytes: ' . $text . $error);
+    $assert(file_get_contents($root . '/App/Modules/Addon/assets/component-extensions.json') === $addonExtension, 'Rollback restores the exact retired component extension with its old catalog.');
     $assert((int) $pdo->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='fixture.addon'")->fetchColumn() === 1 && $pdo->query('SELECT body FROM lifecycle_addon')->fetchColumn() === 'Retained addon data', 'Module rollback restores DB schema, history and retained data');
     [$exit, $text, $error] = $run([PHP_BINARY, $fixture . '/prepared-worker.php', $root], $root);
     $assert($exit === 0, 'A fresh process reads the retained prepared generation after module rollback restores the package digest: ' . $text . $error);

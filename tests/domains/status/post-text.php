@@ -33,7 +33,7 @@ $assert(\TinyCat\Core\Text\Text::htmlText('text', 0) === '');
 $assert(\TinyCat\Core\Text\Text::excerpt('<p>one</p><p>two</p>') === 'one two');
 $url = "https://example.com/a\u{200B}b?x=[...]&q=%C5%BE#fragment:-)";
 $assert(\TinyCat\Social\Posts\PostCreation::normalize('Text [...] ' . $url . ' :)') === "Text \u{2026} " . $url . ' :)');
-$assert(\TinyCat\Social\Posts\InlinePresentation::render_status_emoticons('Hi :) ' . $url) === "Hi \u{1F642} " . $url);
+$assert(\TinyCat\Social\Posts\TextResource::emoticons('Hi :) ' . $url) === "Hi \u{1F642} " . $url);
 $cases = [
     "  Title\r\n \r\n\r\nText\t  with\u{00A0} spaces  \n\n\nhttps://example.com/  #fiction  #text " => "Title\n\nText with spaces\n\nhttps://example.com/ #fiction #text",
     "Story This […]\n\nRead more → https://example.com/?x=[...] #fiction" => "Story This …\n\nhttps://example.com/?x=[...] #fiction",

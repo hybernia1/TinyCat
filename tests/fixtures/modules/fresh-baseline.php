@@ -12,7 +12,7 @@ $relative = 'App/Modules/Fresh/migrations/';
 mkdir($base . '/' . $relative, 0700, true);
 $old = '<?php return static function (PDO $pdo): void { file_put_contents(__DIR__ . "/historical-ran", "yes"); $pdo->exec("CREATE TABLE legacy_items (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, body TEXT NOT NULL)"); };';
 $upgrade = '<?php return static function (PDO $pdo): void { $pdo->exec("ALTER TABLE legacy_items RENAME TO owned_items"); };';
-$fresh = '<?php return static function (PDO $pdo): void { $pdo->exec("CREATE TABLE owned_items (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, body TEXT NOT NULL)"); };';
+$fresh = '<?php return static function (PDO $pdo): void { file_put_contents(__DIR__ . "/fresh-ran", "yes", FILE_APPEND); $pdo->exec("CREATE TABLE owned_items (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, body TEXT NOT NULL)"); };';
 foreach (['001.php' => $old, '002.php' => $upgrade, 'fresh-v2.php' => $fresh] as $name => $source) { file_put_contents($base . '/' . $relative . $name, $source); }
 $record = static fn (int $version, string $id, string $file): array => ['version' => $version, 'id' => $id, 'file' => $relative . $file, 'checksum' => ModuleSchemas::checksum($base . '/' . $relative . $file)];
 $plan = ['format' => 3, 'product' => 'fixture.fresh', 'selection' => ['fixture.fresh' => 'App/Modules/Fresh/module.json'], 'active' => ['fixture.fresh'], 'required' => [], 'requires' => ['fixture.fresh' => []], 'legacy' => false, 'framework' => \TinyCat\Core\Runtime\Framework::CAPABILITIES, 'schemaOwners' => ['fixture.fresh' => 'fixture.fresh'], 'schemas' => ['fixture.fresh' => ['version' => 2, 'tables' => ['owned_items'], 'migrations' => [$record(1, 'fixture.first', '001.php'), $record(2, 'fixture.second', '002.php')], 'fresh' => $record(2, 'fixture.fresh-v2', 'fresh-v2.php')]]];
@@ -21,6 +21,14 @@ $newDb = \tinycat_test_database();
 ModuleSchemas::synchronize($newDb, $schemas);
 $assert(ModuleSchemas::ready($newDb, $schemas) && !is_file($base . '/' . $relative . 'historical-ran'), 'Signed fresh schema installs directly without replaying obsolete domain tables');
 $assert((int) $newDb->query('SELECT COUNT(*) FROM migrations')->fetchColumn() === 2, 'Fresh schema records the unchanged historical migration prefix');
+ModuleSchemas::synchronize($newDb, $schemas);
+ModuleSchemas::install($newDb, $schemas);
+$assert(file_get_contents($base . '/' . $relative . 'fresh-ran') === 'yes', 'Repeated synchronization and installation never replay fresh DDL');
+$directDb = \tinycat_test_database();
+ModuleSchemas::install($directDb, $schemas);
+$assert(ModuleSchemas::ready($directDb, $schemas) && !is_file($base . '/' . $relative . 'historical-ran'), 'Direct installation uses the same fresh baseline without historical conversions');
+$directDb = null;
+
 
 $assert(!\TinyCat\Database\Schema::exists($newDb, 'module_installations'), 'Fresh schema uses only the migration journal without a duplicate installation table');
 $history = $newDb->query("SELECT * FROM migrations WHERE kind='schema' ORDER BY sequence")->fetchAll(PDO::FETCH_ASSOC);
@@ -40,7 +48,7 @@ $newDb->exec('DROP TABLE module_installations');
 $assert(!ModuleSchemas::pending($newDb, $schemas), 'Completed prerequisite admits a current journal');
 
 $oldDb = \tinycat_test_database();
-$first = new ModuleSchema(1, ['legacy_items'], require $base . '/' . $relative . '001.php', [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.first', $base . '/' . $relative . '001.php')]);
+$first = new ModuleSchema(1, ['legacy_items'], [new \TinyCat\Core\Modules\SchemaMigration(1, 'fixture.first', $base . '/' . $relative . '001.php')]);
 ModuleSchemas::install($oldDb, ['fixture.fresh' => $first]);
 $oldDb->exec("INSERT INTO legacy_items VALUES (7, 'Retained legacy data')");
 ModuleSchemas::synchronize($oldDb, $schemas);

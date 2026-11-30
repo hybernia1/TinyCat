@@ -3,13 +3,13 @@ declare(strict_types=1);
 namespace TinyCat\Core\Notifications;
 
 use TinyCat\Core\Modules\NotificationType;
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 
 final class Types
 {
     public static function find(string $id): ?NotificationType
     {
-        foreach (Registrations::current()->entries->notificationTypes as $type) { if ($type->id === $id) { return $type; } }
+        foreach (Resources::registries()->entries->notificationTypes as $type) { if ($type->id === $id) { return $type; } }
         return null;
     }
 
@@ -23,7 +23,7 @@ final class Types
             $id = (string) $row['type'];
             $provider = self::find($id);
             if ($provider === null) { continue; }
-            $key = $provider->hydrationGroup === '' ? $id : Registrations::current()->owner('notification', $id) . ':' . $provider->hydrationGroup;
+            $key = $provider->hydrationGroup === '' ? $id : Resources::registries()->owner('notification', $id) . ':' . $provider->hydrationGroup;
             $groups[$key][$index] = $row; $providers[$key] = $provider;
         }
         foreach ($groups as $key => $group) {

@@ -9,7 +9,7 @@ $action = $argv[2];
 define('TINYCAT', true);
 require $root . '/App/Core/Runtime/autoload.php';
 use TinyCat\Core\Modules\Contributions;
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Modules\Registries;
 use TinyCat\Core\Modules\ScheduledTask;
 use TinyCat\Core\Tasks\Execution;
@@ -46,7 +46,7 @@ $callback = static function () use ($root): array {
     file_put_contents($root . '/called', 'yes', FILE_APPEND);
     return Tasks::result('completed');
 };
-Registrations::configure(new Registries(['fixture' => new Contributions(tasks: [
+Resources::configureRegistries(new Registries(['fixture' => new Contributions(tasks: [
     new ScheduledTask('cleanup', $callback), new ScheduledTask('site-health', $callback), new ScheduledTask('second', $callback),
 ])]));
 TinyCat\Core\Identity\Authentication::reset(['id' => 1, 'role' => 'admin'], true);

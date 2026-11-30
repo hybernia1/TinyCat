@@ -11,7 +11,7 @@ final class Files
      * @return array{changed: int, has_more: bool, inspected: int} */
     public static function temporary(int $limit): array
     {
-        $directories = array_values(array_unique(array_map(static fn (\TinyCat\Core\Modules\TemporaryDirectory $entry): string => ($entry->directory)(), \TinyCat\Core\Modules\Registrations::current()->entries->temporaryDirectories)));
+        $directories = array_values(array_unique(array_map(static fn (\TinyCat\Core\Modules\TemporaryDirectory $entry): string => ($entry->directory)(), \TinyCat\Core\Modules\Resources::registries()->entries->temporaryDirectories)));
         $remaining = max(1, $limit);
         $rotationKey = 'temporary-cleanup-directory-' . hash('sha256', implode("\0", $directories));
         $rotate = $remaining < count($directories);

@@ -81,7 +81,7 @@ final class Templates
      */
     public static function email_template_send(string $templateKey, int $userId, array $vars = []): bool
     {
-        if (!\TinyCat\Core\Modules\Registrations::current()->entries->mailDelivery) { return false; }
+        if (!\TinyCat\Core\Modules\Resources::registries()->entries->mailDelivery) { return false; }
         try {
             $user = self::email_user($userId);
             if ($user === null) return false;

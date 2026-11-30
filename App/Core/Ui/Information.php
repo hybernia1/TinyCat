@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Ui;
 
-use TinyCat\Core\Modules\Registrations;
+use TinyCat\Core\Modules\Resources;
 use TinyCat\Http\{Document as ResponseDocument, Router};
 use TinyCat\Core\Ui\Components;
 use TinyCat\Support\Localization;
@@ -21,7 +21,7 @@ final class Information
     public static function sections(string $surface): string
     {
         $content = '';
-        foreach (Registrations::current()->entries->information as $section) { if ($section->surface === $surface) { $content .= ($section->render)(); } }
+        foreach (Resources::registries()->entries->information as $section) { if ($section->surface === $surface) { $content .= ($section->render)(); } }
         return $content;
     }
     public static function register(): void

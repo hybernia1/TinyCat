@@ -25,7 +25,7 @@ final class Discovery
         $posts = array_values(array_filter(
             Export::posts(100),
             static fn (array $item): bool => (int) ($item['id'] ?? 0) > 0
-                && (trim((string) ($item['body'] ?? '')) !== '' || \TinyCat\Social\Posts\Images::status_image_url($item) !== '')
+                && (trim((string) ($item['body'] ?? '')) !== '' || \TinyCat\Social\Posts\ImageStorage::url($item) !== '')
         ));
         $body = "\n## Latest public posts\n\n";
         if ($posts === []) { return $body . "There are no public posts in this recent sample.\n"; }
@@ -39,7 +39,7 @@ final class Discovery
             $statusId = (int) ($item['id'] ?? 0);
             $author = trim((string) ($item['author_name'] ?? $item['author_username'] ?? ''));
             $text = trim((string) ($item['body'] ?? ''));
-            $imageUrl = \TinyCat\Social\Posts\Images::status_image_url($item);
+            $imageUrl = \TinyCat\Social\Posts\ImageStorage::url($item);
             $publishedAt = \TinyCat\Support\Dates::dateIso((string) ($item['published_at'] ?? ''));
 
             $body .= '### ' . ($author !== '' ? $author : 'Public post') . "\n\n";

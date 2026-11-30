@@ -94,7 +94,7 @@ final class Embed
             'title' => \TinyCat\Core\Text\Text::excerpt((string) $item['body'], 120) ?: (string) $item['author_name'],
             'width' => $width, 'height' => $height, 'html' => self::iframe($item, $width, $height), 'cache_age' => 0,
         ];
-        $image = \TinyCat\Social\Posts\Images::status_image_url($item);
+        $image = \TinyCat\Social\Posts\ImageStorage::url($item);
         $media = self::media($item);
         $thumbnail = $image;
         foreach ($media as $link) {

@@ -55,7 +55,7 @@ try {
         $root = $candidate . '/App/Modules/' . ucfirst($short);
         foreach (['src', 'migrations', 'lang', 'assets'] as $directory) { if (!is_dir($root . '/' . $directory)) { mkdir($root . '/' . $directory, 0700, true); } }
         file_put_contents($root . '/src/Module.php', strtr((string) file_get_contents($fixture . '/Module.php.tpl'), ['@@NAMESPACE@@' => $namespace, '@@ID@@' => $id, '@@SHORT@@' => $short, '@@TABLE@@' => $table, '@@VERSION@@' => (string) $version]));
-        file_put_contents($root . '/module.json', json_encode(['format' => 2, 'coreApi' => 1, 'id' => $id, 'httpNamespace' => 'fixture-' . $short, 'namespace' => 'TinyCat\\Modules\\' . $namespace . '\\', 'requires' => $requires,
+        file_put_contents($root . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => $id, 'httpNamespace' => 'fixture-' . $short, 'namespace' => 'TinyCat\\Modules\\' . $namespace . '\\', 'requires' => $requires,
             'providers' => ['routes', 'schema', 'contributions']], JSON_THROW_ON_ERROR));
         file_put_contents($root . '/migrations/1.php', '<?php return static function (PDO $pdo): void { $id = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === \'mysql\' ? \'INTEGER PRIMARY KEY AUTO_INCREMENT\' : \'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY\'; $pdo->exec(\'CREATE TABLE ' . $table . ' (id \' . $id . \', body TEXT NOT NULL, ticks INTEGER NOT NULL DEFAULT 0)\'); };');
         if ($version >= 2) { file_put_contents($root . '/migrations/2.php', '<?php return static function (PDO $pdo): void { $pdo->exec(\'ALTER TABLE ' . $table . ' ADD COLUMN revision INTEGER NOT NULL DEFAULT 2\'); };'); }
@@ -66,6 +66,13 @@ try {
         file_put_contents($root . '/assets/module.json', json_encode([['routes' => ['public'], 'entries' => [$relative . 'index.js'], 'styles' => [$relative . 'style.css'], 'components' => [], 'translations' => [$table . '.title']]], JSON_THROW_ON_ERROR));
         file_put_contents($root . '/assets/index.js', 'window.lifecycle' . ucfirst($short) . 'Loaded = true;');
         file_put_contents($root . '/assets/style.css', '.lifecycle-' . $short . ' { color: inherit; }');
+        if ($short === 'addon') {
+            $component = $version === 1 ? 'retired' : 'replacement';
+            file_put_contents($root . '/assets/components.json', "{\n  \"fixture/" . $component . "\": {\"tag\": \"span\", \"children\": [\"Package extension\"]}\n}\n");
+            $extension = $root . '/assets/component-extensions.json';
+            if ($version === 1) { file_put_contents($extension, json_encode([['target' => 'scheduler/run-detail', 'component' => 'fixture/retired']], JSON_THROW_ON_ERROR)); }
+            elseif (is_file($extension)) { unlink($extension); }
+        }
         foreach (glob($candidate . '/App/Core/Support/lang/*.json') ?: [] as $language) { $locale = basename($language); file_put_contents($root . '/lang/' . $locale, json_encode([$table => ['title' => 'Selected ' . $short]], JSON_THROW_ON_ERROR)); }
     };
     $makeModule('notes', 1, ['tinycat.accounts']); $makeModule('reports', 1, ['fixture.notes']);

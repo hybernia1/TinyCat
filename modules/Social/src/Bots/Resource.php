@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Social\Bots;
 
 use TinyCat\Core\Ui\Admin\Views as AdminViews;
-use TinyCat\Support\Dates;
+use TinyCat\Support\{Dates, Localization};
 
 final class Resource
 {
@@ -80,16 +80,38 @@ final class Resource
     }
 
     /** @param array<string, mixed> $item
-     * @return array<string, mixed> */
-    public static function runDetails(array $item): array
+     * @return list<array<string, mixed>> */
+    public static function details(array $item): array
     {
-        $item['sources'] = $item['summary']['sources'] ?? self::sourceSnapshot((int) $item['id']);
-        foreach ($item['sources'] as &$source) { $source['scheduler_run_id'] = (int) $item['id']; }
-        unset($source);
-        $sourceNames = array_column($item['sources'], 'source_name', 'source_id');
-        foreach ($item['summary']['skipped_items'] ?? [] as $index => $skipped) {
-            $item['summary']['skipped_items'][$index]['source_name'] = $sourceNames[$skipped['source_id']] ?? (string) $skipped['source_id'];
+        $sources = $item['summary']['sources'] ?? self::sourceSnapshot((int) $item['id']);
+        $sourceNames = array_column($sources, 'source_name', 'source_id');
+        $labels = [];
+        foreach (['posted', 'current', 'error', 'skipped', 'running', 'completed', 'interrupted'] as $status) { $labels[$status] = Localization::t('bots.run_statuses.' . $status); }
+        $labels['success'] = $labels['posted'];
+        $details = []; $rows = [];
+        foreach ($item['summary']['summary'] ?? [] as $status => $count) {
+            $rows[] = ['name' => $labels[$status] ?? $status, 'value' => (string) $count];
         }
-        return $item;
+        if ($rows !== []) { $details[] = ['title' => Localization::t('cron.result'), 'rows' => $rows]; }
+        $rows = [];
+        foreach ($item['summary']['skipped_items'] ?? [] as $skipped) {
+            $code = (string) ($skipped['code'] ?? '');
+            $message = match ($code) {
+                'blocked_url' => Localization::t('moderation.messages.blocked_url', (array) ($skipped['params'] ?? [])),
+                'status_tag_too_long', 'status_required' => Localization::t('account.messages.' . $code, (array) ($skipped['params'] ?? [])),
+                default => $code,
+            };
+            $rows[] = ['name' => (string) ($sourceNames[$skipped['source_id']] ?? $skipped['source_id']), 'value' => $message . ' [' . (string) ($skipped['item_hash'] ?? '') . ']'];
+        }
+        if ($rows !== []) { $details[] = ['title' => Localization::t('bots.run_statuses.skipped'), 'rows' => $rows]; }
+        $rows = [];
+        foreach ($sources as $source) {
+            $status = $labels[$source['status']] ?? (string) $source['status'];
+            $tone = match ($source['status']) { 'success', 'posted', 'current', 'completed' => 'ok', 'error', 'interrupted' => 'critical', 'running' => 'primary', default => 'unknown' };
+            $rows[] = ['name' => (string) $source['source_name'], 'value' => $status, 'badge' => true, 'tone' => $tone];
+            if (!empty($source['error'])) { $rows[] = ['name' => Localization::t('cron.error'), 'value' => (string) $source['error']]; }
+        }
+        if ($rows !== []) { $details[] = ['title' => Localization::t('bots.sources_title'), 'rows' => $rows]; }
+        return $details;
     }
 }

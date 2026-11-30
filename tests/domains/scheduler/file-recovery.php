@@ -7,26 +7,26 @@ require_once __DIR__ . '/../../support/http-client-double.php';
 $source = dirname(__DIR__, 3); $root = TinyCat\Tools\Workspace::directory('tests/file-recovery-' . bin2hex(random_bytes(6)));
 $copy = static function (string $from, string $to) use (&$copy): void { if (is_file($from)) { copy($from, $to); return; } if (!is_dir($to)) { mkdir($to, 0700, true); } foreach (scandir($from) ?: [] as $entry) { if ($entry !== '.' && $entry !== '..') { $copy($from . '/' . $entry, $to . '/' . $entry); } } };
 $copy($source . '/App', $root . '/App'); mkdir($root . '/App/Modules/FileFixture/src', 0700, true); copy($source . '/tests/fixtures/files/Module.php', $root . '/App/Modules/FileFixture/src/Module.php');
-$manifest = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.files', 'httpNamespace' => 'fixture-files', 'namespace' => 'TinyCat\\Fixture\\Files\\', 'requires' => [], 'providers' => ['services', 'routes', 'contributions'], 'resources' => new stdClass(), 'distribution' => ['product' => 'fixture.files', 'legacy' => false, 'required' => [], 'artifact' => 'fixture']];
+$manifest = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.files', 'httpNamespace' => 'fixture-files', 'namespace' => 'TinyCat\\Fixture\\Files\\', 'requires' => [], 'providers' => ['services', 'routes', 'contributions'], 'resources' => new stdClass(), 'distribution' => ['product' => 'fixture.files', 'legacy' => false, 'required' => [], 'artifact' => 'fixture']];
 file_put_contents($root . '/App/Modules/FileFixture/module.json', json_encode($manifest, JSON_THROW_ON_ERROR));
 define('TINYCAT', true); require $root . '/App/Core/Runtime/autoload.php';
-use TinyCat\Core\Modules\{Loader, Distribution, Deployment, Resources, Registrations};
+use TinyCat\Core\Modules\{Loader, Distribution, Deployment, Resources};
 use TinyCat\Core\Tasks\Cleanup\Task as Cleanup;
 use TinyCat\Core\Ui\Branding;
 use TinyCat\Database\Connection;
 TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration(['datetime' => ['timezone' => 'UTC']]));
 $checks = 0; $assert = static function (bool $ok, string $message) use (&$checks): void { $checks++; if (!$ok) { throw new RuntimeException($message); } };
 $db = \tinycat_test_database(); Connection::set($db);
-TinyCat\Core\Identity\Schema::install($db); TinyCat\Core\Settings\Schema::install($db);
+\TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]); \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
 $selection = ['fixture.files' => 'App/Modules/FileFixture/module.json', 'tinycat.social' => 'App/Modules/Social/module.json'];
 $all = Loader::fromSelection($root, $selection); Resources::configure($all->catalog);
 $plan = Distribution::describe($root, 'fixture.files', $selection, []); file_put_contents($root . '/App/distribution.json', json_encode($plan, JSON_THROW_ON_ERROR));
 $activate = static function (array $active, array $installed) use ($root, $plan, $selection): void {
     Deployment::write($root, $plan, $active, $installed, TinyCat\Support\Version::CURRENT);
-    $loader = Loader::fromSelection($root, array_intersect_key($selection, array_fill_keys($active, true))); Resources::configure($loader->catalog); Registrations::configure($loader->registries());
+    $loader = Loader::fromSelection($root, array_intersect_key($selection, array_fill_keys($active, true))); Resources::configure($loader->catalog); Resources::configureRegistries($loader->registries());
 };
 $activate([], ['fixture.files', 'tinycat.social']);
-TinyCat\Social\Posts\Schema::install($db);
+\TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]);
 $db->exec('CREATE TABLE fixture_files(path TEXT)'); $db->exec("INSERT INTO fixture_files VALUES ('retained.bin')");
 TinyCat\Core\Files\References::withOwners(static function () use ($assert, $db): void {
     $owners = TinyCat\Core\Files\References::owners();
@@ -119,7 +119,7 @@ $beforeDownload = glob(sys_get_temp_dir() . '/.download-*') ?: [];
 $GLOBALS['sourceImageFixtures'][$remote] = 'invalid image';
 if (extension_loaded('gd') && function_exists('imagewebp')) {
     try { $raster->fromRemote($remote); $assert(false, 'Malformed remote images must fail'); }
-    catch (TinyCat\Core\Files\InvalidImage) {}
+    catch (TinyCat\Core\Files\InvalidFile) {}
     $canvas = imagecreatetruecolor(4, 3); ob_start(); imagepng($canvas); $GLOBALS['sourceImageFixtures'][$remote] = ob_get_clean(); imagedestroy($canvas);
     $image = $raster->fromRemote($remote);
     $assert($image['width'] === 4 && $image['height'] === 3 && is_file($base . '/' . $image['path']), 'Streamed remote raster passes normal validation and WebP publication');
@@ -134,7 +134,7 @@ unset($GLOBALS['sourceImageHeaders']);
 $GLOBALS['sourceImageFixtures'][$remote] = str_repeat('x', 10_485_761);
 $oversized = false;
 try { $raster->fromRemote($remote); }
-catch (RuntimeException $exception) { $oversized = !$exception instanceof TinyCat\Core\Files\InvalidImage; }
+catch (RuntimeException $exception) { $oversized = !$exception instanceof TinyCat\Core\Files\InvalidFile; }
 $assert($oversized, 'Transfer limit rejects oversized input before decoding');
 $assert(array_diff(glob(sys_get_temp_dir() . '/tinycat-image-*') ?: [], $beforeTemporary) === [], 'Remote success and failures clean raster temporary files');
 $assert(array_diff(glob(sys_get_temp_dir() . '/.download-*') ?: [], $beforeDownload) === [], 'Remote success and failures clean download temporary files');
@@ -154,15 +154,15 @@ $documents->delete($document['path']);
 $assert(!is_file($documentPath), 'Released document reference permits deletion');
 foreach ([strlen($pdf) + 1, 0, 4097] as $size) {
     try { $documentStore->storeFile($documentSource, $size); $assert(false, 'Invalid document length was accepted'); }
-    catch (TinyCat\Core\Files\InvalidDocument) {}
+    catch (TinyCat\Core\Files\InvalidFile) {}
 }
 file_put_contents($documentSource, '<?php echo "untrusted";');
 try { $documentStore->storeFile($documentSource, (int) filesize($documentSource)); $assert(false, 'Executable MIME was accepted as PDF'); }
-catch (TinyCat\Core\Files\InvalidDocument) {}
+catch (TinyCat\Core\Files\InvalidFile) {}
 try { $documentStore->upload(['error' => UPLOAD_ERR_CANT_WRITE]); $assert(false, 'Server upload failure was accepted'); }
-catch (RuntimeException $error) { $assert(!$error instanceof TinyCat\Core\Files\InvalidDocument, 'Operational document failures remain distinct from invalid input'); }
+catch (RuntimeException $error) { $assert(!$error instanceof TinyCat\Core\Files\InvalidFile, 'Operational document failures remain distinct from invalid input'); }
 try { $documentStore->upload(['error' => UPLOAD_ERR_OK, 'tmp_name' => $documentSource]); $assert(false, 'Untrusted local path was accepted as HTTP upload'); }
-catch (TinyCat\Core\Files\InvalidDocument) {}
+catch (TinyCat\Core\Files\InvalidFile) {}
 try { new TinyCat\Core\Files\DocumentStorage($rasterFiles, 4096, ['application/pdf']); $assert(false, 'Public document storage was accepted'); }
 catch (InvalidArgumentException) {}
 $failedTarget = '';
@@ -172,9 +172,9 @@ try {
 } catch (RuntimeException $error) { $assert($error->getMessage() === 'injected writer failure' && !is_file($failedTarget), 'Publication failure preserves the cause and removes only its preparation'); }
 file_put_contents($documentSource, str_repeat('x', 4097));
 try { $documentStore->storeFile($documentSource, 4097); $assert(false, 'Oversized actual document was accepted'); }
-catch (TinyCat\Core\Files\InvalidDocument) {}
+catch (TinyCat\Core\Files\InvalidFile) {}
 try { $documentStore->storeFile($root . '/missing-document', 12); $assert(false, 'Missing input was accepted'); }
-catch (RuntimeException $error) { $assert(!$error instanceof TinyCat\Core\Files\InvalidDocument, 'Missing trusted source is an operational failure'); }
+catch (RuntimeException $error) { $assert(!$error instanceof TinyCat\Core\Files\InvalidFile, 'Missing trusted source is an operational failure'); }
 $assert((glob(dirname($failedTarget) . '/.file-*') ?: []) === [] && (glob(dirname($failedTarget) . '/.tinycat-write-*') ?: []) === [], 'File publication leaves no reservation or copy preparations');
 $assert($documents->url('../escape') === '', 'Invalid file identities cannot produce a URL');
 

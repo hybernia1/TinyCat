@@ -138,9 +138,12 @@ class Manager extends Package
             $operation['backup'] = basename($backup);
             self::writeOperationPhase($operation, 'applying');
             $started = true;
-            if ($changes !== null) { self::applyFiles($changes['stage'], $changes); }
+            if ($changes !== null) {
+                self::applyFiles($changes['stage'], $changes);
+                // Callbacks must see only the new package, including resource discovery.
+                self::deleteLegacyFiles($changes);
+            }
             $result = $apply();
-            if ($changes !== null) { self::deleteLegacyFiles($changes); }
             self::completeOperation($backup, \TinyCat\Support\Version::CURRENT, $committed);
             return $result + ['backup' => basename($backup)];
         } catch (Throwable $error) {

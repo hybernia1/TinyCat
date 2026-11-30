@@ -33,13 +33,13 @@ final class Resource
             'body' => $body,
             'editable_body' => Mentions::mentions_for_editing((string) ($item['body'] ?? '')),
             'segments' => $segments,
-            ...\TinyCat\Social\Posts\InlinePresentation::splitTags($segments),
+            'text_segments' => $presentation['text_segments'], 'tag_segments' => $presentation['tag_segments'],
             'published_at' => $at !== '' ? \TinyCat\Support\Dates::dateIso($at) : '',
             'status' => (string) ($item['status'] ?? 'published'),
             'context' => self::context($item),
             'login_url' => \TinyCat\Core\Identity\Login::auth_url_with_next('/login', \TinyCat\Social\Posts\Repository::url($id)),
             'login_modal_url' => \TinyCat\Core\Identity\Login::auth_modal_url('login', \TinyCat\Social\Posts\Repository::url($id)),
-            'image' => ['url' => \TinyCat\Social\Posts\Images::status_image_url($item), 'description' => \TinyCat\Core\Text\Text::excerpt(Links::status_strip_external_urls((string) ($item['body'] ?? '')), 120), 'author' => trim((string) ($item['author_name'] ?? '')) ?: \TinyCat\Core\Ui\Site::site_name()],
+            'image' => ['url' => \TinyCat\Social\Posts\ImageStorage::url($item), 'description' => \TinyCat\Core\Text\Text::excerpt(Links::status_strip_external_urls((string) ($item['body'] ?? '')), 120), 'author' => trim((string) ($item['author_name'] ?? '')) ?: \TinyCat\Core\Ui\Site::site_name()],
             'links' => $presentation['links'],
             'likes_count' => (int) ($item['likes_count'] ?? 0),
             'comments_count' => (int) ($item['comments_count'] ?? 0),
@@ -81,7 +81,7 @@ final class Resource
         return ['constraints' => self::constraints(), 'id' => $id, 'content_id' => (int) ($comment['content_id'] ?? 0), 'parent_id' => (int) ($comment['parent_id'] ?? 0),
             'author' => self::author($comment), 'body' => (string) ($comment['body'] ?? ''),
             'editable_body' => Mentions::mentions_for_editing((string) ($comment['body'] ?? '')),
-            'segments' => \TinyCat\Social\Posts\InlinePresentation::compactTags(\TinyCat\Social\Posts\InlinePresentation::text((string) ($comment['body'] ?? ''), [], (int) ($comment['content_id'] ?? 0), $id)),
+            'segments' => \TinyCat\Social\Posts\TextResource::compactTags(\TinyCat\Social\Posts\TextResource::text((string) ($comment['body'] ?? ''), [], (int) ($comment['content_id'] ?? 0), $id)),
             'created_at' => $at !== '' ? \TinyCat\Support\Dates::dateIso($at) : '',
             'likes_count' => (int) ($comment['likes_count'] ?? 0),
             'has_replies' => (bool) ($comment['has_replies'] ?? false),
@@ -97,8 +97,7 @@ final class Resource
      */
     public static function posts(array $items, ?array $user): array
     {
-        Feed::status_preload_feed($items);
-        if ($user !== null) { Reactions::status_preload_user_likes(array_column($items, 'id'), (int) $user['id']); }
+        self::preloadPosts($items, $user);
         return array_map(static fn (array $item): array => self::post($item, $user), $items);
     }
 
@@ -118,13 +117,8 @@ final class Resource
      */
     public static function preloadComments(array $comments, ?array $user): void
     {
-        $mentionIds = [];
-        foreach (\TinyCat\Social\Discussion\ThreadTree::flatten($comments) as $comment) {
-            if (preg_match_all(Mentions::mention_id_pattern(), \TinyCat\Core\Text\InlineText::withoutLinks((string) ($comment['body'] ?? '')), $matches)) {
-                foreach ($matches[1] as $id) { $mentionIds[] = (int) $id; }
-            }
-        }
-        Mentions::author_mention_users_by_ids($mentionIds);
+        preg_match_all(Mentions::mention_id_pattern(), \TinyCat\Core\Text\InlineText::withoutLinks(implode("\n", array_column(\TinyCat\Social\Discussion\ThreadTree::flatten($comments), 'body'))), $matches);
+        Mentions::author_mention_users_by_ids($matches[1]);
         if ($user !== null) { Comments::status_preload_comment_tree_user_likes($comments, (int) $user['id']); }
     }
 
@@ -144,6 +138,28 @@ final class Resource
             'comments_count' => $commentsCount,
             'liked' => $liked,
         ];
+    }
+
+    /** @param list<array<string, mixed>> $items
+     * @param array<string, mixed>|null $user */
+    public static function preloadPosts(array $items, ?array $user): void
+    {
+        $ids = \TinyCat\Support\Values::positive_int_ids(array_column($items, 'id'));
+
+        if ($ids === []) {
+            return;
+        }
+
+        preg_match_all(Mentions::mention_id_pattern(), \TinyCat\Core\Text\InlineText::withoutLinks(implode("\n", array_column($items, 'body'))), $matches);
+        Mentions::author_mention_users_by_ids($matches[1]);
+
+        $userId = (int) ($user['id'] ?? 0);
+
+        if ($userId > 0) {
+            \TinyCat\Social\Discussion\Reactions::status_preload_user_likes($ids, $userId);
+        }
+
+        \TinyCat\Social\Posts\Links::status_links_cache($ids);
     }
 
 }

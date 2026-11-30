@@ -23,8 +23,8 @@ $assertIndexes = static function (PDO $db) use ($assert): void {
     }
 };
 $exercise = static function (PDO $db) use ($assert, $assertIndexes): void {
-    \TinyCat\Core\Identity\Schema::install($db);
-    \TinyCat\Core\Notifications\Schema::install($db);
+    \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]);
+    \TinyCat\Database\ModuleSchemas::synchronize($db, ['tinycat.notifications' => \TinyCat\Core\Notifications\ServiceProvider::schemas()['tinycat.notifications']]);
     $db->exec("INSERT INTO users(id,username,password,role,status,created_at,updated_at) VALUES (1,'fixture-admin','fixture','admin','active','2026-01-01','2026-01-01'),(2,'fixture-user','fixture','user','waiting','2026-01-01','2026-01-01')");
     $db->exec("INSERT INTO notifications(id,user_id,type,notification_key,read_at,created_at,updated_at) VALUES (1,1,'fixture.unknown','first',NULL,'2026-01-01','2026-01-01'),(2,1,'fixture.unknown','second','2026-01-02','2026-01-01','2026-01-01'),(3,2,'fixture.unknown','other',NULL,'2026-01-01','2026-01-01')");
     $assertIndexes($db);

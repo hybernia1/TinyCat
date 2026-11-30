@@ -96,7 +96,6 @@ import "../../../../Core/Ui/assets/toasts.js";
   function prepareForms(root) {
     var forms = TinyCat.dom.includingRoot("form[data-status-form]", root);
     forms.forEach(function (form) {
-      if (form.dataset.submitController && form.dataset.submitController !== "social") { return; }
       var action = TinyCat.status.controllers.forms.statusFormAction(form);
       form.dataset.ajaxForm = "";
       form.dataset.apiMethod = TinyCat.status.method(form, action);

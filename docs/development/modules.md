@@ -46,9 +46,9 @@ transakci se callback nadále provede ihned. Používej jej pro společnou inval
 nikoli pro různé e-maily či soubory, které se musí zpracovat jednotlivě.
 
 Sociální prezentace je v `App/Modules/Social/assets/content/`; její feature ID
-`publishing.discussion-base` a `publishing.discussion` patří Socialu.
+`publishing.discussion-base` patří Socialu a poskytuje jeho jedinou komentářovou větev.
 Core nabízí obecné formuláře a dialogy, nikoli univerzální komentářovou doménu.
-Sociální nabídka používá `componentExtensions` uvnitř vlastního katalogu.
+Sociální nabídku přímo skládá vlastní komentářový katalog.
 Jiný modul si definuje své entity, resource a komponenty bez závislosti na Socialu.
 
 HTTP i počáteční HTML používají stejné komponentové definice. Doménové endpointy
@@ -138,8 +138,10 @@ Normalizaci poskytuje `Core/Security/UrlRules` a `Core/Links/Tracking`.
 `Core/Links/Metadata` čte obecné HTML, Open Graph, audio a obrázky přes společný
 HTTP klient. Konkrétní služby a jejich metadata vlastní `Social/Posts/Providers`
 a `LinkMetadata`; obecný parser ani síťovou vrstvu nekopírují.
-`Core/Text/InlineText` umožňuje transformovat text mimo doslovné URL.
-Social vlastní celý renderer `InlinePresentation`, hashtagy, emotikony,
+`Core/Text/InlineText::parts()` poskytuje společné rozdělení textu a doslovných URL;
+`map()` a `withoutLinks()` používají tentýž průchod. Sociální resource nad ním
+připravuje segmenty bez druhého vlastního URL scanneru.
+Social vlastní celý renderer `TextResource`, hashtagy, emotikony,
 rozložení tagů a přehrávače. `Social/Posts/ContentLinks` přijímá autorizovaný
 text a lazy přístup k přílohám.
 Social přispívá povolené originy přehrávačů lazy přes typované `PlayerOrigins` v `Contributions/Registries` (sloučení, kontrola kolizí ID a validace HTTPS originů před CSP);

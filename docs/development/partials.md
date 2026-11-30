@@ -12,6 +12,13 @@ Definice vlastní jednotlivé core služby a funkční moduly. Prefix komponenty
 Katalogy obsahují elementy, podmínky, opakování, bezpečné vazby na hodnoty, překlady a skládání komponent. Neobsahují spustitelný PHP/JS kód.
 Novou komponentu upravuj v definici, nikoli přidáním druhé HTML implementace.
 
+Core sdílí také záhlaví tabulek (`ui/table-head`) a skrytý stav filtrů
+(`ui/filter-state`). Modul deklaruje konkrétní sloupce, pole a obsah řádků;
+společná struktura nevyžaduje nový operátor rendereru. Social používá přímo
+publikační komponenty pro reakce a komentáře, bez mezilehlých `status` adaptérů.
+Detail importní úlohy dodává jako běžné sekce callbackem `ScheduledTask::details`;
+společný plánovač jej zobrazí stejným rendererem jako diagnostiku a úklid.
+
 ## Odpovědnosti
 
 Současný sociální feed připravuje `Social/Site/PublicPages` a vykresluje
@@ -76,9 +83,14 @@ složené hodnoty SMTP.
   kompozici a používají společné pole, avatar a modalový rámec.
 - API řeší autorizaci, validaci a zápisy. Skrytí tlačítka není kontrola oprávnění.
 
-`Social/Posts/Resource`, `TextResource` a `InlinePresentation` připravují
+`Social/Posts/Resource` a `TextResource` připravují
 kanonická data a prezentaci statusů a komentářů.
 Serverová kompozice před vykreslením zajistí společné batch preloady.
+`Resource::preloadPosts()` a `preloadComments()` dostávají uživatele explicitně;
+výběr řádků ve `Feed` nenačítá reakce podle globálního přihlášení. Textové segmenty
+a jejich rozdělení na text a tagy se připravují jednou v `TextResource`.
+URL přílohy vlastní `ImageStorage`, popisek `ViewData` a JSON-LD `StructuredData`;
+upload čte HTTP akce přes `Request::files()`.
 
 Klientské moduly registrují `result`, `hydrate`, `init` a případné navigační
 chování přes `TinyCat.modules`. Status, profily a sledování, vyhledávání,

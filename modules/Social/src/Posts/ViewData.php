@@ -31,7 +31,7 @@ final class ViewData
         }
 
         if ($author !== '') {
-            return \TinyCat\Social\Posts\Images::status_image_url($item) !== ''
+            return \TinyCat\Social\Posts\ImageStorage::url($item) !== ''
                 ? \TinyCat\Support\Localization::t('public.status_title_image_by', ['author' => $author])
                 : \TinyCat\Support\Localization::t('public.status_title_by', ['author' => $author]);
         }
@@ -108,9 +108,9 @@ final class ViewData
             return $body;
         }
 
-        $imageAlt = \TinyCat\Social\Posts\Images::status_image_alt_text($item);
+        $imageAlt = \TinyCat\Social\Posts\ViewData::imageAlt($item);
 
-        if (\TinyCat\Social\Posts\Images::status_image_url($item) !== '' && $imageAlt !== '') {
+        if (\TinyCat\Social\Posts\ImageStorage::url($item) !== '' && $imageAlt !== '') {
             return $imageAlt;
         }
 
@@ -124,7 +124,18 @@ final class ViewData
      */
     public static function status_meta_image(array $item): string
     {
-        return \TinyCat\Social\Posts\Images::status_image_url($item) ?: \TinyCat\Social\Posts\ViewData::status_meta_link_image($item) ?: \TinyCat\Social\Profiles\Profiles::avatarUrl($item) ?: \TinyCat\Core\Ui\Site::site_meta_image_url();
+        return \TinyCat\Social\Posts\ImageStorage::url($item) ?: \TinyCat\Social\Posts\ViewData::status_meta_link_image($item) ?: \TinyCat\Social\Profiles\Profiles::avatarUrl($item) ?: \TinyCat\Core\Ui\Site::site_meta_image_url();
     }
 
+    /** @param array<mixed> $item */
+    public static function imageAlt(array $item): string
+    {
+        $author = trim((string) ($item['author_name'] ?? $item['author_username'] ?? $item['username'] ?? ''));
+        $author = $author !== '' ? $author : \TinyCat\Core\Ui\Site::site_name();
+        $body = \TinyCat\Core\Text\Text::excerpt(\TinyCat\Social\Posts\Links::status_strip_external_urls((string) ($item['body'] ?? '')), 120);
+
+        return $body !== ''
+            ? \TinyCat\Support\Localization::t('public.status_image_alt', ['author' => $author, 'text' => $body])
+            : \TinyCat\Support\Localization::t('public.status_image_alt_empty', ['author' => $author]);
+    }
 }

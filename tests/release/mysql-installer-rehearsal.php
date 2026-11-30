@@ -108,22 +108,8 @@ try {
             return array_values($columns);
         };
         $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Fresh installation creates the covering tag archive index.');
-        // Fresh-schema repair must use the owner of the current relation table.
-        $tagIndexMigration = \TinyCat\Social\Posts\Schema::ensureTagIndex(...);
-        $tagIndexMigration($database);
-        $tagIndexMigration($database);
-        $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Tag index repair is idempotent on the fresh schema.');
-        // Keep the term foreign key supported while simulating a legacy missing index.
-        $database->exec('ALTER TABLE social_post_tags ADD INDEX tag_test_fk (term_id), DROP INDEX content_tags_term_index');
-        $tagIndexMigration($database);
-        $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Schema repair restores a missing tag archive index.');
-        $database->exec('ALTER TABLE social_post_tags DROP INDEX content_tags_term_index, ADD INDEX content_tags_term_index (content_id, term_id)');
-        $tagIndexMigration($database);
-        $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Schema repair corrects the tag index column order.');
-        $database->exec('ALTER TABLE social_post_tags DROP INDEX content_tags_term_index');
         \TinyCat\Core\Installation\Installer::create_tables();
-        $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Restarted installation also restores a missing tag archive index.');
-        $database->exec('ALTER TABLE social_post_tags DROP INDEX tag_test_fk');
+        $assert($tagIndexColumns() === ['term_id', 'content_id'], 'Repeated installation preserves the covering tag archive index.');
         $assert(
             (int) $database->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user_profile_links'")->fetchColumn() === 0,
             'Fresh installer does not create the obsolete profile social_links table.'
@@ -158,7 +144,7 @@ try {
         );
     } else {
         $assert((int) $database->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'social_%'")->fetchColumn() === 0, 'Core installation creates no Social tables.');
-        $assert(!class_exists(\TinyCat\Social\Posts\Schema::class, false), 'Core installation does not load Social schema code.');
+        $assert(!class_exists(\TinyCat\Social\Module::class, false), 'Core installation does not load the Social provider.');
     }
     $firstTableCount = (int) $database->query('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()')->fetchColumn();
 

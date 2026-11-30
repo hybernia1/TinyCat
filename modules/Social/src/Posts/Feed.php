@@ -87,7 +87,7 @@ final class Feed
             $enough = ' AND EXISTS (SELECT 1 FROM social_post_tags enough WHERE enough.term_id = ? LIMIT 1 OFFSET ' . ($limit - 1) . ')';
             $params[] = $termId;
         }
-        [$cursor, $cursorParams] = Archive::cursor($cursorAt, $cursorId);
+        [$cursor, $cursorParams] = \TinyCat\Database\Query::seek(['c.published_at' => 'DESC', 'c.id' => 'DESC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
         array_push($params, ...$cursorParams);
         $window = max(256, $limit * ($termId === null ? 32 : 16));
         $query = (new \TinyCat\Database\Query(
@@ -137,7 +137,7 @@ final class Feed
 
     public static function public_status_apply_cursor(\TinyCat\Database\Query $query, string $cursorAt = '', int $cursorId = 0): \TinyCat\Database\Query
     {
-        [$condition, $params] = Archive::cursor($cursorAt, $cursorId);
+        [$condition, $params] = \TinyCat\Database\Query::seek(['c.published_at' => 'DESC', 'c.id' => 'DESC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
         if ($condition !== '') { $query->where($condition, ...$params); }
         return $query;
     }
@@ -279,7 +279,7 @@ final class Feed
      * @param array<mixed> $ids
      * @return list<array<string, mixed>>
      */
-    public static function public_status_items_by_ids(array $ids, bool $preload = true): array
+    public static function public_status_items_by_ids(array $ids): array
     {
         $ids = \TinyCat\Support\Values::positive_int_ids($ids);
 
@@ -305,49 +305,7 @@ final class Feed
             }
         }
 
-        if ($preload) {
-            \TinyCat\Social\Posts\Feed::status_preload_feed($ordered);
-        }
-
         return $ordered;
-    }
-
-    /**
-     * @param array<mixed> $items
-     */
-    public static function status_preload_feed(array $items): void
-    {
-        $ids = \TinyCat\Support\Values::positive_int_ids(array_column($items, 'id'));
-
-        if ($ids === []) {
-            return;
-        }
-
-        $mentionIds = [];
-
-        foreach ($items as $item) {
-            if (!preg_match_all(\TinyCat\Social\Posts\Mentions::mention_id_pattern(), \TinyCat\Core\Text\InlineText::withoutLinks((string) ($item['body'] ?? '')), $matches)) {
-                continue;
-            }
-
-            foreach ((array) ($matches[1] ?? []) as $mentionId) {
-                $mentionId = (int) $mentionId;
-
-                if ($mentionId > 0) {
-                    $mentionIds[$mentionId] = $mentionId;
-                }
-            }
-        }
-
-        \TinyCat\Social\Posts\Mentions::author_mention_users_by_ids(array_values($mentionIds));
-
-        $userId = (int) (\TinyCat\Core\Identity\Authentication::auth()['id'] ?? 0);
-
-        if ($userId > 0) {
-            \TinyCat\Social\Discussion\Reactions::status_preload_user_likes($ids, $userId);
-        }
-
-        \TinyCat\Social\Posts\Links::status_links_cache($ids);
     }
 
     public static function public_status_page_limit(): int
@@ -407,23 +365,8 @@ final class Feed
      */
     public static function status_feed_cursor_params(array $items): array
     {
-        $last = $items !== [] ? end($items) : null;
-
-        if (!is_array($last)) {
-            return [];
-        }
-
-        $publishedAt = trim((string) ($last['published_at'] ?? ''));
-        $id = (int) ($last['id'] ?? 0);
-
-        if ($publishedAt === '' || $id < 1) {
-            return [];
-        }
-
-        return [
-            'cursor_at' => $publishedAt,
-            'cursor_id' => $id,
-        ];
+        $last = $items !== [] ? end($items) : [];
+        return \TinyCat\Database\Query::dateCursor((string) ($last['published_at'] ?? ''), (int) ($last['id'] ?? 0));
     }
 
 }

@@ -225,7 +225,7 @@ final class Store
             'analytics.google_measurement_id' => true,
         ];
 
-        return isset($keys[$key]) || in_array($key, \TinyCat\Core\Modules\Registrations::current()->entries->configOverrides, true);
+        return isset($keys[$key]) || in_array($key, \TinyCat\Core\Modules\Resources::registries()->entries->configOverrides, true);
     }
 
     private static function settingsTableReady(): bool

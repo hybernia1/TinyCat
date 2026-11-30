@@ -7,7 +7,7 @@ final class Navigation
     /** @return list<array<mixed>> */
     public static function administration(): array
     {
-        return array_map(static fn (\TinyCat\Core\Modules\NavigationItem $item): array => ($item->render)(), \TinyCat\Core\Modules\Registrations::current()->entries->navigation);
+        return array_map(static fn (\TinyCat\Core\Modules\NavigationItem $item): array => ($item->render)(), \TinyCat\Core\Modules\Resources::registries()->entries->navigation);
     }
 
     /** @param array<mixed> $items */

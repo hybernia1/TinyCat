@@ -71,7 +71,7 @@ $assert(!is_file(Paths::basePath('uploads/avatars/.avatar-abandoned')) && !is_fi
 $assert(is_file(Paths::basePath('uploads/avatars/.image-fresh')) && is_file(Paths::basePath('uploads/avatars/.avatar-backup-recover')), 'Fresh writes and recovery backups survive temporary cleanup.');
 
 // Empty participants must donate their inspection budget to a busy directory.
-$registered = \TinyCat\Core\Modules\Registrations::current();
+$registered = \TinyCat\Core\Modules\Resources::registries();
 $temporaryDirectories = [];
 for ($i = 0; $i < 8; $i++) {
     $directory = $root . '/temporary-budget/' . $i;
@@ -83,7 +83,7 @@ $file('temporary-budget/7/.image-abandoned');
 $file('temporary-budget/7/.image-fresh', 60);
 $file('temporary-budget/7/.avatar-backup-recovery');
 try {
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(temporaryDirectories: $temporaryDirectories)]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(temporaryDirectories: $temporaryDirectories)]));
     $removed = 0; $inspected = 0;
     for ($attempt = 0; $attempt < 2; $attempt++) {
         $result = \TinyCat\Core\Tasks\Cleanup\Files::temporary(500);
@@ -96,7 +96,7 @@ try {
     $assert($inspected === 620, 'Inspection counts include preserved files without restarting completed participants.');
     $assert(count(glob($root . '/temporary-budget/7/retained-*') ?: []) === 617 && is_file($root . '/temporary-budget/7/.image-fresh') && is_file($root . '/temporary-budget/7/.avatar-backup-recovery'), 'Reusing inspection capacity preserves unrelated, fresh and recovery files.');
     // A busy first participant must also receive capacity left by later empty ones.
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(temporaryDirectories: array_reverse($temporaryDirectories))]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(temporaryDirectories: array_reverse($temporaryDirectories))]));
     $first = \TinyCat\Core\Tasks\Cleanup\Files::temporary(500);
     $second = \TinyCat\Core\Tasks\Cleanup\Files::temporary(500);
     $assert($first['inspected'] === 500 && $second['inspected'] === 119 && !$second['has_more'], 'Unused capacity returns to an earlier busy participant in the same invocation.');
@@ -112,7 +112,7 @@ try {
         $file('temporary-tiny/' . $i . '/.image-abandoned');
         $tinyDirectories[] = new \TinyCat\Core\Modules\TemporaryDirectory('tiny-' . $i, static fn (): string => $directory, $i);
     }
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(temporaryDirectories: $tinyDirectories)]));
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries(['fixture' => new \TinyCat\Core\Modules\Contributions(temporaryDirectories: $tinyDirectories)]));
     $removed = 0;
     for ($attempt = 0; $attempt < 8; $attempt++) {
         $tiny = \TinyCat\Core\Tasks\Cleanup\Files::temporary(1);
@@ -120,9 +120,9 @@ try {
         $removed += $tiny['changed'];
     }
     $assert($removed === 8, 'Single-entry invocations eventually visit every participant.');
-    \TinyCat\Core\Modules\Registrations::configure(new \TinyCat\Core\Modules\Registries());
+    \TinyCat\Core\Modules\Resources::configureRegistries(new \TinyCat\Core\Modules\Registries());
     $assert(\TinyCat\Core\Tasks\Cleanup\Files::temporary(500) === ['changed' => 0, 'has_more' => false, 'inspected' => 0], 'An empty contribution registry completes without inspection.');
-} finally { \TinyCat\Core\Modules\Registrations::configure($registered); }
+} finally { \TinyCat\Core\Modules\Resources::configureRegistries($registered); }
 
 for ($i = 0; $i < 20; $i++) { $file('scan/nested/f' . $i); }
 $seen = [];
@@ -280,11 +280,11 @@ $progressLock = \TinyCat\Core\Tasks\Runner::lockName('cleanup');
 $full = \TinyCat\Core\Tasks\Cleanup\Task::run(500, true, runId: $progressId);
 \TinyCat\Database\Connection::value('SELECT RELEASE_LOCK(?)', [$progressLock]);
 $assert(isset($full['results']['temporary_files']['inspected']) && $full['results']['temporary_files']['inspected'] <= 500, 'The task resource retains the actual temporary inspection count rather than only the configured batch.');
-$presented = \TinyCat\Core\Tasks\Cleanup\Task::detail(['summary' => ['tasks' => ['temporary_files' => $full['results']['temporary_files']]]]);
-$assert(str_contains($presented['details'][0]['rows'][0]['value'], \TinyCat\Support\Localization::t('cron.summary_count', ['count' => $full['results']['temporary_files']['inspected']])), 'The shared run detail distinguishes inspected entries from changes for recorded cleanup results.');
+$presented = \TinyCat\Core\Tasks\Cleanup\Task::details(['summary' => ['tasks' => ['temporary_files' => $full['results']['temporary_files']]]]);
+$assert(str_contains($presented[0]['rows'][0]['value'], \TinyCat\Support\Localization::t('cron.summary_count', ['count' => $full['results']['temporary_files']['inspected']])), 'The shared run detail distinguishes inspected entries from changes for recorded cleanup results.');
 $legacy = $full['results']['temporary_files']; unset($legacy['inspected']);
-$presented = \TinyCat\Core\Tasks\Cleanup\Task::detail(['summary' => ['tasks' => ['temporary_files' => $legacy]]]);
-$assert($presented['details'][0]['rows'][0]['value'] === \TinyCat\Support\Localization::t('cron.summary_changed', ['count' => $legacy['changed']]), 'Historical results without inspection counts retain their original presentation.');
+$presented = \TinyCat\Core\Tasks\Cleanup\Task::details(['summary' => ['tasks' => ['temporary_files' => $legacy]]]);
+$assert($presented[0]['rows'][0]['value'] === \TinyCat\Support\Localization::t('cron.summary_changed', ['count' => $legacy['changed']]), 'Historical results without inspection counts retain their original presentation.');
 $assert(array_key_first($full['results']) === 'orphan_avatar_files', 'A full cleanup resumes from its persisted successor instead of restarting the first task.');
 $maintenanceOrder = \TinyCat\Core\Tasks\Cleanup\Task::taskIds();
 $successor = $maintenanceOrder[((int) array_search('orphan_avatar_files', $maintenanceOrder, true) + 1) % count($maintenanceOrder)];
@@ -374,9 +374,9 @@ $assert((glob($root . '/assets/build/stale.*.css') ?: []) === [], 'Small batches
 $assert(\TinyCat\Core\Tasks\Tasks::context('cleanup', ['mode' => 'admin'])['options']['cleanup_batch'] === 5000, 'Manual cleanup defaults to 5000.');
 $assert(\TinyCat\Core\Tasks\Tasks::context('cleanup', ['mode' => 'http'])['options']['cleanup_batch'] === 500, 'Scheduled cleanup retains its default batch.');
 $assert(\TinyCat\Core\Tasks\Tasks::context('cleanup', ['mode' => 'admin', 'options' => ['cleanup_batch' => 500]])['options']['cleanup_batch'] === 500, 'Explicit manual options take precedence.');
-$detail = \TinyCat\Core\Tasks\Cleanup\Task::detail(['summary' => ['tasks' => [['task' => 'retired_build_files', 'changed' => 2, 'has_more' => true, 'duration_ms' => 4, 'batch_size' => 5000], ['task' => 'old_owner', 'error' => '<unsafe>', 'changed' => 0]]]]);
-$assert(count($detail['details']) === 2 && $detail['details'][0]['status']['code'] === 'warning' && $detail['details'][1]['status']['code'] === 'critical', 'Cleanup details retain per-part pending and failure information using shared status tones, including historical owners.');
-$assert(!array_key_exists('details', \TinyCat\Core\Tasks\Cleanup\Task::detail(['summary' => []])), 'Historical runs without maintenance data do not gain unrelated detail sections.');
+$detail = \TinyCat\Core\Tasks\Cleanup\Task::details(['summary' => ['tasks' => [['task' => 'retired_build_files', 'changed' => 2, 'has_more' => true, 'duration_ms' => 4, 'batch_size' => 5000], ['task' => 'old_owner', 'error' => '<unsafe>', 'changed' => 0]]]]);
+$assert(count($detail) === 2 && $detail[0]['status']['code'] === 'warning' && $detail[1]['status']['code'] === 'critical', 'Cleanup details retain per-part pending and failure information using shared status tones, including historical owners.');
+$assert(\TinyCat\Core\Tasks\Cleanup\Task::details(['summary' => []]) === [], 'Historical runs without maintenance data do not gain unrelated detail sections.');
 
 // Legacy asset caches retire in the same pass, without a separate grace period.
 $runtimeRoot = getenv('TINYCAT_RUNTIME_ASSET_DIRECTORY') . '/assets';
@@ -395,7 +395,7 @@ $assert(!is_file($old) && !is_file($fresh) && is_file($runtimeRoot . '/unknown.j
 $assert(!is_file($runtimeRoot . '/.retired-at') && !is_dir($preparedRoot), 'Obsolete retirement markers and empty legacy cache directories disappear in the shared pass.');
 
 // Abandoned package preparation has a different format from generic temporary writes.
-$packageMetadata = ['format' => 2, 'coreApi' => 1, 'id' => 'fixture.retention', 'namespace' => 'Fixture\\Retention\\', 'requires' => [], 'providers' => [], 'resources' => new stdClass()];
+$packageMetadata = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.retention', 'namespace' => 'Fixture\\Retention\\', 'requires' => [], 'providers' => [], 'resources' => new stdClass()];
 $packageFiles = ['module.json' => json_encode($packageMetadata, JSON_THROW_ON_ERROR), 'src/Probe.php' => '<?php throw new RuntimeException("Preparation must not execute package PHP");'];
 $package = ['format' => 1, 'kind' => 'tinycat-module', 'id' => 'fixture.retention', 'directory' => 'Retention', 'version' => '1.0.0', 'minimum_core' => '6.0.10', 'minimum_php' => '8.4.0', 'manifest' => $packageMetadata, 'schemas' => [], 'files' => array_map(static fn (string $text): string => hash('sha256', $text), $packageFiles)];
 $archive = new PharData($root . '/retention-package.zip');
@@ -412,6 +412,13 @@ $freshStage = 'storage/modules/staging/' . str_repeat('b', 32);
 $oldUpload = 'storage/modules/uploads/' . str_repeat('c', 32) . '.zip';
 $file($oldStage . '/nested/provider.php'); $file($freshStage . '/provider.php');
 $file($oldUpload); $file('storage/modules/uploads/custom.zip');
+$oldActivation = 'storage/modules/staging/activation-' . str_repeat('d', 24);
+$oldSeparation = 'storage/modules/staging/separation-' . str_repeat('e', 24);
+foreach ([$oldActivation, $oldSeparation] as $abandoned) {
+    $file($abandoned . '/App/record.json');
+    touch($root . '/' . $abandoned, time() - 259200);
+}
+$file('storage/modules/staging/activation-unrelated/keep.json');
 touch($root . '/' . $oldStage, time() - 259200); touch($root . '/' . $freshStage);
 $packageLock = fopen($root . '/storage/modules/workspace.lock', 'c+'); flock($packageLock, LOCK_EX);
 $assert(\TinyCat\Core\Modules\ModulePackage::cleanupAbandoned(500)['has_more'] && is_file($root . '/' . $oldUpload), 'Active package preparation prevents cleanup without waiting under deployment admission.');
@@ -425,6 +432,8 @@ for ($i = 0; $i < 12; $i++) {
     if (!$result['has_more']) { break; }
 }
 $assert(!is_file($root . '/' . $oldUpload) && !is_dir($root . '/' . $oldStage), 'Abandoned ZIPs and extracted trees are retired, including empty directories.');
+$assert(!is_dir($root . '/' . $oldActivation) && !is_dir($root . '/' . $oldSeparation), 'Interrupted activation and core-separation stages follow the same bounded retirement as package extraction.');
+$assert(is_file($root . '/storage/modules/staging/activation-unrelated/keep.json'), 'Stage cleanup preserves names outside the recognized private formats.');
 $assert(is_file($root . '/' . $freshStage . '/provider.php') && is_file($root . '/storage/modules/uploads/custom.zip'), 'Recent preparations and unknown uploads are preserved.');
 
 // Logging owns rotation; the cleanup participant only expires rotated files.

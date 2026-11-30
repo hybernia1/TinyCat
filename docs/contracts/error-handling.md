@@ -22,7 +22,8 @@ nepřebírá. Zachována zůstává pouze kompatibilita instalační konfigurace
   jim přiřazuje HTTP 500, `server_error` a bezpečnou zprávu. Číselné pole
   `Exception::getCode()` ani obecný `InvalidArgumentException` nemají význam HTTP.
 
-`HttpException` je veřejný transportní kontrakt. Do zprávy a detailů nepatří
+`HttpException` je veřejný transportní kontrakt a dědí přímo z `Exception`,
+nikoli z obecných chyb vstupu nebo infrastruktury. Do zprávy a detailů nepatří
 SQL, cesty, přihlašovací údaje ani text neznámé vnořené výjimky. Chyba jeho
 definice je `LogicException` a tedy technické selhání. Stavy 5xx lze explicitně
 použít i pro bezpečné očekávané odmítnutí, například plánovanou nedostupnost.
@@ -45,13 +46,19 @@ veřejné odmítnutí se do technického logu nezapisuje.
    ale neočekávanou výjimku před návratem ohlásí přes `Failure::report()`.
 5. Následný efekt po již dokončeném zápisu nesmí předstírat rollback. Zachová
    svůj dosavadní fallback nebo retry a ohlásí příčinu selhání.
-6. Úzké zachycení očekávaného odmítnutí vstupu (například `InvalidImage`) se
+6. Úzké zachycení očekávaného odmítnutí vstupu (`Core\Files\InvalidFile`) se
    nesmí rozšířit na celý `Throwable`; chyba disku či implementace není HTTP 422.
 
 Stejný objekt výjimky zapisovač zaznamená jednou. Neznámé výjimky nepřeváděj
 na prázdné výsledky bez diagnostiky. Výjimkou jsou minimální nouzové pokusy
 o sestavení samotné chybové stránky; její dostupnost nesmí záviset na DB,
 překladači nebo fungujícím hlavním layoutu.
+
+Identita zachovává `ValidationException` jako interní diagnostiku konkrétních polí.
+Její klíče, veřejné kódy a parametry převádí jediný HTTP adaptér `Actions::accountWrite`,
+společný také pro známá odmítnutí aktivace a odstranění účtu. Neznámé doménové
+výjimky znovu vyhodí; `AfterCommitFailed` zůstává samostatným signálem již
+dokončeného databázového zápisu.
 
 Historie úloh a importů zůstává vlastníkům. Veřejný výsledek používá bezpečnou
 zprávu; původní technická příčina patří do společné diagnostiky. Historie sama

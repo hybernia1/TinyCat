@@ -247,7 +247,7 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
         $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $database->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         \TinyCat\Core\Settings\Store::reset(); \TinyCat\Support\Localization::reset(); \TinyCat\Core\Identity\Authentication::reset(); \TinyCat\Database\Connection::set($database);
-        \TinyCat\Core\Settings\Schema::install($database);
+        \TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
         $checksum = str_repeat('a', 64);
 
         $expect(!\TinyCat\Core\Updates\MigrationRegistry::hasPending([]));
@@ -270,7 +270,7 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
         $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $database->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         \TinyCat\Core\Settings\Store::reset(); \TinyCat\Support\Localization::reset(); \TinyCat\Core\Identity\Authentication::reset(); \TinyCat\Database\Connection::set($database);
-        \TinyCat\Core\Settings\Schema::install($database);
+        \TinyCat\Database\ModuleSchemas::synchronize($database, ['tinycat.settings' => \TinyCat\Core\Settings\ServiceProvider::schemas()['tinycat.settings']]);
         \TinyCat\Core\Updates\MigrationRegistry::ensure();
         \TinyCat\Database\Connection::insert('migrations', [
             'kind' => 'global', 'stream' => 'tinycat',
@@ -279,7 +279,8 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
             'checksum' => str_repeat('a', 64),
             'applied_at' => \TinyCat\Support\Dates::dateDb(),
         ]);
-        $expect((int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM migrations') === 1);
+        $row = \TinyCat\Database\Connection::one("SELECT release_version, checksum FROM migrations WHERE kind = 'global' AND stream = 'tinycat' AND migration = 'test_001'");
+        $expect($row === ['release_version' => '1.0.5', 'checksum' => str_repeat('a', 64)]);
     });
 
     $test('outdated migration registry is rejected by the major baseline', static function () use ($expectFailure): void {

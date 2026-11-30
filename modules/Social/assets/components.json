@@ -20,12 +20,12 @@
     "attrs": {
       "class": "link-button public-content-meta status-time-button",
       "href": {"get": "item.url"},
-      "title": {"use": "status/permalink", "data": {"item": {"get": "item"}}},
+      "title": {"use": "status/context", "data": {"item": {"get": "item"}, "permalink": true}},
       "aria-label": {
         "use": "ui/action-label",
         "data": {
           "action": {"date": {"get": "item.published_at"}},
-          "context": {"use": "status/permalink", "data": {"item": {"get": "item"}}}
+          "context": {"use": "status/context", "data": {"item": {"get": "item"}, "permalink": true}}
         }
       },
       "data-modal-open": {"if": [{"get": "open_modal"}, {"concat": ["status-post-modal-", {"get": "item.id"}]}, null]},
@@ -52,7 +52,7 @@
           "href": {"get": "item.url"},
           "data-modal-open": {"concat": ["status-post-modal-", {"get": "item.id"}]},
           "data-modal-url": {"concat": ["/api/social/statuses/", {"get": "item.id"}]},
-          "aria-label": {"use": "status/permalink", "data": {"item": {"get": "item"}}}
+          "aria-label": {"use": "status/context", "data": {"item": {"get": "item"}, "permalink": true}}
         },
         "when": {"get": "open_modal"},
         "children": [{"component": "publishing/attached-image", "data": {"item": {"get": "item"}}}]
@@ -207,18 +207,6 @@
     },
     "children": [{"component": "status/menu", "data": {"item": {"get": "item"}}}]
   },
-  "status/like": {
-    "component": "publishing/like",
-    "data": {
-      "item": {"get": "item"},
-      "comment": {"get": "comment"},
-      "content_id": {"get": "content_id"},
-      "url": {"get": "url"},
-      "api_base": {"concat": ["/api/social/statuses/", {"get": "content_id"}]},
-      "suggest_url": "/api/social/search/suggestions",
-      "submit_controller": "social"
-    }
-  },
   "status/actions": {
     "tag": "div",
     "attrs": {"class": "status-reactions"},
@@ -230,11 +218,14 @@
         "children": [{"icon": "thumb-up"}, {"get": "item.likes_count"}]
       },
       {
-        "component": "status/like",
+        "component": "publishing/like",
         "data": {
           "item": {"get": "item"},
+          "comment": null,
           "content_id": {"get": "item.id"},
-          "url": {"concat": ["/api/social/statuses/", {"get": "item.id"}, "/likes/me"]}
+          "url": {"concat": ["/api/social/statuses/", {"get": "item.id"}, "/likes/me"]},
+          "api_base": {"concat": ["/api/social/statuses/", {"get": "item.id"}]},
+          "suggest_url": "/api/social/search/suggestions"
         },
         "when": {"and": [{"get": "item.capabilities.interact"}, {"not": {"get": "preview"}}]}
       },
@@ -376,35 +367,6 @@
       }
     ]
   },
-  "status/comment-form": {
-    "component": "publishing/comment-form",
-    "data": {
-      "content_id": {"get": "content_id"},
-      "parent_id": {"get": "parent_id"},
-      "mention": {"get": "mention"},
-      "viewer": {"get": "viewer"},
-      "api_base": {"concat": ["/api/social/statuses/", {"get": "content_id"}]},
-      "suggest_url": "/api/social/search/suggestions",
-      "submit_controller": "social",
-      "constraints": {"get": "constraints"}
-    }
-  },
-  "status/comment": {
-    "component": "publishing/comment",
-    "data": {
-      "item": {"get": "item"},
-      "viewer": {"get": "viewer"},
-      "context": {"get": "context"},
-      "show_replies": {"get": "show_replies"},
-      "show_reply_form": {"get": "show_reply_form"},
-      "preview": {"get": "preview"},
-      "api_base": {"concat": ["/api/social/statuses/", {"get": "item.content_id"}]},
-      "suggest_url": "/api/social/search/suggestions",
-      "submit_controller": "social",
-      "reply_mentions": true,
-      "constraints": {"get": "item.constraints"}
-    }
-  },
   "status/thread": {
     "tag": "section",
     "attrs": {
@@ -413,12 +375,14 @@
     },
     "children": [
       {
-        "component": "status/comment-form",
+        "component": "publishing/comment-form",
         "data": {
           "content_id": {"get": "item.id"},
           "parent_id": 0,
           "mention": "",
           "viewer": {"get": "viewer"},
+          "api_base": {"concat": ["/api/social/statuses/", {"get": "item.id"}]},
+          "suggest_url": "/api/social/search/suggestions",
           "constraints": {"get": "item.constraints"}
         },
         "when": {"and": [{"get": "viewer"}, {"not": {"get": "preview"}}]}
@@ -432,14 +396,17 @@
             "as": "comment",
             "children": [
               {
-                "component": "status/comment",
+                "component": "publishing/comment",
                 "data": {
                   "item": {"get": "comment"},
                   "viewer": {"get": "viewer"},
                   "context": {"get": "context"},
                   "show_replies": true,
                   "show_reply_form": {"not": {"get": "preview"}},
-                  "preview": {"get": "preview"}
+                  "preview": {"get": "preview"},
+                  "api_base": {"concat": ["/api/social/statuses/", {"get": "comment.content_id"}]},
+                  "suggest_url": "/api/social/search/suggestions",
+                  "constraints": {"get": "comment.constraints"}
                 }
               }
             ]
@@ -550,20 +517,46 @@
         "if": [
           {"get": "item.context.excerpt"},
           {
-            "t": "account.status_context_author_excerpt",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
+            "if": [
+              {"get": "permalink"},
+              {
+                "t": "account.status_permalink_context",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              },
+              {
+                "t": "account.status_context_author_excerpt",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              }
+            ]
           },
           {
-            "t": "account.status_context_author",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
+            "if": [
+              {"get": "permalink"},
+              {
+                "t": "account.status_permalink_author",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              },
+              {
+                "t": "account.status_context_author",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              }
+            ]
           }
         ]
       },
@@ -571,67 +564,46 @@
         "if": [
           {"get": "item.context.excerpt"},
           {
-            "t": "account.status_context_excerpt",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
+            "if": [
+              {"get": "permalink"},
+              {
+                "t": "account.status_permalink_excerpt",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              },
+              {
+                "t": "account.status_context_excerpt",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              }
+            ]
           },
           {
-            "t": "account.status_context_for",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
-          }
-        ]
-      }
-    ]
-  },
-  "status/permalink": {
-    "if": [
-      {"get": "item.context.author"},
-      {
-        "if": [
-          {"get": "item.context.excerpt"},
-          {
-            "t": "account.status_permalink_context",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
-          },
-          {
-            "t": "account.status_permalink_author",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
-          }
-        ]
-      },
-      {
-        "if": [
-          {"get": "item.context.excerpt"},
-          {
-            "t": "account.status_permalink_excerpt",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
-          },
-          {
-            "t": "account.status_permalink_for",
-            "values": {
-              "author": {"get": "item.context.author"},
-              "excerpt": {"get": "item.context.excerpt"},
-              "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
-            }
+            "if": [
+              {"get": "permalink"},
+              {
+                "t": "account.status_permalink_for",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              },
+              {
+                "t": "account.status_context_for",
+                "values": {
+                  "author": {"get": "item.context.author"},
+                  "excerpt": {"get": "item.context.excerpt"},
+                  "id": {"or": [{"get": "item.context.id"}, {"get": "item.id"}]}
+                }
+              }
+            ]
           }
         ]
       }
@@ -961,36 +933,17 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.source_label"}, "order": {"get": "sorting.name"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.bot"}, "order": {"get": "sorting.bot"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.schedule"}, "order": {"get": "sorting.interval"}}
-                      },
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "bots.published_queued"}]},
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.last_import"}, "order": {"get": "sorting.last_import"}}
-                      },
-                      {
-                        "tag": "th",
-                        "attrs": {"class": "table-actions-cell", "scope": "col"},
-                        "children": [{"t": "common.actions"}]
-                      }
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "bots.source_label"}, "order": {"get": "sorting.name"}},
+                    {"label": {"t": "bots.bot"}, "order": {"get": "sorting.bot"}},
+                    {"label": {"t": "bots.schedule"}, "order": {"get": "sorting.interval"}},
+                    {"label": {"t": "bots.published_queued"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "bots.last_import"}, "order": {"get": "sorting.last_import"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell", "scope": "col"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -1305,35 +1258,16 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.account"}, "order": {"get": "sorting.username"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.detail_stat_sources"}, "order": {"get": "sorting.source_count"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.detail_stat_posts"}, "order": {"get": "sorting.post_count"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "common.updated"}, "order": {"get": "sorting.updated_at"}}
-                      },
-                      {
-                        "tag": "th",
-                        "attrs": {"class": "table-actions-cell", "scope": "col"},
-                        "children": [{"t": "common.actions"}]
-                      }
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "bots.account"}, "order": {"get": "sorting.username"}},
+                    {"label": {"t": "bots.detail_stat_sources"}, "order": {"get": "sorting.source_count"}},
+                    {"label": {"t": "bots.detail_stat_posts"}, "order": {"get": "sorting.post_count"}},
+                    {"label": {"t": "common.updated"}, "order": {"get": "sorting.updated_at"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell", "scope": "col"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -1449,31 +1383,16 @@
           "attrs": {"class": "table"},
           "children": [
             {
-              "tag": "thead",
-              "children": [
-                {
-                  "tag": "tr",
-                  "children": [
-                    {
-                      "component": "ui/sort-column",
-                      "data": {"label": {"t": "bots.detail_source"}, "order": {"get": "sorting.source"}}
-                    },
-                    {
-                      "component": "ui/sort-column",
-                      "data": {"label": {"t": "bots.detail_status"}, "order": {"get": "sorting.status"}}
-                    },
-                    {
-                      "component": "ui/sort-column",
-                      "data": {"label": {"t": "bots.detail_started"}, "order": {"get": "sorting.started_at"}}
-                    },
-                    {
-                      "component": "ui/sort-column",
-                      "data": {"label": {"t": "bots.detail_items_seen"}, "order": {"get": "sorting.items_seen"}}
-                    },
-                    {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "common.note"}]}
-                  ]
-                }
-              ]
+              "component": "ui/table-head",
+              "data": {
+                "columns": [
+                  {"label": {"t": "bots.detail_source"}, "order": {"get": "sorting.source"}},
+                  {"label": {"t": "bots.detail_status"}, "order": {"get": "sorting.status"}},
+                  {"label": {"t": "bots.detail_started"}, "order": {"get": "sorting.started_at"}},
+                  {"label": {"t": "bots.detail_items_seen"}, "order": {"get": "sorting.items_seen"}},
+                  {"label": {"t": "common.note"}, "attributes": {"scope": "col"}}
+                ]
+              }
             },
             {
               "tag": "tbody",
@@ -1612,28 +1531,16 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.detail_post"}, "order": {"get": "sorting.body"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.source_label"}, "order": {"get": "sorting.source"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.detail_publication"}, "order": {"get": "sorting.published_at"}}
-                      },
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "common.status"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "common.actions"}]}
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "bots.detail_post"}, "order": {"get": "sorting.body"}},
+                    {"label": {"t": "bots.source_label"}, "order": {"get": "sorting.source"}},
+                    {"label": {"t": "bots.detail_publication"}, "order": {"get": "sorting.published_at"}},
+                    {"label": {"t": "common.status"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"scope": "col"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -1812,35 +1719,16 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.bot"}, "order": {"get": "sorting.bot"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.source_label"}, "order": {"get": "sorting.source"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.detail_posts"}, "order": {"get": "sorting.body"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "bots.post_scheduled"}, "order": {"get": "sorting.published_at"}}
-                      },
-                      {
-                        "tag": "th",
-                        "attrs": {"scope": "col", "class": "table-actions-cell"},
-                        "children": [{"t": "common.actions"}]
-                      }
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "bots.bot"}, "order": {"get": "sorting.bot"}},
+                    {"label": {"t": "bots.source_label"}, "order": {"get": "sorting.source"}},
+                    {"label": {"t": "bots.detail_posts"}, "order": {"get": "sorting.body"}},
+                    {"label": {"t": "bots.post_scheduled"}, "order": {"get": "sorting.published_at"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"scope": "col", "class": "table-actions-cell"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -2028,8 +1916,7 @@
       }
     },
     "children": [
-      {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": {"get": "filters.q"}}},
-      {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
+      {"component": "ui/filter-state", "data": {"q": {"get": "filters.q"}, "per_page": {"get": "pagination.per_page"}}},
       {
         "component": "ui/select",
         "data": {
@@ -2255,7 +2142,7 @@
       "use": "ui/filter-attributes",
       "data": {
         "url": {"get": "api_url"},
-        "target": {"or": [{"get": "list_target"}, "#bot-detail-posts-list"]},
+        "target": {"or": [{"get": "list_target"}, "#bot-detail-runs-list"]},
         "history": {"get": "history_url"}
       }
     },
@@ -2303,132 +2190,6 @@
       }
     ]
   },
-  "bots/scheduler-run-detail": [
-    {
-      "each": {"get": "item.summary.summary"},
-      "as": "count",
-      "children": [
-        {
-          "tag": "div",
-          "children": [
-            {
-              "lookup": {"get": "_key"},
-              "cases": {
-                "posted": {"t": "bots.run_statuses.posted"},
-                "current": {"t": "bots.run_statuses.current"},
-                "error": {"t": "bots.run_statuses.error"},
-                "skipped": {"t": "bots.run_statuses.skipped"}
-              },
-              "default": ""
-            },
-            ": ",
-            {"get": "count"}
-          ]
-        }
-      ]
-    },
-    {
-      "tag": "details",
-      "attrs": {"class": "disclosure-item"},
-      "when": {"get": "item.summary.skipped_items"},
-      "children": [
-        {
-          "tag": "summary",
-          "attrs": {"class": "disclosure-summary"},
-          "children": [
-            {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": [{"t": "bots.run_statuses.skipped"}]},
-            {"icon": "chevron-down", "class": "icon disclosure-chevron"}
-          ]
-        },
-        {
-          "tag": "div",
-          "attrs": {"class": "disclosure-body stack stack-gap-8"},
-          "children": [
-            {
-              "each": {"get": "item.summary.skipped_items"},
-              "as": "skipped",
-              "children": [
-                {
-                  "tag": "div",
-                  "attrs": {"class": "stack stack-gap-4"},
-                  "children": [
-                    {"tag": "strong", "children": [{"get": "skipped.source_name"}]},
-                    {
-                      "tag": "p",
-                      "attrs": {"class": "m-0"},
-                      "children": [
-                        {
-                          "lookup": {"get": "skipped.code"},
-                          "cases": {
-                            "blocked_url": {
-                              "t": "moderation.messages.blocked_url",
-                              "values": {"host": {"get": "skipped.params.host"}}
-                            },
-                            "status_tag_too_long": {
-                              "t": "account.messages.status_tag_too_long",
-                              "values": {"max": {"get": "skipped.params.max"}}
-                            },
-                            "status_required": {"t": "account.messages.status_required"}
-                          },
-                          "default": {"get": "skipped.code"}
-                        }
-                      ]
-                    },
-                    {
-                      "tag": "code",
-                      "attrs": {"class": "is-resource-text muted"},
-                      "children": [{"get": "skipped.item_hash"}]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "tag": "details",
-      "attrs": {"class": "disclosure-item"},
-      "when": {"get": "item.sources"},
-      "children": [
-        {
-          "tag": "summary",
-          "attrs": {"class": "disclosure-summary"},
-          "children": [
-            {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": [{"t": "bots.sources_title"}]},
-            {"icon": "chevron-down", "class": "icon disclosure-chevron"}
-          ]
-        },
-        {
-          "tag": "div",
-          "attrs": {"class": "disclosure-body stack stack-gap-8"},
-          "children": [
-            {
-              "each": {"get": "item.sources"},
-              "as": "source",
-              "children": [
-                {
-                  "tag": "div",
-                  "attrs": {"class": "stack stack-gap-4"},
-                  "children": [
-                    {"tag": "strong", "children": [{"get": "source.source_name"}]},
-                    {"component": "bots/run-status", "data": {"status": {"get": "source.status"}}},
-                    {
-                      "tag": "p",
-                      "attrs": {"class": "is-resource-text text-danger m-0"},
-                      "when": {"get": "source.error"},
-                      "children": [{"get": "source.error"}]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ],
   "moderation/reports": {
     "tag": "div",
     "attrs": {
@@ -2460,31 +2221,15 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "moderation.reported_content"}, "order": {"get": "sorting.content"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "moderation.report_reason"}, "order": {"get": "sorting.reason"}}
-                      },
-                      {
-                        "component": "ui/sort-column",
-                        "data": {"label": {"t": "common.status"}, "order": {"get": "sorting.status"}}
-                      },
-                      {
-                        "tag": "th",
-                        "attrs": {"class": "table-actions-cell", "scope": "col"},
-                        "children": [{"t": "common.actions"}]
-                      }
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "moderation.reported_content"}, "order": {"get": "sorting.content"}},
+                    {"label": {"t": "moderation.report_reason"}, "order": {"get": "sorting.reason"}},
+                    {"label": {"t": "common.status"}, "order": {"get": "sorting.status"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell", "scope": "col"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -2629,13 +2374,12 @@
   "moderation/filter-form": {
     "tag": "form",
     "attrs": {
-      "class": "stack",
-      "method": "get",
-      "action": {"admin_ref": "social.moderation-reports", "field": "endpoint"},
-      "data-api-method": "GET",
-      "data-ajax-form": "",
-      "data-ajax-target": {"admin_ref": "social.moderation-reports", "field": "target"},
-      "data-history": {"admin_ref": "social.moderation-reports", "field": "path"}
+      "use": "ui/filter-attributes",
+      "data": {
+        "url": {"admin_ref": "social.moderation-reports", "field": "endpoint"},
+        "target": {"admin_ref": "social.moderation-reports", "field": "target"},
+        "history": {"admin_ref": "social.moderation-reports", "field": "path"}
+      }
     },
     "children": [
       {
@@ -2698,23 +2442,16 @@
             "attrs": {"class": "table"},
             "children": [
               {
-                "tag": "thead",
-                "children": [
-                  {
-                    "tag": "tr",
-                    "children": [
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "moderation.reporter"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "moderation.report_reason"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "common.status"}]},
-                      {"tag": "th", "attrs": {"scope": "col"}, "children": [{"t": "common.created"}]},
-                      {
-                        "tag": "th",
-                        "attrs": {"scope": "col", "class": "table-actions-cell"},
-                        "children": [{"t": "common.actions"}]
-                      }
-                    ]
-                  }
-                ]
+                "component": "ui/table-head",
+                "data": {
+                  "columns": [
+                    {"label": {"t": "moderation.reporter"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "moderation.report_reason"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "common.status"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "common.created"}, "attributes": {"scope": "col"}},
+                    {"label": {"t": "common.actions"}, "attributes": {"scope": "col", "class": "table-actions-cell"}}
+                  ]
+                }
               },
               {
                 "tag": "tbody",
@@ -3655,11 +3392,6 @@
     },
     "default": {"t": "public.filter_content"}
   },
-  "status/comment-menu": {
-    "component": "status/menu",
-    "data": {"item": {"get": "item"}, "comment": true, "content_id": {"get": "item.content_id"}},
-    "when": {"eq": [{"get": "submit_controller"}, "social"]}
-  },
   "bots/account-creation-fields": [
     {
       "component": "ui/field",
@@ -3695,8 +3427,7 @@
       }
     },
     "children": [
-      {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": {"get": "filters.q"}}},
-      {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
+      {"component": "ui/filter-state", "data": {"q": {"get": "filters.q"}, "per_page": {"get": "pagination.per_page"}}},
       {"tag": "input", "attrs": {"type": "hidden", "name": "page", "value": "1"}},
       {
         "component": "ui/select",
@@ -3728,8 +3459,7 @@
       }
     },
     "children": [
-      {"tag": "input", "attrs": {"type": "hidden", "name": "q", "value": {"get": "filters.q"}}},
-      {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
+      {"component": "ui/filter-state", "data": {"q": {"get": "filters.q"}, "per_page": {"get": "pagination.per_page"}}},
       {"tag": "input", "attrs": {"type": "hidden", "name": "page", "value": "1"}},
       {
         "component": "ui/select",
@@ -4191,20 +3921,17 @@
                   "attrs": {"class": "table"},
                   "children": [
                     {
-                      "tag": "thead",
-                      "children": [
-                        {
-                          "tag": "tr",
-                          "children": [
-                            {"tag": "th", "children": [{"t": "privacy.reputation"}]},
-                            {"tag": "th", "children": [{"t": "privacy.posts"}]},
-                            {"tag": "th", "children": [{"t": "privacy.comments"}]},
-                            {"tag": "th", "children": [{"t": "privacy.likes"}]},
-                            {"tag": "th", "children": [{"t": "privacy.reports"}]},
-                            {"tag": "th", "children": [{"t": "privacy.searches"}]}
-                          ]
-                        }
-                      ]
+                      "component": "ui/table-head",
+                      "data": {
+                        "columns": [
+                          {"label": {"t": "privacy.reputation"}},
+                          {"label": {"t": "privacy.posts"}},
+                          {"label": {"t": "privacy.comments"}},
+                          {"label": {"t": "privacy.likes"}},
+                          {"label": {"t": "privacy.reports"}},
+                          {"label": {"t": "privacy.searches"}}
+                        ]
+                      }
                     },
                     {
                       "tag": "tbody",
@@ -4618,15 +4345,13 @@
       "class": {"concat": ["status-comment-form", {"if": [{"get": "parent_id"}, " is-reply", ""]}]},
       "method": "post",
       "action": {"concat": [{"get": "api_base"}, "/comments"]},
-      "data-status-form": {"if": [{"get": "submit_controller"}, "", null]},
+      "data-status-form": "",
       "data-status-id": {"get": "content_id"},
       "data-confirm-unsaved": "true",
       "data-confirm-unsaved-title": {"t": "common.unsaved_title"},
       "data-confirm-unsaved-message": {"t": "common.unsaved_message"},
       "data-confirm-unsaved-ok": {"t": "common.leave"},
-      "data-confirm-unsaved-cancel": {"t": "common.stay"},
-      "data-discussion-form": {"if": [{"not": {"get": "submit_controller"}}, "", null]},
-      "data-submit-controller": {"get": "submit_controller"}
+      "data-confirm-unsaved-cancel": {"t": "common.stay"}
     },
     "children": [
       {"csrf": true},
@@ -4727,22 +4452,9 @@
                     "attrs": {"class": "status-comment-heading-time", "datetime": {"get": "item.created_at"}},
                     "children": [{"date": {"get": "item.created_at"}}]
                   },
-                  {"extensions": "publishing/comment-menu"},
                   {
-                    "tag": "a",
-                    "attrs": {
-                      "href": {"concat": [{"get": "api_base"}, "/comments/", {"get": "item.id"}]},
-                      "class": "btn btn-ghost sm",
-                      "data-modal-url": {"concat": [{"get": "api_base"}, "/comments/", {"get": "item.id"}]},
-                      "data-modal-open": {"concat": ["modal-comment-", {"get": "item.id"}]}
-                    },
-                    "when": {
-                      "and": [
-                        {"not": {"get": "submit_controller"}},
-                        {"or": [{"get": "item.capabilities.edit"}, {"get": "item.capabilities.delete"}]}
-                      ]
-                    },
-                    "children": [{"t": "common.edit"}]
+                    "component": "status/menu",
+                    "data": {"item": {"get": "item"}, "comment": true, "content_id": {"get": "item.content_id"}}
                   }
                 ]
               },
@@ -4764,7 +4476,6 @@
                   "comment": true,
                   "content_id": {"get": "item.content_id"},
                   "url": {"concat": [{"get": "api_base"}, "/comments/", {"get": "item.id"}, "/likes/me"]},
-                  "submit_controller": {"get": "submit_controller"},
                   "api_base": {"get": "api_base"},
                   "suggest_url": {"get": "suggest_url"}
                 },
@@ -4802,14 +4513,9 @@
                   "content_id": {"get": "item.content_id"},
                   "parent_id": {"get": "item.id"},
                   "mention": {
-                    "if": [
-                      {"and": [{"get": "reply_mentions"}, {"get": "item.parent_id"}]},
-                      {"concat": ["@", {"get": "item.author.username"}, " "]},
-                      ""
-                    ]
+                    "if": [{"get": "item.parent_id"}, {"concat": ["@", {"get": "item.author.username"}, " "]}, ""]
                   },
                   "viewer": {"get": "viewer"},
-                  "submit_controller": {"get": "submit_controller"},
                   "api_base": {"get": "api_base"},
                   "suggest_url": {"get": "suggest_url"},
                   "constraints": {"get": "constraints"}
@@ -4850,10 +4556,8 @@
                       "show_replies": true,
                       "show_reply_form": {"get": "show_reply_form"},
                       "preview": {"get": "preview"},
-                      "submit_controller": {"get": "submit_controller"},
                       "api_base": {"get": "api_base"},
                       "suggest_url": {"get": "suggest_url"},
-                      "reply_mentions": {"get": "reply_mentions"},
                       "constraints": {"get": "constraints"}
                     }
                   }
@@ -4871,10 +4575,8 @@
       "method": "post",
       "action": {"get": "url"},
       "class": {"if": [{"get": "comment"}, "status-comment-like", null]},
-      "data-status-form": {"if": [{"get": "submit_controller"}, "", null]},
-      "data-status-id": {"get": "content_id"},
-      "data-discussion-form": {"if": [{"not": {"get": "submit_controller"}}, "", null]},
-      "data-submit-controller": {"get": "submit_controller"}
+      "data-status-form": "",
+      "data-status-id": {"get": "content_id"}
     },
     "children": [
       {"csrf": true},
@@ -4940,62 +4642,6 @@
             "children": [{"get": "item.likes_count"}]
           }
         ]
-      }
-    ]
-  },
-  "publishing/discussion": {
-    "tag": "section",
-    "attrs": {
-      "class": "stack stack-gap-16",
-      "data-discussion": "",
-      "data-discussion-id": {"get": "target.id"},
-      "data-discussion-api": {"get": "target.api_url"},
-      "data-discussion-constraints": {"json": {"get": "constraints"}}
-    },
-    "children": [
-      {"tag": "h2", "children": [{"t": "account.status_comments"}]},
-      {
-        "component": "publishing/like",
-        "data": {
-          "item": {"id": {"get": "target.id"}, "liked": {"get": "liked"}, "likes_count": {"get": "likes_count"}},
-          "content_id": {"get": "target.id"},
-          "url": {"concat": [{"get": "target.api_url"}, "/likes/me"]}
-        },
-        "when": {"get": "capabilities.react"}
-      },
-      {
-        "tag": "div",
-        "attrs": {"data-status-comment-list": "", "data-status-id": {"get": "target.id"}},
-        "children": [
-          {
-            "each": {"get": "items"},
-            "as": "item",
-            "children": [
-              {
-                "component": "publishing/comment",
-                "data": {
-                  "item": {"get": "item"},
-                  "viewer": {"get": "viewer"},
-                  "show_replies": true,
-                  "show_reply_form": {"get": "capabilities.comment"},
-                  "api_base": {"get": "target.api_url"},
-                  "reply_mentions": {"get": "reply_mentions"},
-                  "constraints": {"get": "constraints"}
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "component": "publishing/comment-form",
-        "data": {
-          "content_id": {"get": "target.id"},
-          "viewer": {"get": "viewer"},
-          "api_base": {"get": "target.api_url"},
-          "constraints": {"get": "constraints"}
-        },
-        "when": {"get": "capabilities.comment"}
       }
     ]
   },

@@ -15,9 +15,7 @@ final class Module implements \TinyCat\Core\Modules\Module, \TinyCat\Core\Module
     {
         $root = dirname(__DIR__); $migrations = [];
         for ($version = 1; $version <= @@VERSION@@; $version++) { $migrations[] = new \TinyCat\Core\Modules\SchemaMigration($version, '@@ID@@.' . $version, $root . '/migrations/' . $version . '.php'); }
-        return ['@@ID@@' => new \TinyCat\Core\Modules\ModuleSchema(@@VERSION@@, ['@@TABLE@@'], static function (\PDO $pdo) use ($migrations): void {
-            foreach ($migrations as $migration) { $apply = require $migration->file; $apply($pdo); }
-        }, $migrations)];
+        return ['@@ID@@' => new \TinyCat\Core\Modules\ModuleSchema(@@VERSION@@, ['@@TABLE@@'], $migrations)];
     }
 
     public static function contributions(): \TinyCat\Core\Modules\Contributions

@@ -62,15 +62,15 @@ $check(!str_contains($html, '<script>') && str_contains($html, '@author&lt;unsaf
 $check(substr_count($html, 'data-dashboard-widget=') === 3 && !str_contains($html, '<table') && !str_contains($html, 'cache-resets'), 'Dashboard uses shared typed frames and no legacy tables or diagnostics.');
 $check(str_contains($html, '/status/11') && !str_contains($html, 'href="/admin/users"'), 'List items retain canonical links while statistics omit the redundant more button.');
 $check(preg_match('~<a href="/admin/cron\?task=site-health\#modal=scheduler/runs/40"><div class="alert alert-success"~', $html) === 1 && substr_count($html, 'href="/admin/cron?task=site-health#modal=scheduler/runs/40"') === 1, 'Status notice links directly to its owner detail without a duplicate more button.');
-$registries = TinyCat\Core\Modules\Registrations::current();
+$registries = TinyCat\Core\Modules\Resources::registries();
 $calls = 0;
 $hidden = new TinyCat\Core\Modules\DashboardWidget('fixture.hidden', static function () use (&$calls): array { $calls++; return []; }, type: 'list', visible: static fn (): bool => false);
 $failed = new TinyCat\Core\Modules\DashboardWidget('fixture.failed', static function (): array { throw new RuntimeException('Fixture failure'); }, type: 'list');
 $healthy = new TinyCat\Core\Modules\DashboardWidget('fixture.good', static fn (): array => ['items' => array_fill(0, 20, ['label' => 'Good', 'value' => 1])], type: 'metrics');
-TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(widgets: [$hidden, $failed, $healthy])]));
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(widgets: [$hidden, $failed, $healthy])]));
 $models = TinyCat\Core\Ui\Admin\Dashboard::widgets();
 $check($calls === 0 && count($models) === 2 && $models[0]['type'] === 'status' && count($models[1]['data']['items']) === 8, 'Invisible widgets do not load, failures are isolated, and display bounds are enforced.');
-TinyCat\Core\Modules\Registrations::configure($registries);
+TinyCat\Core\Modules\Resources::configureRegistries($registries);
 $loads = [0, 0];
 $groups = [];
 foreach ([0, 1] as $index) {
@@ -78,7 +78,7 @@ foreach ([0, 1] as $index) {
 }
 $groups[] = new TinyCat\Core\Modules\DashboardStats('fixture.hidden', static function (): string { throw new RuntimeException('A hidden group must not resolve its label.'); }, static function () use (&$loads): array { $loads[0]++; return []; }, fields: static fn (): array => [], visible: static fn (): bool => false);
 $groups[] = new TinyCat\Core\Modules\DashboardStats('fixture.badlabel', static function (): string { throw new RuntimeException('Bad owner metadata'); }, static function () use (&$loads): array { $loads[0]++; return []; }, fields: static fn (): array => []);
-TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: $groups)]));
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: $groups)]));
 $check(count(TinyCat\Core\Ui\Admin\Statistics::groups()) === 2 && count(TinyCat\Core\Ui\Admin\Statistics::fieldLookup()) === 2 && $loads === [0, 0], 'Hidden and failed owner metadata is isolated without loading any statistics.');
 $resource = TinyCat\Core\Ui\Admin\Statistics::resource('fixture.group1');
 $check($loads === [0, 1] && $resource['items'] === [['key' => 'fixture.group1.count', 'value' => 7]], 'Only the selected owner loads canonical counts.');
@@ -93,15 +93,15 @@ foreach (range(0, 2) as $index) {
 }
 $manyGroups[] = new TinyCat\Core\Modules\DashboardStats('fixture.broken', static fn (): string => 'Broken', static function (): array { throw new RuntimeException('Failed counts'); }, fields: static fn (): array => []);
 $statsWidget = new TinyCat\Core\Modules\DashboardWidget('fixture.statistics', TinyCat\Core\Ui\Admin\Statistics::widget(...), type: 'metrics');
-TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: $manyGroups, widgets: [$statsWidget])]));
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: $manyGroups, widgets: [$statsWidget])]));
 $aggregate = TinyCat\Core\Ui\Admin\Dashboard::widgets()[0];
 $aggregateHtml = TinyCat\Core\Ui\Components::render('ui/dashboard-widget', ['widget' => $aggregate]);
 $check(count($aggregate['data']['groups']) === 3 && array_map(static fn (array $group): int => count($group['items']), $aggregate['data']['groups']) === [8, 8, 8] && substr_count($aggregateHtml, 'data-widget-metric=') === 24, 'Aggregation bounds each owner independently, retains later owners and isolates a failed count loader.');
-TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: [$manyGroups[3]], widgets: [$statsWidget])]));
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: [$manyGroups[3]], widgets: [$statsWidget])]));
 $check(TinyCat\Core\Ui\Admin\Dashboard::widgets()[0]['type'] === 'status', 'If every count loader fails, the widget reports a failure instead of showing an empty statistics list.');
-TinyCat\Core\Modules\Registrations::configure(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: [$groups[0]])]));
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries(['fixture.owner' => new TinyCat\Core\Modules\Contributions(statistics: [$groups[0]])]));
 $check(count(TinyCat\Core\Ui\Admin\Statistics::widget()['groups']) === 1, 'The widget also works with a single owner and no Social contribution.');
-TinyCat\Core\Modules\Registrations::configure($registries);
+TinyCat\Core\Modules\Resources::configureRegistries($registries);
 $cache = TinyCat\Core\Ui\Admin\Diagnostics::render();
 $check(!str_contains($cache, 'data-dashboard-widget') && str_contains($cache, 'Memcached'), 'Cache services remain outside dashboard widgets.');
 $runtime = ['cache' => ['available' => true, 'driver' => 'memcached'], 'memcached' => ['configured' => true, 'available' => true, 'extension' => true], 'memcachedStats' => ['servers' => 1, 'version' => '1.6', 'uptime' => 120, 'items' => 3, 'bytes' => 1024, 'limit_bytes' => 4096, 'hits' => 9, 'misses' => 1, 'evictions' => 0], 'opcache' => ['enabled' => true, 'resettable' => true], 'opcacheStats' => ['cached_scripts' => 12, 'used_memory' => 2048, 'wasted_memory' => 0, 'hits' => 8, 'misses' => 2], 'opcacheConfig' => ['max_scripts' => 1000, 'memory_bytes' => 8192, 'validate_timestamps' => true, 'revalidate_freq' => 2, 'file_cache' => false]];
