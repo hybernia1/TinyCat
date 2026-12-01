@@ -1,4 +1,5 @@
 import "../../../../Core/Ui/assets/document-navigation.js";
+import "../../../../Core/Ui/assets/content-updates.js";
 import "../../../../Core/Ui/assets/runtime/page-navigation.js";
 import "../../../../Core/Ui/assets/runtime/api-client.js";
 import "../../../../Core/Ui/assets/runtime/component-renderer.js";
@@ -20,11 +21,10 @@ import "../../../../Core/Ui/assets/dialogs.js";
     var active = T.dialog.current(); while (active) { T.dialog.close(active); active = T.dialog.current(); }
     var existing = target.querySelector("[data-public-sidebar-url]");
     if (existing) { sidebar = existing; sidebar.remove(); }
-    T.lifecycle.dispose(target);
     var view = T.components.render("site/public-page", Object.assign({}, data, { csrf: T.api.csrfToken() }));
     var slot = view.querySelector("[data-public-sidebar-slot]");
     if (slot && sidebar && (!window.matchMedia || window.matchMedia("(min-width: 900px)").matches)) { slot.replaceWith(sidebar); sidebar.dataset.publicSidebarUrl = data.sidebar_url; T.site.activateSidebar(sidebar, data.tag); }
-    target.replaceChildren(view); T.document.update(data.document); T.lifecycle.hydrate(target);
+    T.content.replaceChildren(target, view); T.document.update(data.document); T.lifecycle.hydrate(target);
     var searchInput = document.querySelector("[data-global-search-input]");
     if (searchInput) { searchInput.value = ""; }
     if (T.search && T.search.close) { document.querySelectorAll("[data-global-search]").forEach(T.search.close); }

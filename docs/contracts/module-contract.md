@@ -221,7 +221,7 @@ nepotřebuje schéma ani prázdný seznam tabulek. Kolize tabulek a streamů se 
 před registrací první routy, bez SQL a instalačních callbacků. Všechny historické
 streamy Socialu zůstávají zachované.
 
-Modulové PHP API má `coreApi: 2`. `ModuleSchema` deklaruje pouze verzi, tabulky,
+Modulové PHP API má `coreApi: 3`. `ModuleSchema` deklaruje pouze verzi, tabulky,
 historii, volitelnou fresh baseline a `gateRoutes`; instalační callback ani
 `repairOnInstall` neexistují. Archivovanou historii lze zapsat jako uspořádanou
 mapu `ID => checksum`; pořadí určuje původní číselné verze. Spustitelné kroky
@@ -234,7 +234,7 @@ ze snapshotu, nikoli opakovaná doménová oprava při startu instalátoru.
 Core a Social zachovávají dosavadní explicitní readiness hodnotou `false`.
 Interní metadata povinného frameworku zachovávají formát 1 a `coreApi: 1`:
 původní updater je může po výměně souborů znovu číst svými již načtenými třídami.
-Nejde o podporu starého PHP API funkčních modulů; ty loader přijímá pouze s API 2.
+Nejde o podporu starého PHP API funkčních modulů; ty loader přijímá pouze s API 3.
 Podepsaný updater rekonstruuje schémata z ověřených descriptorů a migračních
 souborů, nikoli z providerů již načtených v PHP. Publikované formáty descriptorů,
 ID streamů, verze a checksumy se nemění.

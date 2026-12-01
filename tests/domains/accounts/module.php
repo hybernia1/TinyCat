@@ -55,7 +55,7 @@ $assert($tables === ['ip_action_limits', 'migrations', 'password_reset_tokens', 
 $pdo = \tinycat_test_database($workspace . '/accounts.database.json');
 
 TinyCat\Database\Connection::set($pdo);
-TinyCat\Database\ModuleSchemas::install($pdo, TinyCat\Core\Modules\Distribution::definitions($modules));
+TinyCat\Database\ModuleSchemas::install($pdo, $modules->schemas());
 $insert = $pdo->prepare('INSERT INTO users(username, email, password, role, locale) VALUES (?, ?, ?, ?, ?)');
 foreach ([['Admin', 'admin@example.test', 'admin'], ['Member', 'member@example.test', 'user']] as [$name, $email, $role]) { $insert->execute([$name, $email, password_hash('Secret-123456', PASSWORD_DEFAULT), $role, 'en']); }
 $insert = null;
@@ -65,7 +65,7 @@ TinyCat\Core\Installation\Installer::default_settings(['locale' => 'en']);
 $assert(TinyCat\Core\Settings\Store::setting('site.public_enabled') === false, 'Fresh core-only installation starts without a public website');
 $pdo->exec('DELETE FROM settings');
 TinyCat\Core\Settings\Store::reset();
-TinyCat\Support\Cache::forget('core_autoload_settings');
+TinyCat\Support\Cache::forget('core_autoload_settings_v2');
 $compile = require $workspace . '/tools/assets/compile-assets.php';
 $files = $compile();
 // A framework-only selection still includes identity and security without publication storage.

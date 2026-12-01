@@ -1,6 +1,5 @@
-import "../../../../Core/Ui/assets/runtime/dom-scope.js";
-import "../../../../Core/Ui/assets/runtime/i18n.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
+import "../../../../Core/Ui/assets/runtime/i18n.js";
 import "../../../../Core/Ui/assets/runtime/navigation.js";
 import "./runtime.js";
 import "../../../../Core/Ui/assets/image-selection.js";

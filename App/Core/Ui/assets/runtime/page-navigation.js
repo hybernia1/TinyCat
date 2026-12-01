@@ -1,4 +1,5 @@
 import "./navigation.js";
+import "./request-lifecycle.js";
 import "./lifecycle.js";
 (function () {
   "use strict";
@@ -12,19 +13,19 @@ import "./lifecycle.js";
   }
   async function visitPage(url, restored, replace) {
     window.clearTimeout(scrollTimer); scrollTimer = null;
-    if (pendingPage) { pendingPage.controller.abort(); }
+    if (pendingPage) { T.requests.cancel(pendingPage.target); }
     if (!restored) { saveScroll(); }
     var target = document.querySelector(provider.target);
     if (!target) { window.location[replace ? "replace" : "assign"](url.href); return false; }
-    var request = { controller: new AbortController(), target: target, applying: false }; pendingPage = request;
+    var request = T.requests.begin(target); request.target = target; pendingPage = request;
     target.setAttribute("aria-busy", "true"); target.dataset.navigationBusy = "true";
     try {
       var data = await provider.load(url, request.controller.signal);
-      if (pendingPage !== request || request.controller.signal.aborted || target.isConnected === false) { return false; }
+      if (!request.current() || request.signal.aborted) { return false; }
       var next = new URL(data.url, window.location.href);
       if (next.origin !== window.location.origin || !provider.accepts(next)) { throw new TypeError("Invalid page destination."); }
-      request.applying = true;
-      try { provider.apply(target, data); } finally { request.applying = false; }
+      request.finish();
+      provider.apply(target, data);
       if (!restored) {
         pageIndex++;
         window.history[replace ? "replaceState" : "pushState"]({ pageIndex: pageIndex, scroll: [0, 0] }, "", next.pathname + next.search);
@@ -36,6 +37,7 @@ import "./lifecycle.js";
       if (error.name !== "AbortError" && pendingPage === request && !request.controller.signal.aborted) { window.location[replace ? "replace" : "assign"](url.href); }
       return false;
     } finally {
+      request.finish();
       if (pendingPage === request) { pendingPage = null; target.removeAttribute("aria-busy"); target.removeAttribute("data-navigation-busy"); }
     }
   }
@@ -68,7 +70,5 @@ import "./lifecycle.js";
       if (!provider.accepts(url)) { return; }
       event.preventDefault(); T.navigation.go(url.href);
     }, true);
-  }, dispose: function (root) {
-    if (pendingPage && !pendingPage.applying && (root === pendingPage.target || (root.contains && root.contains(pendingPage.target)))) { pendingPage.controller.abort(); }
   } });
 }());

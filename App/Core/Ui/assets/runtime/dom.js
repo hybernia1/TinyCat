@@ -25,6 +25,12 @@ import "./urls.js";
       if (!target && fallbackSelector) { target = TinyCat.dom.find(fallbackSelector, root); if (target) { target.setAttribute("tabindex", "-1"); } }
       if (target && target.focus) { target.focus(); }
     },
+    includingRoot: function (selector, root) {
+      root = root || document;
+      var nodes = TinyCat.dom.all(selector, root);
+      if (root.matches && root.matches(selector)) nodes.unshift(root);
+      return nodes;
+    },
     find: function (selector, root) { return (root || document).querySelector(selector); },
     all: function (selector, root) { return Array.from((root || document).querySelectorAll(selector)); },
     selectorValue: function (value) {

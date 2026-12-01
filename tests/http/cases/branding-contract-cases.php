@@ -14,6 +14,9 @@ $brandingBody = static function (int $red, int $blue) use ($brandingBoundary): s
     return '--' . $brandingBoundary . "\r\nContent-Disposition: form-data; name=\"_method\"\r\n\r\nPATCH\r\n--" . $brandingBoundary . "\r\nContent-Disposition: form-data; name=\"settings[site.favicon_url]\"\r\n\r\n\r\n--" . $brandingBoundary . "\r\nContent-Disposition: form-data; name=\"settings_files[site.favicon_url]\"; filename=\"same-name.png\"\r\nContent-Type: image/png\r\n\r\n" . $png . "\r\n--" . $brandingBoundary . "--\r\n";
 };
 try {
+    $invalidImage = '--' . $brandingBoundary . "\r\nContent-Disposition: form-data; name=\"_method\"\r\n\r\nPATCH\r\n--" . $brandingBoundary . "\r\nContent-Disposition: form-data; name=\"settings[site.favicon_url]\"\r\n\r\n\r\n--" . $brandingBoundary . "\r\nContent-Disposition: form-data; name=\"settings_files[site.favicon_url]\"; filename=\"bad.png\"\r\nContent-Type: image/png\r\n\r\nnot an image\r\n--" . $brandingBoundary . "--\r\n";
+    [$status] = $request('POST', '/api/settings', $invalidImage, 'admin', $brandingHeaders);
+    $assert($status === 422, 'Invalid branding image input uses the shared rejected-file boundary, not a server error');
     [$status] = $request('POST', '/api/settings', $brandingBody(255, 0), 'admin', $brandingHeaders);
     $firstPath = (string) $brandingDb->query("SELECT setting_value FROM settings WHERE setting_key = 'site.favicon_path'")->fetchColumn(); $brandingPaths[] = $firstPath;
     $firstFile = $root . '/uploads/site/' . $firstPath;

@@ -27,7 +27,7 @@ import "./controller.js";
     var active = /^(security|password|current_password)$/.test(focus) ? "security" : (focus === "email" ? "email" : (focus === "avatar" ? "avatar" : "account"));
     var dialog = U.sectionedDialog(id, "@" + user.username, content, false, active);
     dialog.dataset.accountEditor = "true";
-    U.accountDialogTitle(dialog, user);
+    T.accounts.dialogTitle(dialog, user);
     if (focus) { var field = dialog.querySelector('[name="' + (active === "security" ? "current_password" : focus.replace(/[^a-z_]/g, "")) + '"]'); if (field) { field.autofocus = true; } }
     return dialog;
   }

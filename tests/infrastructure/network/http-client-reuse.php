@@ -7,6 +7,7 @@ namespace TinyCat\Http {
     function dns_get_record(string $host, int $type): array|false { return []; }
     function curl_setopt_array(\CurlHandle $handle, array $options): bool
     {
+        if (($options[CURLOPT_CONNECT_TO] ?? []) !== ['::93.184.216.34:80'] || ($options[CURLOPT_SSL_VERIFYPEER] ?? null) !== true || ($options[CURLOPT_SSL_VERIFYHOST] ?? null) !== 2) { throw new \RuntimeException('cURL must pin the validated destination.'); }
         $options[CURLOPT_CONNECT_TO] = ['batch.example:80:127.0.0.1:' . $GLOBALS['reuseTestPort']];
         $options[CURLOPT_PROXY] = '';
         return \curl_setopt_array($handle, $options);
@@ -20,11 +21,12 @@ namespace {
             $connectionId++;
             stream_set_timeout($socket, 5);
             while (($line = fgets($socket)) !== false) {
-                $probe = '';
+                $probe = ''; $host = '';
                 while (($header = fgets($socket)) !== false && trim($header) !== '') {
+                    if (str_starts_with(strtolower($header), 'host:')) { $host = trim(substr($header, 5)); }
                     if (str_starts_with(strtolower($header), 'x-probe:')) { $probe = trim(substr($header, 8)); }
                 }
-                $body = json_encode(['connection' => $connectionId, 'probe' => $probe]);
+                $body = json_encode(['connection' => $connectionId, 'probe' => $probe, 'host' => $host]);
                 fwrite($socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " . strlen($body) . "\r\nConnection: keep-alive\r\n\r\n" . $body);
             }
             fclose($socket);
@@ -59,6 +61,7 @@ namespace {
         \TinyCat\Http\Client::withConnectionReuse(static function () use ($fetch, $assert): void {
             $first = $fetch(['headers' => ['X-Probe: first']]);
             $second = \TinyCat\Http\Client::withConnectionReuse(static fn (): array => $fetch());
+            $assert($first['host'] === 'batch.example' && $second['host'] === 'batch.example', 'Pinned sockets retain the original HTTP Host.');
             $assert($first['connection'] === $second['connection'], 'Nested batch requests reuse the real TCP connection.');
             $assert($first['probe'] === 'first' && $second['probe'] === '', 'Headers from a previous request never leak into the next.');
             $GLOBALS['reuseTestAddress'] = '127.0.0.1';

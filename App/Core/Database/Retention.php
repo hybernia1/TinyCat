@@ -11,7 +11,7 @@ final class Retention
     /** @param callable(): array<mixed> $parameters */
     public static function task(string $id, string $table, string $where, callable $parameters, int $order): MaintenanceTask
     {
-        $table = Schema::app_sql_identifier($table);
+        $table = \TinyCat\Core\Database\Statements::quote($table);
         $delete = static function (int $batch) use ($table, $where, $parameters): int {
             if ($batch < 1) { throw new \InvalidArgumentException('Retention batch must be positive.'); }
             return Connection::exec('DELETE FROM ' . $table . ' WHERE ' . $where . ' LIMIT ' . $batch, $parameters());

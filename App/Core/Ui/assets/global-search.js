@@ -1,7 +1,7 @@
-import "./runtime/dom-scope.js";
+import "../../Security/assets/index.js";
+import "./runtime/dom.js";
 import "./runtime/deferred-request.js";
 import "./runtime/dates.js";
-import "./runtime/dom.js";
 import "./runtime/api-client.js";
 import "./runtime/i18n.js";
 import "./runtime/lifecycle.js";
@@ -157,7 +157,7 @@ import "./popovers.js";
     messageNode.className = "text-muted";
     messageNode.textContent = message;
     form.appendChild(messageNode);
-    TinyCat.ui.captcha(form, captcha);
+    TinyCat.captcha.refresh(form, captcha);
     var submit = TinyCat.ui.button("common.confirm", { type: "submit", "class": "btn btn-primary" });
     submit.textContent = root.dataset.searchCaptchaSubmit || TinyCat.i18n.t("common.confirm");
     form.appendChild(submit);

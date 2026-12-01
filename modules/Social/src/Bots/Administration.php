@@ -113,7 +113,7 @@ final class Administration
             return self::$filterBotId;
         }
 
-        $id = max(0, (int) \TinyCat\Http\Web::get('bot', 0));
+        $id = max(0, (int) \TinyCat\Http\Request::current()->query('bot', 0));
 
         self::$filterBotId = $id > 0 && (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM users WHERE id = ? AND role = ?', [$id, 'bot']) > 0
             ? $id
@@ -150,20 +150,20 @@ final class Administration
             FROM social_posts c LEFT JOIN bot_source_posts bsp ON bsp.content_id = c.id LEFT JOIN bot_sources bs ON bs.id = bsp.source_id');
         $query->where('c.author_id = ?', $botId);
         $sources = self::sourceChoices($botId);
-        $source = self::sourceFilter(\TinyCat\Http\Web::get('source', ''));
+        $source = self::sourceFilter(\TinyCat\Http\Request::current()->query('source', ''));
         if (!array_key_exists($source, $sources)) { $source = ''; }
         self::filterSource($query, $source);
-        $publication = (string) \TinyCat\Http\Web::get('publication', '');
+        $publication = (string) \TinyCat\Http\Request::current()->query('publication', '');
         $publication = in_array($publication, ['published', 'queued'], true) ? $publication : '';
         if ($publication !== '') { $query->where('c.published_at ' . ($publication === 'published' ? '<=' : '>') . ' ?', \TinyCat\Support\Dates::dateDb()); }
-        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', ''));
+        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
         if ($q !== '') { $query->where("c.body LIKE ? ESCAPE '!'", '%' . \TinyCat\Database\Connection::escapeLike($q) . '%'); }
         $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['posts']);
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $params = ['q' => $q, 'source' => $source, 'publication' => $publication, 'per_page' => $pagination['per_page']] + $sortingState;
         $params['scope'] = 'modal';
         $apiUrl = '/api/social/bots/accounts/' . $botId . '/posts';
-        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['posts'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
+        $items = $query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['posts'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
         $now = \TinyCat\Support\Dates::dateDb();
         $items = array_map(static function (array $post) use ($botId, $now): array {
             $id = (int) $post['id'];
@@ -210,18 +210,18 @@ final class Administration
     {
         $query = new \TinyCat\Database\Query('SELECT br.*, bs.name AS source_name FROM bot_source_runs br INNER JOIN bot_sources bs ON bs.id = br.source_id');
         $query->where('bs.bot_user_id = ?', $botId);
-        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', ''));
+        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
         if ($q !== '') {
             $pattern = '%' . \TinyCat\Database\Connection::escapeLike($q) . '%';
             $query->where("bs.name LIKE ? ESCAPE '!' OR br.error LIKE ? ESCAPE '!'", $pattern, $pattern);
         }
         $sources = self::sourceChoices($botId);
         unset($sources['unknown']);
-        $source = self::sourceFilter(\TinyCat\Http\Web::get('source', ''));
+        $source = self::sourceFilter(\TinyCat\Http\Request::current()->query('source', ''));
         if (!array_key_exists($source, $sources)) { $source = ''; }
         self::filterSource($query, $source);
         $statuses = ['success', 'posted', 'current', 'running', 'error', 'skipped', 'completed', 'interrupted'];
-        $status = (string) \TinyCat\Http\Web::get('status', '');
+        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
         $status = in_array($status, $statuses, true) ? $status : '';
         if ($status !== '') { $query->where('br.status = ?', $status); }
         $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['runs']);
@@ -230,7 +230,7 @@ final class Administration
         $apiUrl = '/api/social/bots/accounts/' . $botId . '/runs';
         $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['runs'], $params, ['endpoint' => $apiUrl, 'path' => false, 'target' => '#bot-detail-runs-list']);
         $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-runs-list', $params, historyPath: false);
-        return ['runs' => Resource::runs($query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['runs'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
+        return ['runs' => Resource::runs($query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['runs'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
             'pagination' => $pagination, 'filters' => $params, 'sources' => $sources, 'statuses' => $statuses, 'sorting' => $sorting,
             'api_url' => $apiUrl, 'history_url' => false, 'list_target' => '#bot-detail-runs-list', 'filter_modal' => 'bot-detail-runs-filter-modal',
             'clear_url' => $apiUrl, 'url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($apiUrl, $params + ['page' => $pagination['page']]), 'navigation' => $navigation];
@@ -368,8 +368,8 @@ final class Administration
      */
     private static function accountFilters(): array
     {
-        $query = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', ''));
-        $status = (string) \TinyCat\Http\Web::get('status', '');
+        $query = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
+        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
 
         return [
             'q' => $query,
@@ -412,7 +412,7 @@ final class Administration
             \TinyCat\Core\Ui\Admin\Views::admin_page(),
             \TinyCat\Core\Ui\Admin\Views::admin_per_page()
         );
-        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['accounts'], $filters))
+        $items = $query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['accounts'], $filters))
             ->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
 
         return [
@@ -544,7 +544,7 @@ final class Administration
     public static function sourcesViewData(): array
     {
         $filterBotId = self::filterId();
-        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', ''));
+        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
         $query = Importer::sourcesQuery($filterBotId > 0 ? $filterBotId : null);
         if ($q !== '') {
             $search = '%' . \TinyCat\Database\Connection::escapeLike($q) . '%';
@@ -555,7 +555,7 @@ final class Administration
         $filters = ['q' => $q, 'bot' => $filterBotId > 0 ? (string) $filterBotId : '', 'per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources']);
         return [
             'bots' => self::bots(), 'filter_bot_id' => $filterBotId, 'filters' => $filters, 'pagination' => $pagination,
-            'sources' => $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORTS['sources']))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all(),
+            'sources' => $query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['sources'], \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources'])))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all(),
             'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['sources'], $filters, $definition),
             'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
         ];

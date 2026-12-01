@@ -41,7 +41,7 @@ class ResizeObserver {
 }
 window.ResizeObserver = ResizeObserver;
 const context = vm.createContext({ window, document, ResizeObserver, URL });
-vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../../App/Core/Ui/assets/runtime/dom-scope.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
+vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../../App/Core/Ui/assets/runtime/dom.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
 for (const file of ["sticky-sidebars", "sidebar-data"]) {
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../../App/Modules/Social/assets/site/" + file + ".js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
 }

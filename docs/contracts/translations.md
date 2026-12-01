@@ -131,9 +131,6 @@ new artifact. The updater deletes the four retired monolithic JSON files.
 Locally selected modules use the same installed build as signed releases.
 Deployment and explicit rebuilding compile in a fresh worker, publishing immutable
 outputs before the manifest. HTTP never upgrades or compiles a generation.
-`PreparedAssets` remains only as a compatibility entry for already-loaded old
-updaters; runtime has no prepared-cache reader or publisher.
-
 Shared deployment cleanup protects the current build and one verified rollback.
 It retires unreferenced generated outputs and recognized legacy `assets` and
 `prepared-assets` cache files immediately, without a separate age-based grace

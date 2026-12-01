@@ -1,4 +1,5 @@
 import "./dialog-history.js";
+import "./runtime/request-lifecycle.js";
 import "./runtime/component-renderer.js";
 import "./runtime/dom.js";
 import "./runtime/api-client.js";
@@ -41,7 +42,7 @@ import "./form-requests.js";
   var qs = TinyCat.dom.find, qsa = TinyCat.dom.all, createElement = TinyCat.dom.create, emit = TinyCat.dom.emit;
   var setLoading = TinyCat.forms.loading;
   var dirtyForms = TinyCat.forms.dirty, resetDiscardedForms = TinyCat.forms.discard;
-  var activeModal = null, modalStack = [], modalPageLock = null, modalCounterId = 0, pending = new Map();
+  var activeModal = null, modalStack = [], modalPageLock = null, modalCounterId = 0;
   function getModal(target) {
     if (!target) {
       return null;
@@ -245,7 +246,7 @@ import "./form-requests.js";
     if (!modal) {
       return;
     }
-    if (pending.has(modal.id)) { pending.get(modal.id).abort(); pending.delete(modal.id); }
+    TinyCat.requests.cancel("dialog:" + modal.id);
 
     dispose = shouldDisposeModal(modal);
     wasActive = modal === activeModal;
@@ -326,8 +327,7 @@ import "./form-requests.js";
     }
     if (modal && !await confirmModalClose(modal)) { throw new DOMException("Dialog replacement cancelled.", "AbortError"); }
 
-    if (pending.has(target)) { pending.get(target).abort(); }
-    var controller = new AbortController(); pending.set(target, controller);
+    var request = TinyCat.requests.begin("dialog:" + target), controller = request.controller;
     var changedDuringRead = false, replacementEvents = ["input", "change", "submit", "tinycat:tab"];
     function changed() { changedDuringRead = true; controller.abort(); }
     if (modal) replacementEvents.forEach(function (name) { modal.addEventListener(name, changed); });
@@ -336,7 +336,7 @@ import "./form-requests.js";
       if (!controller.signal.aborted && TinyCat.deferred) { await TinyCat.deferred.resource(address); }
     }
     finally {
-      if (pending.get(target) === controller) { pending.delete(target); }
+      request.finish();
       if (modal) replacementEvents.forEach(function (name) { modal.removeEventListener(name, changed); });
     }
     if (controller.signal.aborted) { throw new DOMException("Dialog request cancelled.", "AbortError"); }
@@ -379,7 +379,7 @@ import "./form-requests.js";
 
     return modal;
   }
-  TinyCat.dialog.cancelPending = function () { pending.forEach(function (controller) { controller.abort(); }); pending.clear(); };
+  TinyCat.dialog.cancelPending = function () { TinyCat.requests.cancelAll("dialog:"); };
   TinyCat.dialog.openResource = async function (id, url, options) {
     options = options || {};
     var previous = getModal(id), opener = previous && previous.__tinycatPreviousFocus;

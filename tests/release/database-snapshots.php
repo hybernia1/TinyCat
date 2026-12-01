@@ -29,6 +29,14 @@ $exercise = static function (PDO $pdo, string $driver, string $target) use ($ass
         for ($id = 1; $id <= 601; $id++) { $insert->execute([$id, str_repeat('row-' . $id . ';', 64)]); }
         $pdo->commit();
 
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
+    try {
+        foreach (['write', 'restore'] as $operation) {
+            try { Snapshots::$operation($pdo, $target); throw new LogicException('Unsafe snapshot connection was accepted.'); }
+            catch (RuntimeException $error) { $assert(str_contains($error->getMessage(), 'PDO exceptions') && !is_file($target . '/database.sql') && !is_file($target . '/database.index.jsonl') && (int) $pdo->query('SELECT COUNT(*) FROM parents')->fetchColumn() === 1, 'Unsafe PDO mode is rejected before snapshot files or restore DDL: ' . $operation); }
+        }
+    } finally { $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); }
+
     $identity = Snapshots::identity($pdo);
     $buffered = $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
     $originalMask = umask(0000);

@@ -76,7 +76,7 @@ final class Pages
         if (in_array($mode, ['login', 'register'], true) && Authentication::authCheck()) {
             Web::redirect(Login::auth_redirect_after_login(Authentication::auth(), $next));
         }
-        $token = $mode === 'recovery' ? trim((string) Web::get('token', '')) : '';
+        $token = $mode === 'recovery' ? trim((string) \TinyCat\Http\Request::current()->query('token', '')) : '';
         if ($token !== '') { $mode = 'reset'; }
         $path = in_array($mode, ['recovery', 'reset'], true) ? '/recovery' : '/' . $mode;
         $title = Localization::t(in_array($mode, ['recovery', 'reset'], true) ? 'auth.recovery_title' : 'auth.' . $mode . '_title');

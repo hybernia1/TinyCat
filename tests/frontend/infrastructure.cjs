@@ -49,7 +49,7 @@ const context = vm.createContext({ window, document, URL, Headers, FormData: Tes
 const coreAssets = JSON.parse(require("node:child_process").execFileSync(process.env.TINYCAT_TEST_PHP || "php", [path.join(root, "tests/presentation/fixtures/asset-graph-fixture.php"), "--core"], { encoding: "utf8", maxBuffer: 8e6 }));
 for (const asset of coreAssets) vm.runInContext(asset.source, context, { filename: asset.path });
 vm.runInContext(fs.readFileSync(path.join(root, "App/Core/Ui/assets/list-navigation.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
-for (const file of ['runtime/dom-scope.js', 'descriptions.js']) vm.runInContext(fs.readFileSync(path.join(root, 'App/Core/Ui/assets', file), 'utf8').replace(/^import .*;\r?\n/gm, ''), context);
+for (const file of ['runtime/dom.js', 'descriptions.js']) vm.runInContext(fs.readFileSync(path.join(root, 'App/Core/Ui/assets', file), 'utf8').replace(/^import .*;\r?\n/gm, ''), context);
 window.TinyCat.components.register(definitions);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 

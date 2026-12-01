@@ -33,6 +33,9 @@ import "./runtime/dom.js";
       if (!doc[entry[0]]) return;
       var link = document.createElement("link"); link.rel = "alternate"; link.type = entry[1]; link.href = doc[entry[0]]; document.head.appendChild(link);
     });
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach(function (node) { node.remove(); });
+    (doc.alternatives || []).forEach(function (item) { var link = document.createElement("link"); link.rel = "alternate"; link.hreflang = item.language; link.href = item.url; document.head.appendChild(link); });
+    ["prev", "next"].forEach(function (rel) { if (doc[rel]) { var link = document.createElement("link"); link.rel = rel; link.href = doc[rel]; document.head.appendChild(link); } });
     if (doc.rss) { var link = document.createElement("link"); link.rel = "alternate"; link.type = "application/rss+xml"; link.href = doc.rss; link.title = doc.title; document.head.appendChild(link); }
     if (doc.jsonld) { var schema = document.createElement("script"); schema.type = "application/ld+json"; schema.textContent = JSON.stringify(doc.jsonld); document.head.appendChild(schema); }
   }

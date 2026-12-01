@@ -5,9 +5,12 @@ namespace TinyCat\Core\Tasks;
 use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
 
 /** Current execution storage and immutable signed migration history. */
-final class Schema
+final class Schema implements \TinyCat\Core\Modules\ProvidesSchemas
 {
     public const OWNER = 'tinycat.support';
+
+    /** Provider entry prepared by the bridge; registration switches in its successor. */
+    public static function schemas(): array { return [self::OWNER => self::schema()]; }
 
     public static function schema(?string $root = null): ModuleSchema
     {

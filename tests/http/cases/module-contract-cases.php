@@ -118,7 +118,7 @@ foreach (['/admin/users' => 'modal-users-creation', '/admin/social/bots/accounts
 }
 [$status] = $request('GET', '/api/updates/release-notes', null, 'admin');
 $assert($status === 404, 'Missing release notes return a normal resource 404 without fetching remote releases.');
-$seed->exec("INSERT INTO settings (setting_key, setting_value, setting_type, setting_group) VALUES ('email.smtp', '{\"password\":\"fixture-secret\"}', 'json', 'email')");
+$seed->exec("INSERT INTO settings (setting_key, setting_value, setting_type, setting_group, autoload) VALUES ('email.smtp', '{\"password\":\"fixture-secret\"}', 'json', 'email', 0)");
 [$status, $payload] = $request('GET', '/api/settings?view=html', null, 'admin');
 $assert($status === 200 && !str_contains(json_encode($payload), 'fixture-secret'), 'Settings resources never disclose SMTP passwords.');
 $pure($payload);

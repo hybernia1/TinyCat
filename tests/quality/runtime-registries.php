@@ -195,7 +195,7 @@ $assert(Resources::fingerprint([]) !== $fingerprint && Resources::fingerprint() 
 $temporary = \TinyCat\Tools\Workspace::directory('tests/tmp') . '/registry-provider-' . bin2hex(random_bytes(6));
 mkdir($temporary . '/App/Modules/RegistryFixture/src', 0700, true);
 copy($root . '/tests/fixtures/modules/registry-provider.php', $temporary . '/App/Modules/RegistryFixture/src/Module.php');
-file_put_contents($temporary . '/App/Modules/RegistryFixture/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.provider', 'httpNamespace' => 'registry-fixture', 'namespace' => 'TinyCat\\RegistryFixture\\', 'providers' => ['routes', 'contributions']], JSON_THROW_ON_ERROR));
+file_put_contents($temporary . '/App/Modules/RegistryFixture/module.json', json_encode(['format' => 2, 'coreApi' => 3, 'id' => 'fixture.provider', 'httpNamespace' => 'registry-fixture', 'namespace' => 'TinyCat\\RegistryFixture\\', 'providers' => ['routes', 'contributions']], JSON_THROW_ON_ERROR));
 try {
     $fixture = Loader::fromSelection($temporary, ['fixture.provider' => 'App/Modules/RegistryFixture/module.json']);
     $selection = new Catalog([$fixture->catalog->get('fixture.provider')]);

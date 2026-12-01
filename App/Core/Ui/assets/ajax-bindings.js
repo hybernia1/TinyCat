@@ -1,3 +1,4 @@
+import "../../Security/assets/index.js";
 import "./list-navigation.js";
 import "./runtime/request-lifecycle.js";
 import "./runtime/dom.js";
@@ -32,7 +33,7 @@ import "./toasts.js";
   var confirmAction = TinyCat.actions.confirm;
   function refreshFormCaptcha(form, data) {
     var details = resultErrorDetails(data);
-    if (details.captcha) { TinyCat.ui.captcha(form, details.captcha); }
+    if (details.captcha) { TinyCat.captcha.refresh(form, details.captcha); }
   }
   async function handleResult(source, data, target) {
     var payload = data.data;

@@ -17,7 +17,6 @@ if (!defined('TINYCAT')) {
  */
 final class Minifier
 {
-    public const array ASSET_TYPES = ['css', 'js', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'woff', 'woff2', 'ttf', 'otf'];
     public static function minifyCss(string $source): string
     {
         $source = self::stripBlockComments($source);
@@ -71,6 +70,7 @@ final class Minifier
         return trim($output);
     }
 
+    /** Class syntax is kept intact: recognizing its slash contexts requires a parser. */
     public static function minifyJavaScript(string $source): string
     {
         $tokens = self::tokenizeJavaScript($source);
@@ -198,11 +198,15 @@ final class Minifier
                 }
 
                 $value = substr($source, $start, $index - $start);
+                $property = $previous !== null && in_array($previous['value'], ['.', '?.'], true);
+                // Class bodies need grammatical context, not a slash heuristic. Keep
+                // these sources intact rather than changing a valid regular expression.
+                if ($value === 'class' && !$property) { return [self::javascriptToken('template', $source, false)]; }
                 $token = self::javascriptToken('identifier', $value, $lineBreak);
                 $tokens[] = $token;
                 $previous = $token;
                 $lineBreak = false;
-                $canStartRegex = in_array($value, [
+                $canStartRegex = !$property && in_array($value, [
                     'await', 'case', 'delete', 'do', 'else', 'extends', 'in', 'instanceof',
                     'new', 'of', 'return', 'throw', 'typeof', 'void', 'yield',
                 ], true);
@@ -361,6 +365,7 @@ final class Minifier
         $length = strlen($source);
         $expressionDepth = 0;
         $canStartRegex = true;
+        $property = false;
 
         while ($index < $length) {
             $char = $source[$index];
@@ -431,10 +436,12 @@ final class Minifier
                     $index++;
                 }
                 $identifier = substr($source, $identifierStart, $index - $identifierStart);
-                $canStartRegex = in_array($identifier, [
+                if ($identifier === 'class' && !$property) { $index = $length; return substr($source, $start); }
+                $canStartRegex = !$property && in_array($identifier, [
                     'await', 'case', 'delete', 'do', 'else', 'extends', 'in', 'instanceof',
                     'new', 'of', 'return', 'throw', 'typeof', 'void', 'yield',
                 ], true);
+                $property = false;
                 continue;
             }
 
@@ -459,6 +466,7 @@ final class Minifier
             }
 
             $punctuator = self::readJavaScriptPunctuator($source, $index);
+            $property = in_array($punctuator, ['.', '?.'], true);
             $canStartRegex = !in_array($punctuator, [')', ']', '}', '++', '--', '.', '?.'], true);
             continue;
         }
@@ -666,31 +674,29 @@ final class Minifier
             return '';
         }
 
+        // Quoted attributes are opaque. Only whitespace-only text between tags
+        // may be collapsed; protected content never goes through placeholders.
+        $parts = preg_split('~(<!--[\s\S]*?-->|<(?:[^<>"\']++|"[^"]*"|\'[^\']*\')*>)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) { return $html; }
         $protected = [];
-        $html = (string) preg_replace_callback(
-            '~<(pre|textarea|script|style|template)\b[^>]*>.*?</\1\s*>~is',
-            static function (array $matches) use (&$protected): string {
-                $key = "\x1ATINYCAT_RAW_" . count($protected) . "\x1A";
-                $protected[$key] = $matches[0];
-                return $key;
-            },
-            $html
-        );
-
-        $html = (string) preg_replace_callback(
-            '~<!--[\s\S]*?-->~',
-            static function (array $matches): string {
-                $comment = $matches[0];
-                return preg_match('/^<!--\s*\[if\b/i', $comment) === 1 || str_starts_with($comment, '<!--!')
-                    ? $comment
-                    : '';
-            },
-            $html
-        );
-        $html = (string) preg_replace('/>\s+</u', '> <', $html);
-        $html = trim($html);
-
-        return $protected === [] ? $html : strtr($html, $protected);
+        $output = '';
+        foreach ($parts as $index => $part) {
+            $tag = $index % 2 !== 0;
+            if ($protected === []) {
+                if ($tag && str_starts_with($part, '<!--') && preg_match('/^<!--\s*\[if\b/i', $part) !== 1 && !str_starts_with($part, '<!--!')) { continue; }
+                if (!$tag && $part !== '' && strspn($part, " \t\r\n\f") === strlen($part)) { $part = ' '; }
+            }
+            $output .= $part;
+            if (!$tag || preg_match('~^<(/?)(pre|textarea|script|style|template)\b~i', $part, $match) !== 1) { continue; }
+            $name = strtolower($match[2]);
+            $current = $protected === [] ? null : $protected[array_key_last($protected)];
+            if ($match[1] === '/') {
+                if ($name === $current) { array_pop($protected); }
+            } elseif (!in_array($current, ['script', 'style', 'textarea'], true)) {
+                $protected[] = $name;
+            }
+        }
+        return trim($output);
     }
 
     private static function stripBlockComments(string $source): string
@@ -737,7 +743,11 @@ final class Minifier
                 if (str_starts_with($comment, '/*!')) {
                     $output .= $comment;
                 } else {
-                    $output .= ' ';
+                    // A CSS comment is not a descendant combinator. Retain an
+                    // empty comment only where deleting it could join tokens.
+                    $before = $output === '' ? '' : $output[strlen($output) - 1];
+                    $after = $source[$end + 2] ?? '';
+                    if ($before !== '' && $after !== '' && !str_contains(" \t\r\n\v\f", $before) && !str_contains(" \t\r\n\v\f", $after)) { $output .= '/**/'; }
                 }
 
                 $index = $end + 1;
@@ -759,7 +769,7 @@ final class Minifier
         $previous = $output[strlen($output) - 1];
 
         return !str_contains('{}:;,>~(', $previous)
-            && !str_contains('{}:;,>~)', $next);
+            && !str_contains('{};,>~)', $next);
     }
 
 

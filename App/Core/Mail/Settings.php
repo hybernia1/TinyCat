@@ -15,8 +15,8 @@ final class Settings
                 'label' => ['t' => 'settings.sections.email'],
                 'icon' => 'mail',
                 'fields' => [
-                    ['key' => 'email.smtp', 'label' => ['t' => 'settings.fields.smtp'], 'type' => 'email_smtp', 'default' => \TinyCat\Core\Mail\Smtp::email_smtp_default_config(), 'span' => true, 'fields' => self::smtpFields(), 'normalize' => self::normalizeSmtp(...)],
-                    ['key' => 'email.templates', 'label' => ['t' => 'settings.fields.email_templates'], 'type' => 'email_templates', 'default' => \TinyCat\Core\Mail\Templates::email_template_default_states(), 'options' => array_combine(Templates::email_template_keys(), Templates::email_template_keys()), 'normalize' => self::normalizeTemplates(...), 'span' => true],
+                    ['key' => 'email.smtp', 'label' => ['t' => 'settings.fields.smtp'], 'type' => 'group', 'default' => \TinyCat\Core\Mail\Smtp::email_smtp_default_config(), 'span' => true, 'fields' => self::smtpFields()],
+                    ['key' => 'email.templates', 'label' => ['t' => 'settings.fields.email_templates'], 'type' => 'flags', 'default' => \TinyCat\Core\Mail\Templates::email_template_default_states(), 'options' => array_combine(Templates::email_template_keys(), Templates::email_template_keys()), 'span' => true],
                 ],
         ];
     }
@@ -35,36 +35,8 @@ final class Settings
             $fields[] = ['key' => $key, 'type' => $type, 'default' => $defaults[$key], 'max' => $max, 'min' => 1,
                 'optional' => $key !== 'port', 'label' => ['t' => 'settings.fields.' . $label]];
         }
+        $fields[4]['normalize'] = static fn (string $value): array => [strtolower($value), 'string'];
         return $fields;
     }
 
-    /** @return array{array<string, mixed>, string} */
-    private static function normalizeSmtp(mixed $raw): array
-    {
-        if (!is_array($raw)) { throw new \InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
-        $current = Smtp::email_smtp_config();
-        $value = [];
-        if (array_diff(array_keys($raw), array_column(self::smtpFields(), 'key')) !== []) { throw new \InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
-        foreach (self::smtpFields() as $field) {
-            $key = $field['key'];
-            if (!array_key_exists($key, $raw)) { $value[$key] = $current[$key]; continue; }
-            if ($key === 'password' && $raw[$key] === '') { $value[$key] = $current[$key]; continue; }
-            $value[$key] = \TinyCat\Core\Settings\Administration::tc_admin_settings_value_from_post($field, $raw)[0];
-        }
-        $value['encryption'] = strtolower($value['encryption']);
-        return [$value, 'json'];
-    }
-
-    /** @return array{array<string, bool>, string} */
-    private static function normalizeTemplates(mixed $raw): array
-    {
-        if (!is_array($raw)) { throw new \InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
-        $value = [];
-        foreach ($raw as $key => $item) {
-            if ($key === '_present' && $item === '1') { continue; }
-            if (!in_array($key, Templates::email_template_keys(), true) || !in_array($item, [true, false, 0, 1, '0', '1', 'on', 'off'], true)) { throw new \InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
-        }
-        foreach (Templates::email_template_keys() as $key) { $value[$key] = isset($raw[$key]) && in_array($raw[$key], [true, 1, '1', 'on'], true); }
-        return [$value, 'json'];
-    }
 }

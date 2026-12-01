@@ -10,7 +10,6 @@ use TinyCat\Social\Posts\Links;
 
 use TinyCat\Database\Connection;
 use TinyCat\Http\Document;
-use TinyCat\Http\Web;
 use TinyCat\Core\Ui\Site as Presentation;
 use TinyCat\Support\Assets;
 use TinyCat\Support\Dates;
@@ -36,7 +35,7 @@ final class Embed
 
     private static function dimension(string $name, int $default): ?int
     {
-        $value = Web::get($name, $default);
+        $value = \TinyCat\Http\Request::current()->query($name, $default);
         $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         return $number === false ? null : min($default, $number);
     }
@@ -174,7 +173,7 @@ final class Embed
             'author' => (string) $item['author_name'], 'url' => \TinyCat\Http\LocalUrls::absolute('/status/' . $id),
             'siteName' => Presentation::site_name(),
             'card' => self::card($item, $media),
-            'cardStyles' => \TinyCat\Support\ClientAssets::styles('/status'),
+            'cardStyles' => \TinyCat\Support\CompiledAssets::styles('/status'),
             'styleUrl' => Assets::asset('App/Modules/Social/assets/embed/embed.css'), 'scriptUrl' => Assets::asset('App/Modules/Social/assets/embed/embed-frame.js'),
             'share' => $share, 'maxHeight' => $height,
             'code' => self::code($item),

@@ -39,43 +39,6 @@ final class View
         return $output;
     }
 
-    /**
-     * @param array<mixed> $data
-     */
-    public static function layout(string $template, array $data = [], mixed $content = null, ?string $directory = null): void
-    {
-        if ($content !== null) {
-            $data['content'] = is_callable($content) ? self::capture($content) : \TinyCat\Support\Values::string($content);
-        }
-
-        $output = self::render($template, $data, $directory);
-
-        if ((bool) \TinyCat\Core\Runtime\Startup::option('performance.minify_html', false)) {
-            $output = \TinyCat\Support\Minifier::minifyHtml($output);
-        }
-
-        echo $output;
-    }
-
-    public static function capture(callable $callback): string
-    {
-        ob_start();
-
-        try {
-            $result = $callback();
-            $output = (string) ob_get_clean();
-        } catch (Throwable $exception) {
-            ob_end_clean();
-            throw $exception;
-        }
-
-        if ($result !== null) {
-            $output .= \TinyCat\Support\Values::string($result);
-        }
-
-        return $output;
-    }
-
     private static function templateFile(string $template, string $directory): ?string
     {
         $public = realpath($directory);

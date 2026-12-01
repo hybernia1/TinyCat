@@ -23,7 +23,18 @@ if (preg_match('~^/assets/build/[A-Za-z0-9_-]+[.][a-f0-9]{24}[.]svg$~D', $assetP
     header('Content-Type: image/svg+xml'); readfile(dirname(__DIR__, 3) . $assetPath); return;
 }
 
-$database = \tinycat_test_database_as(TinyCatTestLockPDO::class, (string) getenv('TINYCAT_API_TEST_DATABASE'));
+final class SettingsContractPDO extends TinyCatTestLockPDO
+{
+    public function commit(): bool
+    {
+        if (($_SERVER['HTTP_X_TEST_SETTINGS_COMMIT_FAILURE'] ?? '') === '1') {
+            \TinyCat\Database\Transactions::afterCommit(static function (): void { throw new RuntimeException('PRIVATE_SETTINGS_EFFECT_FAILURE'); });
+        }
+        return parent::commit();
+    }
+}
+
+$database = \tinycat_test_database_as(SettingsContractPDO::class, (string) getenv('TINYCAT_API_TEST_DATABASE'));
 $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $database->advisoryLock = static fn (): int => (int) ($_SERVER['HTTP_X_TEST_SCHEDULER_LOCK'] ?? 1);
 $database->advisoryRelease = static fn (): int => 1;
@@ -31,6 +42,7 @@ $database->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 \TinyCat\Core\Settings\Store::reset(); \TinyCat\Support\Localization::reset(); \TinyCat\Core\Identity\Authentication::reset(); \TinyCat\Database\Connection::set($database);
 \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration([
     'app' => ['debug' => false, 'url' => 'http://localhost'],
+    'http' => ['trusted_proxies' => ['127.0.0.1', '::1']],
     'health' => ['http' => ['enabled' => false]],
     'i18n' => ['locale' => 'en'],
     'database' => ['driver' => 'mysql'],
@@ -39,12 +51,8 @@ $database->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     'auth' => ['registration' => ['enabled' => true, 'auto_approve' => true]],
     'datetime' => ['timezone' => 'UTC'],
 ]));
-// Isolate this server from the workspace's persistent autoload-settings cache.
-$settings = [];
-foreach ($database->query('SELECT setting_key, setting_value, setting_type FROM settings')->fetchAll() as $setting) {
-    $settings[$setting['setting_key']] = $setting['setting_type'] === 'bool' ? $setting['setting_value'] === '1' : $setting['setting_value'];
-}
-(new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, $settings);
+// Fixture SQL writes bypass the runtime setter; each request reads their current state.
+\TinyCat\Support\Cache::forget('core_autoload_settings_v2');
 if (($_SERVER['HTTP_X_TEST_CAPTCHA'] ?? '') === '1') {
     $configuration = \TinyCat\Support\Config::get();
     $configuration['security']['captcha'] = ['enabled' => true, 'provider' => 'turnstile', 'site_key' => 'test_public_key', 'secret_key' => 'test_private_key'];

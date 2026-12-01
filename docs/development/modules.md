@@ -179,3 +179,16 @@ Výběr spouštěj přes [existující runnery](../../tests/README.md), napřík
 Rozsah určují dotčení konzumenti podle [pravidel ověření](../../AGENTS.md#ověření);
 plný `composer preflight` patří pouze změnám, jejichž integrační dopad nelze
 pokrýt vymezenými kontrolami.
+
+## HTTP transport boundaries
+
+HTTP uses native TLS information by default. A reverse proxy may supply
+`X-Forwarded-Proto: https` only when its exact peer IP is listed in the pure
+configuration `http.trusted_proxies` (an array of IPv4/IPv6 addresses, no wildcards).
+The proxy must replace client-supplied forwarding headers. Site URL configuration
+does not establish transport security.
+
+Remote HTTP transfers pin the connection to an address from the validated DNS
+snapshot for each destination. Redirects repeat the same policy. TLS and Host
+continue to use the original hostname; the remote client does not use ambient
+HTTP proxies. Self-monitoring retains its separate configured-site policy.

@@ -35,7 +35,7 @@ final class Information
     }
     public static function privacy(): void
     {
-        $siteName = Site::site_name(); $siteCaptchaEnabled = Site::site_captcha_enabled(); $siteGoogleAnalyticsConfigured = Site::site_google_analytics_configured();
+        $siteName = Site::site_name(); $siteCaptchaEnabled = \TinyCat\Core\Security\Captcha::isActive(); $siteGoogleAnalyticsConfigured = (Site::analyticsId() !== '');
         $sections = new Markup(self::sections('privacy'));
         $url = \TinyCat\Http\LocalUrls::absolute(\TinyCat\Http\LocaleRouting::url('/privacy'));
         Page::render(['title' => Localization::t('privacy.title'), 'current' => '/privacy', 'public' => true, 'surface' => PublicWeb::enabled() ? 'public' : 'access', 'asset_path' => PublicWeb::enabled() ? '/privacy' : '/access/privacy', 'meta' => [

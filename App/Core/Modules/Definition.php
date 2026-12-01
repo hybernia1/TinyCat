@@ -71,7 +71,7 @@ final readonly class Definition
         if (array_diff(array_keys(get_object_vars($data)), $allowed) !== []) {
             throw new InvalidArgumentException('Unknown module metadata field.');
         }
-        if (($data->format ?? null) !== ($manifest === null ? 1 : 2) || ($data->coreApi ?? null) !== ($manifest === null ? 1 : 2)) {
+        if (($data->format ?? null) !== ($manifest === null ? 1 : 2) || ($data->coreApi ?? null) !== ($manifest === null ? 1 : 3)) {
             throw new InvalidArgumentException('Unsupported module format or core API.');
         }
         if (isset($data->development) && !is_bool($data->development)) { throw new InvalidArgumentException('Invalid development module flag.'); }

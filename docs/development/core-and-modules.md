@@ -200,3 +200,16 @@ Katalogy časových nastavení vlastní `Settings/Sections`, převody `Support/D
 Diagnostiku a reset OPcache vlastní `Runtime/Debug`; provozní použití popisuje
 [debugging](../operations/debugging.md). Identitu sestavy a úklid assetů popisuje
 [storage](storage.md#generated-assets).
+
+## Sestaven? sch?mat a instalace bal??k?
+
+Distribu?n? v?b?r pou??v? pouze cesty k manifest?m; PHP n?zev t??dy nen?
+alternativn? registrace. `Providers::schemaPlan()` spole?n? ov??uje sch?mata
+a jejich vlastn?ky. ?sp??n? v?sledek se sd?l? pouze uvnit? startup scope
+a p?i stejn? revizi v?b?ru; samostatn? operace znovu ov??uje aktu?ln? zdroje.
+Historick? registrace streamu `tinycat.support` z?st?v? zachovan? tak? pro
+updater s p?vodn? t??dou sch?matu ji? na?tenou v pam?ti.
+
+Instalace z podepsan?ho katalogu p?ed? ov??enou identitu vyd?n? p??mo
+instal?toru bal??ku. ZIP se p?iprav? jednou a jeho identita se porovn? p?ed
+zm?nou instalace. Kontrola revize pod deployment z?mkem z?st?v? povinn?.

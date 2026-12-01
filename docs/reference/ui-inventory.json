@@ -2874,8 +2874,6 @@
     "App/Core/Ui/assets/styles/load-more.css",
     "App/Core/Ui/assets/styles/loading.css",
     "App/Core/Ui/assets/styles/mobile-inputs-and-dialogs.css",
-    "App/Core/Ui/assets/styles/modal-confirm-buttons.css",
-    "App/Core/Ui/assets/styles/modal-layout.css",
     "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
     "App/Core/Ui/assets/styles/modal.css",
     "App/Core/Ui/assets/styles/nav-badge.css",
@@ -4311,17 +4309,17 @@
         "selector": ".load-more > .btn"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-confirm-buttons.css",
-        "line": 5,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
-      },
-      {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 2,
         "context": [
           "@media (min-width: 900px)"
         ],
+        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 160,
+        "context": [],
         "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
       },
       {
@@ -6235,30 +6233,6 @@
         "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel > .modal-body"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-confirm-buttons.css",
-        "line": 1,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-confirm-buttons.css",
-        "line": 5,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 1,
-        "context": [],
-        "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 93,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] > .modal-panel"
-      },
-      {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 2,
         "context": [
@@ -6309,6 +6283,30 @@
         "line": 44,
         "context": [],
         "selector": ".modal[data-modal-size=\"reading\"] > .modal-panel"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 52,
+        "context": [],
+        "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 144,
+        "context": [],
+        "selector": ".modal[data-modal-kind=\"confirm\"] > .modal-panel"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 156,
+        "context": [],
+        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 160,
+        "context": [],
+        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
       }
     ],
     "modal-backdrop": [
@@ -6345,87 +6343,51 @@
         "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel > .modal-body"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 11,
-        "context": [],
-        "selector": ".modal-body"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 45,
-        "context": [],
-        "selector": ".modal-body"
-      },
-      {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 13,
         "context": [
           "@media (min-width: 900px)"
         ],
         "selector": ".modal-body"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 62,
+        "context": [],
+        "selector": ".modal-body"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 96,
+        "context": [],
+        "selector": ".modal-body"
       }
     ],
     "modal-confirm-message": [
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 99,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 150,
         "context": [],
         "selector": ".modal-confirm-message"
       }
     ],
     "modal-editor-actions": [
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 80,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 131,
         "context": [],
         "selector": ".modal-editor-actions"
       }
     ],
     "modal-editor-destructive": [
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 85,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 136,
         "context": [],
         "selector": ".modal-editor-destructive"
       }
     ],
     "modal-footer": [
-      {
-        "source": "App/Core/Ui/assets/styles/modal-confirm-buttons.css",
-        "line": 1,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-confirm-buttons.css",
-        "line": 5,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 11,
-        "context": [],
-        "selector": ".modal-footer"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 64,
-        "context": [],
-        "selector": ".modal-footer"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 74,
-        "context": [],
-        "selector": ".modal-footer > .pagination"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 89,
-        "context": [],
-        "selector": ".modal-footer[hidden]"
-      },
       {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 2,
@@ -6441,27 +6403,63 @@
           "@media (min-width: 900px)"
         ],
         "selector": ".modal-footer"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 62,
+        "context": [],
+        "selector": ".modal-footer"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 115,
+        "context": [],
+        "selector": ".modal-footer"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 125,
+        "context": [],
+        "selector": ".modal-footer > .pagination"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 140,
+        "context": [],
+        "selector": ".modal-footer[hidden]"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 156,
+        "context": [],
+        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 160,
+        "context": [],
+        "selector": ".modal[data-modal-kind=\"confirm\"] .modal-footer .btn"
       }
     ],
     "modal-header": [
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 11,
-        "context": [],
-        "selector": ".modal-header"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 53,
-        "context": [],
-        "selector": ".modal-header"
-      },
       {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 13,
         "context": [
           "@media (min-width: 900px)"
         ],
+        "selector": ".modal-header"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 62,
+        "context": [],
+        "selector": ".modal-header"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 104,
+        "context": [],
         "selector": ".modal-header"
       }
     ],
@@ -6515,38 +6513,6 @@
         "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel > .modal-body"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 1,
-        "context": [],
-        "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 17,
-        "context": [],
-        "selector": ".modal-panel[data-tabs]"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 21,
-        "context": [],
-        "selector": ".modal-panel > .modal-tabs"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 30,
-        "context": [
-          "@media (max-width: 899px)"
-        ],
-        "selector": ".modal-panel > .modal-tabs"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 93,
-        "context": [],
-        "selector": ".modal[data-modal-kind=\"confirm\"] > .modal-panel"
-      },
-      {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 6,
         "context": [
@@ -6583,34 +6549,66 @@
         "line": 48,
         "context": [],
         "selector": ".modal-panel.has-editor-suggestions"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 52,
+        "context": [],
+        "selector": ".modal[data-modal-size=\"workspace\"] > .modal-panel"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 68,
+        "context": [],
+        "selector": ".modal-panel[data-tabs]"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 72,
+        "context": [],
+        "selector": ".modal-panel > .modal-tabs"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 81,
+        "context": [
+          "@media (max-width: 899px)"
+        ],
+        "selector": ".modal-panel > .modal-tabs"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 144,
+        "context": [],
+        "selector": ".modal[data-modal-kind=\"confirm\"] > .modal-panel"
       }
     ],
     "modal-tab-switch": [
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 27,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 78,
         "context": [],
         "selector": ".modal-tab-switch"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 35,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 86,
         "context": [
           "@media (max-width: 899px)"
         ],
         "selector": ".modal-tab-switch"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 41,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 92,
         "context": [
           "@media (max-width: 899px)"
         ],
         "selector": ".modal-tab-switch > [data-tab-select-icon]"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 42,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 93,
         "context": [
           "@media (max-width: 899px)"
         ],
@@ -6619,34 +6617,34 @@
     ],
     "modal-tabs": [
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 21,
-        "context": [],
-        "selector": ".modal-panel > .modal-tabs"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 30,
-        "context": [
-          "@media (max-width: 899px)"
-        ],
-        "selector": ".modal-panel > .modal-tabs"
-      },
-      {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 34,
-        "context": [
-          "@media (max-width: 899px)"
-        ],
-        "selector": ".modal-tabs > .tabs"
-      },
-      {
         "source": "App/Core/Ui/assets/styles/modal-workspace-desktop.css",
         "line": 13,
         "context": [
           "@media (min-width: 900px)"
         ],
         "selector": ".modal-tabs"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 72,
+        "context": [],
+        "selector": ".modal-panel > .modal-tabs"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 81,
+        "context": [
+          "@media (max-width: 899px)"
+        ],
+        "selector": ".modal-panel > .modal-tabs"
+      },
+      {
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 85,
+        "context": [
+          "@media (max-width: 899px)"
+        ],
+        "selector": ".modal-tabs > .tabs"
       }
     ],
     "mx-auto": [
@@ -6907,8 +6905,8 @@
         "selector": ".admin-content:has(.admin-list-toolbar) .pagination"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 74,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 125,
         "context": [],
         "selector": ".modal-footer > .pagination"
       },
@@ -7689,8 +7687,8 @@
         "selector": ":is(.input, .select, .textarea, [data-validation-for])[aria-invalid=\"true\"]:focus:not(:disabled)"
       },
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 42,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 93,
         "context": [
           "@media (max-width: 899px)"
         ],
@@ -9977,8 +9975,8 @@
     ],
     "tabs": [
       {
-        "source": "App/Core/Ui/assets/styles/modal-layout.css",
-        "line": 34,
+        "source": "App/Core/Ui/assets/styles/modal.css",
+        "line": 85,
         "context": [
           "@media (max-width: 899px)"
         ],
@@ -10612,8 +10610,8 @@
         {
           "selector": ".modal-header",
           "context": [],
-          "source": "App/Core/Ui/assets/styles/modal-layout.css",
-          "line": 11,
+          "source": "App/Core/Ui/assets/styles/modal.css",
+          "line": 62,
           "declarations": [
             [
               "padding",
@@ -10624,8 +10622,8 @@
         {
           "selector": ".modal-header",
           "context": [],
-          "source": "App/Core/Ui/assets/styles/modal-layout.css",
-          "line": 53,
+          "source": "App/Core/Ui/assets/styles/modal.css",
+          "line": 104,
           "declarations": [
             [
               "position",
@@ -10670,8 +10668,8 @@
         {
           "selector": ".modal-body",
           "context": [],
-          "source": "App/Core/Ui/assets/styles/modal-layout.css",
-          "line": 11,
+          "source": "App/Core/Ui/assets/styles/modal.css",
+          "line": 62,
           "declarations": [
             [
               "padding",
@@ -10682,8 +10680,8 @@
         {
           "selector": ".modal-body",
           "context": [],
-          "source": "App/Core/Ui/assets/styles/modal-layout.css",
-          "line": 45,
+          "source": "App/Core/Ui/assets/styles/modal.css",
+          "line": 96,
           "declarations": [
             [
               "background",
@@ -10716,8 +10714,8 @@
         {
           "selector": ".modal-footer",
           "context": [],
-          "source": "App/Core/Ui/assets/styles/modal-layout.css",
-          "line": 11,
+          "source": "App/Core/Ui/assets/styles/modal.css",
+          "line": 62,
           "declarations": [
             [
               "padding",
@@ -10728,8 +10726,8 @@
         {
           "selector": ".modal-footer",
           "context": [],
-          "source": "App/Core/Ui/assets/styles/modal-layout.css",
-          "line": 64,
+          "source": "App/Core/Ui/assets/styles/modal.css",
+          "line": 115,
           "declarations": [
             [
               "flex-shrink",
@@ -11863,19 +11861,19 @@
       "methods": [
         {
           "name": "current",
-          "line": 92
+          "line": 93
         },
         {
           "name": "current",
-          "line": 106
+          "line": 107
         },
         {
           "name": "error",
-          "line": 119
+          "line": 120
         },
         {
           "name": "finish",
-          "line": 125
+          "line": 126
         }
       ]
     },
@@ -11954,40 +11952,32 @@
           "line": 52
         },
         {
-          "name": "accountDialogTitle",
+          "name": "formDialog",
           "line": 56
         },
         {
-          "name": "formDialog",
-          "line": 65
-        },
-        {
           "name": "tabbedContent",
-          "line": 80
+          "line": 71
         },
         {
           "name": "pinDialogTabs",
-          "line": 100
+          "line": 91
         },
         {
           "name": "sectionedDialog",
-          "line": 120
+          "line": 111
         },
         {
           "name": "adminDialog",
-          "line": 147
+          "line": 138
         },
         {
           "name": "editorFrame",
-          "line": 152
+          "line": 143
         },
         {
           "name": "pagination",
-          "line": 158
-        },
-        {
-          "name": "captcha",
-          "line": 160
+          "line": 149
         }
       ]
     },
@@ -12054,7 +12044,7 @@
       "methods": [
         {
           "name": "create",
-          "line": 16
+          "line": 17
         }
       ]
     },
@@ -12284,7 +12274,6 @@
         "admin_pagination_view_data",
         "paginationMeta",
         "sortState",
-        "sortOrder",
         "sortHeadings"
       ]
     },
@@ -12723,22 +12712,6 @@
       }
     ],
     "App/Core/Ui/assets/styles/mobile-inputs-and-dialogs.css": [
-      {
-        "manifest": "App/Core/Ui/assets/module.json",
-        "routes": [
-          "*"
-        ]
-      }
-    ],
-    "App/Core/Ui/assets/styles/modal-confirm-buttons.css": [
-      {
-        "manifest": "App/Core/Ui/assets/module.json",
-        "routes": [
-          "*"
-        ]
-      }
-    ],
-    "App/Core/Ui/assets/styles/modal-layout.css": [
       {
         "manifest": "App/Core/Ui/assets/module.json",
         "routes": [
@@ -13565,7 +13538,6 @@
     {
       "source": "App/Core/Identity/assets/avatar-editor.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Identity/assets/controller.js",
         "App/Core/Ui/assets/dialogs.js",
@@ -13636,7 +13608,7 @@
     {
       "source": "App/Core/Identity/assets/email-availability.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/descriptions.js",
         "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/api-client.js",
@@ -13748,7 +13720,7 @@
     {
       "source": "App/Core/Notifications/assets/polling.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Notifications/assets/controller.js",
         "App/Core/Ui/assets/popovers.js"
       ],
@@ -13766,16 +13738,10 @@
     {
       "source": "App/Core/Security/assets/captcha.js",
       "imports": [
+        "App/Core/Security/assets/index.js",
         "App/Core/Ui/assets/runtime/dom.js",
+        "App/Core/Ui/assets/runtime/component-renderer.js",
         "App/Core/Ui/assets/runtime/lifecycle.js"
-      ],
-      "entries": [],
-      "standalone": false
-    },
-    {
-      "source": "App/Core/Security/assets/index.js",
-      "imports": [
-        "App/Core/Security/assets/captcha.js"
       ],
       "entries": [
         {
@@ -13785,6 +13751,15 @@
           ]
         }
       ],
+      "standalone": false
+    },
+    {
+      "source": "App/Core/Security/assets/index.js",
+      "imports": [
+        "App/Core/Ui/assets/runtime/component-renderer.js",
+        "App/Core/Ui/assets/runtime/lifecycle.js"
+      ],
+      "entries": [],
       "standalone": false
     },
     {
@@ -13896,6 +13871,7 @@
     {
       "source": "App/Core/Ui/assets/ajax-bindings.js",
       "imports": [
+        "App/Core/Security/assets/index.js",
         "App/Core/Ui/assets/list-navigation.js",
         "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/dom.js",
@@ -14049,6 +14025,7 @@
       "source": "App/Core/Ui/assets/dialogs.js",
       "imports": [
         "App/Core/Ui/assets/dialog-history.js",
+        "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
@@ -14123,10 +14100,10 @@
     {
       "source": "App/Core/Ui/assets/global-search.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Security/assets/index.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/dates.js",
-        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
@@ -14165,9 +14142,8 @@
     {
       "source": "App/Core/Ui/assets/image-uploads.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
-        "App/Core/Ui/assets/form-requests.js",
         "App/Core/Ui/assets/runtime/dom.js",
+        "App/Core/Ui/assets/form-requests.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/toasts.js"
       ],
@@ -14294,14 +14270,6 @@
       "standalone": false
     },
     {
-      "source": "App/Core/Ui/assets/runtime/dom-scope.js",
-      "imports": [
-        "App/Core/Ui/assets/runtime/dom.js"
-      ],
-      "entries": [],
-      "standalone": false
-    },
-    {
       "source": "App/Core/Ui/assets/runtime/dom.js",
       "imports": [
         "App/Core/Ui/assets/runtime/urls.js"
@@ -14351,6 +14319,7 @@
       "source": "App/Core/Ui/assets/runtime/page-navigation.js",
       "imports": [
         "App/Core/Ui/assets/runtime/navigation.js",
+        "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/lifecycle.js"
       ],
       "entries": [],
@@ -14523,7 +14492,7 @@
     {
       "source": "modules/Social/assets/content/editor-entry.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/modules.js",
         "modules/Social/assets/content/editor.js",
         "modules/Social/assets/content/media.js"
@@ -14545,9 +14514,8 @@
     {
       "source": "modules/Social/assets/content/editor.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
-        "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/dom.js",
+        "App/Core/Ui/assets/runtime/deferred-request.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/navigation.js",
         "modules/Social/assets/content/runtime.js",
@@ -14588,9 +14556,8 @@
     {
       "source": "modules/Social/assets/content/media.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
-        "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/dom.js",
+        "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/navigation.js",
         "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/image-selection.js",
@@ -14602,7 +14569,7 @@
     {
       "source": "modules/Social/assets/content/presentation.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/modules.js",
         "modules/Social/assets/content/media.js",
         "modules/Social/assets/content/translation.js"
@@ -14634,7 +14601,7 @@
     {
       "source": "modules/Social/assets/content/translation.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/icons.js",
         "modules/Social/assets/content/runtime.js"
@@ -14713,6 +14680,7 @@
       "source": "modules/Social/assets/site/page-navigation.js",
       "imports": [
         "App/Core/Ui/assets/document-navigation.js",
+        "App/Core/Ui/assets/content-updates.js",
         "App/Core/Ui/assets/runtime/page-navigation.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/component-renderer.js",
@@ -14736,7 +14704,6 @@
     {
       "source": "modules/Social/assets/site/sticky-sidebars.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/lifecycle.js"
       ],
@@ -14832,11 +14799,10 @@
     {
       "source": "modules/Social/assets/status/feed-loader.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/page-load.js",
         "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/content-updates.js",
-        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
@@ -14852,10 +14818,9 @@
     {
       "source": "modules/Social/assets/status/form-actions.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/dom-scope.js",
+        "App/Core/Ui/assets/runtime/dom.js",
         "modules/Social/assets/content/reactions.js",
         "App/Core/Ui/assets/content-updates.js",
-        "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/api-client.js",
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",

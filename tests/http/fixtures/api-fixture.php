@@ -22,3 +22,5 @@ $api->post('/foundation/validated-input', static fn (Request $request): array =>
 $api->post('/foundation/invalid-validation-definition', static fn (Request $request): array => $request->validated(['optional' => 'unknown_rule']), access: 'public');
 
 $api->get('/foundation/database-error', static function (): array { \TinyCat\Database\Connection::all('SELECT * FROM deliberately_missing_table'); return []; });
+
+$api->get('/foundation/plain-resource', static fn (): array => ['message' => 'Domain message', 'code' => 'Domain code', 'params' => ['x' => 1], 'pagination' => ['page' => 1]]);

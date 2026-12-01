@@ -8,6 +8,18 @@ let checks = 0;
 let preparedBuild;
 const bundles = new Map();
 function check(value, message) { checks++; assert.ok(value, message); }
+const minifierCases = [
+  "class A {} /a +b/.test('a b')",
+  "var obj={return:8}; var a=obj.return / 2; var s='a/b + c'; [a,s]",
+  "var obj={delete:8}; var a=obj.delete / 2; var s='a/b + c'; [a,s]",
+  "var obj={return:8}; var a=obj?.return / 2; var s='a/b + c'; [a,s]",
+  'var obj={return:8}; var s=`value ${obj.return / 2} a/b + c`; s',
+  'var s=`value ${(()=>{class A {}; return /}/.test("}")})()} a/b + c`; s',
+];
+const minifierOutput = JSON.parse(execFileSync(process.env.TINYCAT_TEST_PHP || "php", ["-r", "define('TINYCAT',true);require 'App/Core/Runtime/autoload.php';echo json_encode(array_map(TinyCat\\Support\\Minifier::minifyJavaScript(...),json_decode(stream_get_contents(STDIN),true)),JSON_THROW_ON_ERROR);"], { cwd: path.resolve(__dirname, "../.."), input: JSON.stringify(minifierCases), encoding: "utf8" }));
+minifierCases.forEach((source, index) => {
+  check(JSON.stringify(vm.runInNewContext(source, {}, { timeout: 1000 })) === JSON.stringify(vm.runInNewContext(minifierOutput[index], {}, { timeout: 1000 })), "Minification preserves class/regex and keyword-property behavior: " + index);
+});
 function load(route, locale = "en", compiled = true) {
   const key = JSON.stringify([route, locale, compiled]);
   if (!bundles.has(key)) {

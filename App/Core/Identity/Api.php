@@ -56,7 +56,8 @@ final class Api
             $data = $r->validated(['enabled' => 'required|boolean']);
             $active = filter_var($data['enabled'], FILTER_VALIDATE_BOOLEAN);
             Actions::accountWrite(static fn () => \TinyCat\Core\Identity\Administration::setActive(self::actor(), $user, $active, \TinyCat\Core\Identity\Participants::current()));
-            return Result::from(['item' => Resource::user(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])] + Result::activationNotice($active, '@' . $user['username']));
+            $state = $active ? 'activated' : 'deactivated'; $params = ['entity' => '@' . $user['username']];
+            return new Result(['item' => Resource::user(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])], \TinyCat\Support\Localization::t('common.' . $state, $params), code: 'record_' . $state, params: $params);
         }, 'admin');
         $api->get('/users/{id:[0-9]+}/management', static fn (Request $r, array $p): array => self::editable(self::target((int) $p['id'])), 'user');
         $api->patch('/users/{id:[0-9]+}', static function (Request $r, array $p): Result {

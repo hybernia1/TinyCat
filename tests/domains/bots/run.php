@@ -23,7 +23,7 @@ $assert(!\TinyCat\Core\Identity\Roles::allowsLogin('bot'), 'Bot accounts cannot 
 $assert(!\TinyCat\Social\Profiles\Roles::receivesNotifications('bot'), 'Bot accounts cannot receive notifications.');
 $assert(!\TinyCat\Core\Identity\Roles::managedByCoreAdmin('bot'), 'Bot accounts use their dedicated administration.');
 $assert(\TinyCat\Social\Profiles\Roles::profileSchemaType('bot') === 'Organization', 'Bot profiles retain their schema type.');
-$assert(array_diff(\TinyCat\Social\Module::schemas()['tinycat.bots']->tables, \TinyCat\Database\Schema::app_required_tables()) === [], 'Selected Social declares bot storage through the shared schema inventory.');
+$assert(array_diff(\TinyCat\Social\Module::schemas()['tinycat.bots']->tables, \TinyCat\Database\Schema::requiredTables()) === [], 'Selected Social declares bot storage through the shared schema inventory.');
 $assert(\TinyCat\Social\Bots\Importer::scheduledTask()->id === 'feeds', 'Feeds are always available to the scheduler.');
 $assert(!is_file(\TinyCat\Support\Paths::publicPath('admin/extensions.php')), 'Extension administration must be removed.');
 $assert(!method_exists(\TinyCat\Core\Discovery\Sitemap::class, 'registerExtension'), 'Sitemaps cannot register extension sections.');

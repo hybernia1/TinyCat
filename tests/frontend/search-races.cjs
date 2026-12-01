@@ -25,7 +25,7 @@ function setup() {
   const window = { TinyCat: T, location: new URL("https://tinycat.test/"), AbortController, setTimeout: callback => { timers.set(++timer, callback); return timer; }, clearTimeout: id => timers.delete(id) };
   const context = vm.createContext({ window, document, URL, AbortController, Date: FixtureDate });
 const originalDom = T.dom;
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/dom-scope.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/dom.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
   Object.assign(T.dom, originalDom);
   for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/runtime/deferred-request.js", "App/Core/Ui/assets/global-search.js"]) {
     const absolute = path.resolve(__dirname, "../..", file);

@@ -21,6 +21,14 @@ namespace TinyCat\Http {
     function fopen(string $url, string $mode, bool $includePath = false, mixed $context = null): mixed
     {
         if (!str_starts_with($url, 'https://')) { return \fopen($url, $mode); }
+        $options = stream_context_get_options($context);
+        $parts = parse_url($url);
+        if (!filter_var(trim($parts['host'], '[]'), FILTER_VALIDATE_IP)) { throw new \RuntimeException('Transport must connect to a pinned IP.'); }
+        $logicalHost = $options['ssl']['peer_name'] ?? '';
+        if (!str_contains($options['http']['header'], 'Host: ' . $logicalHost . "\r\n")) { throw new \RuntimeException('Pinned HTTPS keeps the logical Host and TLS peer name.'); }
+        $GLOBALS['pinnedAddresses'][] = trim($parts['host'], '[]');
+        if ($logicalHost === 'rebind.example') { $GLOBALS['dnsAnswers'][$logicalHost] = ['127.0.0.1']; }
+        $url = substr_replace($url, $logicalHost, (int) strpos($url, '://') + 3, strlen($parts['host']));
         $GLOBALS['httpCalls'][] = $url;
         $headers = $GLOBALS['responses'][$url] ?? ['HTTP/1.1 404 Not Found'];
         $stream = \fopen('php://temp', 'w+');
@@ -58,6 +66,14 @@ namespace {
     $assert($GLOBALS['dnsCalls']['public.example'] === 1 && $GLOBALS['dns6Calls']['public.example'] === 1, 'Repeated host checks within one redirect chain must resolve each DNS family once.');
     $assert($GLOBALS['httpCalls'] === ['https://public.example/start', 'https://public.example/next'], 'A redirect to a private host must be rejected before transport.');
     $assert($GLOBALS['dnsCalls']['private.example'] === 1, 'A new redirect host requires its own DNS validation.');
+
+    $GLOBALS['dnsAnswers']['rebind.example'] = ['93.184.216.34'];
+    $GLOBALS['responses']['https://rebind.example/data'] = ['HTTP/1.1 200 OK'];
+    $GLOBALS['bodies']['https://rebind.example/data'] = 'pinned';
+    $assert(\TinyCat\Http\Client::get('https://rebind.example/data', 32)['body'] === 'pinned' && end($GLOBALS['pinnedAddresses']) === '93.184.216.34', 'DNS changes after validation cannot redirect the connection to loopback.');
+    $assert(\TinyCat\Http\Client::get('https://rebind.example/data', 32) === null, 'A subsequent operation rejects the rebound private address.');
+    // Preserve the redirect assertions' transport count independently of this scenario.
+    $GLOBALS['httpCalls'] = ['https://public.example/start', 'https://public.example/next'];
 
     // A new operation must see a changed address rather than reuse approval.
     $GLOBALS['dnsAnswers']['public.example'] = ['127.0.0.1'];

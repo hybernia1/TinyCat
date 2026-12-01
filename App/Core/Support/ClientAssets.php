@@ -10,16 +10,6 @@ use RuntimeException;
 /** Module-owned manifests select public client code, definitions and messages. */
 final class ClientAssets
 {
-    private static ?\Closure $option = null;
-
-    /** @param \Closure(string): bool $option */
-    public static function configure(\Closure $option): void { self::$option = $option; }
-
-    public static function option(string $key): bool
-    {
-        return self::$option !== null ? (self::$option)($key) : (bool) Config::get($key, false);
-    }
-
     private static int $selection = -1;
 
     private static function synchronize(): void
@@ -81,9 +71,10 @@ final class ClientAssets
     /**
      * @return list<array<mixed>>
      */
-    private static function features(string $path, bool $complete = false): array
+    public static function features(?string $path, bool $complete = false): array
     {
         self::synchronize();
+        if ($path === null) { return self::$features['@all'] ??= array_merge(...array_map(self::manifest(...), self::manifests())); }
         $cacheKey = $path . ($complete ? '@complete' : '');
         if (isset(self::$features[$cacheKey])) { return self::$features[$cacheKey]; }
         $selected = []; $definitions = [];
@@ -153,7 +144,7 @@ final class ClientAssets
         $keys = self::$buildKeys[$path . ($complete ? '@complete' : '')] ?? null;
         if ($keys === null) {
             $keys = array_fill_keys(Components::labels(self::definitions($path, $complete)), true);
-            foreach (self::administration($path) as $definition) {
+            foreach (\TinyCat\Core\Ui\Admin\Definitions::all($path) as $definition) {
                 foreach ([$definition['title'] ?? null, $definition['pageTitle'] ?? null, $definition['editor']['title'] ?? null, isset($definition['editor']) ? ($definition['editor']['submit'] ?? 'common.save') : null, isset($definition['editor']['management']) ? 'common.edit' : null] as $key) {
                     if (is_string($key)) { $keys[$key] = true; }
                 }
@@ -187,29 +178,6 @@ final class ClientAssets
         return $messages;
     }
 
-    /** @return array<string, array<string, mixed>> */
-    public static function administration(?string $path = null): array
-    {
-        self::synchronize();
-        $features = $path !== null ? self::features($path) : (self::$features['@administration'] ??= array_merge(...array_map(self::manifest(...), self::manifests())));
-        $result = [];
-        foreach ($features as $feature) {
-            foreach ($feature['admin'] ?? [] as $id => $definition) {
-                if (!is_string($id) || isset($result[$id]) || !is_array($definition)) { throw new RuntimeException('Invalid or duplicate admin definition: ' . $id); }
-                $result[$id] = $definition;
-            }
-        }
-        return $result;
-    }
-
-    public static function componentScript(string $path): string
-    {
-        $administration = \TinyCat\Core\Ui\Admin\Definitions::all($path);
-        return 'window.TinyCat.components.register(' . self::encode((object) self::definitions($path)) . ');'
-            . ($administration !== [] ? 'window.TinyCat.adminDefinitions=' . self::encode((object) $administration) . ';' : '')
-            . 'window.TinyCat.api.registerMessages(' . self::encode((object) self::messages($path)) . ');';
-    }
-
     /** @return list<string> */
     public static function manifests(): array
     {
@@ -228,12 +196,6 @@ final class ClientAssets
         $paths = array_values(array_unique($paths));
         usort($paths, static fn (string $a, string $b): int => strlen($b) <=> strlen($a) ?: strcmp($a, $b));
         return $paths;
-    }
-
-    /** @return list<string> */
-    public static function runtime(): array
-    {
-        return AssetGraph::order(['App/Core/Ui/assets/runtime/component-renderer.js']);
     }
 
     /** @return list<string> */
@@ -259,27 +221,6 @@ final class ClientAssets
         return array_values(array_unique($styles));
     }
 
-    /** @param list<string> $extraScripts
-     * @return list<string>
-     */
-    public static function scripts(string $path, array $extraScripts = []): array
-    {
-        $locale = Localization::locale();
-        $minify = self::option('performance.minify_js');
-        $compiled = CompiledAssets::client($path, $locale, $minify, self::option('performance.minify_css'));
-        $urls = ($compiled ?? throw new \TinyCat\Http\HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable'))['scripts'];
-        foreach ($extraScripts as $script) { $urls[] = Assets::asset($script); }
-        return $urls;
-    }
-
-    /** @return list<string> */
-    public static function styles(string $path): array
-    {
-        $minify = self::option('performance.minify_css');
-        $compiled = CompiledAssets::client($path, Localization::locale(), false, $minify);
-        return [($compiled ?? throw new \TinyCat\Http\HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable'))['style']];
-    }
-
     /** @return list<string> */
     public static function standalone(): array
     {
@@ -288,64 +229,11 @@ final class ClientAssets
             foreach (self::manifest($file) as $feature) {
                 foreach ($feature['standalone'] ?? [] as $source) {
                     AssetGraph::read($source);
-                    if (!in_array(pathinfo($source, PATHINFO_EXTENSION), Minifier::ASSET_TYPES, true)) { throw new RuntimeException('Invalid standalone asset: ' . $source); }
+                    if (!in_array(pathinfo($source, PATHINFO_EXTENSION), AssetGraph::TYPES, true)) { throw new RuntimeException('Invalid standalone asset: ' . $source); }
                     $sources[] = $source;
                 }
             }
         }
         return array_values(array_unique($sources));
     }
-
-    /** @param array<string, string>|null $dictionary
-     * @param array<string, mixed>|null $deferred */
-    public static function catalogScript(string $path, string $locale, ?array $dictionary = null, ?array $deferred = null): string
-    {
-        $deferred ??= self::deferred($path, $locale, null, $dictionary);
-        return 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) self::catalog($path, $locale, $dictionary)) . ');'
-            . ($deferred !== [] ? 'window.TinyCat.deferredAssets=' . self::encode($deferred) . ';' : '');
-    }
-
-    /** Build one additive editor payload per delivery scope, excluding the initial graph.
-     * @param array<string, string>|null $dictionary
-     * @param (callable(string, string, string): (string|array{raw: string, min: string}))|null $emit
-     * @param (callable(string): string)|null $asset
-     * @return array<string, mixed>
-     */
-    public static function deferred(string $path, string $locale, ?callable $emit = null, ?array $dictionary = null, ?callable $asset = null): array
-    {
-        $resources = []; $selectors = [];
-        foreach (self::features($path, true) as $feature) {
-            if (!isset($feature['defer'])) { continue; }
-            foreach (['resources', 'selectors'] as $kind) {
-                $values = $feature['defer'][$kind] ?? [];
-                if (!is_array($values) || !array_is_list($values)) { throw new RuntimeException('Invalid deferred asset triggers.'); }
-                foreach ($values as $value) {
-                    if (!is_string($value) || $value === '') { throw new RuntimeException('Invalid deferred asset trigger.'); }
-                    if ($kind === 'resources') {
-                        if (!str_starts_with($value, '/api/') || str_contains($value, '?') || str_contains($value, '#')) { throw new RuntimeException('Deferred resources require API path prefixes.'); }
-                        $resources[] = $value;
-                    } else { $selectors[] = $value; }
-                }
-            }
-        }
-        if ($resources === [] && $selectors === []) { return []; }
-        if ($emit === null) { throw new \LogicException('Deferred assets must be compiled before delivery.'); }
-        $definitions = array_diff_key(self::definitions($path, true), self::definitions($path));
-        $catalog = array_diff_key(self::catalog($path, $locale, $dictionary, true), self::catalog($path, $locale, $dictionary));
-        $messages = array_diff_key(self::messages($path, true), self::messages($path));
-        $source = 'window.TinyCat.components.register(' . self::encode((object) $definitions) . ');'
-            . 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $catalog) . ');'
-            . 'window.TinyCat.api.registerMessages(' . self::encode((object) $messages) . ');'
-            . AssetGraph::javascript(AssetGraph::order(self::entries($path, true), AssetGraph::order(self::entries($path))));
-        $styles = array_values(array_diff(self::sourceStyles($path, true), self::sourceStyles($path)));
-        return ['resources' => array_values(array_unique($resources)), 'selectors' => array_values(array_unique($selectors)),
-            'script' => $emit('editors-' . $locale, $source, 'js'),
-            'style' => $styles === [] ? null : $emit('editor-styles', AssetGraph::stylesheet($styles, $asset), 'css')];
-    }
-
-    public static function encode(mixed $value): string
-    {
-        return json_encode($value, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-    }
-
 }

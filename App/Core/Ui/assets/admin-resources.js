@@ -45,7 +45,7 @@ import "./runtime/modules.js";
       return false;
     },
     hydrate: function (root) {
-      (root || document).querySelectorAll("[data-admin-list]").forEach(function (view) {
+      T.dom.includingRoot("[data-admin-list]", root).forEach(function (view) {
         if (ready.has(view)) { return; }
         var definition = definitions[view.dataset.adminList];
         if (!definition || !definition.filter) { return; }

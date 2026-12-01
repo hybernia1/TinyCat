@@ -57,7 +57,7 @@ mkdir($directory . '/migrations', 0700);
 file_put_contents($directory . '/migrations/1.php', <<<'PHP'
 <?php return static function (PDO $pdo): void { $pdo->exec('CREATE TABLE local_notes (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, body TEXT)'); };
 PHP);
-file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.localnotes', 'httpNamespace' => 'local-notes', 'namespace' => 'Fixture\\LocalNotes\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
+file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 3, 'id' => 'fixture.localnotes', 'httpNamespace' => 'local-notes', 'namespace' => 'Fixture\\LocalNotes\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
 file_put_contents($directory . '/src/Module.php', <<<'PHP'
 <?php
 namespace Fixture\LocalNotes;
@@ -75,7 +75,7 @@ PHP);
 
 $dependent = $root . '/App/Modules/LocalDependent';
 mkdir($dependent, 0700);
-file_put_contents($dependent . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.dependent', 'namespace' => 'Fixture\\Dependent\\', 'requires' => ['fixture.localnotes']], JSON_THROW_ON_ERROR));
+file_put_contents($dependent . '/module.json', json_encode(['format' => 2, 'coreApi' => 3, 'id' => 'fixture.dependent', 'namespace' => 'Fixture\\Dependent\\', 'requires' => ['fixture.localnotes']], JSON_THROW_ON_ERROR));
 $snapshot = Administration::snapshot();
 $assert(in_array('fixture.localnotes', array_column($snapshot['items'], 'id'), true), 'A copied module appears without editing a central list');
 $assert(!is_file($directory . '/src/loaded') && !is_file($root . '/' . PackageRegistry::FILE), 'Discovery loads no module PHP and writes no package registry');
@@ -92,7 +92,7 @@ $savedPackages = file_get_contents($root . '/' . PackageRegistry::FILE);
 $manifest = file_get_contents($directory . '/module.json');
 $selection = Deployment::selection($root, []);
 $incompatible = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
-$incompatible['coreApi'] = 1;
+$incompatible['coreApi'] = 2;
 file_put_contents($directory . '/module.json', json_encode($incompatible, JSON_THROW_ON_ERROR));
 try { Loader::fromSelection($root, $selection); $assert(false, 'Explicit invalid selections must remain strict'); }
 catch (InvalidArgumentException) { $assert(true, 'The previous module PHP API is rejected before loading its provider'); }

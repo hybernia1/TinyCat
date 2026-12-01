@@ -9,7 +9,7 @@ final class PausedSettingsStatement extends PDOStatement {
     protected function __construct(private string $directory) {}
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array {
         $rows = parent::fetchAll($mode, ...$args);
-        if (str_contains($this->queryString, 'WHERE autoload = 1')) {
+        if (str_contains($this->queryString, 'CASE WHEN autoload = 1')) {
             file_put_contents($this->directory . '/read-ready', 'old rows read');
             $deadline = microtime(true) + 15;
             while (!is_file($this->directory . '/committed') && microtime(true) < $deadline) { usleep(10000); }

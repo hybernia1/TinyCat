@@ -91,14 +91,7 @@ final class RemoteCatalog extends \TinyCat\Core\Updates\Package
             self::downloadGitHubFile($selected['url'], $file, ModulePackage::MAX_BYTES, 'application/octet-stream', 'module-catalog', 'module');
             clearstatcache(true, $file);
             if (filesize($file) !== $selected['bytes'] || !hash_equals($selected['sha256'], (string) hash_file('sha256', $file))) { throw new \RuntimeException('Module download does not match signed catalog.'); }
-            $prepared = ModulePackage::prepare($file);
-            try {
-                $package = $prepared['package'];
-                foreach (['id' => $id, 'version' => $version, 'minimum_core' => $selected['minimum_core'], 'minimum_php' => $selected['minimum_php']] as $field => $expected) {
-                    if (($package[$field] ?? null) !== $expected) { throw new \RuntimeException('Module package does not match signed catalog.'); }
-                }
-            } finally { ModulePackage::cleanup($prepared['stage']); }
-            return ModulePackage::install($file, $listing['installation_revision']);
+            return ModulePackage::install($file, $listing['installation_revision'], ['id' => $id, 'version' => $version, 'minimum_core' => $selected['minimum_core'], 'minimum_php' => $selected['minimum_php']]);
         } finally { if (is_file($file)) { unlink($file); } }
     }
 

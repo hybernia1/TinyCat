@@ -25,7 +25,6 @@ final class Snapshots
     public static function write(PDO $pdo, string $directory): void
     {
         self::dedicated($pdo);
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') { throw new RuntimeException('Unsupported snapshot driver.'); }
         // POSIX streams must be private from creation, including during a long
         // export or if the process stops before finalization. Restore caller policy.
         $mask = umask(0077);
@@ -96,7 +95,6 @@ final class Snapshots
     public static function restore(PDO $pdo, string $directory): void
     {
         self::dedicated($pdo);
-        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') { throw new RuntimeException('Unsupported snapshot driver.'); }
         $handle = fopen($directory . '/database.sql', 'rb');
         $index = fopen($directory . '/database.index.jsonl', 'rb');
         if (!is_resource($handle) || !is_resource($index)) {
@@ -247,6 +245,7 @@ final class Snapshots
 
     private static function dedicated(PDO $pdo): void
     {
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql' || $pdo->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) { throw new RuntimeException('Database snapshots require MySQL/MariaDB with PDO exceptions enabled.'); }
         if ($pdo->inTransaction()) { throw new RuntimeException('Database snapshots require a dedicated connection.'); }
     }
 

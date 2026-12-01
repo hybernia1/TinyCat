@@ -8,7 +8,7 @@ use RuntimeException;
 /** Bounded remote GETs. Domain-specific host and content rules stay with callers. */
 final class Client
 {
-    /** @var array<string, bool>|null */
+    /** @var array<string, list<string>>|null */
     private static ?array $hostChecks = null;
     private static bool $reuseConnections = false;
     private static ?\CurlHandle $connection = null;
@@ -85,6 +85,13 @@ final class Client
         $redirectLimit = max(0, min(5, $options['redirects'] ?? 3));
         for ($redirect = 0; $redirect <= $redirectLimit; $redirect++) {
             if ($url === '' || !self::isSafeUrl($url) || (isset($options['policy']) && !$options['policy']($url))) { return null; }
+            $parts = parse_url($url);
+            if (!is_array($parts) || !isset($parts['host'], $parts['scheme'])) { return null; }
+            $host = strtolower((string) $parts['host']);
+            $addresses = self::publicHost($host);
+            if ($addresses === []) { return null; }
+            $port = (int) ($parts['port'] ?? (strtolower($parts['scheme']) === 'https' ? 443 : 80));
+            $address = str_contains($addresses[0], ':') ? '[' . $addresses[0] . ']' : $addresses[0];
             $body = '';
             $written = 0;
             $overflow = false;
@@ -109,6 +116,10 @@ final class Client
                 curl_setopt_array($curl, [
                     CURLOPT_URL => $url,
                     CURLOPT_FOLLOWLOCATION => false,
+                    CURLOPT_PROXY => '',
+                    // Pin the socket target independently of hostname normalization (including IDN).
+                    // The original URL still owns Host, SNI and certificate verification.
+                    CURLOPT_CONNECT_TO => ['::' . $address . ':' . $port],
                     CURLOPT_CONNECTTIMEOUT => min(10, $timeout),
                     CURLOPT_TIMEOUT => $timeout,
                     CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
@@ -134,10 +145,11 @@ final class Client
                 if ($ok === false && !($overflow && ($options['truncate'] ?? false))) { return null; }
             } else {
                 $context = stream_context_create([
-                    'http' => ['method' => 'GET', 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0, 'user_agent' => $agent, 'header' => implode("\r\n", $headers) . "\r\n"],
-                    'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
+                    'http' => ['method' => 'GET', 'timeout' => $timeout, 'ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0, 'user_agent' => $agent, 'header' => implode("\r\n", ['Host: ' . $host . (isset($parts['port']) ? ':' . $port : ''), ...$headers]) . "\r\n"],
+                    'ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => trim($host, '[]'), 'SNI_enabled' => true],
                 ]);
-                $stream = @fopen($url, 'rb', false, $context);
+                $connectUrl = substr_replace($url, $address, (int) strpos($url, '://') + 3, strlen($host));
+                $stream = @fopen($connectUrl, 'rb', false, $context);
                 if (!is_resource($stream)) { return null; }
                 try {
                     $raw = (array) (stream_get_meta_data($stream)['wrapper_data'] ?? []);
@@ -217,15 +229,16 @@ final class Client
         return is_array($parts)
             && in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)
             && !isset($parts['user']) && !isset($parts['pass'])
-            && !empty($parts['host']) && self::publicHost(strtolower((string) $parts['host']));
+            && !empty($parts['host']) && self::publicHost(strtolower((string) $parts['host'])) !== [];
     }
 
-    private static function publicHost(string $host): bool
+    /** @return list<string> */
+    private static function publicHost(string $host): array
     {
         $host = trim($host, '[]');
 
         if (filter_var($host, FILTER_VALIDATE_IP)) {
-            return self::publicAddress($host);
+            return self::publicAddress($host) ? [$host] : [];
         }
 
         if (self::$hostChecks !== null && array_key_exists($host, self::$hostChecks)) {
@@ -236,7 +249,8 @@ final class Client
         return $public;
     }
 
-    private static function resolvePublicHost(string $host): bool
+    /** @return list<string> */
+    private static function resolvePublicHost(string $host): array
     {
         $ips = [];
 
@@ -255,16 +269,16 @@ final class Client
         }
 
         if ($ips === []) {
-            return false;
+            return [];
         }
 
         foreach ($ips as $ip) {
             if (!self::publicAddress($ip)) {
-                return false;
+                return [];
             }
         }
 
-        return true;
+        return array_values(array_unique($ips));
     }
 
     private static function publicAddress(string $address): bool

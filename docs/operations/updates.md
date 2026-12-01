@@ -15,20 +15,34 @@ Routine release changes belong in [CHANGELOG](../../CHANGELOG.md). The historica
 sections retained here describe still-relevant upgrade prerequisites and recovery;
 apply those packages from their original signed releases, not today's builder.
 
-Development sources now target module PHP API 2 for the next major release.
-This is not a 10.0.x hotfix: publish a matching Social package requiring that new
-core version. Existing API 1 modules remain recorded with their data and saved
-activation, but runtime suspends them until replacement. Rehearse the actual
-published Core 10.0.1 / Social 10.0.0 pair, including the original loaded updater
-classes, followed by module replacement and independent latest-operation rollback.
-The next major requires completed 10.0.1: the original 10.0.0 asset worker still
-loads the saved module selection strictly and cannot complete an API 2 transition.
-The signed minimum rejects that direct path before mutation; install the immutable
-10.0.1 correction first. Published 10.0.1 retains its original 9.3.1 minimum.
+## Upgrading to 12.0.0 and the Tasks registration bridge
+
+Core 12.0.0 requires completed 10.0.1 or newer and module PHP API 3.
+Manifest format remains 2; mandatory framework metadata stays format 1 / API 1.
+Removed PHP and JavaScript entry points make Social 11 and older incompatible.
+Keep saved activation: the fresh asset worker suspends those sources until the
+matching Social 12 package (minimum Core 12.0.0) is installed, then resumes them.
+Take a full application/database backup before this two-operation update; normal
+rollback restores only the latest operation. Never deactivate the module just to
+bypass rehearsal, and never edit journals to simulate a rollback stack.
+
+This release prepares `Core/Tasks/Schema` with `ProvidesSchemas::schemas()` while
+retaining its original `schema()` entry for the already loaded 10/11 updater.
+The bridge registrar accepts an explicitly declared Tasks provider without also
+adding the historical implicit registration. Stream `tinycat.support`, migration
+IDs, versions and published checksums remain unchanged. Core 12 still uses the
+original registration in its framework metadata.
+
+The successor may declare the Tasks schema provider and remove the implicit
+registration and old method, but its **signed minimum must require completed
+12.0.0** before files change. Rehearse that exact transition with the bridge's
+original Tasks class and registrar already loaded and an active published module;
+also verify that the pre-bridge updater rejects the signed direct jump without
+mutation. A fresh install of the successor does not establish this guarantee.
 
 ## Supported update baseline
 
-Development packages for the next major require completed **10.0.1 or newer**,
+Core 12.0.0 packages require completed **10.0.1 or newer**,
 PHP 8.4 and
 MySQL/MariaDB through `pdo_mysql`. The release builder takes the minimum from
 `TinyCat\Support\Version::MINIMUM_UPDATE` and rejects a lower minimum or

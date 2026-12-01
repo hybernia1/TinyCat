@@ -54,15 +54,6 @@ import "./dialogs.js";
       return T.components.render("ui/editor-actions", { cancel_label: T.ui.text("common.cancel"), primary: submit, destructive: destructive });
     },
 
-    accountDialogTitle: function (dialog, user) {
-      var title = dialog.querySelector('[id="' + dialog.getAttribute("aria-labelledby") + '"]');
-      var content = T.components.render("ui/account-title", { user: user, status_label: T.ui.text("users.statuses." + user.status) });
-      var status = content.querySelector("[data-account-title-status]");
-      title.classList.add("cluster", "gap-2");
-      title.replaceChildren(content);
-      return status;
-    },
-
     formDialog: function (id, title, content, persistent, options) {
       var form = content.tagName === "FORM" ? content : content.querySelector("form");
       if (!form) { throw new TypeError("An editor dialog requires a form."); }
@@ -156,13 +147,7 @@ import "./dialogs.js";
       return dialog;
     },
 
-    pagination: function (data) { return (data.meta && data.meta.pagination) || {}; },
-    captcha: function (form, config) {
-      var old = form.querySelector("[data-captcha]");
-      if (old) { old.remove(); }
-      if (!config || !config.enabled) { return; }
-      form.appendChild(T.components.render("ui/captcha", { config: config }));
-      T.lifecycle.hydrate(form);
-    }
+    pagination: function (data) { return (data.meta && data.meta.pagination) || {}; }
+
   });
 }());

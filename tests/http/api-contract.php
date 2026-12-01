@@ -223,6 +223,21 @@ try {
     $assert($status === 500 && $settingsDatabase->query("SELECT setting_value FROM settings WHERE setting_key = 'site.name'")->fetchColumn() === 'Canonical name', 'Database failure rolls back the complete settings batch.');
     $settingsDatabase->exec('DROP TRIGGER reject_settings');
 
+    [$status] = $request('PATCH', '/api/settings', ['settings' => ['email.smtp' => ['host' => 'smtp.fixture.test', 'password' => 'fixture-only-credential', 'port' => 587]]], 'admin', $csrf);
+    $assert($status === 200, 'SMTP uses generic nested-field validation.');
+    [$status, $payload] = $request('PATCH', '/api/settings', ['settings' => ['email.smtp' => ['host' => 'next.fixture.test', 'password' => '']]], 'admin', $csrf);
+    $smtp = json_decode($settingsDatabase->query("SELECT setting_value FROM settings WHERE setting_key = 'email.smtp'")->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+    $assert($status === 200 && $smtp['host'] === 'next.fixture.test' && $smtp['password'] === 'fixture-only-credential' && $smtp['port'] === 587, 'Partial nested saves retain omitted values and a blank password.');
+    $assert(!str_contains(json_encode($payload), 'fixture-only-credential') && (int) $settingsDatabase->query("SELECT autoload FROM settings WHERE setting_key = 'email.smtp'")->fetchColumn() === 0, 'Private groups stay out of editor responses and shared autoload storage.');
+    [$status] = $request('PATCH', '/api/settings', ['settings' => ['email.smtp' => ['unknown' => 'x']]], 'admin', $csrf);
+    $assert($status === 422, 'Nested settings reject unknown children.');
+    [$status] = $request('PATCH', '/api/settings', ['settings' => ['site.logo_url' => ['invalid']]], 'admin', $csrf);
+    $assert($status === 422, 'Image values reject malformed input before file preparation.');
+    [$status, $payload] = $request('PATCH', '/api/settings', ['settings' => ['site.name' => 'Committed despite effect failure']], 'admin', $csrf + ['X-Test-Settings-Commit-Failure' => '1']);
+    $assert($status === 503 && $payload['code'] === 'settings_post_commit_failed' && $payload['error']['details']['committed'] === true, 'A failed deferred effect reports the committed state instead of claiming full success.');
+    $assert($settingsDatabase->query("SELECT setting_value FROM settings WHERE setting_key = 'site.name'")->fetchColumn() === 'Committed despite effect failure' && !str_contains(json_encode($payload), 'PRIVATE_SETTINGS_EFFECT_FAILURE'), 'Post-commit failure preserves committed values without exposing internal diagnostics.');
+
+    $settingsDatabase->exec("DELETE FROM settings WHERE setting_key = 'email.smtp'");
     $settingsDatabase = null;
 
     [$status, $payload] = $request('GET', '/api/foundation/items/7');
@@ -388,6 +403,9 @@ try {
     $assert($status === 200 && $payload['data']['id'] === $sourceId, 'POST method overrides must use the same registered PATCH route.');
     [$status] = $request('DELETE', '/api/social/bots/sources/' . $sourceId, ['id' => 1], 'admin', $csrf);
     $assert($status === 200, 'Source deletion must use the shared response contract.');
+    [$plainStatus, $plainResource] = $request('GET', '/api/foundation/plain-resource');
+    $assert($plainStatus === 200 && $plainResource['code'] === 'ok' && $plainResource['data']['message'] === 'Domain message' && $plainResource['data']['code'] === 'Domain code' && $plainResource['data']['pagination']['page'] === 1, 'Plain API resources preserve domain fields instead of inferring transport metadata.');
+
     require __DIR__ . '/cases/bot-post-cases.php';
     require __DIR__ . '/cases/bot-run-cases.php';
     require __DIR__ . '/cases/email-check-cases.php';

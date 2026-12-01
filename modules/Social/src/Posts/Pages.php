@@ -6,7 +6,6 @@ namespace TinyCat\Social\Posts;
 use TinyCat\Social\Site\PublicPages;
 use TinyCat\Social\Profiles\{Following, Roles};
 use TinyCat\Core\Identity\Avatars;
-use TinyCat\Http\Web;
 use TinyCat\Social\Moderation\Restrictions;
 use TinyCat\Core\Ui\Site as Presentation;
 use TinyCat\Support\Dates;
@@ -22,11 +21,11 @@ final class Pages
     public static function home(): array
     {
         $authUser = Authentication::auth();
-        $feed = (string) Web::get('feed', 'all') === 'following' ? 'following' : 'all';
+        $feed = (string) \TinyCat\Http\Request::current()->query('feed', 'all') === 'following' ? 'following' : 'all';
 
         $userIsMuted = $authUser !== null && Restrictions::user_is_muted($authUser);
         $userMutedUntil = $authUser !== null ? Restrictions::user_muted_until($authUser) : '';
-        $archiveType = Archive::type((string) Web::get('media', ''));
+        $archiveType = Archive::type((string) \TinyCat\Http\Request::current()->query('media', ''));
         $collection = Feed::collection('home', Feed::public_status_initial_page_limit(), ['feed' => $feed, 'media' => $archiveType], $authUser, Feed::public_status_page_limit());
         return PublicPages::resource('home', [
             'title' => Presentation::site_home_title(),
@@ -48,7 +47,7 @@ final class Pages
     /** @return array<string, mixed>|null */
     public static function detail(?int $statusId = null): ?array
     {
-        $statusId = max(0, $statusId ?? (int) Web::get('id', 0));
+        $statusId = max(0, $statusId ?? (int) \TinyCat\Http\Request::current()->query('id', 0));
         $current = \TinyCat\Social\Posts\Repository::url($statusId);
 
         if ($statusId < 1) {
@@ -132,14 +131,14 @@ final class Pages
     /** @return array<string, mixed>|null */
     public static function tag(?string $tag = null): ?array
     {
-        $tag = Tags::normalizeTag(($tag ?? (string) Web::get('tag', '')));
+        $tag = Tags::normalizeTag(($tag ?? (string) \TinyCat\Http\Request::current()->query('tag', '')));
 
         if ($tag === '') {
             return null;
         }
 
         $current = Tags::tag_url($tag);
-        $archiveType = Archive::type((string) Web::get('media', ''));
+        $archiveType = Archive::type((string) \TinyCat\Http\Request::current()->query('media', ''));
 
         $statusLimit = Feed::public_status_initial_page_limit();
         $collection = Feed::collection('tag', $statusLimit, ['tag' => $tag, 'media' => $archiveType], Authentication::auth(), Feed::public_status_page_limit());
@@ -173,7 +172,7 @@ final class Pages
     /** @return array<string, mixed>|null */
     public static function author(?int $requestedId = null): ?array
     {
-        $author = \TinyCat\Social\Profiles\Repository::public_author_find(($requestedId ?? (int) Web::get('id', 0)));
+        $author = \TinyCat\Social\Profiles\Repository::public_author_find(($requestedId ?? (int) \TinyCat\Http\Request::current()->query('id', 0)));
 
         if ($author === null) {
             return null;
@@ -185,7 +184,7 @@ final class Pages
         $avatarUrl = \TinyCat\Social\Profiles\Profiles::avatarUrl($author);
         $memberSince = (string) ($author['created_at'] ?? '');
         $current = Profiles::author_url($authorId);
-        $archiveType = Archive::type((string) Web::get('media', ''));
+        $archiveType = Archive::type((string) \TinyCat\Http\Request::current()->query('media', ''));
 
         $statusLimit = Feed::public_status_initial_page_limit();
         $pageUrl = $current;

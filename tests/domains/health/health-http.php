@@ -66,11 +66,11 @@ try {
     $urlField = ['key' => 'app.url', 'type' => 'site_url'];
     foreach (['http://user:secret@example.com', 'https://example.com/?token=secret', 'https://example.com/#fragment', 'file:///etc/passwd', 'https://example.com/\\evil', "https://example.com/\npath"] as $invalidUrl) {
         $rejected = false;
-        try { \TinyCat\Core\Settings\Administration::tc_admin_settings_value_from_post($urlField, ['app.url' => $invalidUrl]); }
+        try { \TinyCat\Core\Settings\Sections::normalize($urlField, $invalidUrl); }
         catch (InvalidArgumentException) { $rejected = true; }
         $assert($rejected, 'Admin website URLs reject credential-bearing or ambiguous targets.');
     }
-    [$adminUrl] = \TinyCat\Core\Settings\Administration::tc_admin_settings_value_from_post($urlField, ['app.url' => 'http://' . $address . '/']);
+    [$adminUrl] = \TinyCat\Core\Settings\Sections::normalize($urlField, 'http://' . $address . '/');
     \TinyCat\Core\Settings\ServiceProvider::initialize();
     \TinyCat\Core\Settings\Store::setSetting('app.url', $adminUrl, 'string', 'site');
     $configure(['app' => ['url' => 'http://127.0.0.1:1']]);

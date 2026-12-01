@@ -38,7 +38,7 @@ final class Application
             if ($modules->catalog->has('tinycat.ui')) { \TinyCat\Core\Ui\Platform::initialize(); }
             $modules->initialize(); self::$initialized = true;
             Startup::$readiness[] = static fn (): bool => Lifecycle::ready($modules);
-            \TinyCat\Support\ClientAssets::configure(static fn (string $key): bool => (bool) Startup::option($key, false));
+            \TinyCat\Support\CompiledAssets::configure(static fn (string $key): bool => (bool) Startup::option($key, false));
             return self::boot(Startup::context(Config::snapshot()), $modules);
         });
     }

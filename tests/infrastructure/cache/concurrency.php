@@ -61,7 +61,10 @@ foreach (['cold', 'stale', 'published'] as $scenario) {
             $payload['written_at'] = time() - 10;
             $client->set($key, json_encode($payload, JSON_THROW_ON_ERROR), 3600);
         } else {
-            touch(Cache::file(hash('sha256', 'shared') . '.json'), time() - 10);
+            $file = Cache::file(hash('sha256', 'shared') . '.json');
+            $payload = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+            $payload['written_at'] = time() - 10;
+            file_put_contents($file, json_encode($payload, JSON_THROW_ON_ERROR));
         }
     }
     $processes = [];

@@ -85,11 +85,9 @@ final class Settings
     }
 
     /** @return array{string, string} */
-    private static function normalizeMeasurement(mixed $raw): array
+    private static function normalizeMeasurement(string $value): array
     {
-        $field = self::section_analytics()['fields'][0];
-        unset($field['normalize']);
-        [$value] = Administration::tc_admin_settings_value_from_post($field, [$field['key'] => $raw]);
+
         if ($value !== '' && preg_match('/^G-[A-Z0-9]+$/i', $value) !== 1) { throw new \InvalidArgumentException('Google Analytics Measurement ID must look like G-XXXXXXXXXX.'); }
         return [$value, 'string'];
     }

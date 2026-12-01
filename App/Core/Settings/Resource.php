@@ -8,7 +8,7 @@ final class Resource
      */
     public static function editor(): array
     {
-        $sections = Administration::tc_admin_settings_view_sections();
+        $sections = Sections::current(false);
         foreach ($sections as $key => &$section) {
             $section['key'] = $key;
             unset($section['label'], $section['icon']);
@@ -22,16 +22,16 @@ final class Resource
      * @return array<string, mixed> */
     private static function editorField(array $field): array
     {
-        $value = $field['value'];
-        $maximum = Administration::fieldMaximum($field);
+        $value = $field['value'] = array_key_exists('value', $field) ? $field['value'] : Store::config($field['key'], $field['default'] ?? '');
+        $maximum = Sections::fieldMaximum($field);
         if ($maximum !== null) { $field['max'] = $maximum; }
         if ($field['type'] === 'language') { $field['value'] = \TinyCat\Support\Languages::language_code((string) $value); }
-        if ($field['type'] === 'password') { $field['value'] = ''; }
+        if ($field['type'] === 'password' || ($field['sensitive'] ?? false)) { $field['value'] = ''; }
         $field['options'] = match ($field['type']) {
             'language' => array_map(static fn (string $code, string $name): array => ['value' => $code, 'name' => $name], array_keys(\TinyCat\Support\Languages::language_packages()), array_values(\TinyCat\Support\Languages::language_packages())),
             'timezone' => self::timezones((string) $value),
             'date_format', 'time_format', 'datetime_format' => self::formats($field['type']),
-            'email_templates', 'select' => array_map(static fn (int|string $option, mixed $name): array => ['value' => (string) $option, 'name' => $name], array_keys($field['options']), array_values($field['options'])),
+            'flags', 'select' => array_map(static fn (int|string $option, mixed $name): array => ['value' => (string) $option, 'name' => $name], array_keys($field['options']), array_values($field['options'])),
             default => [],
         };
         if (isset($field['fields'])) {
@@ -46,7 +46,7 @@ final class Resource
             $field['value'] = array_intersect_key($values, array_fill_keys(array_column($children, 'key'), true));
             $field['fields'] = $children;
         }
-        unset($field['label'], $field['help'], $field['placeholder'], $field['span'], $field['path_key'], $field['variant'], $field['default'], $field['normalize']);
+        unset($field['label'], $field['help'], $field['placeholder'], $field['span'], $field['path_key'], $field['variant'], $field['default'], $field['normalize'], $field['sensitive']);
         return $field;
     }
 
@@ -77,10 +77,10 @@ final class Resource
     public static function items(): array
     {
         $items = [];
-        foreach (Sections::current() as $section) {
+        foreach (Sections::current(false) as $section) {
             foreach ($section['fields'] as $field) {
                 $key = $field['key'];
-                $sensitive = preg_match('/(?:password|secret|token|smtp)/', $key) === 1;
+                $sensitive = Sections::sensitive($field);
                 $items[] = ['key' => $key, 'type' => $field['type'], 'value' => $sensitive ? null : \TinyCat\Core\Settings\Store::config($key, $field['default'] ?? null), 'sensitive' => $sensitive];
             }
         }

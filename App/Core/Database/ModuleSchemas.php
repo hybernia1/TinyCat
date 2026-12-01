@@ -17,17 +17,14 @@ final class ModuleSchemas
     {
         self::requireCurrentStorage($pdo); self::validate($schemas); $pending = false;
         foreach ($schemas as $id => $schema) {
-            $state = self::state($pdo, $id);
-            if ($state === null) {
-                foreach ($schema->tables as $table) { if (Schema::exists($pdo, $table)) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $table); } }
+            $version = self::verifyHistory(Migrations::history($pdo, 'schema', $id), $id, $schema);
+            if ($version === null) {
+                $existing = Schema::existing($pdo, $schema->tables);
+                if ($existing !== []) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $existing[0]); }
                 $pending = true; continue;
             }
-            $version = (int) $state['version'];
-            if ($version > $schema->version) { throw new RuntimeException('Module schema downgrade is not supported.'); }
-            self::supported($id, $schema, $version);
-            self::verifyHistory($pdo, $id, $schema, $version);
             if ($version < $schema->version) { $pending = true; }
-            elseif (!self::ready($pdo, [$id => $schema])) { throw new RuntimeException('Installed module tables are missing: ' . $id); }
+            elseif (array_diff($schema->tables, Schema::existing($pdo, $schema->tables)) !== []) { throw new RuntimeException('Installed module tables are missing: ' . $id); }
         }
         return $pending;
     }
@@ -36,13 +33,7 @@ final class ModuleSchemas
      * @param array<string, ModuleSchema> $schemas */
     public static function synchronize(PDO $pdo, array $schemas): void
     {
-        self::requireCurrentStorage($pdo);
-        if ($schemas === []) { return; }
-        self::validate($schemas);
-        foreach ($schemas as $id => $schema) {
-            if (self::state($pdo, $id) !== null) { self::upgrade($pdo, [$id => $schema]); continue; }
-            self::install($pdo, [$id => $schema]);
-        }
+        self::apply($pdo, $schemas, null);
     }
 
     private static function applyFile(PDO $pdo, SchemaMigration $migration): void
@@ -77,53 +68,36 @@ final class ModuleSchemas
     }
 
     /** @param array<string, ModuleSchema> $schemas */
-    public static function install(PDO $pdo, array $schemas): void
-    {
-        self::requireCurrentStorage($pdo);
-        if ($schemas === []) { return; }
-        self::connection($pdo);
-        self::validate($schemas);
-        Migrations::prepare($pdo);
-        foreach ($schemas as $id => $schema) {
-            self::locked($pdo, $id, static function () use ($pdo, $id, $schema): void {
-                $state = self::state($pdo, $id);
-                if ($state !== null) {
-                    if ((int) $state['version'] === $schema->version && self::ready($pdo, [$id => $schema])) { self::verifyHistory($pdo, $id, $schema, $schema->version); return; }
-                    throw new RuntimeException('Module is already installed; use upgrade or recover its backup: ' . $id);
-                }
-                foreach ($schema->tables as $table) {
-                    if (Schema::exists($pdo, $table)) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $table); }
-                }
-                foreach ($schema->baseline !== null ? [$schema->baseline] : $schema->migrations as $migration) { self::applyFile($pdo, $migration); }
-                foreach ($schema->tables as $table) { if (!Schema::exists($pdo, $table)) { throw new RuntimeException('Module install did not create its declared table: ' . $table); } }
-                foreach ($schema->migrations as $migration) { self::record($pdo, $id, $migration); }
-            });
-        }
-    }
+    public static function install(PDO $pdo, array $schemas): void { self::apply($pdo, $schemas, true); }
 
     /** @param array<string, ModuleSchema> $schemas */
-    public static function upgrade(PDO $pdo, array $schemas): void
+    public static function upgrade(PDO $pdo, array $schemas): void { self::apply($pdo, $schemas, false); }
+
+    /** One explicit lifecycle; history is read and verified under the owner lock.
+     * @param array<string, ModuleSchema> $schemas */
+    private static function apply(PDO $pdo, array $schemas, ?bool $install): void
     {
         self::requireCurrentStorage($pdo);
         if ($schemas === []) { return; }
-        self::connection($pdo);
-        self::validate($schemas);
-        Migrations::prepare($pdo);
+        self::connection($pdo); self::validate($schemas); Migrations::prepare($pdo);
         foreach ($schemas as $id => $schema) {
-            self::locked($pdo, $id, static function () use ($pdo, $id, $schema): void {
-                $state = self::state($pdo, $id);
-                if ($state === null) { throw new RuntimeException('Module is not installed: ' . $id); }
-                $version = (int) $state['version'];
-                if ($version > $schema->version) { throw new RuntimeException('Module schema downgrade is not supported.'); }
-                self::supported($id, $schema, $version);
-                self::verifyHistory($pdo, $id, $schema, $version);
-                foreach ($schema->migrations as $migration) {
-                    if ($migration->version <= $version) { continue; }
-                    self::applyFile($pdo, $migration);
-                    self::record($pdo, $id, $migration);
-                    $version = $migration->version;
+            self::locked($pdo, $id, static function () use ($pdo, $id, $schema, $install): void {
+                $version = self::verifyHistory(Migrations::history($pdo, 'schema', $id), $id, $schema);
+                if ($version === null) {
+                    if ($install === false) { throw new RuntimeException('Module is not installed: ' . $id); }
+                    $existing = Schema::existing($pdo, $schema->tables);
+                    if ($existing !== []) { throw new RuntimeException('Refusing to adopt an unmanaged table: ' . $existing[0]); }
+                    foreach ($schema->baseline !== null ? [$schema->baseline] : $schema->migrations as $migration) { self::applyFile($pdo, $migration); }
+                } else {
+                    if ($install === true && $version !== $schema->version) { throw new RuntimeException('Module is already installed; use upgrade or recover its backup: ' . $id); }
+                    foreach ($schema->migrations as $migration) {
+                        if ($migration->version <= $version) { continue; }
+                        self::applyFile($pdo, $migration);
+                        self::record($pdo, $id, $migration);
+                    }
                 }
-                foreach ($schema->tables as $table) { if (!Schema::exists($pdo, $table)) { throw new RuntimeException('Module upgrade lost a declared table: ' . $table); } }
+                if (array_diff($schema->tables, Schema::existing($pdo, $schema->tables)) !== []) { throw new RuntimeException('Module schema operation lost a declared table: ' . $id); }
+                if ($version === null) { foreach ($schema->migrations as $migration) { self::record($pdo, $id, $migration); } }
             });
         }
     }
@@ -149,12 +123,8 @@ final class ModuleSchemas
     /** @return array{version: int}|null */
     public static function state(PDO $pdo, string $id): ?array
     {
-        $rows = Migrations::history($pdo, 'schema', $id);
-        if ($rows === []) { return null; }
-        $positions = array_map(static fn (array $row): int => (int) $row['sequence'], $rows);
-        sort($positions);
-        if ($positions !== range(1, count($positions))) { throw new RuntimeException('Schema migration history is incomplete: ' . $id); }
-        return ['version' => count($rows)];
+        $version = self::verifyHistory(Migrations::history($pdo, 'schema', $id), $id);
+        return $version === null ? null : ['version' => $version];
     }
 
     /** Fail before mutation if the required 9.0.5 retirement has not completed. */
@@ -192,15 +162,24 @@ final class ModuleSchemas
         Migrations::record($pdo, 'schema', $id, $migration->id, $migration->version, null, self::migrationChecksum($migration));
     }
 
-    private static function verifyHistory(PDO $pdo, string $id, ModuleSchema $schema, int $version): void
+    /** @param list<array<string, mixed>> $rows */
+    private static function verifyHistory(array $rows, string $id, ?ModuleSchema $schema = null): ?int
     {
-        $rows = Migrations::history($pdo, 'schema', $id);
+        if ($rows === []) { return null; }
         usort($rows, static fn (array $left, array $right): int => (int) $left['sequence'] <=> (int) $right['sequence']);
-        if (count($rows) !== $version) { throw new RuntimeException('Module migration history is incomplete.'); }
+        $version = count($rows);
         foreach ($rows as $index => $row) {
-            $migration = $schema->migrations[$index];
-            if ($row['migration'] !== $migration->id || (int) $row['sequence'] !== $migration->version || !hash_equals((string) $row['checksum'], self::migrationChecksum($migration))) { throw new RuntimeException('Applied module migration checksum or ID mismatch.'); }
+            if ((int) $row['sequence'] !== $index + 1) { throw new RuntimeException('Schema migration history is incomplete: ' . $id); }
         }
+        if ($schema !== null) {
+            if ($version > $schema->version) { throw new RuntimeException('Module schema downgrade is not supported.'); }
+            self::supported($id, $schema, $version);
+            foreach ($rows as $index => $row) {
+                $migration = $schema->migrations[$index];
+                if ($row['migration'] !== $migration->id || !hash_equals((string) $row['checksum'], self::migrationChecksum($migration))) { throw new RuntimeException('Applied module migration checksum or ID mismatch.'); }
+            }
+        }
+        return $version;
     }
 
     private static function locked(PDO $pdo, string $id, callable $action): void

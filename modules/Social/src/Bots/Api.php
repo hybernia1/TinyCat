@@ -27,12 +27,13 @@ final class Api
             $data = $r->validated(['enabled' => 'required|boolean']);
             $active = filter_var($data['enabled'], FILTER_VALIDATE_BOOLEAN);
             \TinyCat\Core\Identity\Administration::setActive(\TinyCat\Core\Identity\Api::actor(), $account, $active, \TinyCat\Core\Identity\Participants::current());
-            return Result::from(Administration::accountsPayload((int) $p['id']) + Result::activationNotice($active, '@' . $account['username']));
+            $state = $active ? 'activated' : 'deactivated'; $params = ['entity' => '@' . $account['username']];
+            return Result::from(Administration::accountsPayload((int) $p['id']) + ['message' => \TinyCat\Support\Localization::t('common.' . $state, $params), 'code' => 'record_' . $state, 'params' => $params]);
         }, 'admin');
-        $api->get('/social/bots/accounts/{id:[0-9]+}/posts', static function (Request $request, array $params): array {
+        $api->get('/social/bots/accounts/{id:[0-9]+}/posts', static function (Request $request, array $params): Result {
             $id = (int) $params['id'];
             if (Administration::accountById($id) === null) { Response::error(\TinyCat\Support\Localization::t('bots.messages.account_not_found'), 404, 'bot_account_not_found'); }
-            return Administration::postsPayload($id);
+            return Result::from(Administration::postsPayload($id));
         }, 'admin');
         $api->get('/social/bots/accounts/{id:[0-9]+}/posts/{postId:[0-9]+}/management', static fn (Request $request, array $params): array => Administration::postManagement((int) $params['id'], (int) $params['postId']), 'admin');
         $api->get('/social/bots/accounts/{id:[0-9]+}/posts/{postId:[0-9]+}/suggestions', static function (Request $request, array $params): array {
@@ -74,7 +75,8 @@ final class Api
                 if (!in_array($enabled, [true,false,0,1,'0','1'], true)) { Response::validation(['enabled' => [\TinyCat\Http\Response::issue('common_request_failed', \TinyCat\Support\Localization::t('common.request_failed'))]]); }
                 $source = \TinyCat\Social\Bots\Administration::sourceForAction($id, max(0, (int) $r->input('bot_id', 0)));
                 if ((bool) $source['enabled'] !== in_array($enabled, [true,1,'1'], true)) { \TinyCat\Social\Bots\Administration::toggleSource($source); }
-                return Result::from(\TinyCat\Social\Bots\Administration::payload($id) + Result::activationNotice(in_array($enabled, [true, 1, '1'], true), (string) $source['name']));
+                $state = in_array($enabled, [true, 1, '1'], true) ? 'activated' : 'deactivated'; $params = ['entity' => (string) $source['name']];
+                return Result::from(Administration::payload($id) + ['message' => \TinyCat\Support\Localization::t('common.' . $state, $params), 'code' => 'record_' . $state, 'params' => $params]);
             }
             return Result::from(Actions::adminBotSourceUpdate($id));
         }, 'admin');

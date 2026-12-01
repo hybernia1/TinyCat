@@ -127,6 +127,17 @@ final class DeploymentIdentity
         self::$inventory = [];
     }
 
+    /** @param array<mixed> $clients
+     * @return array<string, mixed>|null */
+    public static function client(array $clients, string $path): ?array
+    {
+        foreach ($clients as $prefix => $client) {
+            if (!is_string($prefix) || !is_array($client)) { return null; }
+            if ($prefix === '/' || $path === $prefix || str_starts_with($path, $prefix . '/')) { return $client; }
+        }
+        return null;
+    }
+
     /** @param array<mixed> $inventory */
     private static function available(array $inventory, string $locale, ?string $path): bool
     {
@@ -138,30 +149,27 @@ final class DeploymentIdentity
             if (!is_file($file) || is_link($file)) { return false; }
         }
         $path ??= (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
-        foreach ($inventory['assets']['clients'] ?? [] as $prefix => $client) {
-            if (!is_string($prefix) || !is_array($client)) { return false; }
-            if ($prefix !== '/' && $path !== $prefix && !str_starts_with($path, $prefix . '/')) { continue; }
-            if (!isset($client['catalogs'][$locale])) { return false; }
-            foreach (['runtime', 'app', 'styles'] as $field) {
-                if (!is_string($client[$field]['raw'] ?? null) || !is_string($client[$field]['min'] ?? null)) { return false; }
-            }
-            if (!is_string($client['components'] ?? null)) { return false; }
-            $deferred = [];
-            foreach ($client['deferred'][$locale] ?? [] as $variant) {
-                if (!is_array($variant)) { return false; }
-                $deferred[] = array_intersect_key($variant, ['script' => true, 'style' => true]);
-            }
-            // Only this delivery scope and locale; includes raw/min catalog and deferred variants.
-            $parts = [$client['runtime'], $client['components'], $client['app'], $client['styles'], $client['catalogs'][$locale], $client['catalog_variants'][$locale] ?? [], $deferred, $client['dependencies'] ?? []];
-            $urls = []; $valid = true;
-            array_walk_recursive($parts, static function (mixed $url) use (&$urls, &$valid): void {
-                if (is_string($url) && str_starts_with($url, '/')) { $urls[$url] = true; }
-                elseif ($url !== null) { $valid = false; }
-            });
-            foreach (array_keys($urls) as $url) { if (!self::availableUrl($url)) { return false; } }
-            return $valid;
+        $client = self::client($inventory['assets']['clients'], $path);
+        if ($client === null) { return false; }
+        if (!isset($client['catalogs'][$locale])) { return false; }
+        foreach (['runtime', 'app', 'styles'] as $field) {
+            if (!is_string($client[$field]['raw'] ?? null) || !is_string($client[$field]['min'] ?? null)) { return false; }
         }
-        return false;
+        if (!is_string($client['components'] ?? null)) { return false; }
+        $deferred = [];
+        foreach ($client['deferred'][$locale] ?? [] as $variant) {
+            if (!is_array($variant)) { return false; }
+            $deferred[] = array_intersect_key($variant, ['script' => true, 'style' => true]);
+        }
+        // Only this delivery scope and locale; includes raw/min catalog and deferred variants.
+        $parts = [$client['runtime'], $client['components'], $client['app'], $client['styles'], $client['catalogs'][$locale], $client['catalog_variants'][$locale] ?? [], $deferred, $client['dependencies'] ?? []];
+        $urls = []; $valid = true;
+        array_walk_recursive($parts, static function (mixed $url) use (&$urls, &$valid): void {
+            if (is_string($url) && str_starts_with($url, '/')) { $urls[$url] = true; }
+            elseif ($url !== null) { $valid = false; }
+        });
+        foreach (array_keys($urls) as $url) { if (!self::availableUrl($url)) { return false; } }
+        return $valid;
     }
 
     public static function availableUrl(string $url): bool

@@ -1,4 +1,3 @@
-import "../../../../Core/Ui/assets/runtime/dom-scope.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/lifecycle.js";
 (function () {

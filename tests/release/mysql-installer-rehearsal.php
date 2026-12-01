@@ -192,7 +192,7 @@ try {
     $assert((string) \TinyCat\Core\Identity\Authentication::auth('username') === $mixedName, 'Login preserves the account display spelling.');
     $assert(\TinyCat\Core\Identity\Login::auth_attempt(['username' => 'INSTALLER_STAGE1', 'password' => $password]), 'Existing lowercase accounts still accept differently cased login input.');
 
-    $status = \TinyCat\Database\Schema::app_db_status();
+    $status = \TinyCat\Database\Schema::status();
     $assert(($status['connected'] ?? false) === true, 'Installed database is connected.');
     $assert(($status['missing_tables'] ?? null) === [], 'Installed database reports no missing tables.');
     $assert(($status['account_ready'] ?? false) === true, 'Installed database reports an active account.');

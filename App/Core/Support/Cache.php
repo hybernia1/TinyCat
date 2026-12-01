@@ -48,10 +48,11 @@ final class Cache
      * @param callable(): array<mixed> $compute
      * @return array<mixed>
      */
-    public static function rememberArray(string $key, int $ttl, callable $compute): array
+    public static function rememberArray(string $key, int $ttl, callable $compute, bool $refresh = true): array
     {
         $cached = self::get($key, $ttl);
         if (is_array($cached)) { return $cached; }
+        if (!$refresh) { $stale = self::read($key); return is_array($stale) ? $stale : []; }
 
         $directory = self::directory('locks');
         $lock = null;
@@ -128,13 +129,6 @@ final class Cache
             }
             return self::filesystemForget($key) && self::clearInvalidation($key);
         });
-    }
-
-    public static function fresh(string $key, int $ttl = 300): bool
-    {
-        $lookup = self::lookup($key);
-
-        return $lookup['found'] && $lookup['written_at'] >= time() - max(1, $ttl);
     }
 
     public static function forget(string $key): bool
@@ -229,7 +223,7 @@ final class Cache
 
     /**
      * Data caches only: generated assets and lock files have separate lifetimes.
-     * Legacy JSON entries have no stored TTL; retain them for seven days.
+     * Unrecognized or expired computed entries are disposable misses.
      * @return array{changed: int, has_more: bool}
      */
     public static function cleanupExpired(int $limit): array
@@ -241,45 +235,10 @@ final class Cache
                 if ($file->getExtension() !== 'json') { continue; }
                 $path = $file->getPathname();
                 $contents = @file_get_contents($path);
-                $entry = is_string($contents) ? json_decode($contents, true) : null;
-                $retention = is_array($entry) && ($entry['_tinycat_cache'] ?? null) === 2
-                    ? max(1, (int) ($entry['ttl'] ?? 300)) + max(0, (int) ($entry['stale_ttl'] ?? 3600))
-                    : 604800;
-                clearstatcache(true, $path);
-                $modified = @filemtime($path);
-                if ($modified !== false && $modified < time() - $retention && FileSweep::remove($path)) { $changed++; }
+                if ((!is_string($contents) || !self::decode($contents)['found']) && FileSweep::remove($path)) { $changed++; }
             }
             return ['changed' => $changed, 'has_more' => false];
         }, 'expired-cache', false);
-    }
-
-    /**
-     * Removes files in a namespace selected by a caller-provided predicate.
-     */
-    public static function prune(string $namespace, callable $shouldRemove): int
-    {
-        $directory = self::directory($namespace);
-        $entries = is_dir($directory) ? scandir($directory) : false;
-
-        if (!is_array($entries)) {
-            return 0;
-        }
-
-        $removed = 0;
-
-        foreach ($entries as $fileName) {
-            if ($fileName === '.' || $fileName === '..' || !$shouldRemove($fileName)) {
-                continue;
-            }
-
-            $file = $directory . DIRECTORY_SEPARATOR . $fileName;
-
-            if (is_file($file) && @unlink($file)) {
-                $removed++;
-            }
-        }
-
-        return $removed;
     }
 
     /**
@@ -375,7 +334,7 @@ final class Cache
     }
 
     /**
-     * @return array{available: bool, found: bool, value: mixed, written_at: int}
+     * @return array{found: bool, value: mixed, written_at: int}
      */
     private static function lookup(string $key): array
     {
@@ -392,7 +351,7 @@ final class Cache
     }
 
     /**
-     * @return array{available: bool, found: bool, value: mixed, written_at: int}
+     * @return array{found: bool, value: mixed, written_at: int}
      */
     private static function filesystemLookup(string $key): array
     {
@@ -409,36 +368,30 @@ final class Cache
             return self::cacheMiss();
         }
 
-        try {
-            $value = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            return self::cacheMiss();
-        }
+        return self::decode($json);
+    }
 
-        clearstatcache(true, $file);
-        $writtenAt = @filemtime($file);
-        $retention = 604800;
-        if (is_array($value) && ($value['_tinycat_cache'] ?? null) === 2 && array_key_exists('value', $value)) {
-            $retention = max(1, (int) ($value['ttl'] ?? 300)) + max(0, (int) ($value['stale_ttl'] ?? 3600));
-            $value = $value['value'];
-        }
-        // Enforce stale expiry during reads, independently of scheduled cleanup.
-        if (!is_int($writtenAt) || $writtenAt <= time() - $retention) {
-            return self::cacheMiss();
-        }
+    /** @return array{found: bool, value: mixed, written_at: int} */
+    private static function decode(string $json): array
+    {
+        try { $entry = json_decode($json, true, 512, JSON_THROW_ON_ERROR); }
+        catch (JsonException) { return self::cacheMiss(); }
+        if (!is_array($entry) || ($entry['_tinycat_cache'] ?? null) !== 3
+            || !is_int($entry['written_at'] ?? null) || !is_int($entry['ttl'] ?? null)
+            || !is_int($entry['stale_ttl'] ?? null) || !array_key_exists('value', $entry)
+            || $entry['written_at'] <= time() - (max(1, $entry['ttl']) + max(0, $entry['stale_ttl']))) { return self::cacheMiss(); }
+        return ['found' => true, 'value' => $entry['value'], 'written_at' => $entry['written_at']];
+    }
 
-        return [
-            'available' => true,
-            'found' => true,
-            'value' => $value,
-            'written_at' => $writtenAt,
-        ];
+    private static function encode(mixed $value, int $ttl, int $staleTtl): string
+    {
+        return json_encode(['_tinycat_cache' => 3, 'written_at' => time(), 'ttl' => max(1, $ttl), 'stale_ttl' => max(0, $staleTtl), 'value' => $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     private static function filesystemPut(string $key, mixed $value, int $ttl, int $staleTtl): bool
     {
         try {
-            $json = json_encode(['_tinycat_cache' => 2, 'ttl' => max(1, $ttl), 'stale_ttl' => max(0, $staleTtl), 'value' => $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $json = self::encode($value, $ttl, $staleTtl);
         } catch (JsonException) {
             return false;
         }
@@ -454,21 +407,21 @@ final class Cache
     }
 
     /**
-     * @return array{available: bool, found: bool, value: mixed, written_at: int}
+     * @return array{found: bool, value: mixed, written_at: int}
      */
     private static function memcachedLookup(string $key): array
     {
         $client = self::memcachedClient();
 
         if ($client === null) {
-            return self::cacheUnavailable();
+            return self::cacheMiss();
         }
 
         try {
             $payload = $client->get(self::memcachedKey($key));
             $result = $client->getResultCode();
         } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
-            return self::cacheUnavailable();
+            return self::cacheMiss();
         }
 
         if ($result === \Memcached::RES_NOTFOUND) {
@@ -476,25 +429,10 @@ final class Cache
         }
 
         if ($result !== \Memcached::RES_SUCCESS || !is_string($payload)) {
-            return self::cacheUnavailable();
-        }
-
-        try {
-            $entry = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
             return self::cacheMiss();
         }
 
-        if (!is_array($entry) || (int) ($entry['version'] ?? 0) !== 1 || !array_key_exists('value', $entry)) {
-            return self::cacheMiss();
-        }
-
-        return [
-            'available' => true,
-            'found' => true,
-            'value' => $entry['value'],
-            'written_at' => max(0, (int) ($entry['written_at'] ?? 0)),
-        ];
+        return self::decode($payload);
     }
 
     private static function memcachedPut(string $key, mixed $value, int $ttl, int $staleTtl): bool
@@ -506,11 +444,7 @@ final class Cache
         }
 
         try {
-            $payload = json_encode([
-                'version' => 1,
-                'written_at' => time(),
-                'value' => $value,
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $payload = self::encode($value, $ttl, $staleTtl);
         } catch (JsonException) {
             return false;
         }
@@ -706,19 +640,11 @@ final class Cache
     }
 
     /**
-     * @return array{available: true, found: false, value: null, written_at: 0}
+     * @return array{found: false, value: null, written_at: 0}
      */
     private static function cacheMiss(): array
     {
-        return ['available' => true, 'found' => false, 'value' => null, 'written_at' => 0];
-    }
-
-    /**
-     * @return array{available: false, found: false, value: null, written_at: 0}
-     */
-    private static function cacheUnavailable(): array
-    {
-        return ['available' => false, 'found' => false, 'value' => null, 'written_at' => 0];
+        return ['found' => false, 'value' => null, 'written_at' => 0];
     }
 
     private static function jsonFile(string $key): string

@@ -308,7 +308,7 @@ try {
     \TinyCat\Core\Ui\Page::render(['title' => 'Custom administration', 'current' => '/crm', 'surface' => 'admin'], '<p>Custom administration</p>');
     $customAdmin = (string) ob_get_clean();
     preg_match_all('~<script src="([^"]+)"~', $customAdmin, $customScripts);
-    $assert(str_contains($customAdmin, 'data-admin-shell') && $customScripts[1] === \TinyCat\Support\ClientAssets::scripts('/admin'), 'An explicit administration surface renders its matching asset profile outside the admin URL prefix.');
+    $assert(str_contains($customAdmin, 'data-admin-shell') && $customScripts[1] === \TinyCat\Support\CompiledAssets::scripts('/admin'), 'An explicit administration surface renders its matching asset profile outside the admin URL prefix.');
 } finally {
     restore_error_handler();
     \TinyCat\Core\Identity\Authentication::reset(null, true);
@@ -334,6 +334,29 @@ try {
 
 $privacyLimits = (new ReflectionMethod(\TinyCat\Social\Site\Pages::class, 'privacyLimitRows'))->invoke(null);
 $assert(count($privacyLimits) === 3 && count(array_unique(array_column($privacyLimits, 'search'))) === 1 && str_contains($privacyLimits[0]['search'], (string) \TinyCat\Core\Discovery\Search::ACCOUNT_MAX), 'Privacy presents the common search budget for every social reputation tier.');
+
+$metadata = \TinyCat\Core\Ui\Metadata::document(['title' => 'Head fixture', 'current' => '/privacy', 'meta' => ['prev' => '/before', 'next' => '/after']]);
+$assert(str_ends_with($metadata['prev'], '/before') && str_ends_with($metadata['next'], '/after') && $metadata['alternatives'] !== [], 'Canonical metadata retains pagination and language alternatives for HTML and navigation.');
+$originalOptions = \TinyCat\Core\Runtime\Startup::$options;
+try {
+    foreach (['public' => '/privacy', 'access' => '/login', 'admin' => '/admin/users'] as $surface => $path) {
+        $render = static function (bool $minify) use ($originalOptions, $surface, $path): string {
+            \TinyCat\Core\Runtime\Startup::$options = static fn (string $key, mixed $default = null): mixed => $key === 'performance.minify_html' ? $minify : ($originalOptions !== null ? $originalOptions($key, $default) : $default);
+            ob_start();
+            try { \TinyCat\Core\Ui\Page::render(['surface' => $surface, 'title' => 'Render fixture', 'current' => $path], "<div>  first  <span> second </span> </div>"); return (string) ob_get_contents(); }
+            finally { ob_end_clean(); }
+        };
+        $raw = $render(false); $minified = $render(true);
+        $assert($minified === \TinyCat\Support\Minifier::minifyHtml($raw), 'Every surface uses the same final HTML minification: ' . $surface);
+        $assert(str_contains($raw, 'data-interface-routes=') && str_contains($raw, 'data-fallback-avatar='), 'Every surface receives common client document attributes: ' . $surface);
+    }
+    \TinyCat\Core\Runtime\Startup::$options = static function (): never { throw new RuntimeException('Unexpected settings read during final rendering.'); };
+    ob_start();
+    try {
+        \TinyCat\Core\Ui\Document::respond(['title' => 'Pure finalizer', 'minifyHtml' => true, 'skipLink' => false, 'colorScheme' => false], new \TinyCat\Core\Ui\Markup('<main>  Prepared  </main>'));
+        $assert(str_contains((string) ob_get_contents(), 'Pure finalizer') && str_contains((string) ob_get_contents(), 'Prepared'), 'Prepared document finalization never reads runtime settings or a database');
+    } finally { ob_end_clean(); }
+} finally { \TinyCat\Core\Runtime\Startup::$options = $originalOptions; }
 
 if ($failures !== []) {
     foreach ($failures as $failure) {

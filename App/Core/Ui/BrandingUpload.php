@@ -20,13 +20,13 @@ final class BrandingUpload
         }
 
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new RuntimeException('Uploaded image is not valid.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
         }
 
         $tmpName = (string) ($file['tmp_name'] ?? '');
 
         if ($tmpName === '' || !is_uploaded_file($tmpName)) {
-            throw new RuntimeException('Uploaded image is not valid.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
         }
 
         clearstatcache(true, $tmpName);
@@ -43,7 +43,7 @@ final class BrandingUpload
         );
 
         if ($sourceError !== '') {
-            throw new RuntimeException(match ($sourceError) {
+            throw new \TinyCat\Core\Files\InvalidFile(match ($sourceError) {
                 'size' => 'Uploaded image is too large or has an invalid size.',
                 'empty' => 'Uploaded image is empty.',
                 'dimensions' => 'Uploaded image dimensions are too large.',
@@ -52,14 +52,14 @@ final class BrandingUpload
         }
 
         if (!is_array($info)) {
-            throw new RuntimeException('Uploaded image is not valid.');
+            throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
         }
 
         $mime = strtolower((string) $info['mime']);
         $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
 
         if (!$source instanceof GdImage) {
-            throw new RuntimeException('Only JPEG, PNG, GIF, and WebP images can be uploaded.');
+            throw new \TinyCat\Core\Files\InvalidFile('Only JPEG, PNG, GIF, and WebP images can be uploaded.');
         }
 
         $sourceWidth = imagesx($source);

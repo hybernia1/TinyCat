@@ -2,8 +2,156 @@
 declare(strict_types=1);
 namespace TinyCat\Core\Settings;
 
+use InvalidArgumentException;
+
 final class Sections
 {
+    /** @param array<mixed> $field */
+    public static function fieldMaximum(array $field): ?int
+    {
+        if (isset($field['max'])) { return (int) $field['max']; }
+        return match ($field['type'] ?? 'text') {
+            'textarea' => 5000, 'site_url' => 2048,
+            'text', 'optional_text', 'password', 'email' => 190,
+            default => null,
+        };
+    }
+    /** @param array<mixed> $field
+     * @return array{mixed, string} */
+    public static function normalize(array $field, mixed $raw, mixed $current = null): array
+    {
+        if (($field['type'] ?? '') === 'password' && $raw === '' && $current !== null) { return [$current, 'string']; }
+        [$value, $type] = self::value($field, $raw, $current);
+        return (($field['normalize'] ?? null) instanceof \Closure) ? ($field['normalize'])($value) : [$value, $type];
+    }
+
+    /** @param array<mixed> $field */
+    public static function sensitive(array $field): bool
+    {
+        return ($field['sensitive'] ?? false) || ($field['type'] ?? '') === 'password'
+            || array_any($field['fields'] ?? [], self::sensitive(...));
+    }
+
+    /**
+     * @param array<mixed> $field
+     * @return array<mixed>
+     */
+    private static function value(array $field, mixed $raw, mixed $current): array
+    {
+        $type = (string) ($field['type'] ?? 'text');
+
+        if ($type === 'flags') {
+            if (!is_array($raw)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+            $value = array_fill_keys(array_keys($field['options']), false);
+            foreach ($raw as $key => $item) {
+                if ($key === '_present' && $item === '1') { continue; }
+                if (!array_key_exists($key, $value)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+                $value[$key] = self::normalize(['type' => 'bool'], $item)[0];
+            }
+            return [$value, 'json'];
+        }
+
+        if (isset($field['fields'])) {
+            if (!is_array($raw) || array_diff(array_keys($raw), array_column($field['fields'], 'key')) !== []) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+            $value = is_array($current) ? $current : (array) ($field['default'] ?? []);
+            foreach ($field['fields'] as $child) {
+                $key = $child['key']; $previous = $value[$key] ?? $child['default'] ?? '';
+                $value[$key] = array_key_exists($key, $raw) ? self::normalize($child, $raw[$key], $previous)[0] : $previous;
+            }
+            return [array_intersect_key($value, array_flip(array_column($field['fields'], 'key'))), 'json'];
+        }
+
+        if ($type === 'bool') {
+            if (!in_array($raw, [true, false, 0, 1, '0', '1', 'on', 'off'], true)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+            return [in_array($raw, [true, 1, '1', 'on'], true), 'bool'];
+        }
+
+        if (!is_string($raw) && !is_int($raw) && !is_bool($raw)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+        if ($type !== 'int' && !is_string($raw)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+
+        if ($type === 'language') {
+            $code = \TinyCat\Support\Languages::language_code((string) $raw);
+
+            if ($code === '' || !array_key_exists($code, \TinyCat\Support\Languages::language_packages())) {
+                throw new InvalidArgumentException(\TinyCat\Support\Localization::t('settings.messages.invalid_language'));
+            }
+
+            return [$code, 'string'];
+        }
+
+        if ($type === 'select') {
+            $value = (string) $raw;
+            $options = array_map('strval', array_keys((array) ($field['options'] ?? [])));
+
+            if (!in_array($value, $options, true)) {
+                throw new InvalidArgumentException(\TinyCat\Support\Localization::t('settings.messages.required'));
+            }
+
+            return [$value, 'string'];
+        }
+
+        if ($type === 'timezone') {
+            $timezone = trim((string) $raw);
+
+            if (!in_array($timezone, timezone_identifiers_list(), true)) {
+                throw new InvalidArgumentException(\TinyCat\Support\Localization::t('settings.messages.invalid_timezone'));
+            }
+
+            return [$timezone, 'string'];
+        }
+
+        if (in_array($type, ['date_format', 'time_format', 'datetime_format'], true)) {
+            $format = trim((string) $raw);
+            $presetType = match ($type) {
+                'date_format' => 'date',
+                'time_format' => 'time',
+                'datetime_format' => 'datetime',
+            };
+
+            if (!\TinyCat\Core\Settings\Sections::datetime_format_preset_exists($presetType, $format)) {
+                throw new InvalidArgumentException(\TinyCat\Support\Localization::t('settings.messages.invalid_datetime_format'));
+            }
+
+            return [$format, 'string'];
+        }
+
+        if ($type === 'int') {
+            if (!is_int($raw) && !is_string($raw)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+            $value = filter_var($raw, FILTER_VALIDATE_INT);
+            $min = (int) ($field['min'] ?? PHP_INT_MIN);
+            $max = (int) ($field['max'] ?? PHP_INT_MAX);
+            if ($value === false || $value < $min || $value > $max) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+            return [$value, 'int'];
+        }
+
+        if ($type === 'site_url') {
+            $value = trim((string) $raw);
+            if ($value === '') { return ['', 'string']; }
+            $parts = parse_url($value);
+            if (strlen($value) > (self::fieldMaximum($field) ?? 2048) || !is_array($parts) || !in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+                || empty($parts['host']) || filter_var($value, FILTER_VALIDATE_URL) === false
+                || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+                || preg_match('/[\x00-\x20\x7f\\\\]/', $value)) {
+                throw new InvalidArgumentException(\TinyCat\Support\Localization::t('settings.messages.invalid_site_url'));
+            }
+            return [rtrim($value, '/'), 'string'];
+        }
+
+        $value = trim((string) $raw);
+        if ($type === 'email' && $value !== '' && !\TinyCat\Core\Identity\Email::valid($value)) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('account.messages.email_invalid')); }
+        if ($value === '' && !($field['optional'] ?? false) && !in_array($type, ['optional_text', 'password', 'email', 'textarea', 'site_image'], true)) {
+            throw new InvalidArgumentException(\TinyCat\Support\Localization::t('settings.messages.required'));
+        }
+        return [self::checkedLength($value, self::fieldMaximum($field) ?? 190), 'string'];
+    }
+
+    private static function checkedLength(string $value, int $max): string
+    {
+        if (mb_strlen($value, 'UTF-8') > $max) { throw new InvalidArgumentException(\TinyCat\Support\Localization::t('common.request_failed')); }
+        return $value;
+    }
+
+
     /** Presentation only: never includes values, defaults, options or callbacks.
      * @param array<mixed>|null $sections
      * @return array{sections: array<mixed>, fields: array<mixed>, examples: array<string, string>}
@@ -43,13 +191,13 @@ final class Sections
     /** Fresh installation defaults are derived from the selected field owners. */
     public static function seed(string $locale): void
     {
-        foreach (self::current() as $group => $section) {
+        foreach (self::current(false) as $group => $section) {
             foreach ($section['fields'] as $field) {
                 $key = (string) $field['key'];
                 if ($field['type'] === 'site_url') { continue; }
                 $value = $key === 'i18n.locale' ? $locale : Store::config($key, $field['default'] ?? '');
-                $type = is_bool($value) ? 'bool' : (is_int($value) ? 'int' : (is_array($value) ? 'json' : 'string'));
-                Store::setSetting($key, $value, $type, (string) $group);
+                [$value, $type] = self::normalize($field, $value);
+                Store::setSetting($key, $value, $type, (string) $group, self::sensitive($field));
                 if (isset($field['path_key'])) { Store::setSetting($field['path_key'], Store::config($field['path_key'], ''), 'string', (string) $group); }
             }
         }
@@ -86,28 +234,23 @@ final class Sections
         return $value;
     }
 
-    /** @return array<string, array<string, mixed>> */
-    public static function sectionLookup(): array { return self::presentation(self::current(false))['sections']; }
-
-    /** @return array<string, array<string, mixed>> */
-    public static function fieldLookup(): array
+    /** One presentation snapshot for all settings components.
+     * @return array<string, array<string, mixed>> */
+    public static function lookup(): array
     {
-        $result = [];
+        $presentation = self::presentation(self::current(false)); $result = [];
+        foreach ($presentation['sections'] as $key => $section) { $result[$key] = $section; }
         $append = static function (string $key, array $field) use (&$append, &$result): void {
             $children = $field['fields'] ?? [];
             unset($field['fields']);
-            $result[$key] = ['views' => [$field]];
+            $result[$key]['views'] = [$field];
             foreach ($children as $name => $child) { $append($key . '.' . $name, $child); }
         };
-        foreach (self::presentation(self::current(false))['fields'] as $key => $field) { $append($key, $field); }
+        foreach ($presentation['fields'] as $key => $field) { $append($key, $field); }
+        foreach ($presentation['examples'] as $key => $example) { $result[$key]['example'] = $example; }
         return $result;
     }
 
-    /** @return array<string, array<string, mixed>> */
-    public static function formatLookup(): array
-    {
-        return array_map(static fn (string $example): array => ['example' => $example], self::presentation([])['examples']);
-    }
     /**
      * @return array<mixed>
      */
@@ -193,20 +336,8 @@ final class Sections
             'Asia/Shanghai',
             'Australia/Sydney',
         ];
-        $items = $defaults;
-        $valid = array_flip(timezone_identifiers_list());
-        $presets = [];
-
-        foreach ($items as $value) {
-            $timezone = $value;
-            $label = $timezone;
-
-            if (isset($valid[$timezone])) {
-                $presets[$timezone] = $label;
-            }
-        }
-
-        return $presets;
+        $valid = array_values(array_intersect($defaults, timezone_identifiers_list()));
+        return array_combine($valid, $valid);
     }
 
 }

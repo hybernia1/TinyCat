@@ -15,6 +15,8 @@ return [
         'password' => '',
         'charset' => 'utf8mb4',
     ],
+    // Exact peer IPs of reverse proxies that replace incoming forwarding headers.
+    'http' => ['trusted_proxies' => []],
     'cache' => ['driver' => 'filesystem'],
     'install' => ['locale' => 'en', 'complete' => false],
 ];

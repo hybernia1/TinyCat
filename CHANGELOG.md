@@ -1,5 +1,25 @@
 # Changelog
 
+## 12.0.0 - 2026-12-01
+
+- Bridge the next Tasks schema registration: preload-compatible schema provider entry, unchanged historical stream and migration checksums, and selection of the declared owner without duplicate registration.
+- Require module PHP API 3 for removed PHP/JavaScript entry points; suspend older modules until their compatible replacement while preserving installed data and saved activation.
+
+- Require manifest bindings consistently in distribution metadata, assemble schemas and ownership together within startup scope, and verify catalog packages during their single installation preparation. Reduce duplicate schema reconstruction and registry sorting branches while preserving published migration history.
+
+- Unify UI document preparation and HTML finalization across surfaces, preserve canonical metadata during navigation, cache scoped admin definitions, share request cancellation, and reduce DOM/modal helper files. Move SQL sorting and feature-specific presentation to their owners and classify rejected branding uploads separately from infrastructure failures.
+
+- Share Settings field normalization between installation and saves, replace mail-specific editor types with generic groups and flags, consolidate presentation lookup, and keep private values out of shared cache through an explicit data migration. Report committed saves with failed follow-up processing separately.
+
+- Enforce MySQL connection options and typed bindings, unify identifier and schema inspection APIs, and share migration lifecycle/history checks without changing published migrations or snapshot formats.
+
+- Consolidate HTTP input and API response ownership, move CSP policy to its UI owner and keep activation outcomes with their owners, and raise validation failures through the common error boundary. Trust forwarded HTTPS only from explicit proxies and pin remote transfers to validated DNS addresses.
+
+- Unify filesystem and Memcached cache records and expiry, discard obsolete cache formats and unused methods, and share optional ranking refresh through core.
+
+- Separate asset source selection, compilation and installed delivery; share route-profile selection, let the updater own rebuild rollback, and remove unused compatibility and view-layout entries.
+- Preserve CSS descendant selectors and comment token boundaries, HTML attribute values and nested protected blocks during minification. Keep class-bearing JavaScript intact and distinguish keyword properties from expression keywords; verify raw/minified behavior and rendered inactive rows.
+
 ## 11.0.0 - 2026-11-30
 
 - Share rejected file input through `InvalidFile`, preserve avatar infrastructure failures, and keep public HTTP errors separate from generic argument/runtime exceptions. Consolidate account error adaptation and remove moderation's message-based HTTP classification.

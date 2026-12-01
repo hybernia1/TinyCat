@@ -1,4 +1,4 @@
-import "../../../../Core/Ui/assets/runtime/dom-scope.js";
+import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/modules.js";
 import "./media.js";
 import "./translation.js";

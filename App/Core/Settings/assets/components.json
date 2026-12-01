@@ -15,13 +15,13 @@
             "data-editor-label": {
               "lookup": {"get": "section.key"},
               "default": "",
-              "catalog": "settings.sections",
+              "catalog": "settings.metadata",
               "field": "label"
             },
             "data-editor-icon": {
               "lookup": {"get": "section.key"},
               "default": "settings",
-              "catalog": "settings.sections",
+              "catalog": "settings.metadata",
               "field": "icon"
             }
           },
@@ -37,7 +37,7 @@
     ]
   },
   "settings/field": {
-    "each": {"lookup": {"get": "key"}, "default": [], "catalog": "settings.fields", "field": "views"},
+    "each": {"lookup": {"get": "key"}, "default": [], "catalog": "settings.metadata", "field": "views"},
     "as": "display",
     "children": {
       "tag": {"get": "root_tag"},
@@ -85,7 +85,7 @@
                       {
                         "lookup": {"get": "option.value"},
                         "default": "",
-                        "catalog": "settings.formats",
+                        "catalog": "settings.metadata",
                         "field": "example"
                       },
                       {
@@ -95,7 +95,7 @@
                           {
                             "lookup": {"get": "option.value"},
                             "default": "",
-                            "catalog": "settings.formats",
+                            "catalog": "settings.metadata",
                             "field": "example"
                           }
                         ]

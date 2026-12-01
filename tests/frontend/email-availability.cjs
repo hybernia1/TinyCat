@@ -13,7 +13,7 @@ const root = { querySelectorAll: () => [input] };
 const window = { TinyCat: T, setTimeout: callback => { const id = ++timerId; tasks.set(id, callback); return id; }, clearTimeout: id => tasks.delete(id) };
 const formMocks = T.forms;
 const context = vm.createContext({ window, document, WeakMap, AbortController });
-for (const file of ["Core/Ui/assets/runtime/dom.js", "Core/Ui/assets/runtime/dom-scope.js", "Core/Ui/assets/descriptions.js", "Core/Ui/assets/runtime/request-lifecycle.js", "Core/Ui/assets/runtime/deferred-request.js", "Core/Ui/assets/form-requests.js", "Core/Ui/assets/form-constraints.js", "Core/Identity/assets/email-availability.js"]) {
+for (const file of ["Core/Ui/assets/runtime/dom.js", "Core/Ui/assets/descriptions.js", "Core/Ui/assets/runtime/request-lifecycle.js", "Core/Ui/assets/runtime/deferred-request.js", "Core/Ui/assets/form-requests.js", "Core/Ui/assets/form-constraints.js", "Core/Identity/assets/email-availability.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App", file), "utf8").replace(/^import .*;$/mg, ""), context);
   if (file.endsWith("/form-requests.js") || file.endsWith("/form-constraints.js")) Object.assign(T.forms, formMocks);
 }

@@ -101,7 +101,7 @@ import "../../../../Core/Ui/assets/tabs.js";
       var form = U.form("/api/social/bots/accounts/" + botId, "PATCH", T.components.render("bots/workspace-form", { resource: data }));
       var dialog = U.adminDialog(id, data.item.username, form);
       dialog.dataset.botWorkspaceId = String(botId);
-      var status = U.accountDialogTitle(dialog, data.item);
+      var status = T.accounts.dialogTitle(dialog, data.item);
       var lists = T.components.render("bots/workspace-lists", { sources_url: "/api/social/bots/sources?bot=" + botId, runs_url: "/api/social/bots/accounts/" + botId + "/runs", posts_url: postUrl(botId, url.searchParams) });
       var sources = lists.querySelector("#bot-detail-sources-list"), posts = lists.querySelector("#bot-detail-posts-list"), history = lists.querySelector("#bot-detail-runs-list");
       var initial = url.searchParams.get("tab") || (url.searchParams.has("source") || url.searchParams.has("publication") || url.searchParams.has("q") ? "posts" : "account");

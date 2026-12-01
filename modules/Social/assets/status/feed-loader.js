@@ -1,8 +1,7 @@
-import "../../../../Core/Ui/assets/runtime/dom-scope.js";
+import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/page-load.js";
 import "../../../../Core/Ui/assets/runtime/request-lifecycle.js";
 import "../../../../Core/Ui/assets/content-updates.js";
-import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/api-client.js";
 import "../../../../Core/Ui/assets/runtime/i18n.js";
 import "../../../../Core/Ui/assets/runtime/lifecycle.js";

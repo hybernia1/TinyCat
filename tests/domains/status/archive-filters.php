@@ -159,8 +159,11 @@ final class PageRowsPdo extends PDO
 }
 final class PageRowsStatement extends PDOStatement
 {
+    /** @var array<int|string, mixed> */
+    private array $bindings = [];
     protected function __construct(private readonly PageRowsPdo $owner) {}
-    public function execute(?array $params = null): bool { $this->owner->queries++; $this->owner->lastSql = $this->queryString; $this->owner->lastParams = $params ?? []; return parent::execute($params); }
+    public function bindValue(string|int $param, mixed $value, int $type = PDO::PARAM_STR): bool { $this->bindings[is_int($param) ? $param - 1 : $param] = $value; return parent::bindValue($param, $value, $type); }
+    public function execute(?array $params = null): bool { $this->owner->queries++; $this->owner->lastSql = $this->queryString; $this->owner->lastParams = $params ?? $this->bindings; return parent::execute($params); }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         $rows = parent::fetchAll($mode, ...$args);

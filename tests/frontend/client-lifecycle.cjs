@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const load = (context, file) => vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8').replace(/^import .*;\r?\n/gm, ''), context, {filename:file});
-function domHelpers(context) { const dom=context.window.TinyCat.dom; load(context,'App/Core/Ui/assets/runtime/dom-scope.js'); Object.assign(context.window.TinyCat.dom,dom); }
+function domHelpers(context) { const dom=context.window.TinyCat.dom; load(context,'App/Core/Ui/assets/runtime/dom.js'); Object.assign(context.window.TinyCat.dom,dom); }
 
 function lifecycle() {
   const calls = {hydrate:0, editorDispose:0, imageDispose:0, mediaDispose:0}, editor = {};

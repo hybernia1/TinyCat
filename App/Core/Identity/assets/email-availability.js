@@ -1,4 +1,4 @@
-import "../../Ui/assets/runtime/dom-scope.js";
+import "../../Ui/assets/runtime/dom.js";
 import "../../Ui/assets/descriptions.js";
 import "../../Ui/assets/runtime/deferred-request.js";
 import "../../Ui/assets/runtime/api-client.js";

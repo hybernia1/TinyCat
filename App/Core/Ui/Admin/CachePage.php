@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace TinyCat\Core\Ui\Admin;
 
 use TinyCat\Support\Cache;
-use TinyCat\Support\ClientAssets;
+use TinyCat\Support\CompiledAssets;
 use TinyCat\Core\Ui\Components;
 use TinyCat\Support\Localization;
 use TinyCat\Core\Ui\Markup;
@@ -41,7 +41,7 @@ final class CachePage
             ['label' => Localization::t('admin.cache.uploads'), 'value' => Localization::t('admin.cache.thirty_days')],
             ['label' => 'HTML', 'value' => 'no-store'],
         ]];
-        $observations = [['label' => Localization::t('common.home'), 'url' => \TinyCat\Http\LocalUrls::resolve('/')], ['label' => 'CSS', 'url' => ClientAssets::styles('/admin/cache')[0]]];
+        $observations = [['label' => Localization::t('common.home'), 'url' => \TinyCat\Http\LocalUrls::resolve('/')], ['label' => 'CSS', 'url' => CompiledAssets::styles('/admin/cache')[0]]];
         foreach ($observations as &$observation) {
             $observation['rows'] = [];
             foreach (['Content-Encoding', 'Cache-Control', 'Vary', 'ETag'] as $header) {

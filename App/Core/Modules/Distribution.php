@@ -22,8 +22,8 @@ final class Distribution
         $profiles = self::profiles($available);
         $required = $profiles[$product]['required'] ?? [];
         if (($profiles[$product]['legacy'] ?? false) !== false) { throw new \RuntimeException('Distribution profiles require current owner schemas.'); }
-        $schemas = self::definitions($available);
-        $schemaOwners = Providers::schemaOwners($available->catalog);
+        $schemaPlan = Providers::schemaPlan($available->catalog);
+        $schemas = $schemaPlan['schemas']; $schemaOwners = $schemaPlan['owners'];
         $records = []; $owners = []; $format = 3;
         foreach ($schemas as $id => $schema) {
             $migrations = [];
@@ -45,12 +45,11 @@ final class Distribution
                 $migrations[] = ['version' => $migration->version, 'id' => $migration->id, 'file' => $path, 'checksum' => ModuleSchemas::checksum($file)];
             }
             $records[$id] = ['version' => $schema->version, 'tables' => $schema->tables, 'migrations' => $migrations];
-            foreach (['fresh' => $schema->baseline] as $operation => $source) {
-                if ($source === null) { continue; }
+            if (($source = $schema->baseline) !== null) {
                 if ($source->file === null) { throw new \RuntimeException('A fresh operation requires executable source.'); }
                 $file = realpath($source->file); $base = realpath($root);
                 if ($file === false || $base === false || !ModuleAutoload::inside($file, $base)) { throw new \RuntimeException('Fresh schema must belong to the distribution.'); }
-                $records[$id][$operation] = ['version' => $source->version, 'id' => $source->id, 'file' => str_replace('\\', '/', substr($file, strlen($base) + 1)), 'checksum' => ModuleSchemas::checksum($file)];
+                $records[$id]['fresh'] = ['version' => $source->version, 'id' => $source->id, 'file' => str_replace('\\', '/', substr($file, strlen($base) + 1)), 'checksum' => ModuleSchemas::checksum($file)];
             }
         }
         // Every mandatory schema is ready before an optional owner's data conversion.
@@ -66,12 +65,6 @@ final class Distribution
         }
         $plan = ['format' => $format, 'product' => $product, 'selection' => $selection, 'active' => $active, 'required' => $required, 'requires' => $requires, 'schemas' => $records, 'legacy' => false, 'artifact' => $profiles[$product]['artifact'] ?? $product, 'schemaOwners' => array_intersect_key($schemaOwners, $records), 'framework' => \TinyCat\Core\Runtime\Framework::CAPABILITIES];
         return self::validate($plan);
-    }
-
-    /** @return array<string, ModuleSchema> */
-    public static function definitions(Loader $modules): array
-    {
-        return $modules->schemas();
     }
 
     /** @param array<mixed> $data
@@ -93,7 +86,7 @@ final class Distribution
         $selection = $data['selection'];
         foreach ($selection as $id => $binding) {
             if (!is_string($id) || in_array($id, $technical, true) || preg_match('/^[a-z][a-z0-9.-]+$/D', $id) !== 1 || !is_string($binding) || $binding === '') { throw new \RuntimeException('Invalid distribution module binding.'); }
-            if (preg_match('/^TinyCat\\\\[A-Za-z][A-Za-z0-9]*\\\\Module$/D', $binding) !== 1 && preg_match('~^App/Modules/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_.-]+\.json$~D', $binding) !== 1) { throw new \RuntimeException('Invalid packaged module location.'); }
+            if (preg_match('~^App/Modules/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_.-]+\.json$~D', $binding) !== 1) { throw new \RuntimeException('Invalid packaged module location.'); }
             if (!is_array($data['requires'][$id] ?? null)) { throw new \RuntimeException('Missing module dependencies.'); }
             foreach ($data['requires'][$id] as $dependency) { if (!is_string($dependency) || (!isset($selection[$dependency]) && !in_array($dependency, $technical, true))) { throw new \RuntimeException('Unknown module dependency.'); } }
         }
@@ -123,25 +116,24 @@ final class Distribution
                 } else {
                     if (!is_string($migration['file']) || preg_match('~^App/[A-Za-z0-9_./-]+\.php$~D', $migration['file']) !== 1 || array_intersect(explode('/', $migration['file']), ['.', '..']) !== []) { throw new \RuntimeException('Invalid module migration source.'); }
                     $binding = $selection[$owner] ?? '';
-                    $prefix = in_array($owner, $technical, true) ? 'App/Core/' : (str_ends_with($binding, '.json') ? dirname($binding) . '/' : 'App/Modules/' . explode('\\', $binding)[1] . '/');
+                    $prefix = in_array($owner, $technical, true) ? 'App/Core/' : dirname($binding) . '/';
                     if (!str_starts_with($migration['file'], $prefix)) { throw new \RuntimeException('Migration belongs to another module.'); }
                 }
                 $migrations[] = new SchemaMigration($migration['version'], $migration['id'], $migration['file'], $migration['checksum']);
             }
             if (array_key_exists('legacy', $schema)) { throw new \RuntimeException('Historical schema adoption is no longer supported.'); }
             $tables = self::strings($schema['tables']);
-            $operations = [];
-            foreach (['fresh'] as $operation) {
-                if (!isset($schema[$operation])) { continue; }
-                $fresh = $schema[$operation];
+            $baseline = null;
+            if (isset($schema['fresh'])) {
+                $fresh = $schema['fresh'];
                 if (!is_array($fresh) || !is_int($fresh['version'] ?? null) || !is_string($fresh['id'] ?? null) || !is_string($fresh['file'] ?? null) || !is_string($fresh['checksum'] ?? null)
                     || preg_match('~^App/[A-Za-z0-9_./-]+\.php$~D', $fresh['file']) !== 1 || array_intersect(explode('/', $fresh['file']), ['.', '..']) !== [] || preg_match('/^[a-f0-9]{64}$/D', $fresh['checksum']) !== 1 || preg_match('/^[a-z][a-z0-9_.-]+$/D', $fresh['id']) !== 1) { throw new \RuntimeException('Invalid fresh schema plan.'); }
                 $binding = $selection[$owner] ?? '';
                 $prefix = in_array($owner, $technical, true) ? 'App/Core/' : dirname($binding) . '/';
                 if (!str_starts_with($fresh['file'], $prefix)) { throw new \RuntimeException('Fresh schema belongs to another owner.'); }
-                $operations[$operation] = new SchemaMigration($fresh['version'], $fresh['id'], $fresh['file']);
+                $baseline = new SchemaMigration($fresh['version'], $fresh['id'], $fresh['file']);
             }
-            new ModuleSchema($schema['version'], $tables, $migrations, $operations['fresh'] ?? null);
+            new ModuleSchema($schema['version'], $tables, $migrations, $baseline);
         }
         if (array_diff(array_keys($data['schemaOwners']), array_keys($data['schemas'])) !== []) { throw new \RuntimeException('Unknown schema ownership entry.'); }
         self::$validated = $snapshot;
@@ -243,28 +235,27 @@ final class Distribution
      * @return array<string, ModuleSchema> */
     public static function schemas(array $plan, string $root, array $ids, ?string $packageRoot = null): array
     {
-        self::validate($plan); $schemas = [];
+        self::validate($plan); $schemas = []; $packages = null;
         foreach ($plan['schemas'] as $id => $record) {
             $owner = $plan['schemaOwners'][$id];
-            $framework = $plan['framework'];
-            if (!in_array($owner, $framework, true) && !in_array($owner, $ids, true)) { continue; }
+            if (!in_array($owner, $plan['framework'], true) && !in_array($owner, $ids, true)) { continue; }
+            $sources = $record['migrations'];
+            if (isset($record['fresh'])) { $sources[] = $record['fresh']; }
             $migrations = [];
-            foreach ($record['migrations'] as $item) {
-                if ($item['file'] === null) { $migrations[] = new SchemaMigration($item['version'], $item['id'], null, $item['checksum']); continue; }
-                $file = $root . '/' . $item['file'];
-                if (!is_file($file) && $packageRoot !== null && isset(PackageRegistry::read($packageRoot)[$owner])) { $file = $packageRoot . '/' . $item['file']; }
-                if (!is_file($file) || !hash_equals($item['checksum'], ModuleSchemas::checksum($file))) { throw new \RuntimeException('Module migration integrity mismatch: ' . $id); }
+            foreach ($sources as $item) {
+                $file = $item['file'];
+                if ($file !== null) {
+                    $file = $root . '/' . $file;
+                    if (!is_file($file) && $packageRoot !== null) {
+                        $packages ??= PackageRegistry::read($packageRoot);
+                        if (isset($packages[$owner])) { $file = $packageRoot . '/' . $item['file']; }
+                    }
+                    if (!is_file($file) || !hash_equals($item['checksum'], ModuleSchemas::checksum($file))) { throw new \RuntimeException('Module schema integrity mismatch: ' . $id); }
+                }
                 $migrations[] = new SchemaMigration($item['version'], $item['id'], $file, $item['checksum']);
             }
-            $operations = [];
-            foreach (['fresh'] as $operation) {
-                if (!isset($record[$operation])) { continue; }
-                $item = $record[$operation]; $file = $root . '/' . $item['file'];
-                if (!is_file($file) && $packageRoot !== null && isset(PackageRegistry::read($packageRoot)[$owner])) { $file = $packageRoot . '/' . $item['file']; }
-                if (!is_file($file) || !hash_equals($item['checksum'], ModuleSchemas::checksum($file))) { throw new \RuntimeException('Fresh schema integrity mismatch: ' . $id); }
-                $operations[$operation] = new SchemaMigration($item['version'], $item['id'], $file, $item['checksum']);
-            }
-            $schemas[$id] = new ModuleSchema($record['version'], $record['tables'], $migrations, $operations['fresh'] ?? null);
+            $baseline = isset($record['fresh']) ? array_pop($migrations) : null;
+            $schemas[$id] = new ModuleSchema($record['version'], $record['tables'], $migrations, $baseline);
         }
         return $schemas;
     }
@@ -279,7 +270,7 @@ final class Distribution
             if (str_starts_with($relative, $directory)) { return isset($migrationSources['files'][$relative]); }
         }
         $roots = [];
-        foreach ($plan['selection'] as $binding) { $roots[] = str_ends_with($binding, '.json') ? dirname(str_replace('\\', '/', $binding)) . '/' : 'App/Modules/' . explode('\\', $binding)[1] . '/'; }
+        foreach ($plan['selection'] as $binding) { $roots[] = dirname($binding) . '/'; }
         if (str_starts_with($relative, 'App/Modules/')) { return array_any($roots, static fn (string $root): bool => str_starts_with($relative, $root)); }
         if (!str_contains($relative, '/') && str_ends_with($relative, '.php') && $relative !== 'index.php') {
             $catalog = Loader::fromSelection(\TinyCat\Support\Paths::basePath(), $plan['selection'])->catalog;

@@ -46,7 +46,7 @@ $assert = static function (bool $value, string $message) use (&$checks): void { 
 $core = TinyCat\Core\Modules\Loader::fromSelection($workspace, []);
 TinyCat\Core\Modules\Resources::configure($core->catalog);
 $coreDb = \tinycat_test_database();
-TinyCat\Database\ModuleSchemas::install($coreDb, TinyCat\Core\Modules\Distribution::definitions($core));
+TinyCat\Database\ModuleSchemas::install($coreDb, $core->schemas());
 $coreTables = $coreDb->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
 $assert($coreTables === ['ip_action_limits', 'migrations', 'notifications', 'password_reset_tokens', 'scheduler_runs', 'settings', 'users'], 'Core creates exactly seven framework tables without a domain module');
 $assert(!$core->catalog->has('tinycat.publishing') && !$core->catalog->has('tinycat.social'), 'Core has no implicit publication capability or domain owner');

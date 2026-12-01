@@ -51,18 +51,18 @@ if ($path === '--build') {
 // Real release files exercise the shared inventory admission and readers.
 \TinyCat\Core\Ui\Components::withFreshTemplates(static function () use ($path, $locale): void {
     $assets = [];
-    foreach (\TinyCat\Support\ClientAssets::scripts($path) as $url) {
+    foreach (\TinyCat\Support\CompiledAssets::scripts($path) as $url) {
         $file = \TinyCat\Support\Paths::basePath((string) parse_url($url, PHP_URL_PATH));
         $assets[] = ['url' => $url, 'source' => (string) file_get_contents($file)];
     }
-    $compiledClient = \TinyCat\Support\CompiledAssets::client($path, $locale, \TinyCat\Support\ClientAssets::option('performance.minify_js'), \TinyCat\Support\ClientAssets::option('performance.minify_css'));
+    $compiledClient = \TinyCat\Support\CompiledAssets::client($path, $locale, \TinyCat\Support\CompiledAssets::option('performance.minify_js'), \TinyCat\Support\CompiledAssets::option('performance.minify_css'));
     $deferred = $compiledClient['deferred'] ?? [];
     $deferredAssets = [];
     foreach (array_filter([$deferred['script'] ?? null, $deferred['style'] ?? null]) as $url) {
         $deferredAssets[$url] = (string) file_get_contents(\TinyCat\Support\Paths::basePath($url));
     }
     echo json_encode(['locale' => $locale, 'assets' => $assets, 'deferred_assets' => $deferredAssets,
-        'styles' => \TinyCat\Support\ClientAssets::styles($path),
+        'styles' => \TinyCat\Support\CompiledAssets::styles($path),
         'style_sources' => \TinyCat\Support\ClientAssets::sourceStyles($path),
         'sources' => \TinyCat\Support\AssetGraph::order(\TinyCat\Support\ClientAssets::entries($path)),
         'catalog' => \TinyCat\Support\ClientAssets::catalog($path, $locale),

@@ -30,9 +30,9 @@ final class Oembed
     public static function respond(): void
     {
         \TinyCat\Support\Localization::locale(\TinyCat\Support\Localization::defaultLocale());
-        $format = Web::get('format', 'json');
+        $format = \TinyCat\Http\Request::current()->query('format', 'json');
         if (!is_string($format) || !in_array($format, ['json', 'xml'], true)) { Document::jsonError(501, 'Unsupported format.'); return; }
-        $url = Web::get('url'); $width = self::dimension('maxwidth', 550); $height = self::dimension('maxheight', 600);
+        $url = \TinyCat\Http\Request::current()->query('url'); $width = self::dimension('maxwidth', 550); $height = self::dimension('maxheight', 600);
         if (!is_string($url) || $url === '' || $width === null || $height === null) { Document::jsonError(400, 'Invalid oEmbed parameters.'); return; }
         $path = self::localPath($url); $data = null;
         if ($path !== null) { foreach (Resources::registries()->entries->embeds as $source) { $data = ($source->resolve)($path, $width, $height); if ($data !== null) { break; } } }
@@ -43,7 +43,7 @@ final class Oembed
 
     private static function dimension(string $name, int $maximum): ?int
     {
-        $value = filter_var(Web::get($name, $maximum), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $value = filter_var(\TinyCat\Http\Request::current()->query($name, $maximum), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         return $value === false ? null : min($maximum, $value);
     }
 

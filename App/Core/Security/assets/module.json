@@ -4,7 +4,7 @@
       "public"
     ],
     "entries": [
-      "App/Core/Security/assets/index.js"
+      "App/Core/Security/assets/captcha.js"
     ],
     "components": [
       "ui/captcha"

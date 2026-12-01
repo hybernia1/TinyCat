@@ -46,7 +46,7 @@ final class PublicPages
         $kind = $resource['kind'];
         $target = (string) (parse_url((string) $resource['url'], PHP_URL_PATH) ?: '/');
         $wrongPath = Request::current()->path() !== $target;
-        return (($kind === 'status' && $wrongPath) || ($kind === 'tag' && ($wrongPath || (int) Web::get('page', 0) > 1)) || ($kind === 'author' && (int) Web::get('page', 0) > 1)) ? $target : null;
+        return (($kind === 'status' && $wrongPath) || ($kind === 'tag' && ($wrongPath || (int) \TinyCat\Http\Request::current()->query('page', 0) > 1)) || ($kind === 'author' && (int) \TinyCat\Http\Request::current()->query('page', 0) > 1)) ? $target : null;
     }
 
     /** @return array<string, mixed> */
@@ -72,8 +72,8 @@ final class PublicPages
     public static function resource(string $kind, array $page, array $data = []): array
     {
         $viewer = \TinyCat\Core\Identity\Authentication::auth();
-        $compact = (bool) ($data['compact'] ?? (Web::get('compact', '') === '1'));
-        $archive = (string) ($data['archive_type'] ?? ($kind === 'status' ? '' : Archive::type((string) Web::get('media', ''))));
+        $compact = (bool) ($data['compact'] ?? (\TinyCat\Http\Request::current()->query('compact', '') === '1'));
+        $archive = (string) ($data['archive_type'] ?? ($kind === 'status' ? '' : Archive::type((string) \TinyCat\Http\Request::current()->query('media', ''))));
         $base = (string) ($data['feed_action'] ?? $page['current']);
         $compactQuery = $compact ? ['compact' => '1'] : [];
         $append = static fn (string $url, array $params): string => \TinyCat\Http\LocaleRouting::url(\TinyCat\Core\Links\Tracking::append($url, $params));

@@ -80,9 +80,9 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
             return (int) \TinyCat\Database\Connection::value(
                 sprintf(
                     'SELECT 1 FROM %s WHERE %s IS NOT NULL AND %s <> ? LIMIT 1',
-                    \TinyCat\Database\Schema::app_sql_identifier('users'),
-                    \TinyCat\Database\Schema::app_sql_identifier('password'),
-                    \TinyCat\Database\Schema::app_sql_identifier('password')
+                    \TinyCat\Core\Database\Statements::quote('users'),
+                    \TinyCat\Core\Database\Statements::quote('password'),
+                    \TinyCat\Core\Database\Statements::quote('password')
                 ),
                 ['']
             ) > 0;

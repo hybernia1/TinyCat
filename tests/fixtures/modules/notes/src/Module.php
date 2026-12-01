@@ -58,7 +58,7 @@ final class Module implements \TinyCat\Core\Modules\ProvidesSchemas, \TinyCat\Co
         \TinyCat\Http\Router::route('GET', '/pilot/notes', static function (): void {
             if (!\TinyCat\Database\ModuleSchemas::ready(\TinyCat\Database\Connection::get(), self::schemas())) { http_response_code(503); return; }
             echo \TinyCat\Core\Ui\View::render('index', ['items' => Notes::all(),
-                'styles' => \TinyCat\Support\ClientAssets::styles('/pilot/notes'), 'scripts' => \TinyCat\Support\ClientAssets::scripts('/pilot/notes'),
+                'styles' => \TinyCat\Support\CompiledAssets::styles('/pilot/notes'), 'scripts' => \TinyCat\Support\CompiledAssets::scripts('/pilot/notes'),
             ], Resources::catalog()->get('demo.notes')->resources['templates']);
         });
     }

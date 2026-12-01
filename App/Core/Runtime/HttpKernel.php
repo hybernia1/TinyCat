@@ -17,8 +17,8 @@ final class HttpKernel
         $bufferLevel = ob_get_level();
         ob_start();
         try {
-            \TinyCat\Http\Web::securityHeaders();
             $policy = Startup::http();
+            \TinyCat\Http\Web::securityHeaders($policy->headers !== null ? ($policy->headers)() : []);
             $path = \TinyCat\Http\Request::current()->path();
             if (\TinyCat\Core\Updates\Manager::installationPending()) {
                 $method = \TinyCat\Http\Request::current()->method();
@@ -28,7 +28,7 @@ final class HttpKernel
             if ($policy->prepare !== null) { $path = ($policy->prepare)($path); }
             if ($path === null) { return; }
             if ($policy->maintenanceExempt === null || !($policy->maintenanceExempt)($path)) { \TinyCat\Core\Updates\Manager::enforceMaintenance($path); }
-            if (($policy->databaseExempt === null || !($policy->databaseExempt)($path)) && \TinyCat\Database\Schema::app_required_tables() !== [] && !\TinyCat\Database\Schema::app_db_ready()) {
+            if (($policy->databaseExempt === null || !($policy->databaseExempt)($path)) && \TinyCat\Database\Schema::requiredTables() !== [] && !\TinyCat\Database\Schema::ready()) {
                 if ($policy->databaseUnavailable !== null) { ($policy->databaseUnavailable)($path); }
                 else { self::unavailable('database_not_ready', 'Database is not ready.'); }
                 return;
@@ -55,8 +55,8 @@ final class HttpKernel
     public static function exception(\Throwable $error): void
     {
         if (Startup::$exception !== null) { (Startup::$exception)($error); return; }
-        Failure::report($error);
         if (\TinyCat\Http\Router::isApiPath(\TinyCat\Http\Request::current()->path()) || \TinyCat\Http\Request::current()->wantsJson()) { \TinyCat\Http\Response::exception($error); }
+        Failure::report($error);
         \TinyCat\Http\Document::error(Failure::message($error, 'Request failed.'), Failure::status($error));
     }
 }

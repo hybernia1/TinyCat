@@ -14,6 +14,7 @@ final class Platform implements \TinyCat\Core\Modules\ProvidesContributions
         Router::configurePublicWeb(PublicWeb::enabled(...));
         Startup::$exception = static function (\Throwable $error): void { Errors::exception($error); };
         Startup::provideHttp('tinycat.core', new HttpPolicy(
+            headers: self::securityPolicy(...),
             prepare: static function (string $path): ?string {
                 $path = LocaleRouting::prepare($path);
                 if (LocaleRouting::active() !== null && $path === '/' && parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) === '/' . LocaleRouting::active()
@@ -35,6 +36,26 @@ final class Platform implements \TinyCat\Core\Modules\ProvidesContributions
             }, notFound: static function (): void { Errors::respond(404); },
         ));
         \TinyCat\Core\Updates\Manager::configure(Startup::option(...), static function (int $status): void { Errors::respond($status); });
+    }
+
+    /** @return array<string, string> */
+    private static function securityPolicy(): array
+    {
+        $analyticsConfigured = Site::analyticsId() !== '';
+        $analyticsInlineAllowed = $analyticsConfigured && ($_COOKIE['tinycat_analytics_consent'] ?? '') === 'granted';
+        $captchaProvider = \TinyCat\Core\Security\Captcha::provider();
+        $captchaEnabled = \TinyCat\Core\Security\Captcha::isActive();
+        $captchaCsp = $captchaEnabled ? match ($captchaProvider) {
+            'recaptcha' => ['script' => ' https://www.google.com https://www.gstatic.com', 'connect' => ' https://www.google.com https://www.gstatic.com', 'frame' => ' https://www.google.com https://www.recaptcha.net'],
+            'turnstile' => ['script' => ' https://challenges.cloudflare.com', 'connect' => ' https://challenges.cloudflare.com', 'frame' => ' https://challenges.cloudflare.com'],
+            'hcaptcha' => ['script' => ' https://js.hcaptcha.com https://hcaptcha.com https://*.hcaptcha.com', 'connect' => ' https://hcaptcha.com https://*.hcaptcha.com', 'frame' => ' https://hcaptcha.com https://*.hcaptcha.com'],
+            default => ['script' => '', 'connect' => '', 'frame' => ''],
+        } : ['script' => '', 'connect' => '', 'frame' => ''];
+        return [
+            'script-src' => "'self'" . ($analyticsConfigured ? ' https://www.googletagmanager.com' : '') . ($analyticsInlineAllowed ? " 'unsafe-inline'" : '') . $captchaCsp['script'],
+            'connect-src' => "'self'" . ($analyticsConfigured ? ' https://www.google-analytics.com https://region1.google-analytics.com' : '') . $captchaCsp['connect'],
+            'frame-src' => "'self' " . implode(' ', \TinyCat\Core\Modules\PlayerOrigins::current()) . $captchaCsp['frame'],
+        ];
     }
 
     private static function installation(string $path): bool

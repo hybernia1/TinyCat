@@ -12,19 +12,24 @@ use \TinyCat\Support\Config;
 
 final class Store
 {
-    private const string SETTINGS_CACHE_KEY = 'core_autoload_settings';
+    private const string SETTINGS_CACHE_KEY = 'core_autoload_settings_v2';
     private const int SETTINGS_CACHE_TTL = 3600;
     /** @var array<mixed>|null */
     private static ?array $settings = null;
     /** @var array<mixed> */
-    private static array $sensitiveSettings = [];
+    private static array $individualSettings = [];
+    /** @var array<string, true> */
+    private static array $individualKeys = [];
     private static bool $settingsLoading = false;
+    private static bool $tableReady = false;
 
     public static function reset(): void
     {
         self::$settings = null;
-        self::$sensitiveSettings = [];
+        self::$individualSettings = [];
+        self::$individualKeys = [];
         self::$settingsLoading = false;
+        self::$tableReady = false;
     }
 
     public static function config(?string $key = null, mixed $default = null): mixed
@@ -45,7 +50,7 @@ final class Store
             return $settings[$key];
         }
 
-        return self::isSensitiveSetting($key) ? self::sensitiveSettingValue($key, $default) : $default;
+        return isset(self::$individualKeys[$key]) ? self::individualSettingValue($key, $default) : $default;
     }
 
     /**
@@ -66,9 +71,11 @@ final class Store
                 $cached = self::cachedAutoloadSettings();
                 if ($cached !== null) { return $cached; }
                 $settings = self::loadAutoloadSettings();
-                self::cacheAutoloadSettings($settings);
+                Cache::put(self::SETTINGS_CACHE_KEY, ['values' => $settings, 'individual' => self::$individualKeys], self::SETTINGS_CACHE_TTL);
                 return $settings;
             });
+        } catch (\PDOException $failure) {
+            throw $failure;
         } catch (Throwable $failure) {
             \TinyCat\Core\Runtime\Failure::report($failure);
             // Lock/cache failure falls back to DB without publishing an uncoordinated fill.
@@ -81,17 +88,19 @@ final class Store
     {
         self::$settingsLoading = true;
         try {
-            $settings = [];
-            $rows = Connection::all('SELECT setting_key, setting_value, setting_type FROM settings WHERE autoload = 1 ORDER BY setting_key');
+            $settings = []; self::$individualKeys = [];
+            // Project private names only; their values never enter an autoload fill.
+            $rows = Connection::all('SELECT setting_key, CASE WHEN autoload = 1 THEN setting_value ELSE NULL END AS setting_value, setting_type, autoload FROM settings ORDER BY setting_key');
             foreach ($rows as $row) {
                 $key = (string) ($row['setting_key'] ?? '');
-                if ($key !== '' && !self::isSensitiveSetting($key)) { $settings[$key] = self::castSettingValue($row['setting_value'] ?? null, (string) ($row['setting_type'] ?? 'string')); }
+                if ((int) $row['autoload'] !== 1) { self::$individualKeys[$key] = true; continue; }
+                if ($key !== '') { $settings[$key] = self::castSettingValue($row['setting_value'] ?? null, (string) ($row['setting_type'] ?? 'string')); }
             }
             return $settings;
         } finally { self::$settingsLoading = false; }
     }
 
-    public static function setSetting(string $key, mixed $value, string $type = 'string', string $group = 'general'): void
+    public static function setSetting(string $key, mixed $value, string $type = 'string', string $group = 'general', bool $sensitive = false): void
     {
         self::assertSettingKey($key);
 
@@ -106,14 +115,15 @@ final class Store
             'setting_group' => $group,
             'setting_value' => $stored,
             'setting_type' => $type,
-            'autoload' => 1,
+            'autoload' => $sensitive ? 0 : 1,
         ];
 
         \TinyCat\Database\Connection::upsert('settings', ['setting_key' => $key], $data);
 
         \TinyCat\Database\Transactions::afterCommit(static function (): void {
             self::$settings = null;
-            self::$sensitiveSettings = [];
+            self::$individualSettings = [];
+            self::$individualKeys = [];
             self::forgetCachedAutoloadSettings();
         }, 'core.settings.autoload');
         if ($key === 'i18n.locale') {
@@ -133,20 +143,11 @@ final class Store
         return $key === 'app.url' && $value === '' ? $default : $value;
     }
 
-    private static function isSensitiveSetting(string $key): bool
-    {
-        return in_array($key, [
-            'cron.token',
-            'security.captcha.secret_key',
-            'email.smtp',
-        ], true);
-    }
-
-    private static function sensitiveSettingValue(string $key, mixed $default): mixed
+    private static function individualSettingValue(string $key, mixed $default): mixed
     {
         if (self::$settingsLoading) { return $default; }
-        if (array_key_exists($key, self::$sensitiveSettings)) {
-            $cached = self::$sensitiveSettings[$key];
+        if (array_key_exists($key, self::$individualSettings)) {
+            $cached = self::$individualSettings[$key];
             return $cached['found'] ? $cached['value'] : $default;
         }
         if (!self::settingsTableReady()) { return $default; }
@@ -161,7 +162,7 @@ final class Store
                 : self::castSettingValue($row['setting_value'] ?? null, (string) ($row['setting_type'] ?? 'string')),
         ];
 
-        if (!$transaction) { self::$sensitiveSettings[$key] = $result; }
+        if (!$transaction) { self::$individualSettings[$key] = $result; }
         return $result['found'] ? $result['value'] : $default;
     }
 
@@ -172,15 +173,9 @@ final class Store
     {
         $settings = \TinyCat\Support\Cache::get(self::SETTINGS_CACHE_KEY, self::SETTINGS_CACHE_TTL);
 
-        return is_array($settings) ? $settings : null;
-    }
-
-    /**
-     * @param array<mixed> $settings
-     */
-    private static function cacheAutoloadSettings(array $settings): void
-    {
-        \TinyCat\Support\Cache::put(self::SETTINGS_CACHE_KEY, $settings, self::SETTINGS_CACHE_TTL);
+        if (!is_array($settings) || !is_array($settings['values'] ?? null) || !is_array($settings['individual'] ?? null)) { return null; }
+        self::$individualKeys = $settings['individual'];
+        return $settings['values'];
     }
 
     private static function forgetCachedAutoloadSettings(): void
@@ -230,17 +225,15 @@ final class Store
 
     private static function settingsTableReady(): bool
     {
-        static $ready = false;
-
         // A published completion flag is not a connection during installation recovery.
         // Keep configured production failures visible, but probe safely before setup.
-        if ($ready || ((bool) Config::get('install.complete', false) && Config::get('database', []) !== [])) {
+        if (self::$tableReady || ((bool) Config::get('install.complete', false) && Config::get('database', []) !== [])) {
             return true;
         }
 
         try {
             Connection::query('SELECT setting_key FROM settings LIMIT 1');
-            $ready = true;
+            self::$tableReady = true;
             return true;
         } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
             return false;
@@ -249,7 +242,7 @@ final class Store
 
     private static function assertSettingKey(string $key): void
     {
-        if (!preg_match('/^[A-Za-z0-9_.-]+$/', $key)) {
+        if (strlen($key) > 120 || !preg_match('/^[A-Za-z0-9_.-]+$/D', $key)) {
             throw new InvalidArgumentException('Invalid setting key: ' . $key);
         }
     }

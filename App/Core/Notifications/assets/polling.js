@@ -1,4 +1,4 @@
-import "../../Ui/assets/runtime/dom-scope.js";
+import "../../Ui/assets/runtime/dom.js";
 import "./controller.js";
 import "../../Ui/assets/popovers.js";
 (function () {

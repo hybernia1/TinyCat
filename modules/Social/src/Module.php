@@ -241,7 +241,7 @@ final class Module implements
             Web::redirect(Definitions::route('social.bot-creation'));
         });
         Router::route('GET', '/admin/social/bots', static function (): void {
-            $botId = max(0, (int) Web::get('bot', 0));
+            $botId = max(0, (int) \TinyCat\Http\Request::current()->query('bot', 0));
             Web::redirect($botId > 0
                 ? '/admin/social/bots/sources?' . http_build_query(['bot' => $botId])
                 : '/admin/social/bots/accounts');

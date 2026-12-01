@@ -112,10 +112,11 @@ class Manager extends Package
      * @param array{stage: string, files: array<string, string>, delete: list<string>}|null $changes
      * @param array{step: string, recovery_hash: string}|null $installation
      * @return array<string, mixed> */
-    public static function runLifecycle(callable $apply, bool $databaseBackup, ?callable $preflight = null, ?array $changes = null, ?array $installation = null): array
+    public static function runLifecycle(callable $apply, bool $databaseBackup, ?callable $preflight = null, ?array $changes = null, ?array $installation = null, bool $rollbackOnFailure = false): array
     {
         $lock = self::operationLock(); $started = false; $ownedMaintenance = false; $committed = false;
         $operation = ['kind' => 'modules'];
+        $failedBackup = '';
         $result = [];
         $backup = '';
         try {
@@ -148,7 +149,10 @@ class Manager extends Package
             return $result + ['backup' => basename($backup)];
         } catch (Throwable $error) {
             if (!$committed) {
-                if ($started) { self::writeOperationPhase($operation, 'failed'); }
+                if ($started) {
+                    self::writeOperationPhase($operation, 'failed');
+                    if ($rollbackOnFailure) { $failedBackup = basename($backup); }
+                }
                 elseif ($ownedMaintenance) {
                     self::disableMaintenance();
                     if ($installation !== null) { self::writeOperationPhase($operation, 'aborted'); }
@@ -159,7 +163,10 @@ class Manager extends Package
                 return $result + ['backup' => basename($backup), 'cleanup_pending' => true];
             }
             throw $error;
-        } finally { flock($lock, LOCK_UN); fclose($lock); }
+        } finally {
+            flock($lock, LOCK_UN); fclose($lock);
+            if ($failedBackup !== '') { self::rollback($failedBackup); }
+        }
     }
 
     /** @return array<mixed> */

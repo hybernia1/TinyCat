@@ -9,14 +9,14 @@ import "../../Ui/assets/runtime/modules.js";
     name = name || "settings[" + spec.key + "]";
     key = key || spec.key;
     var value = spec.value == null ? "" : spec.value, type = spec.type;
-    var grouped = Array.isArray(spec.fields), kind = grouped ? "group" : ({ bool: "bool", email_templates: "templates", site_image: "image", textarea: "textarea" }[type] || "input");
+    var grouped = Array.isArray(spec.fields), kind = grouped ? "group" : ({ bool: "bool", flags: "templates", site_image: "image", textarea: "textarea" }[type] || "input");
     var model = { root_tag: grouped || ["templates", "image"].includes(kind) ? "div" : "label",
       key: key, kind: kind, name: name, value: type === "password" ? "" : value,
       checked: Boolean(value), fields: [], options: [], attributes: {},
       upload_name: "settings_files[" + spec.key + "]", remove_name: "settings_remove[" + spec.key + "]" };
     if (grouped) {
       model.fields = spec.fields.map(function (child) {
-        var childValue = child.type === "password" ? "" : value[child.key] == null ? child.value : value[child.key];
+        var childValue = value[child.key] == null ? child.value : value[child.key];
         return prepareField(Object.assign({}, child, { value: childValue }), name + "[" + child.key + "]", key + "." + child.key);
       });
     } else if (kind === "templates") {

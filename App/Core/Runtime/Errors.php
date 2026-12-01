@@ -21,8 +21,8 @@ final class Errors
     public static function exception(Throwable $exception): void
     {
         $status = Failure::status($exception);
-        Failure::report($exception);
         if (Router::isApiPath(Request::current()->path()) || Request::current()->wantsJson()) { Response::exception($exception); }
+        Failure::report($exception);
         if (Debug::enabled() && $status >= 500) {
             \TinyCat\Http\Document::error(Debug::describe($exception), $status, 'text/plain');
             return;

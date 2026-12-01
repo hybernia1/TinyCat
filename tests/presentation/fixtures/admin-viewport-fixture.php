@@ -26,7 +26,7 @@ if ($context === 'modal') {
     $html = TinyCat\Core\Ui\Components::render('ui/modal', ['root_attributes' => ['class' => 'modal', 'data-open' => 'true', 'data-modal-kind' => 'editor', 'data-modal-size' => 'workspace'], 'panel_attributes' => ['class' => 'modal-panel', 'data-tabs' => ''], 'title' => '@demo_bot', 'title_id' => 'fixture-title', 'close_label' => 'Close', 'close_icon' => new TinyCat\Core\Ui\Markup(TinyCat\Core\Ui\Html::icon('close')), 'body' => new TinyCat\Core\Ui\Markup(TinyCat\Core\Ui\Components::render('bots/runs-list', $model)), 'has_footer' => true, 'footer' => new TinyCat\Core\Ui\Markup('<button class="btn">Close</button>')]);
     $html .= TinyCat\Core\Ui\Components::render('bots/run-filter-form', $model);
 }
-$css = TinyCat\Support\AssetGraph::stylesheet(TinyCat\Support\ClientAssets::sourceStyles('/admin/social/bots/sources'));
+$css = TinyCat\Support\Minifier::minifyCss(TinyCat\Support\AssetGraph::stylesheet(TinyCat\Support\ClientAssets::sourceStyles('/admin/social/bots/sources')));
 echo '<!doctype html><html data-ui-density="compact"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>' . $css . '</style></head><body class="admin-shell-page">' . $html;
 ?>
 <script>
@@ -304,6 +304,7 @@ for (const multiplier of [1.25,1.5,2]) {
 if (previousScale) document.documentElement.style.setProperty('--ui-scale',previousScale);
 else document.documentElement.style.removeProperty('--ui-scale');
 let rowStatesConsistent=true;
+const rowStatesDiagnostics=[];
 const stateBody=document.querySelector('.table tbody'), stateSource=stateBody.rows[0], originalTheme=document.documentElement.getAttribute('data-theme');
 for (const theme of ['light','dark']) {
   document.documentElement.setAttribute('data-theme',theme);
@@ -315,6 +316,12 @@ for (const theme of ['light','dark']) {
   rows[0].classList.add('table-row-inactive');
   const actionsCell=rows[0].querySelector('.table-actions-cell');
   rowStatesConsistent=rowStatesConsistent && getComputedStyle(rows[0].cells[0]).fontStyle==='italic' && getComputedStyle(rows[0].querySelector('.badge')).fontStyle==='normal' && (!actionsCell || getComputedStyle(actionsCell).fontStyle==='normal');
+  const identity=rows[0].querySelector('td:not(.table-actions-cell) a,td:not(.table-actions-cell) strong');
+  if(identity){
+    const style=getComputedStyle(identity), parent=getComputedStyle(identity.parentElement);
+    rowStatesDiagnostics.push({theme,tag:identity.tagName,weight:style.fontWeight,color:style.color,parentColor:parent.color});
+    rowStatesConsistent=rowStatesConsistent && style.fontWeight==='400' && style.color===parent.color;
+  }
   const action=rows[0].querySelector('button,a');
   if(action){action.focus({preventScroll:true});rowStatesConsistent=rowStatesConsistent && getComputedStyle(rows[0]).backgroundColor!==inactiveBackground;action.blur();}
   rows.forEach(row=>row.remove());
@@ -323,7 +330,7 @@ if(originalTheme===null)document.documentElement.removeAttribute('data-theme');e
 const tableBadgesReadable = [...document.querySelectorAll('table .badge')].every(badge => getComputedStyle(badge,'::after').maskImage!=='none' && badge.textContent.trim());
 const identitySlots = [...document.querySelectorAll('table .identity-row')].map(identity => identity.firstElementChild);
 const identitySlotsNormalized = identitySlots.every(slot => slot.matches('.avatar.sm') && Math.abs(slot.getBoundingClientRect().width - identitySlots[0].getBoundingClientRect().width) < 1);
-results.forEach(result => Object.assign(result, {rowStatesConsistent, tableBadgesReadable, identitySlotsNormalized, controlsScale, pinnedList, pinnedDiagnostics, paginationCompact, sortingWorks, sortingDiagnostics, chipsWork, touchSafe, outsideCloses, hoverWorks, hoverDiagnostics, frameTitleKept, disposeCloses, shortHidden, fallbackUsable, complexSpansKept, emptyKept, lazyHintsReady}));
+results.forEach(result => Object.assign(result, {rowStatesConsistent, rowStatesDiagnostics, tableBadgesReadable, identitySlotsNormalized, controlsScale, pinnedList, pinnedDiagnostics, paginationCompact, sortingWorks, sortingDiagnostics, chipsWork, touchSafe, outsideCloses, hoverWorks, hoverDiagnostics, frameTitleKept, disposeCloses, shortHidden, fallbackUsable, complexSpansKept, emptyKept, lazyHintsReady}));
 const output = document.createElement('pre'); output.id = 'layout-metrics'; output.textContent = JSON.stringify(results); document.body.append(output);
 }());
 </script></body></html>

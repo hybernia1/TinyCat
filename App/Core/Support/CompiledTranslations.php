@@ -13,8 +13,6 @@ final class CompiledTranslations
     /** @return array<mixed> */
     private static function manifest(?string $locale = null): array
     {
-        if (class_exists(\TinyCat\Core\Modules\Resources::class, false) && \TinyCat\Core\Modules\Resources::isScoped()) { return []; }
-        if (!in_array('inventory', get_class_methods(DeploymentIdentity::class), true)) { return []; }
         $inventory = DeploymentIdentity::inventory($locale);
         return $inventory['translations'] ?? [];
     }

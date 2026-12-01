@@ -30,7 +30,7 @@ async function paginationOperation() {
     T.content = { remove: node => node.remove() };
     const context = vm.createContext({ window, document: {}, URL, console, AbortController });
 const originalDom = T.dom;
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/dom-scope.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/dom.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
   Object.assign(T.dom, originalDom);
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/runtime/request-lifecycle.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../../App/Core/Ui/assets/page-load.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), context);

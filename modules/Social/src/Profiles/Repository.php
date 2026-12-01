@@ -47,18 +47,6 @@ final class Repository
         $days = max(1, min(365, $days));
         $cacheKey = 'public_top_authors_ranked_ids_v2_' . $limit . '_' . $days;
 
-        $cached = \TinyCat\Support\Cache::get($cacheKey, 3600);
-
-        if (is_array($cached)) {
-            return self::hydrateRankedAuthors($cached);
-        }
-
-        if (!$compute) {
-            $stale = \TinyCat\Support\Cache::read($cacheKey);
-
-            return is_array($stale) ? self::hydrateRankedAuthors($stale) : [];
-        }
-
         $ranked = \TinyCat\Support\Cache::rememberArray($cacheKey, 3600, static function () use ($limit, $days): array {
             $feedIndex = ' FORCE INDEX (content_feed_index)';
             $rankedRoles = \TinyCat\Social\Profiles\Roles::rolesWith('appears_in_people_rankings');
@@ -81,7 +69,7 @@ final class Repository
                 ->all();
 
             return $authors;
-        });
+        }, refresh: $compute);
         return self::hydrateRankedAuthors($ranked);
     }
 

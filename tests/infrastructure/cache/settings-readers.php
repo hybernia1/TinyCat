@@ -8,8 +8,8 @@ use TinyCat\Support\{Cache, Config};
 use TinyCat\Core\Settings\Store;
 
 Config::configure(new \TinyCat\Core\Runtime\Configuration(['install' => ['complete' => true], 'database' => ['driver' => 'mysql']]));
-Cache::put('core_autoload_settings', ['site.public_enabled' => true], 3600);
-if (Store::setting('site.public_enabled') !== true) { throw new RuntimeException('Prepare the stable warm request snapshot.'); }
+Cache::put('core_autoload_settings_v2', ['values' => ['site.public_enabled' => true], 'individual' => []], 3600);
+if (Store::setting('site.public_enabled') !== true || Store::setting('missing.key', 'fallback') !== 'fallback') { throw new RuntimeException('Prepare the stable warm request snapshot.'); }
 $directory = (string) getenv('TINYCAT_CACHE_DIRECTORY');
 $processes = [];
 $start = static function (string $mode) use ($directory, &$processes): void {
@@ -25,7 +25,7 @@ $wait = static function (string $name) use ($directory): void {
     }
 };
 try {
-    Cache::synchronized('core_autoload_settings', static function () use ($start, $wait, $directory): void {
+    Cache::synchronized('core_autoload_settings_v2', static function () use ($start, $wait, $directory): void {
         $start('read'); $wait('read.done');
         if (file_get_contents($directory . '/read.done') !== 'ok') { throw new RuntimeException('Warm settings readers must run concurrently under shared coordination.'); }
         $start('write'); $wait('write.ready');

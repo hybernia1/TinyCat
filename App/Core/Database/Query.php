@@ -17,6 +17,15 @@ final class Query
     private ?int $limitValue = null;
     private int $offsetValue = 0;
 
+    /** @param array{columns: array<string, string>, default: string, tie: string} $config
+     * @param array<string, mixed> $state */
+    public static function sortOrder(array $config, array $state): string
+    {
+        $sort = $state['sort'] ?? '';
+        return !is_string($sort) || !isset($config['columns'][$sort]) ? $config['default']
+            : $config['columns'][$sort] . (($state['direction'] ?? 'asc') === 'desc' ? ' DESC, ' : ' ASC, ') . $config['tie'] . ' DESC';
+    }
+
     public static function select(string $sql): self
     {
         return new self($sql);
@@ -37,14 +46,15 @@ final class Query
     public static function seek(array $order, array $values): array
     {
         foreach ($order as $column => $direction) {
-            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/D', $column) !== 1 || !in_array($direction, ['ASC', 'DESC'], true)) { throw new InvalidArgumentException('Invalid cursor ordering.'); }
+            \TinyCat\Core\Database\Statements::identifier($column, true);
+            if (!in_array($direction, ['ASC', 'DESC'], true)) { throw new InvalidArgumentException('Invalid cursor ordering.'); }
         }
         if ($values === []) { return ['', []]; }
         if ($order === [] || count($order) !== count($values)) { throw new InvalidArgumentException('Cursor must match its ordering.'); }
         $values = array_values($values); $condition = ''; $params = [];
         foreach (array_reverse(array_keys($order), true) as $index => $column) {
             $value = $values[$index];
-            // Derived numeric ranks have no column affinity; PDO may bind them as strings.
+            // Also used with raw PDO callers: derived ranks must retain exact integer comparison.
             $placeholder = is_int($value) ? 'CAST(? AS SIGNED)' : '?';
             $next = $column . ($order[$column] === 'ASC' ? ' > ' : ' < ') . $placeholder;
             $condition = $condition === '' ? $next : '(' . $next . ' OR (' . $column . ' = ' . $placeholder . ' AND ' . $condition . '))';
@@ -83,11 +93,7 @@ final class Query
      */
     public function whereIn(string $column, array $values): self
     {
-        $column = trim($column);
-
-        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/', $column)) {
-            throw new InvalidArgumentException('Invalid SQL column: ' . $column);
-        }
+        $column = \TinyCat\Core\Database\Statements::identifier(trim($column), true);
 
         $values = array_values($values);
 

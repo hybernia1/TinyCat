@@ -101,7 +101,7 @@ final readonly class Registries
         }
         // Inbox type order is the declaration order; all ordered contributions use ID as a stable tie-breaker.
         if ($type !== NotificationType::class) {
-            usort($entries, static fn ($a, $b): int => $a instanceof NotificationType || $b instanceof NotificationType ? 0 : ($a->order <=> $b->order ?: strcmp($a->id, $b->id)));
+            usort($entries, static fn ($a, $b): int => ($a->order ?? 0) <=> ($b->order ?? 0) ?: strcmp($a->id, $b->id));
         }
         return $entries;
     }

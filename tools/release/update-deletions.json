@@ -2562,5 +2562,11 @@
     "App/Modules/Social/src/Profiles/Schema.php",
     "App/Core/Files/InvalidImage.php",
     "App/Core/Files/InvalidDocument.php"
+  ],
+  "12.0.0": [
+    "App/Core/Support/PreparedAssets.php",
+    "App/Core/Ui/assets/runtime/dom-scope.js",
+    "App/Core/Ui/assets/styles/modal-layout.css",
+    "App/Core/Ui/assets/styles/modal-confirm-buttons.css"
   ]
 }

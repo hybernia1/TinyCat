@@ -50,11 +50,11 @@ $database->exec("INSERT INTO social_reports VALUES (1, 1, 1, 'open', 'spam', '20
 foreach (['users', 'accounts', 'sources', 'bot_posts', 'bot_runs', 'queue', 'runs', 'reports'] as $list) {
     $config = match ($list) { 'users' => \TinyCat\Core\Identity\ReadModel::SORT, 'runs' => \TinyCat\Core\Tasks\Repository::SORT, 'reports' => \TinyCat\Social\Moderation\Reports::SORT, 'accounts' => \TinyCat\Social\Bots\Administration::SORTS['accounts'], 'sources' => \TinyCat\Social\Bots\Administration::SORTS['sources'], 'queue' => \TinyCat\Social\Bots\Queue::SORT, default => \TinyCat\Social\Bots\Administration::SORTS[substr($list, 4)] };
     $_GET = [];
-    $default = AdminViews::sortOrder($config);
+    $default = \TinyCat\Database\Query::sortOrder($config, AdminViews::sortState($config));
     $_GET = ['sort' => 'id; DROP TABLE users', 'direction' => 'desc; --'];
-    $assert(AdminViews::sortOrder($config) === $default, 'Invalid sorting uses the default: ' . $list);
+    $assert(\TinyCat\Database\Query::sortOrder($config, AdminViews::sortState($config)) === $default, 'Invalid sorting uses the default: ' . $list);
     $_GET = ['sort' => ['username'], 'direction' => ['desc']];
-    $assert(AdminViews::sortOrder($config) === $default, 'Array inputs are rejected: ' . $list);
+    $assert(\TinyCat\Database\Query::sortOrder($config, AdminViews::sortState($config)) === $default, 'Array inputs are rejected: ' . $list);
     $_GET = [];
     foreach (array_keys($config['columns']) as $key) {
         foreach (['asc', 'desc'] as $direction) {
@@ -63,7 +63,7 @@ foreach (['users', 'accounts', 'sources', 'bot_posts', 'bot_runs', 'queue', 'run
             match ($list) {
                 'users' => \TinyCat\Core\Identity\Actions::tc_admin_users_page(),
                 'accounts' => (new ReflectionMethod(\TinyCat\Social\Bots\Administration::class, 'accountsPage'))->invoke(null),
-                'sources' => \TinyCat\Social\Bots\Importer::sources(null, AdminViews::sortOrder(\TinyCat\Social\Bots\Administration::SORTS['sources'])),
+                'sources' => \TinyCat\Social\Bots\Importer::sources(null, \TinyCat\Database\Query::sortOrder(\TinyCat\Social\Bots\Administration::SORTS['sources'], AdminViews::sortState(\TinyCat\Social\Bots\Administration::SORTS['sources']))),
                 'bot_posts' => \TinyCat\Social\Bots\Administration::postsPayload(101),
                 'bot_runs' => \TinyCat\Social\Bots\Administration::runsPayload(101),
                 'queue' => \TinyCat\Social\Bots\Queue::payload(),
@@ -123,4 +123,7 @@ $_GET = ['q' => 'O']; $database->queries = [];
 $filteredUsers = \TinyCat\Core\Identity\Actions::tc_admin_users_api_payload();
 $assert($filteredUsers['pagination']['total'] < $filteredUsers['stats']['total'], 'Filtered pagination retains its own exact count');
 $assert(count(array_filter($database->queries, static fn (array $query): bool => str_contains($query['sql'], 'SELECT COUNT(*) FROM ('))) === 1, 'Filtered listing still executes the required selection count');
+\TinyCat\Core\Ui\Admin\Definitions::all();
+$assert(\TinyCat\Core\Ui\Admin\Definitions::all('') === \TinyCat\Core\Ui\Admin\Definitions::all('/'), 'Empty/root scope cannot reuse the complete admin catalog snapshot');
+
 echo "PASS admin sorting SQL, pagination, defaults, invalid inputs and headings ({$checks} checks)\n";

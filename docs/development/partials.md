@@ -175,6 +175,11 @@ Shared infrastructure lives in `App/Core/Ui/assets/runtime`, UI primitives in `A
 
 Owner manifests define stylesheet order; there is no central CSS import index. Selected styles are composed into one CSS asset. Pages receive four JavaScript assets: shared runtime, selected component definitions, locale catalog and application bundle. Public, administration and installer scopes include their own dependencies. Release compilation produces immutable content hashes and raw/minified variants; source deployments explicitly compile the same graph before HTTP delivery.
 
+Minification preserves selector whitespace and opaque HTML attributes/protected blocks.
+The dependency-free JavaScript minifier is conservative: class syntax keeps the
+source intact rather than guessing grammatical slash contexts. Raw and minified
+variants remain available through the same asset lifecycle.
+
 Owner features may declare `defer: {"resources": ["/api/users"], "selectors": ["[data-avatar-upload]"]}`.
 `resources` contains same-origin API path prefixes, matched on segment boundaries;
 `selectors` identifies inline controls requiring the feature. Deferred features keep
@@ -235,3 +240,32 @@ Vyžaduje GD/WebP a přidá offline avatary, textové i obrázkové příspěvky
 stavy účtů a vypnuté botí zdroje s historií běhů. Zdrojové URL používají
 rezervovanou doménu `example.invalid`; importy zůstávají vypnuté.
 Obecná pravidla importu a resume popisuje [benchmark](../performance/benchmark.md).
+
+
+### Shared document preparation
+
+`DocumentData::base` prepares session data, identity, client attributes and assets
+for each surface. Access pages do not load public menus or the inbox. Public
+preparation adds its header, footer and consent. Theme templates receive the
+canonical metadata in `document` and shared frame data in `frame`; metadata is
+not flattened into separate `metaTitle` or `metaImage` aliases.
+`Document::frame` remains a pure renderer. HTML responses use `Document::respond`
+to apply the prepared `minifyHtml` flag once on every surface, including setup.
+The finalizer reads no settings or database. Setup derives this flag from pure
+configuration; normal surfaces prepare it through their runtime policy.
+The canonical metadata also carries `prev`, `next` and language `alternatives`;
+client navigation replaces these links together with the rest of the head.
+
+Admin definitions are immutable snapshots per resource revision and asset scope.
+SQL sorting uses `Database/Query::sortOrder` with explicit normalized input;
+presentation owns query-string selection, headings and navigation URLs.
+Client request cancellation supports DOM owners and named dialog slots. Form
+submission retains its distinct deduplication and write semantics. Account title
+presentation belongs to Identity, CAPTCHA refresh to Security, and DOM traversal
+including its root is part of the shared DOM helper.
+
+The setup scope now includes the root-inclusive DOM utility in the common DOM
+runtime. Its gzip JavaScript budget gains one 256-byte allocation (16,896 to
+17,152 bytes); it still serves four scripts and one stylesheet. Other delivery
+budgets remain unchanged. CAPTCHA provider code keeps its existing public scope;
+the common transport imports only the small Security-owned refresh operation.

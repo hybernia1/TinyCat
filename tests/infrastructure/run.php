@@ -68,6 +68,24 @@ $assert($request->method() === 'PATCH', 'JSON method override is preserved.');
 $assert($request->input('value') === 'body' && $request->input('nested.q') === 1 && $request->input('nested.body') === 2, 'Body precedence and nested query values are preserved.');
 $assert($request->path() === '/api/items/7' && $request->header('Content-Type') === 'application/json', 'Path and headers have a request owner.');
 $assert($request->wantsJson(), 'Request accepts JSON.');
+$configuration = \TinyCat\Support\Config::snapshot();
+$proxyConfiguration = $configuration->values();
+$proxyConfiguration['http']['trusted_proxies'] = ['203.0.113.20'];
+\TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration($proxyConfiguration));
+try {
+    $assert((new Request(serverData: ['REMOTE_ADDR' => '203.0.113.20', 'HTTP_X_FORWARDED_PROTO' => 'https']))->requestScheme() === 'https', 'An explicitly trusted TLS terminator may assert HTTPS.');
+    $assert((new Request(serverData: ['REMOTE_ADDR' => '203.0.113.21', 'HTTP_X_FORWARDED_PROTO' => 'https']))->requestScheme() === 'http', 'Trust never extends to other proxy addresses.');
+} finally { \TinyCat\Support\Config::configure($configuration); }
+try {
+    (new Request(postData: []))->validated(['name' => 'required|string']);
+    throw new RuntimeException('Invalid input accepted.');
+} catch (\TinyCat\Http\HttpException $error) {
+    $assert($error->status === 422 && isset($error->details['errors']['name']), 'Validation returns through the common failure contract without exiting the caller.');
+}
+
+$assert((new Request(serverData: ['REMOTE_ADDR' => '203.0.113.20', 'HTTP_X_FORWARDED_PROTO' => 'https']))->requestScheme() === 'http', 'An untrusted forwarded header cannot assert HTTPS.');
+$assert((new Request(serverData: ['HTTPS' => 'on', 'HTTP_X_FORWARDED_PROTO' => 'http']))->requestScheme() === 'https', 'Native TLS remains authoritative.');
+$assert((new Request(queryData: ['page' => '2']))->query('page') === '2', 'Named query reads use the request snapshot.');
 $throws(static fn () => (new Request(serverData: ['CONTENT_TYPE' => 'application/json'], postData: [], rawBody: '{broken'))->input(), \TinyCat\Http\HttpException::class);
 $throws(static fn () => (new Request(serverData: ['REQUEST_METHOD' => 'POST'], postData: ['_method' => []]))->method(), \TinyCat\Http\HttpException::class);
 $form = new Request(serverData: ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'], postData: [], rawBody: 'name=Alice&nested%5Bid%5D=7');
@@ -283,10 +301,10 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
     $readiness->setValue(null, static fn (): bool => false);
     Connection::set($probe);
     try {
-        $status = \TinyCat\Database\Schema::app_db_status(['ready_table']);
+        $status = \TinyCat\Database\Schema::status(['ready_table']);
         $assert($status['connected'] && $status['missing_tables'] === [] && count($probe->reads) === 1
             && !in_array('SELECT 1', $probe->reads, true), 'Schema inspection proves connectivity with one query and no redundant ping.');
-        $status = \TinyCat\Database\Schema::app_db_status(['missing_table']);
+        $status = \TinyCat\Database\Schema::status(['missing_table']);
         $assert($status['connected'] && $status['missing_tables'] === ['missing_table'] && !$status['ready'], 'Missing tables still produce the installation readiness failure.');
         $requiredTables = new ReflectionProperty(\TinyCat\Database\Schema::class, 'requiredTables');
         $originalTables = $requiredTables->getValue();
@@ -298,7 +316,7 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
             $requiredTables->setValue(null, $originalTables);
         }
         $probe->reads = [];
-        $status = \TinyCat\Database\Schema::app_db_status([]);
+        $status = \TinyCat\Database\Schema::status([]);
         $assert($status['connected'] && $probe->reads === ['SELECT 1'], 'An empty schema requirement still checks connectivity.');
         \TinyCat\Database\Migrations::prepare($probe);
         $probe->exec('CREATE TABLE another_table (id INTEGER)');
@@ -334,12 +352,34 @@ if (in_array('mysql', PDO::getAvailableDrivers(), true)) {
     \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration($mismatched));
     try {
         $assert(Connection::driver() === 'mysql', 'The injected MySQL connection remains authoritative over unused configuration.');
-        $assert(\TinyCat\Database\Schema::app_existing_tables(['records', 'missing']) === ['records'], 'Schema inspection uses the actual connection driver.');
+        $assert(\TinyCat\Database\Schema::existing(\TinyCat\Database\Connection::get(), ['records', 'missing']) === ['records'], 'Schema inspection uses the actual connection driver.');
     } finally {
         \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration($configuration));
     }
+    $typed = Connection::one('SELECT ? AS integer_value, ? AS flag, ? AS nullable, ? AS text_value, ? AS float_value', [9007199254740993, false, null, '001', 1.25]);
+    $assert($typed === ['integer_value' => 9007199254740993, 'flag' => 0, 'nullable' => null, 'text_value' => '001', 'float_value' => '1.25'], 'Typed positional bindings preserve BIGINT, false, null, numeric text and decimal text.');
+    $typed = Connection::one('SELECT :number AS n, :text AS t', ['number' => 7, ':text' => "a\0b"]);
+    $assert($typed === ['n' => 7, 't' => "a\0b"], 'Named bindings support both key spellings and retain binary bytes.');
+    $stream = fopen('php://temp', 'w+'); fwrite($stream, "blob\0bytes"); rewind($stream);
+    try { $assert(Connection::value('SELECT ?', [$stream]) === "blob\0bytes", 'LOB parameters retain their bytes.'); }
+    finally { fclose($stream); }
+    $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
+    $database->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_OBJ);
+    $database->setAttribute(PDO::ATTR_EMULATE_PREPARES, true);
+    Connection::set($database);
+    $assert($database->getAttribute(PDO::ATTR_ERRMODE) === PDO::ERRMODE_EXCEPTION && $database->getAttribute(PDO::ATTR_DEFAULT_FETCH_MODE) === PDO::FETCH_ASSOC && !$database->getAttribute(PDO::ATTR_EMULATE_PREPARES), 'Injected connections enforce the shared PDO contract.');
+    $throws(static fn () => \TinyCat\Database\Schema::existing($database, ['records', 'not a table']), InvalidArgumentException::class);
+    Connection::exec('CREATE TABLE `order` (`value` INT)');
+    $assert(\TinyCat\Database\Schema::columns($database, 'order') === ['value'], 'Schema inspection quotes reserved SQL identifiers.');
+    Connection::exec('DROP TABLE `order`');
     $connectionState = new ReflectionProperty(Connection::class, 'pdo');
     try {
+        $fixtureConfig = tinycat_test_database_config();
+        $fixtureConfig['options'] = [PDO::ATTR_ERRMODE => PDO::ERRMODE_SILENT, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ, PDO::ATTR_EMULATE_PREPARES => true];
+        $connectionState->setValue(null, null);
+        \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration(['database' => $fixtureConfig]));
+        $created = Connection::get();
+        $assert($created->getAttribute(PDO::ATTR_ERRMODE) === PDO::ERRMODE_EXCEPTION && $created->getAttribute(PDO::ATTR_DEFAULT_FETCH_MODE) === PDO::FETCH_ASSOC && !$created->getAttribute(PDO::ATTR_EMULATE_PREPARES), 'Configuration cannot weaken required PDO options.');
         foreach ([['driver' => 'unsupported'], ['dsn' => 'unsupported:fixture']] as $unsupported) {
             $connectionState->setValue(null, null);
             \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration(['database' => $unsupported]));

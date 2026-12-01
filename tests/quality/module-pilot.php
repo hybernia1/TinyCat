@@ -55,7 +55,7 @@ try {
     $assert(!class_exists(\TinyCat\Database\Connection::class, false), 'Manifest providers and routes are discovered without connecting to a database');
     $assert(!class_exists(\TinyCat\Core\Settings\Store::class, false), 'Manifest discovery does not load application settings');
     foreach ([true, false, [], 1.5] as $invalidInteger) {
-        $reject(static fn () => \TinyCat\Core\Settings\Administration::tc_admin_settings_value_from_post(['key' => 'fixture.count', 'type' => 'int', 'min' => 0, 'max' => 10], ['fixture.count' => $invalidInteger]), 'Integer settings reject non-integer types');
+        $reject(static fn () => \TinyCat\Core\Settings\Sections::normalize(['key' => 'fixture.count', 'type' => 'int', 'min' => 0, 'max' => 10], $invalidInteger), 'Integer settings reject non-integer types');
     }
     $assert(in_array('pilot_notes', $tables, true) && in_array('migrations', $tables, true), 'Selected schema tables join the readiness inventory');
     $assert($registries->owner('task', 'pilot.notes.refresh') === 'demo.notes', 'Manifest contribution provider is registered');
@@ -71,7 +71,7 @@ try {
         copy($directory . '/Notes/database/migrations/0001.php', $base . '/database/0001.php');
         if ($source !== '') { file_put_contents($base . '/src/Module.php', str_replace('class Provider', 'class Module', $source)); }
         file_put_contents($base . '/module.json', json_encode([
-            'format' => 2, 'coreApi' => 2, 'id' => 'fixture.' . strtolower($name), 'namespace' => $namespace,
+            'format' => 2, 'coreApi' => 3, 'id' => 'fixture.' . strtolower($name), 'namespace' => $namespace,
             'providers' => array_keys($providers), 'resources' => ['migrations' => 'database'],
         ], JSON_THROW_ON_ERROR));
         $map = $selection;

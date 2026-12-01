@@ -74,8 +74,11 @@ class TinyCatTestLockPDO extends PDO
 final class TinyCatTestLockStatement extends PDOStatement
 {
     private mixed $value = null;
+    /** @var array<int|string, mixed> */
+    private array $bindings = [];
     public function __construct(private Closure $callback) {}
-    public function execute(?array $params = null): bool { $this->value = ($this->callback)(...($params ?? [])); return true; }
+    public function bindValue(string|int $param, mixed $value, int $type = PDO::PARAM_STR): bool { $this->bindings[$param] = $value; return true; }
+    public function execute(?array $params = null): bool { $this->value = ($this->callback)(...($params ?? array_values($this->bindings))); return true; }
     public function fetchColumn(int $column = 0): mixed { return $this->value; }
 }
 

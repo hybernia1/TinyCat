@@ -1,13 +1,14 @@
 "use strict";
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 (async function () {
+  class ViewNode { constructor() { this.isConnected = false; } contains() { return false; } }
   const handlers = {}, services = {}, requests = [], side = { dataset: {}, remove() {} };
   let route, retained, current, assigned = 0, disposed = 0, pushes = 0, replacements = 0, rollbackDistance;
   const input = { value: "" }, results = { hidden: false };
   const slot = { replaceWith(node) { retained = node; } };
-  const target = { dataset: {}, querySelector: () => side, setAttribute() {}, removeAttribute() {}, replaceChildren() {} };
+  const target = Object.assign(new ViewNode(), { isConnected:true, children:[new ViewNode()], dataset: {}, querySelector: () => side, setAttribute() {}, removeAttribute() {}, replaceChildren(view) { this.children = [view]; } });
   const tagNodes = [], metaNodes = [];
-  const head = { querySelector: selector => { const match = /^meta\[(property|name)="([^"]+)"\]$/.exec(selector); return match ? metaNodes.find(node => node[match[1]] === match[2]) || null : null; }, querySelectorAll: selector => selector === 'meta[property="article:tag"]' ? tagNodes.slice() : [], appendChild(node) { metaNodes.push(node); if (node.property === "article:tag") { tagNodes.push(node); } } };
+  const head = { querySelector: selector => { const match = /^meta\[(property|name)="([^"]+)"\]$/.exec(selector); return match ? metaNodes.find(node => node[match[1]] === match[2]) || null : null; }, querySelectorAll: selector => selector === 'meta[property="article:tag"]' ? tagNodes.slice() : selector.includes('[hreflang]') ? metaNodes.filter(n=>n.hreflang) : selector.includes('link[rel=') ? metaNodes.filter(n=>n.rel && n.rel !== 'canonical' || n.type === 'application/ld+json') : [], appendChild(node) { metaNodes.push(node); if (node.property === "article:tag") { tagNodes.push(node); } } };
   const routes = JSON.parse(require('node:child_process').execFileSync(process.env.TINYCAT_TEST_PHP || 'php', [path.join(__dirname,'../presentation/fixtures/component-parity.php'),'--page-routes'], {encoding:'utf8'}));
   const publicPage = {dataset:{publicRoutes:JSON.stringify(routes)}};
   const document = { head, body: { dataset: { currentUserId: "0", applicationVersion: "4.5.0" } }, documentElement: { lang: "cs" },
@@ -19,11 +20,11 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), path = re
     navigation: {},
     api: { request: async url => { requests.push(url); return { data }; }, csrfToken: () => "test" },
     lifecycle: { register: (name, service) => { services[name] = service; }, dispose: () => { disposed++; }, hydrate() {} },
-    components: { render: () => ({ querySelector: () => slot }) }, site: { activateSidebar() {} } };
+    components: { render: () => Object.assign(new ViewNode(), { querySelector: () => slot }) }, site: { activateSidebar() {} } };
   const window = { TinyCat: T, location: { href: "http://tinycat.test/", origin: "http://tinycat.test", assign() { assigned++; } }, history: { replaceState(state) { this.state = state; replacements++; }, pushState(state) { this.state = state; pushes++; }, go(distance) { rollbackDistance = distance; } }, matchMedia: () => ({ matches: true }), clearTimeout() {}, setTimeout() {}, addEventListener() {}, scrollTo() {} };
-  for (const file of ["App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/runtime/page-navigation.js", "App/Core/Ui/assets/document-navigation.js", "App/Modules/Social/assets/site/page-navigation.js"]) {
+  for (const file of ["App/Core/Ui/assets/runtime/request-lifecycle.js", "App/Core/Ui/assets/content-updates.js", "App/Core/Ui/assets/runtime/navigation.js", "App/Core/Ui/assets/runtime/page-navigation.js", "App/Core/Ui/assets/document-navigation.js", "App/Modules/Social/assets/site/page-navigation.js"]) {
     if (file.startsWith("App/Modules/Social/")) { const register = T.navigation.registerPage; T.navigation.registerPage = r => { route = r; register(r); }; }
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../..", file), "utf8").replace(/^import .*;\r?\n/gm, ""), { window, document, URL, AbortController });
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../..", file), "utf8").replace(/^import .*;\r?\n/gm, ""), { window, document, Node:ViewNode, URL, AbortController });
   }
   assert.equal(route.accepts(new URL("http://tinycat.test/search?q=test&type=users")), false);
   assert.equal(route.accepts(new URL("http://tinycat.test/search?q=test&media=video")), false);
@@ -75,11 +76,17 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), path = re
   assert.equal(head.querySelector('meta[property="og:title"]').content, "Clean post title", "Navigation uses the same normalized social title as HTML");
   assert.equal(head.querySelector('meta[name="twitter:title"]').content, "Clean post title");
   assert.equal(head.querySelector('meta[property="og:locale"]').content, "cs_CZ", "Navigation retains the document Open Graph locale");
+  data.document.prev = '/status/9'; data.document.next = '/status/11'; data.document.alternatives = [{language:'en',url:'http://tinycat.test/en/status/10'}];
+  await go(new URL("http://tinycat.test/status/10"));
+  assert.equal(metaNodes.filter(n=>n.rel==='prev').length,1); assert.equal(metaNodes.find(n=>n.rel==='next').href,'/status/11');
+  assert.equal(metaNodes.filter(n=>n.hreflang==='en').length,1,'Navigation replaces language alternatives from canonical metadata');
+  delete data.document.prev; delete data.document.next; data.document.alternatives=[];
   data.document.tags = ["updated"];
   await go(new URL("http://tinycat.test/status/11"));
   assert.deepEqual(tagNodes.map(node => node.content), ["updated"], "Next post replaces previous tags without duplicates");
   data.kind = "home"; data.document.type = "website"; delete data.document.tags;
   await go(new URL("http://tinycat.test/"));
+  assert.equal(metaNodes.filter(n=>n.rel==='prev' || n.rel==='next' || n.hreflang).length,0,'Leaving a page clears obsolete pagination and language alternates');
   assert.equal(tagNodes.length, 0, "Leaving a post removes its article tags");
   assert.equal(assigned, 0, "Metadata updates preserve client navigation");
   console.log("PASS social page navigation preserves sidebar and leaves shared search to core");

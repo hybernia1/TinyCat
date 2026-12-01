@@ -116,6 +116,39 @@ foreach ($cases as $name => [$source, $expected]) {
     $assertSame($name . ' is idempotent', $actual, \TinyCat\Support\Minifier::minifyJavaScript($actual));
 }
 
+foreach ([
+    'descendant pseudo selector' => ['.card :hover { color: red; }', '.card :hover{color:red;}'],
+    'inactive table descendants' => ['td:not(.actions) :is(a, strong) { color: inherit; }', 'td:not(.actions) :is(a,strong){color:inherit;}'],
+    'comment is not selector whitespace' => ['.card/**/:hover { color: red; }', '.card/**/:hover{color:red;}'],
+    'compound selector comment' => ['.a/* comment */.b { color: red; }', '.a/**/.b{color:red;}'],
+    'comment with existing whitespace' => ['/* intro */ .a /* note */ :hover { color: red; }', '.a :hover{color:red;}'],
+    'CSS strings stay opaque' => ['a { content: "/* keep */ >   <"; }', 'a{content:"/* keep */ >   <";}'],
+] as $name => [$source, $expected]) {
+    $actual = \TinyCat\Support\Minifier::minifyCss($source);
+    $assertSame($name, $expected, $actual);
+    $assertSame($name . ' is idempotent', $actual, \TinyCat\Support\Minifier::minifyCss($actual));
+}
+foreach ([
+    'quoted HTML attribute' => ['<div title=">   <">x</div>', '<div title=">   <">x</div>'],
+    'single quoted HTML attribute' => ["<div title='>   <'>x</div>", "<div title='>   <'>x</div>"],
+    'no new text between adjacent tags' => ['<span>a</span><span>b</span>', '<span>a</span><span>b</span>'],
+    'intertag whitespace' => [" <div>\n   <span>x</span>\n </div> ", '<div> <span>x</span> </div>'],
+    'nonbreaking space stays nonbreaking' => ["<i>a</i>\u{00A0}<i>b</i>", "<i>a</i>\u{00A0}<i>b</i>"],
+    'protected placeholder remains literal' => ["<pre>safe</pre><p>\x1ATINYCAT_RAW_0\x1A</p>", "<pre>safe</pre><p>\x1ATINYCAT_RAW_0\x1A</p>"],
+    'protected nested templates' => ["<template><template>x</template>\n   <b>y</b></template>", "<template><template>x</template>\n   <b>y</b></template>"],
+    'template closing text inside script' => ["<template><script>const s='</template>';</script>\n   <b>y</b></template>", "<template><script>const s='</template>';</script>\n   <b>y</b></template>"],
+    'HTML comments' => ['<i>a</i><!-- discard --><i>b</i><!--! keep -->', '<i>a</i><i>b</i><!--! keep -->'],
+] as $name => [$source, $expected]) {
+    $actual = \TinyCat\Support\Minifier::minifyHtml($source);
+    $assertSame($name, $expected, $actual);
+    $assertSame($name . ' is idempotent', $actual, \TinyCat\Support\Minifier::minifyHtml($actual));
+}
+
+$assertSame('class syntax uses conservative fallback', "class A {} /a +b/.test('a b')", \TinyCat\Support\Minifier::minifyJavaScript("class A {} /a +b/.test('a b')"));
+foreach (['pre', 'textarea', 'script', 'style', 'template'] as $tag) {
+    $source = '<' . $tag . ">\n A   B <!-- keep --> >   <\n</" . $tag . '>';
+    $assertSame($tag . ' content stays byte-exact', $source, \TinyCat\Support\Minifier::minifyHtml($source));
+}
 $tinyCatSource = \TinyCat\Support\AssetGraph::javascript(\TinyCat\Support\AssetGraph::order(\TinyCat\Support\ClientAssets::entries('/')));
 $assertTrue('tinycat.js source is readable', is_string($tinyCatSource));
 

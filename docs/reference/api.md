@@ -25,6 +25,12 @@ The mandatory framework registers core routes; explicitly activated modules regi
 `App/Core/Http/Api.php` only receives registrations and handles authentication, CSRF,
 request parsing and JSON serialization. There is no filesystem route discovery.
 
+Plain arrays returned by API handlers are resource data, including any domain
+fields named `message`, `code` or `pagination`. Use an explicit `Result` for
+transport metadata; `Result::from()` explicitly adapts flattened owner results.
+Validation raises the common public HTTP failure instead of terminating the caller.
+Native router handlers render their own responses and do not infer JSON resources.
+
 All application APIs use the same JSON transport. `App/Core.php`,
 `App/functions.php` and the central domain `App/Api.php` have been removed.
 Modules own their routes; the entry point only composes and dispatches the app.

@@ -86,8 +86,8 @@ try {
     mkdir($sourceRoot . '/App/Modules/Notes', 0775, true);
     mkdir($sourceRoot . '/App/Modules/Extra', 0775, true);
     mkdir($sourceRoot . '/App/Modules/NoManifest', 0775, true);
-    $notes = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.notes', 'namespace' => 'Fixture\\Notes\\', 'requires' => ['fixture.extra']];
-    $extra = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.extra', 'namespace' => 'Fixture\\Extra\\'];
+    $notes = ['format' => 2, 'coreApi' => 3, 'id' => 'fixture.notes', 'namespace' => 'Fixture\\Notes\\', 'requires' => ['fixture.extra']];
+    $extra = ['format' => 2, 'coreApi' => 3, 'id' => 'fixture.extra', 'namespace' => 'Fixture\\Extra\\'];
     file_put_contents($sourceRoot . '/App/Modules/Notes/module.json', json_encode($notes, JSON_THROW_ON_ERROR));
     file_put_contents($sourceRoot . '/App/Modules/Extra/module.json', json_encode($extra, JSON_THROW_ON_ERROR));
     file_put_contents($sourceRoot . '/App/Modules/Notes/Module.php', '<?php throw new RuntimeException("Module PHP must not execute");');
@@ -193,7 +193,7 @@ try {
     file_put_contents($temporary . '/assets/module.json', '[]');
     $data = $metadata('alpha');
     $data->httpNamespace = 'fixture-alpha';
-    $data->format = 2; $data->coreApi = 2; $data->providers = ['routes'];
+    $data->format = 2; $data->coreApi = 3; $data->providers = ['routes'];
     $data->resources = (object) ['translations' => 'lang', 'assets' => 'assets/module.json'];
     file_put_contents($temporary . '/module.json', json_encode($data, JSON_THROW_ON_ERROR));
     $catalog = Catalog::fromManifests(['fixture.alpha' => $temporary . '/module.json']);
@@ -201,7 +201,7 @@ try {
     $assert(!class_exists('Fixture\\Alpha\\Routes', false), 'Loading providers only records class names');
     file_put_contents($temporary . '/assets/module.json', json_encode([['admin' => ['fixture.foreign' => ['path' => '/admin/other/records', 'api' => '/api/fixture-alpha/records']]]], JSON_THROW_ON_ERROR));
     try {
-        TinyCat\Core\Modules\Resources::withCatalog($catalog, static fn (): array => TinyCat\Support\ClientAssets::administration());
+        TinyCat\Core\Modules\Resources::withCatalog($catalog, static fn (): array => \TinyCat\Core\Ui\Admin\Definitions::all());
         $assert(false, 'Module administration cannot be registered through an asset manifest');
     } catch (RuntimeException) { $assert(true, 'Module administration has one canonical declaration without executing PHP'); }
     file_put_contents($temporary . '/assets/module.json', '[]');
@@ -241,7 +241,7 @@ try {
     file_put_contents($compactRoot . '/assets/components.json', '{"compact/list":{"tag":"div"},"compact/filter":{"tag":"form"}}');
     file_put_contents($compactRoot . '/lang/en.json', '{"compact":{"title":"Compact","first":"First","second":"Second"}}');
     $compactEntry = ['path' => 'records', 'api' => 'records', 'target' => '#compact-records', 'component' => 'compact/list', 'filter' => 'compact/filter', 'filterId' => 'compact-filter', 'title' => 'compact.first', 'icon' => 'list', 'assets' => 'compact.client', 'handler' => 'Pages::show', 'menu' => 20];
-    $compactData = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.compact', 'namespace' => 'Fixture\\Compact\\', 'httpNamespace' => 'compact', 'providers' => ['routes'],
+    $compactData = ['format' => 2, 'coreApi' => 3, 'id' => 'fixture.compact', 'namespace' => 'Fixture\\Compact\\', 'httpNamespace' => 'compact', 'providers' => ['routes'],
         'menu' => ['title' => 'compact.title', 'icon' => 'list', 'order' => 40],
         'admin' => ['compact.first' => $compactEntry, 'compact.second' => array_replace($compactEntry, ['path' => 'other', 'api' => 'other', 'target' => '#compact-other', 'filterId' => 'compact-other-filter', 'title' => 'compact.second', 'menu' => 10])]];
     $compactFile = $compactRoot . '/module.json';
@@ -301,7 +301,7 @@ try {
         file_put_contents($directory . '/migrations/initial.php', '<?php return static function (\PDO $pdo): void { throw new \RuntimeException("Offline registration must not run DDL"); };');
         $source = '<?php namespace ' . $namespace . '; final class Module implements \\TinyCat\\Core\\Modules\\Module, \\TinyCat\\Core\\Modules\\ProvidesSchemas { public static function schemas(): array { \\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] = (\\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] ?? 0) + 1; return ["fixture.' . strtolower($owner) . '" => new \\TinyCat\\Core\\Modules\\ModuleSchema(1, [' . var_export($table, true) . '], [new \\TinyCat\\Core\\Modules\\SchemaMigration(1, "fixture.' . strtolower($owner) . '.initial", dirname(__DIR__) . "/migrations/initial.php")])]; } public static function register(\\TinyCat\\Http\\Api $api): void { \\TinyCat\\ModuleFixture\\Calls::$registered[] = ' . var_export(strtolower($owner), true) . '; } }';
         file_put_contents($directory . '/src/Module.php', $source);
-        file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 2, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
+        file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 3, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
     }
     $adapter = Loader::fromSelection($temporary, [
         'fixture.beta' => 'App/Modules/FixtureBeta/module.json',
@@ -337,6 +337,19 @@ try {
     $assert(array_keys($schemaProviders) === ['tinycat.security', 'tinycat.accounts', 'tinycat.notifications', 'tinycat.settings', 'tinycat.social'], 'One schema provider contract enumerates core and optional owners in catalog order');
     $assert(isset($allSchemas['tinycat.accounts'], $allSchemas['tinycat.publishing'], $allSchemas['tinycat.status'], $allSchemas['tinycat.bots']), 'Runtime table inventory includes every explicitly managed historical schema');
     $assert(!$allSchemas['tinycat.accounts']->gateRoutes && !$allSchemas['tinycat.publishing']->gateRoutes, 'Existing route readiness policies survive schema consolidation');
+    // Load the bridge class before introducing the successor's registration metadata.
+    $bridgeSchema = TinyCat\Core\Tasks\Schema::schema();
+    $assert(is_subclass_of(TinyCat\Core\Tasks\Schema::class, TinyCat\Core\Modules\ProvidesSchemas::class), 'The bridge preloads Tasks with its successor provider contract');
+    $successor = $legacy->catalog->get('tinycat.scheduler');
+    $entries = json_decode(file_get_contents($root . '/App/Core/services.json'), false, 512, JSON_THROW_ON_ERROR);
+    foreach ($entries as $entry) {
+        if ($entry->metadata->id !== 'tinycat.scheduler') { continue; }
+        $entry->metadata->providers->schema = TinyCat\Core\Tasks\Schema::class;
+        $successor = Definition::fromMetadata($entry->metadata, $root . '/App/Core/Tasks');
+    }
+    $successorCatalog = new Catalog(array_map(static fn (Definition $definition): Definition => $definition->id === 'tinycat.scheduler' ? $successor : $definition, $legacy->catalog->definitions()));
+    $successorPlan = TinyCat\Core\Modules\Providers::schemaPlan($successorCatalog);
+    $assert($successorPlan['owners']['tinycat.support'] === 'tinycat.scheduler' && $successorPlan['schemas']['tinycat.support']->migrations == $bridgeSchema->migrations, 'Already loaded bridge accepts the successor registration once with unchanged migration history');
     // End-to-end inventory against all current built-ins, still without executing a handler.
     $expected = [];
     foreach ($legacy->schemas() as $schema) { $expected = [...$expected, ...$schema->tables]; }
@@ -365,6 +378,7 @@ try {
         $assert($standalone['schemaOwners'][$stream] === 'tinycat.social', 'Social owns the unchanged historical stream: ' . $stream);
     }
     $assert($standalone['schemaOwners']['tinycat.status'] === 'tinycat.social', 'Publishing owns shared interactions under the unchanged historical stream');
+    $assert($plan['schemaOwners']['tinycat.support'] === 'tinycat.support', 'The shared schema plan preserves the published technical stream owner');
     $migrationSources = TinyCat\Core\Modules\Distribution::migrationSources($plan, $root);
     foreach ($migrationSources['directories'] as $directory) {
         $assert(!TinyCat\Core\Modules\Distribution::includes($directory . 'historical-fixture.php', $plan, $migrationSources), 'Unreferenced migration sources are excluded through their declared owner resource');
@@ -373,7 +387,7 @@ try {
         $assert(isset($schema['fresh']) && is_file($root . '/' . $schema['fresh']['file']) && !isset($schema['legacy']), 'Each archived built-in owner has an independent fresh baseline: ' . $stream);
         $assert(TinyCat\Core\Modules\Distribution::includes($schema['fresh']['file'], $plan, $migrationSources), 'Declared fresh source remains distributable');
         foreach ($schema['migrations'] as $migration) {
-            $assert($migration['file'] === null && preg_match('/^[a-f0-9]{64}$/D', $migration['checksum']) === 1, 'Built-in history keeps its immutable ID, sequence and checksum without executable PHP: ' . $migration['id']);
+            $assert(preg_match('/^[a-f0-9]{64}$/D', $migration['checksum']) === 1 && ($migration['file'] === null || hash_equals($migration['checksum'], hash_file('sha256', $root . '/' . $migration['file']))), 'Built-in history retains archived checksums and verified current executable steps: ' . $migration['id']);
         }
     }
     $transitionRoot = $temporary . '/transition';
@@ -395,6 +409,9 @@ try {
     }
     $invalid = $plan; $invalid['selection']['fixture.extra'] = 'App/Modules/Extra/module.json'; $invalid['requires']['fixture.extra'] = [];
     $assert(isset(TinyCat\Core\Modules\Distribution::validate($invalid)['selection']['fixture.extra']), 'Additional functional owners use the same registration contract without a core allowlist');
+    $invalid = $plan; $invalid['selection']['tinycat.social'] = TinyCat\Social\Module::class;
+    try { TinyCat\Core\Modules\Distribution::validate($invalid); $assert(false, 'Removed class binding was accepted by distribution validation'); }
+    catch (RuntimeException) { $assert(true, 'Distribution and runtime both require manifest bindings'); }
     $invalid = $plan; $invalid['selection']['tinycat.settings'] = 'App/Modules/Extra/module.json'; $invalid['requires']['tinycat.settings'] = [];
     try { TinyCat\Core\Modules\Distribution::validate($invalid); $assert(false, 'Framework capability was accepted as a functional module'); }
     catch (RuntimeException) { $assert(true, 'Mandatory framework ownership cannot be overridden by a functional module'); }

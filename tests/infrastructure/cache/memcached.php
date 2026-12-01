@@ -64,7 +64,10 @@ try {
     $expect(Cache::put('partition', ['new'], 30, 0), 'Partition replacement persists locally.');
     (new ReflectionProperty(Cache::class, 'memcachedClient'))->setValue(null, $primary);
     $expect(Cache::get('partition') === ['new'], 'Recovered primary cannot resurrect an old value.');
-    touch(Cache::file(hash('sha256', 'partition') . '.json'), time() - 33);
+    $file = Cache::file(hash('sha256', 'partition') . '.json');
+    $entry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    $entry['written_at'] = time() - 33;
+    file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
     $expect(Cache::get('partition') === null, 'Expired fallback cannot expose the old primary.');
     $expect(Cache::put('partition', ['reconciled']), 'Successful replacement reconciles stores.');
     $expect(Cache::get('partition') === ['reconciled'], 'Reconciled primary is readable.');

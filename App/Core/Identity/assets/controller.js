@@ -15,6 +15,16 @@ import "../../Ui/assets/toasts.js";
   "use strict";
   var T = window.TinyCat, U = T.ui;
   T.accounts = {
+    dialogTitle: function (dialog, user) {
+      var title = dialog.querySelector('[id="' + dialog.getAttribute("aria-labelledby") + '"]');
+      var content = T.components.render("ui/account-title", { user: user, status_label: T.ui.text("users.statuses." + user.status) });
+      var status = content.querySelector("[data-account-title-status]");
+      title.classList.add("cluster", "gap-2");
+      title.replaceChildren(content);
+      return status;
+    },
+
+
     modal: function (url, response, id) { return T.accounts.editorModal ? T.accounts.editorModal(url, response, id) : null; },
     result: function (source, response, target) {
       var url = new URL(source.dataset.ajaxAction || source.getAttribute("action") || source.dataset.url || source.getAttribute("href") || "/", window.location.href);

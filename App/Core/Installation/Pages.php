@@ -32,7 +32,7 @@ final class Pages
     /** @param array<mixed> $state */
     public static function step(array $state): string
     {
-        $status = \TinyCat\Database\Schema::app_db_status();
+        $status = \TinyCat\Database\Schema::status();
 
         if ($status['ready']) {
             return 'done';
@@ -48,7 +48,7 @@ final class Pages
             }
         }
 
-        $step = (string) \TinyCat\Http\Web::get('step', $defaultStep);
+        $step = (string) \TinyCat\Http\Request::current()->query('step', $defaultStep);
         $allowed = ['language', 'db', 'tables', 'admin', 'done'];
 
         if (!in_array($step, $allowed, true)) {
@@ -82,13 +82,14 @@ final class Pages
         $data = $step === 'recovery' ? ['current' => 'recovery', 'steps' => [], 'operation' => $state['operation'] ?? ''] : self::prepare($step, $languages, $state);
         $data['error'] = \TinyCat\Http\Session::flash('error');
         $data['success'] = \TinyCat\Http\Session::flash('success');
-        echo \TinyCat\Core\Ui\Document::frame([
+        \TinyCat\Core\Ui\Document::respond([
+            'minifyHtml' => (bool) \TinyCat\Support\Config::get('performance.minify_html', false),
             'title' => \TinyCat\Support\Localization::t('install.title') . ' | TinyCat',
             'htmlAttributes' => ['lang' => \TinyCat\Support\Localization::locale()],
             'bodyAttributes' => ['data-icon-sprite' => \TinyCat\Support\Assets::asset('App/Core/Ui/assets/icons.svg')],
             'csrfToken' => \TinyCat\Core\Security\Csrf::token(),
-            'styles' => \TinyCat\Support\ClientAssets::styles('/install'),
-            'scripts' => \TinyCat\Support\ClientAssets::scripts('/install'),
+            'styles' => \TinyCat\Support\CompiledAssets::styles('/install'),
+            'scripts' => \TinyCat\Support\CompiledAssets::scripts('/install'),
             'skipLink' => false, 'colorScheme' => false,
         ], new \TinyCat\Core\Ui\Markup(\TinyCat\Core\Ui\Components::render('installation/page', $data)));
     }
@@ -122,7 +123,7 @@ final class Pages
             if (!empty($state['database']) && is_array($state['database'])) {
                 try {
                     \TinyCat\Database\Connection::set(Installer::pdo($state['database']));
-                    $existing = array_flip(\TinyCat\Database\Schema::app_existing_tables(array_keys($tables)));
+                    $existing = array_flip(\TinyCat\Database\Schema::existing(\TinyCat\Database\Connection::get(), array_keys($tables)));
                     foreach (array_keys($tables) as $table) { $statuses[$table] = isset($existing[$table]); }
                 } catch (Throwable $exception) { \TinyCat\Core\Runtime\Failure::report($exception); $data['table_error'] = \TinyCat\Core\Runtime\Failure::message($exception, \TinyCat\Support\Localization::t('common.request_failed')); }
             }
@@ -133,7 +134,7 @@ final class Pages
         } elseif ($step === 'admin') {
             $data += ['username_pattern' => \TinyCat\Core\Identity\Usernames::pattern(), 'username_hint' => \TinyCat\Core\Identity\Usernames::hint(), 'password_min' => \TinyCat\Core\Identity\Passwords::minLength(), 'password_max' => \TinyCat\Core\Identity\Passwords::maxLength()];
         } elseif ($step === 'done') {
-            $data['required_tables'] = implode(', ', \TinyCat\Database\Schema::app_required_tables());
+            $data['required_tables'] = implode(', ', \TinyCat\Database\Schema::requiredTables());
         }
         return $data;
     }

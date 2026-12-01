@@ -73,7 +73,7 @@ $test('Cache facade preserves fresh and stale values', static function () use ($
     try {
         $expect(\TinyCat\Support\Cache::put($key, ['value' => 'cache']));
         $expect(\TinyCat\Support\Cache::read($key) === ['value' => 'cache']);
-        $expect(\TinyCat\Support\Cache::fresh($key));
+        $expect(\TinyCat\Support\Cache::get($key) === ['value' => 'cache']);
     } finally {
         \TinyCat\Support\Cache::forget($key);
     }
@@ -89,11 +89,36 @@ $test('stale expiry is enforced without cleanup', static function () use ($expec
     $put->invoke(null, $key, ['old'], 60, 120);
     // Move timestamps into each state instead of giving filesystem I/O a one-second window.
     // Age 90 is stale (fresh TTL 60), but remains within total retention 180.
-    touch($file, time() - 90);
+    $entry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    $entry['written_at'] = time() - 90;
+    file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
     $expect($lookup->invoke(null, $key)['found'], 'Allowed stale data remains readable.');
-    touch($file, time() - 181);
+    $entry['written_at'] = time() - 181;
+    file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
     $expect(!$lookup->invoke(null, $key)['found'], 'Expired stale data must not be returned.');
     \TinyCat\Support\Cache::forget($key);
+});
+
+$test('cache records own timestamps and reject legacy data', static function () use ($expect): void {
+    $key = 'record-format-' . bin2hex(random_bytes(6));
+    $file = \TinyCat\Support\Cache::file(hash('sha256', $key) . '.json');
+    $put = new ReflectionMethod(\TinyCat\Support\Cache::class, 'filesystemPut');
+    $lookup = new ReflectionMethod(\TinyCat\Support\Cache::class, 'filesystemLookup');
+    try {
+        $put->invoke(null, $key, ['current'], 60, 120);
+        touch($file, time() - 86400);
+        $expect($lookup->invoke(null, $key)['value'] === ['current'], 'File metadata cannot expire a current record.');
+        $entry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+        $entry['written_at'] = time() - 181;
+        file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
+        touch($file);
+        $expect(!$lookup->invoke(null, $key)['found'], 'A new file timestamp cannot rejuvenate expired bytes.');
+        foreach ([['old'], ['_tinycat_cache' => 2, 'ttl' => 60, 'stale_ttl' => 120, 'value' => ['old']]] as $legacy) {
+            file_put_contents($file, json_encode($legacy, JSON_THROW_ON_ERROR));
+            $expect(!$lookup->invoke(null, $key)['found'], 'Old formats require recomputation.');
+        }
+        $expect(\TinyCat\Support\Cache::rememberArray($key . '-missing', 60, static function (): array { throw new RuntimeException('Unexpected refresh.'); }, refresh: false) === [], 'Read-only ranking requests never compute cold data.');
+    } finally { @unlink($file); }
 });
 
 $test('generated cache files remain disk-backed', static function () use ($expect): void {
@@ -160,21 +185,23 @@ $test('cached autoload settings omit secret values', static function () use ($ex
     $insert->execute(['cron.token', 'security', 'cron-secret', 'string']);
     $insert->execute(['security.captcha.secret_key', 'security', 'captcha-secret', 'string']);
     $insert->execute(['email.smtp', 'email', '{"password":"smtp-secret"}', 'json']);
-    \TinyCat\Support\Cache::forget('core_autoload_settings');
+    $upgrade = require __DIR__ . '/../../../App/Core/Settings/migrations/0002-private-values.php';
+    $upgrade($database);
+    \TinyCat\Support\Cache::forget('core_autoload_settings_v2');
     \TinyCat\Core\Settings\Store::reset(); \TinyCat\Support\Localization::reset(); \TinyCat\Core\Identity\Authentication::reset(); \TinyCat\Database\Connection::set($database);
 
     try {
         $expect(\TinyCat\Core\Settings\Store::setting('site.name') === 'Cache fixture');
-        $settings = \TinyCat\Support\Cache::read('core_autoload_settings');
+        $settings = \TinyCat\Support\Cache::read('core_autoload_settings_v2');
 
         $expect(is_array($settings), 'Expected the autoload settings cache to be populated.');
-        $expect(($settings['site.name'] ?? null) === 'Cache fixture', 'Public autoload setting was not cached.');
+        $expect(($settings['values']['site.name'] ?? null) === 'Cache fixture', 'Public autoload setting was not cached.');
 
         foreach (['cron.token', 'security.captcha.secret_key', 'email.smtp'] as $key) {
-            $expect(!array_key_exists($key, $settings), 'Sensitive setting was stored in the cache.');
+            $expect(!array_key_exists($key, $settings['values']) && isset($settings['individual'][$key]), 'Sensitive setting was stored in the cache.');
         }
     } finally {
-        \TinyCat\Support\Cache::forget('core_autoload_settings');
+        \TinyCat\Support\Cache::forget('core_autoload_settings_v2');
     }
 });
 
@@ -183,16 +210,16 @@ $test('transactional settings saves coalesce invalidation and preserve rollback'
     $database->exec('CREATE TABLE settings (setting_key VARCHAR(190) PRIMARY KEY, setting_group TEXT NOT NULL, setting_value TEXT, setting_type TEXT NOT NULL, autoload INTEGER NOT NULL)');
     \TinyCat\Database\Connection::set($database);
     \TinyCat\Core\Settings\Store::reset();
-    \TinyCat\Support\Cache::forget('core_autoload_settings');
+    \TinyCat\Support\Cache::forget('core_autoload_settings_v2');
     \TinyCat\Core\Settings\Store::setSetting('site.name', 'original');
-    \TinyCat\Core\Settings\Store::setSetting('cron.token', 'original-secret');
+    \TinyCat\Core\Settings\Store::setSetting('cron.token', 'original-secret', sensitive: true);
     $expect(\TinyCat\Core\Settings\Store::setting('site.name') === 'original');
     $expect(\TinyCat\Core\Settings\Store::setting('cron.token') === 'original-secret');
     \TinyCat\Support\Localization::locale('en');
     $queue = new ReflectionProperty(\TinyCat\Database\Transactions::class, 'afterCommit');
     \TinyCat\Database\Transactions::run(static function () use ($expect, $queue): void {
         foreach (['site.name' => 'updated', 'site.home_title' => 'title', 'cron.token' => 'new-secret', 'i18n.locale' => 'cs'] as $key => $value) {
-            \TinyCat\Core\Settings\Store::setSetting($key, $value);
+            \TinyCat\Core\Settings\Store::setSetting($key, $value, sensitive: $key === 'cron.token');
         }
         $expect(count($queue->getValue()) === 2, 'A multi-key save queues shared invalidation once and locale reset once');
         $expect(\TinyCat\Core\Settings\Store::setting('site.name') === 'original', 'Uncommitted writes do not enter the shared cache');
@@ -200,18 +227,18 @@ $test('transactional settings saves coalesce invalidation and preserve rollback'
     $expect((new ReflectionProperty(\TinyCat\Support\Localization::class, 'locale'))->getValue() === null, 'Committing locale changes resets localization');
     $expect(\TinyCat\Core\Settings\Store::setting('site.name') === 'updated');
     $expect(\TinyCat\Core\Settings\Store::setting('cron.token') === 'new-secret', 'Coalesced invalidation clears sensitive memory too');
-    $cached = \TinyCat\Support\Cache::read('core_autoload_settings');
+    $cached = \TinyCat\Support\Cache::read('core_autoload_settings_v2');
     try {
         \TinyCat\Database\Transactions::run(static function (): void {
             \TinyCat\Core\Settings\Store::setSetting('site.name', 'rolled-back');
-            \TinyCat\Core\Settings\Store::setSetting('cron.token', 'rolled-back-secret');
+            \TinyCat\Core\Settings\Store::setSetting('cron.token', 'rolled-back-secret', sensitive: true);
             throw new DomainException('rollback settings');
         });
     } catch (DomainException) {}
     $expect(\TinyCat\Core\Settings\Store::setting('site.name') === 'updated'
         && \TinyCat\Core\Settings\Store::setting('cron.token') === 'new-secret', 'Rollback preserves public and sensitive settings');
-    $expect(\TinyCat\Support\Cache::read('core_autoload_settings') === $cached, 'Rollback never invalidates committed cache');
-    \TinyCat\Support\Cache::forget('core_autoload_settings');
+    $expect(\TinyCat\Support\Cache::read('core_autoload_settings_v2') === $cached, 'Rollback never invalidates committed cache');
+    \TinyCat\Support\Cache::forget('core_autoload_settings_v2');
 });
 
 echo "\nCache tests: {$passed} passed, {$failed} failed.\n";

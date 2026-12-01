@@ -31,11 +31,11 @@ a vztah k referencím, provozním návodům a historickým podkladům:
 
 ## Vývoj
 
-- [Tvorba modulu — standardní struktura, deklarativní administrace a vývojové příkazy](development/module-authoring.md).
+- [Tvorba modulu — standardní struktura, deklarativní administrace a vývojové příkazy](development/module-authoring.md). Includes Settings field normalization and private storage.
 - [Core, vlastnictví modulů a inicializace](development/core-and-modules.md).
-- [Moduly a HTTP transport](development/modules.md).
+- [Moduly a HTTP transport](development/modules.md), v?etn? d?v?ryhodn?ch proxy a p?ipnut? odchoz?ch spojen?.
 - [Doménová data](development/domain-storage.md).
-- [Sdílené vykreslování a partialy](development/partials.md).
+- [Sdílené vykreslování a partialy](development/partials.md). Shared document preparation and UI lifecycle.
 - [Filesystem storage a pracovní výstupy](development/storage.md).
 - [Tvorba veřejných témat](development/themes.md).
 - [Lokální instalace a Laragon](development/local-environment.md).

@@ -100,7 +100,8 @@ final class Request
 
         return in_array($https, ['on', '1'], true)
             || (int) ($this->server()['SERVER_PORT'] ?? 0) === 443
-            || strtolower((string) ($this->server()['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+            || (in_array((string) ($this->server()['REMOTE_ADDR'] ?? ''), (array) \TinyCat\Support\Config::get('http.trusted_proxies', []), true)
+                && strtolower((string) ($this->server()['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
             ? 'https'
             : 'http';
     }
@@ -202,12 +203,11 @@ final class Request
         return $this->serverData ?? $_SERVER;
     }
 
-    /**
-     * @return array<mixed>
-     */
-    public function query(): array
+    /** @return ($key is null ? array<mixed> : mixed) */
+    public function query(?string $key = null, mixed $default = null): mixed
     {
-        return $this->queryData ?? $_GET;
+        $query = $this->queryData ?? $_GET;
+        return $key === null ? $query : Values::get($query, $key, $default);
     }
 
     /**

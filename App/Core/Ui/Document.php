@@ -20,29 +20,19 @@ final class Document
     /** @param array<string, mixed> $prepared */
     public static function renderPrepared(array $prepared, string $shell): void
     {
-        $html = self::frame([
-            'title' => $prepared['pageTitle'], 'csrfToken' => $prepared['csrfToken'],
-            'htmlAttributes' => [
-                'lang' => \TinyCat\Support\Localization::locale(),
-                'data-theme' => $prepared['theme'] !== 'system' ? $prepared['theme'] : null,
-                'data-interface-prefix' => $prepared['interfacePrefix'], 'data-interface-routes' => $prepared['interfaceRoutes'],
-                'data-interface-locales' => $prepared['interfaceLocales'], 'data-date-format' => $prepared['dateFormat'],
-                'data-date-relative' => $prepared['dateRelative'] ? 'true' : 'false',
-            ],
-            'bodyAttributes' => [
-                'class' => $prepared['bodyClasses'] !== '' ? $prepared['bodyClasses'] : null,
-                'data-application-version' => $prepared['applicationVersion'],
-                'data-current-user-id' => (int) ($prepared['authUser']['id'] ?? 0),
-                'data-icon-sprite' => \TinyCat\Support\Assets::asset('App/Core/Ui/assets/icons.svg'),
-                'data-fallback-avatar' => \TinyCat\Support\Assets::asset('App/Core/Ui/assets/fallback/avatar.svg'),
-                'data-fallback-image' => \TinyCat\Support\Assets::asset('App/Core/Ui/assets/fallback/image.svg'),
-            ],
-            'metadata' => new \TinyCat\Core\Ui\Markup(View::render('head', $prepared, __DIR__ . '/templates')),
-            'styles' => $prepared['styleUrls'], 'scripts' => $prepared['scriptUrls'], 'flashToasts' => $prepared['flashToasts'],
-            'analyticsMeasurementId' => $prepared['analyticsConfigured'] && $prepared['analyticsConsent'] === 'granted' ? $prepared['googleMeasurementId'] : '',
-        ], new \TinyCat\Core\Ui\Markup($shell));
-        if ((bool) \TinyCat\Core\Runtime\Startup::option('performance.minify_html', false)) { $html = \TinyCat\Support\Minifier::minifyHtml($html); }
-        echo $html;
+        $frame = $prepared['frame'];
+        $frame['title'] = $prepared['document']['title'];
+        $frame['metadata'] = new Markup(View::render('head', $prepared, __DIR__ . '/templates'));
+        $frame['analyticsMeasurementId'] = $prepared['analyticsConfigured'] && $prepared['analyticsConsent'] === 'granted' ? $prepared['googleMeasurementId'] : '';
+        self::respond($frame, new Markup($shell));
+    }
+
+    /** The only final HTML response, shared by every surface.
+     * @param array<string, mixed> $data */
+    public static function respond(array $data, Markup $content): void
+    {
+        $html = self::frame($data, $content);
+        echo ($data['minifyHtml'] ?? false) ? \TinyCat\Support\Minifier::minifyHtml($html) : $html;
     }
 
     /** Render prepared data only: no settings, authentication, session or database access.

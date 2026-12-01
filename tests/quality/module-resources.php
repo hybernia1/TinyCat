@@ -130,7 +130,7 @@ try {
         try { \TinyCat\Core\Ui\Admin\Definitions::value('fixture.probe', 'missing'); throw new RuntimeException('Unknown admin field was accepted'); }
         catch (LogicException $error) { $assert(str_contains($error->getMessage(), 'fixture.probe.missing'), 'Unknown wiring references identify their owner and field'); }
     });
-    $assert(!isset(ClientAssets::administration()['fixture.probe']), 'Leaving the owner selection removes its admin declarations');
+    $assert(!isset(\TinyCat\Core\Ui\Admin\Definitions::all()['fixture.probe']), 'Leaving the owner selection removes its admin declarations');
 
     // A scoped selection rejects the default inventory through the shared public contract.
     $registry = $root . '/App/module-packages.json';

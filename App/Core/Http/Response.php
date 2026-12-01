@@ -133,7 +133,11 @@ final class Response
             $issues = array_values(array_map(static function (mixed $issue) use ($field): array {
                 if (is_array($issue) && isset($issue['code'], $issue['message'])) {
                     if (!is_string($issue['code']) || !is_string($issue['message']) || (isset($issue['params']) && !is_array($issue['params']))) { throw new \LogicException('Validation issues must contain a code, message and parameter map.'); }
-                    return self::issue($issue['code'], $issue['message'], array_replace($issue['params'] ?? [], ['field' => (string) $field]));
+                    $params = array_replace($issue['params'] ?? [], ['field' => (string) $field]);
+                    $message = str_starts_with($issue['code'], 'validation_') && isset($params['rule'])
+                        ? \TinyCat\Support\Localization::t($params['rule'] === 'required' ? 'common.validation_required' : 'common.validation_invalid', $params)
+                        : $issue['message'];
+                    return self::issue($issue['code'], $message, $params);
                 }
                 if (!is_string($issue)) { throw new \LogicException('Invalid validation issue.'); }
                 return ['code' => 'invalid_value', 'params' => ['field' => (string) $field], 'message' => (string) $issue];

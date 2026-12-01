@@ -5,7 +5,6 @@ namespace TinyCat\Http;
 
 use Closure;
 use LogicException;
-use Throwable;
 
 final class Api
 {
@@ -84,23 +83,19 @@ final class Api
         }
 
         Router::apiRoute($method, $path, function (string ...$params) use ($method, $handler, $access, $status): never {
-            try {
-                $user = in_array($access, ['user', 'admin'], true) ? ($this->currentUser)() : null;
-                Middleware::authorize($access, $method !== 'GET', $user);
-                $this->actor = $user;
-                if (!(($this->ready)())) { Response::error('Module schema is not ready.', 503, 'module_not_ready'); }
-                $named = [];
-                foreach ($params as $name => $value) {
-                    if (!is_string($name)) {
-                        throw new LogicException('API route parameters must be named.');
-                    }
-                    $named[$name] = $value;
+            $user = in_array($access, ['user', 'admin'], true) ? ($this->currentUser)() : null;
+            Middleware::authorize($access, $method !== 'GET', $user);
+            $this->actor = $user;
+            if (!(($this->ready)())) { Response::error('Module schema is not ready.', 503, 'module_not_ready'); }
+            $named = [];
+            foreach ($params as $name => $value) {
+                if (!is_string($name)) {
+                    throw new LogicException('API route parameters must be named.');
                 }
-                $result = self::result($handler(Request::current(), $named));
-                Response::success($result->data, $result->message, $status, $result->meta, $result->code, $result->params);
-            } catch (Throwable $exception) {
-                Response::exception($exception);
+                $named[$name] = $value;
             }
+            $result = self::result($handler(Request::current(), $named));
+            Response::success($result->data, $result->message, $status, $result->meta, $result->code, $result->params);
         }, publicWeb: $this->publicWeb);
     }
 
@@ -112,7 +107,7 @@ final class Api
         if (!is_array($value)) {
             throw new LogicException('API handlers must return a resource or Result.');
         }
-        return Result::from($value);
+        return new Result($value);
     }
 
 }

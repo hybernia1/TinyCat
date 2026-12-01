@@ -48,11 +48,9 @@ final class Settings
     }
 
     /** @return array{string, string} */
-    private static function normalizeBlocked(mixed $raw): array
+    private static function normalizeBlocked(string $value): array
     {
-        $field = self::section_security()['fields'][0];
-        unset($field['normalize']);
-        [$value] = \TinyCat\Core\Settings\Administration::tc_admin_settings_value_from_post($field, [$field['key'] => $raw]);
+
         return [implode(', ', \TinyCat\Core\Security\UrlRules::rules($value)), 'string'];
     }
 }

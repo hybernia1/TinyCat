@@ -28,7 +28,7 @@ try {
     if (mode === 'anchor') url.hash = 'section';
     if (mode === 'nonmodal') url.hash = 'modal=opener';
     const output = execFileSync(browser, ['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--hide-scrollbars','--window-size=375,812','--virtual-time-budget=15000','--user-data-dir='+path.join(temporary,'profile-'+mode),'--dump-dom',url.href], {encoding:'utf8',timeout:30000,maxBuffer:8e6,stdio:['ignore','pipe','pipe']});
-    const match = output.match(/<pre id="history-test-results">([\s\S]*?)<\/pre>/);
+    const match = output.match(/<pre id="history-test-results"[^>]*>([\s\S]*?)<\/pre>/);
     assert.ok(match && match[1], 'The native history fixture must finish: '+mode);
     const result = JSON.parse(match[1].replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'));
     assert.ok(result.ok, JSON.stringify(result)); checks += result.checks.length;

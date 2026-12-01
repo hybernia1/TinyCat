@@ -11,6 +11,10 @@ use TinyCat\Core\Ui\Markup;
 /** Module-owned, metadata-only wiring; queries and authorization stay with their handlers. */
 final class Definitions
 {
+    private static int $revision = -1;
+    /** @var array<string, array<string, array<string, mixed>>> */
+    private static array $snapshots = [];
+
     public static function menu(\TinyCat\Core\Modules\Definition $definition): \TinyCat\Core\Modules\NavigationItem
     {
         $menu = $definition->menu ?? throw new \LogicException('Module has no admin menu.');
@@ -41,8 +45,19 @@ final class Definitions
     /** @return array<string, array<string, mixed>> */
     public static function all(?string $path = null): array
     {
+        $revision = \TinyCat\Core\Modules\Resources::revision();
+        if (self::$revision !== $revision) { self::$revision = $revision; self::$snapshots = []; }
+        $scope = $path ?? '@all';
+        if (isset(self::$snapshots[$scope])) { return self::$snapshots[$scope]; }
         $result = []; $targets = []; $routes = []; $resources = [];
-        foreach (ClientAssets::administration($path) as $id => $definition) {
+        $definitions = [];
+        foreach (ClientAssets::features($path) as $feature) {
+            foreach ($feature['admin'] ?? [] as $id => $definition) {
+                if (!is_string($id) || isset($definitions[$id]) || !is_array($definition)) { throw new \RuntimeException('Invalid or duplicate admin definition: ' . $id); }
+                $definitions[$id] = $definition;
+            }
+        }
+        foreach ($definitions as $id => $definition) {
             if (preg_match('/^[a-z][a-z0-9_.-]*$/D', $id) !== 1) { throw new \LogicException('Invalid admin definition.'); }
             foreach (['target', 'api', 'title', 'icon'] as $key) {
                 if (!is_string($definition[$key] ?? null) || $definition[$key] === '') { throw new \LogicException('Missing admin definition ' . $id . ': ' . $key); }
@@ -73,7 +88,7 @@ final class Definitions
             }
             $result[$id] = $definition;
         }
-        return $result;
+        return self::$snapshots[$scope] = $result;
     }
 
     /** @return array<string, mixed> */

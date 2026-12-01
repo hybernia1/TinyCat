@@ -13,7 +13,7 @@ import "../../Ui/assets/list-navigation.js";
     if (url.pathname === "/api/users/creation") { return U.sectionedDialog(id, "users.new_user", adminForm({}, data, true), false); }
     if (/^\/api\/users\/[1-9][0-9]*\/management$/.test(url.pathname) && url.searchParams.get("panel") === "administration") {
       var dialog = U.sectionedDialog(id, data.user.username, adminForm(data.user, Object.assign({}, data.administration, { options: data.options }), false));
-      U.accountDialogTitle(dialog, data.user);
+      T.accounts.dialogTitle(dialog, data.user);
       return dialog;
     }
     return baseModal(url, response, id);

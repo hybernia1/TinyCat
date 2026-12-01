@@ -83,6 +83,13 @@ see the [module contract](../contracts/module-contract.md#zdroje-a-životní-cyk
 
 ## Settings and public profile cache
 
+Computed JSON records use one timestamped format on disk and in Memcached.
+Freshness and stale retention use the stored write time; file modification times
+do not extend a value's lifetime. Unrecognized old formats are cache misses and
+are recomputed, without migrating disposable data. Cleanup shares the reader's
+expiry rule and leaves operational namespaces and lock files intact.
+
+
 Settings uses `Cache::synchronized()` to coordinate the whole cold DB read/fill
 with postcommit invalidation on the application node. It does not use the stale
 fallback intended for computed rankings. Cache coordination failure can fall
@@ -177,8 +184,12 @@ worker. See [module deployment](../operations/module-deployment.md).
 `Updates/Cleanup` protects the current build and the single verified rollback,
 then retires unreferenced outputs and recognized legacy `storage/cache/assets`
 and `prepared-assets` files without a separate age-based grace period. Unknown
-files are preserved. `Assets` only resolves owned source paths through the build;
-`PreparedAssets` retains the narrow inherited-updater migration entry point.
+files are preserved. `Assets` only resolves owned source paths through the build. Source selection belongs
+to `ClientAssets`, payload generation to `AssetCompiler`, and installed delivery to
+`CompiledAssets`; readers use the common deployment identity.
+Administration assembles and validates its definitions in `Core/Ui/Admin/Definitions`.
+Asset type ownership belongs to `AssetGraph`; `Minifier` only transforms text.
+HTML minification runs once in the shared document after page composition.
 
 `cache.directory` and `TINYCAT_CACHE_DIRECTORY` relocate private computed cache
 and its operational namespaces. Test bootstrap additionally sets
@@ -191,3 +202,24 @@ Core export preparations and expiry-named outputs live in private `storage/expor
 `expired_export_files` performs bounded Tasks cleanup. Stored exports belong in
 the declaring owner's private `FileStorage`, with its references and transactional
 lifecycle. See [export lifetimes](../contracts/exports.md).
+
+## Database execution and schema inspection
+
+The shared connection enforces PDO exceptions, associative results and native
+prepared statements for configured and injected MySQL connections. Optional PDO
+settings cannot override those requirements. `Core/Database/Statements` binds
+integers, booleans, null and LOB resources explicitly; decimal values retain
+string binding because PDO has no floating-point parameter type.
+
+`Database/Schema::requiredTables()`, `status()` and `ready()` expose application
+readiness. `existing(PDO, tables)` is the shared bounded inventory and rejects
+invalid identifiers. SQL identifier validation and quoting belong to `Statements`;
+module metadata retains its stricter lowercase naming policy.
+
+Snapshots require exception-enabled MySQL PDO before creating files or executing
+restore DDL. Journal statements also detect execution failure explicitly.
+
+Install, upgrade and synchronization share one migration executor while retaining
+their distinct preconditions. History is verified inside the owner lock without
+process-wide caching; installation records its history only after declared tables
+exist. Published migration sources, checksums and snapshot formats are unchanged.

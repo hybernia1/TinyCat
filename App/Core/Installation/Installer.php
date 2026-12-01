@@ -12,7 +12,7 @@ final class Installer
 {
     public static function isComplete(): bool
     {
-        return (bool) \TinyCat\Support\Config::get('install.complete', false) || \TinyCat\Database\Schema::app_db_ready();
+        return (bool) \TinyCat\Support\Config::get('install.complete', false) || \TinyCat\Database\Schema::ready();
     }
 
     /** @return array<mixed> */
@@ -285,7 +285,7 @@ final class Installer
     /** @return array<string, string> */
     public static function schema_tables(): array
     {
-        $tables = \TinyCat\Database\Schema::app_required_tables();
+        $tables = \TinyCat\Database\Schema::requiredTables();
 
         return array_combine(
             $tables,
@@ -305,7 +305,7 @@ final class Installer
     public static function missing_tables(): array
     {
         $tables = array_keys(self::schema_tables());
-        $existing = array_flip(\TinyCat\Database\Schema::app_existing_tables($tables));
+        $existing = array_flip(\TinyCat\Database\Schema::existing(\TinyCat\Database\Connection::get(), $tables));
         return array_values(array_filter(
             $tables,
             static fn (string $table): bool => !isset($existing[$table])

@@ -135,7 +135,7 @@ final class Lifecycle
 
     public static function ready(Loader $modules): bool
     {
-        $schemas = Distribution::definitions($modules);
+        $schemas = $modules->schemas();
         return $schemas === [] || ModuleSchemas::ready(Connection::get(), $schemas);
     }
 
@@ -148,7 +148,7 @@ final class Lifecycle
             \TinyCat\Support\AssetGraph::withSnapshot(static function (): void {
                 \TinyCat\Support\ClientAssets::withBuildCache(static function (): void {
                     foreach (\TinyCat\Support\ClientAssets::scopes() as $scope) {
-                        \TinyCat\Support\ClientAssets::componentScript($scope);
+                        \TinyCat\Support\AssetCompiler::componentScript($scope);
                         \TinyCat\Support\AssetGraph::javascript(\TinyCat\Support\AssetGraph::order(\TinyCat\Support\ClientAssets::entries($scope)));
                         \TinyCat\Support\AssetGraph::stylesheet(\TinyCat\Support\ClientAssets::sourceStyles($scope), static fn (string $path): string => $path);
                         foreach (array_keys(\TinyCat\Support\TranslationSources::packages()) as $locale) { \TinyCat\Support\ClientAssets::catalog($scope, $locale); }

@@ -25,4 +25,10 @@ return static function (PDO $pdo, callable $assert): void {
     $assert(count(\TinyCat\Database\Migrations::history($pdo, 'schema', 'fixture.one')) === 1, 'Journal writes participate in the caller transaction');
     try { \TinyCat\Database\Migrations::record($pdo, 'schema', 'fixture.one', 'fixture.initial', 1, null, str_repeat('f', 64)); throw new LogicException('Conflicting history was accepted'); }
     catch (PDOException) { $assert(\TinyCat\Database\Migrations::history($pdo, 'schema', 'fixture.one')[0]['checksum'] === str_repeat('b', 64), 'A conflicting duplicate cannot overwrite history'); }
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
+    try {
+        try { \TinyCat\Database\Migrations::record($pdo, 'schema', 'fixture.one', 'fixture.initial', 1, null, str_repeat('f', 64)); throw new LogicException('Silent journal failure was ignored'); }
+        catch (RuntimeException) { $assert(\TinyCat\Database\Migrations::history($pdo, 'schema', 'fixture.one')[0]['checksum'] === str_repeat('b', 64), 'Explicit PDO statement failures cannot silently overwrite or acknowledge journal history'); }
+    } finally { $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); }
+
 };

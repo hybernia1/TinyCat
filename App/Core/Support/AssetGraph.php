@@ -8,6 +8,7 @@ use RuntimeException;
 /** Dependency graph for local, side-effect-only ES module sources. */
 final class AssetGraph
 {
+    public const array TYPES = ['css', 'js', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'woff', 'woff2', 'ttf', 'otf'];
     private static int $selection = -1;
 
     private static function synchronize(): void
@@ -75,7 +76,7 @@ final class AssetGraph
         $theme = preg_match('~^App/Themes/([a-z][a-z0-9-]*)/assets/~D', $path, $match) === 1
             && \TinyCat\Core\Ui\Theme::load($match[1]) !== null
             && str_starts_with(str_replace('\\', '/', $absolute), str_replace('\\', '/', (string) realpath(Paths::basePath('App/Themes/' . $match[1] . '/assets'))) . '/');
-        if (!in_array(pathinfo($absolute, PATHINFO_EXTENSION), Minifier::ASSET_TYPES, true)
+        if (!in_array(pathinfo($absolute, PATHINFO_EXTENSION), AssetGraph::TYPES, true)
             || (!$theme && !\TinyCat\Core\Modules\Resources::ownsModuleAsset($absolute))) {
             throw new RuntimeException('Missing or invalid module asset: ' . $path);
         }

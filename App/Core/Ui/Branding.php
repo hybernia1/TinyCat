@@ -20,7 +20,7 @@ final class Branding
     public const MANIFEST_THEME_COLOR = '#64748b';
     private const CACHE_VERSION = '2';
 
-    private const VARIANTS = [
+    public const VARIANTS = [
         'favicon' => [
             'route' => '/favicon-32x32.png',
             'suffix' => '-32.png',

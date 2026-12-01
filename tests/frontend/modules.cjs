@@ -925,7 +925,7 @@ assert.throws(() => T.components.render("ui/modal", { root_attributes: {}, panel
   const smtpFields = settingsSchema.sections.find(section => section.key === 'email').fields.find(field => field.key === 'email.smtp').fields;
   const settingsDialog = T.settings.modal(new URL('/api/settings/editor', window.location.href), {data:{sections:[
     {key:'site',label:'Site',icon:'home',fields:[{key:'site.name',label:'Name',type:'text',value:'Current name'}, {key:'site.meta_description',label:'Description',type:'textarea',value:'Draft'}]},
-    {key:'email',label:'Email',icon:'mail',fields:[{key:'email.smtp',label:'SMTP',type:'email_smtp',fields:smtpFields,value:{host:'smtp.example.test',password:'fixture-server-secret'}}]}
+    {key:'email',label:'Email',icon:'mail',fields:[{key:'email.smtp',label:'SMTP',type:'group',fields:smtpFields,value:{host:'smtp.example.test',password:'fixture-server-secret'}}]}
   ]}}, 'modal-settings-editor');
   const settingsForm = settingsDialog.querySelector('form');
   check(settingsDialog.dataset.modalDisposeOnClose === 'true' && settingsDialog.querySelectorAll('[data-tab]').length === 2, 'Settings are disposable resource editors using shared sections.');
@@ -954,12 +954,12 @@ assert.throws(() => T.components.render("ui/modal", { root_attributes: {}, panel
   const moduleSettingsDialog = T.settings.modal(new URL('/api/settings/editor', window.location.href), {data:{sections:moduleSettings.sections}}, 'modal-module-settings');
   check(moduleSettingsDialog.querySelector('[data-tab="fixture"]') && moduleSettingsDialog.querySelector('[name="settings[fixture.links.utm.campaign]"]'), 'Fixture-only settings render alongside core settings without Social or a missing section label.');
   moduleSettingsDialog.remove();
-  const savedCaptchaRequest = T.api.request, savedCaptcha = T.ui.captcha, savedCaptchaListener = Node.prototype.addEventListener;
+  const savedCaptchaRequest = T.api.request, savedCaptcha = T.captcha.refresh, savedCaptchaListener = Node.prototype.addEventListener;
   Node.prototype.addEventListener = function (name, callback) { (this.listeners ||= {})[name] = callback; };
   const searchRoot = new Node('form'), searchInput = new Node('input'), searchResults = new Node('div');
   searchResults.setAttribute('data-global-search-results', ''); searchResults.parentElement = searchRoot; searchRoot.appendChild(searchResults);
   searchInput.dataset.globalSearchInput = ''; searchInput.value = 'captcha'; searchRoot.appendChild(searchInput);
-  T.ui.captcha = () => {};
+  T.captcha.refresh = () => {};
   T.api.request = async () => { const error = new Error('Invalid challenge'); error.data = {code:'captcha_required',error:{details:{verify_url:'javascript:alert(1)',captcha:{enabled:true}}}}; throw error; };
   T.search.hydrate({querySelectorAll: () => [searchRoot]});
   searchInput.listeners.focus();
@@ -976,6 +976,6 @@ assert.throws(() => T.components.render("ui/modal", { root_attributes: {}, panel
   check(searchChallenge.querySelector('form').action === '/api/search/challenges', 'Search verification uses the shared search challenge endpoint.');
   check(searchChallenge.querySelector('.modal-footer').querySelector('[type="submit"]').getAttribute('form') === searchChallenge.querySelector('form').id && !searchChallenge.querySelector('.modal-body').querySelector('[type="submit"]'), 'Search verification uses the same associated footer action as other forms.');
   T.dialog.close(searchChallenge);
-  T.api.request = savedCaptchaRequest; T.ui.captcha = savedCaptcha; Node.prototype.addEventListener = savedCaptchaListener;
+  T.api.request = savedCaptchaRequest; T.captcha.refresh = savedCaptcha; Node.prototype.addEventListener = savedCaptchaListener;
   console.log(`PASS domain JSON renderers and request state (${checks} checks)`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

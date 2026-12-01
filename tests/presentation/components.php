@@ -92,7 +92,7 @@ foreach (['search' => 'search', 'password' => 'lock', 'email' => 'mail', 'url' =
     $field = \TinyCat\Core\Ui\Components::render('ui/field', ['label' => $type, 'attributes' => ['class' => 'input', 'type' => $type, 'name' => 'fixture', 'value' => 'literal <value>']]);
     $assert(substr_count($field, 'class="input-icon"') === 1 && str_contains($field, '#' . $icon . '"') && str_contains($field, 'literal &lt;value&gt;'), 'Typed fields share one icon and preserve attributes: ' . $type);
 }
-$settingsLookup = \TinyCat\Core\Settings\Sections::fieldLookup();
+$settingsLookup = \TinyCat\Core\Settings\Sections::lookup();
 $assert(isset($settingsLookup['email.smtp.password']['views'][0]['label']['t']), 'Nested settings presentation retains client translation expressions.');
 $assert(!isset($settingsLookup['email.smtp.password']['views'][0]['value'], $settingsLookup['email.smtp.password']['views'][0]['default']), 'Settings component lookups contain no stored values or defaults.');
 $settingsControl = \TinyCat\Core\Ui\Components::render('settings/field', ['key' => 'email.smtp.password', 'root_tag' => 'label', 'kind' => 'input', 'attributes' => ['class' => 'input', 'type' => 'password', 'name' => 'settings[email.smtp][password]', 'value' => '']]);
@@ -126,7 +126,7 @@ $sourceFilters = \TinyCat\Core\Ui\Components::render('bots/source-filter-form', 
 $assert(str_contains($sourceFilters, 'action="/api/social/bots/sources"') && str_contains($sourceFilters, 'value="3" selected'), 'Source filters share their canonical owner component and selected bot.');
 $assert(str_contains($sourceFilters, 'Bot &lt;unsafe&gt;') && str_contains($sourceFilters, 'data-ajax-target="#bots-list"') && !str_contains($sourceFilters, 'role="dialog"') && !str_contains($sourceFilters, 'type="submit"'), 'Source filters preserve their scoped controls and automatic submission.');
 
-$settingsSections = \TinyCat\Core\Settings\Administration::tc_admin_settings_view_sections();
+$settingsSections = \TinyCat\Core\Settings\Sections::current();
 $iconSprite = (string) file_get_contents(__DIR__ . '/../../App/Core/Ui/assets/icons.svg');
 foreach ($settingsSections as $section) {
     $assert(str_contains($iconSprite, 'id="' . $section['icon'] . '"'), 'Every settings section has a real shared SVG icon: ' . $section['icon']);

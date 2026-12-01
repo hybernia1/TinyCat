@@ -32,7 +32,7 @@ async function run() {
     }) }
   };
   const originalDom = T.dom;
-  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../../App/Core/Ui/assets/runtime/dom-scope.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), { window });
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../../App/Core/Ui/assets/runtime/dom.js"), "utf8").replace(/^import .*;\r?\n/gm, ""), { window });
   Object.assign(T.dom, originalDom);
   vm.runInNewContext(source, { window, document: { createElement: () => node(), addEventListener() {}, documentElement: { lang: "en" } }, navigator: { language: "en", userActivation: { isActive: true } } });
   T.publishing.controllers.translation.hydrate({});

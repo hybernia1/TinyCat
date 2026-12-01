@@ -111,7 +111,7 @@ $_SERVER['SCRIPT_NAME'] = '/index.php';
 require __BOOTSTRAP__;
 \TinyCat\Core\Runtime\Application::start();
 try {
-    if (!TinyCat\Database\Schema::app_db_ready()) {
+    if (!TinyCat\Database\Schema::ready()) {
         echo 'SKIP no database';
         return;
     }

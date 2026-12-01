@@ -1,6 +1,5 @@
-import "./runtime/dom-scope.js";
-import "./form-requests.js";
 import "./runtime/dom.js";
+import "./form-requests.js";
 import "./runtime/lifecycle.js";
 import "./toasts.js";
 (function () {

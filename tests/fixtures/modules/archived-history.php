@@ -70,7 +70,7 @@ return static function (PDO $fresh, PDO $upgrade) use ($directory, $assert, $rej
     $invalid = $plan; $invalid['schemas']['fixture.checkpoint']['migrations'][1]['id'] = $first['id'];
     $reject(static fn () => Distribution::validate($invalid), 'Duplicate archived migration identity');
     $package = ['format' => 2, 'kind' => 'tinycat-module', 'id' => 'fixture.checkpoint', 'directory' => 'Checkpoint', 'version' => '1.0.0',
-        'minimum_core' => SchemaMigration::ARCHIVE_RUNTIME, 'minimum_php' => '8.4.0', 'manifest' => ['id' => 'fixture.checkpoint', 'coreApi' => 2],
+        'minimum_core' => SchemaMigration::ARCHIVE_RUNTIME, 'minimum_php' => '8.4.0', 'manifest' => ['id' => 'fixture.checkpoint', 'coreApi' => 3],
         'schemas' => $plan['schemas'], 'files' => ['module.json' => str_repeat('a', 64)]];
     $assert(ModulePackage::validate($package)['format'] === 2, 'Independent module packages share the archival schema contract');
     $invalid = $package; $invalid['minimum_core'] = '6.0.7';

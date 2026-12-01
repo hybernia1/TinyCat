@@ -16,7 +16,7 @@ try {
     mkdir($root . '/modules/Fixture/src', 0700, true);
     mkdir($root . '/App/Modules', 0700, true);
     $source = $root . '/modules/Fixture'; $target = $root . '/App/Modules/Fixture';
-    $manifest = ['format' => 2, 'coreApi' => 2, 'id' => 'fixture.source', 'namespace' => 'Fixture\\Source\\', 'requires' => [], 'providers' => ['services'], 'resources' => new stdClass()];
+    $manifest = ['format' => 2, 'coreApi' => 3, 'id' => 'fixture.source', 'namespace' => 'Fixture\\Source\\', 'requires' => [], 'providers' => ['services'], 'resources' => new stdClass()];
     file_put_contents($source . '/module.json', json_encode($manifest, JSON_THROW_ON_ERROR));
     $bytes = '<?php throw new RuntimeException("Source PHP must not execute during preparation");';
     file_put_contents($source . '/src/Module.php', $bytes);

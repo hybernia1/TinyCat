@@ -42,7 +42,7 @@ final class Views
     {
         $options = self::PER_PAGE_OPTIONS;
         $default = 25;
-        $value ??= (int) \TinyCat\Http\Web::get('per_page', $default);
+        $value ??= (int) \TinyCat\Http\Request::current()->query('per_page', $default);
         $value = max(1, min(200, $value));
 
         return in_array($value, $options, true) ? $value : $default;
@@ -50,7 +50,7 @@ final class Views
 
     public static function admin_page(string $name = 'page'): int
     {
-        return max(1, (int) \TinyCat\Http\Web::get($name, 1));
+        return max(1, (int) \TinyCat\Http\Request::current()->query($name, 1));
     }
 
     /**
@@ -181,18 +181,10 @@ final class Views
      */
     public static function sortState(array $config, ?array $input = null): array
     {
-        $sort = $input['sort'] ?? \TinyCat\Http\Web::get('sort', '');
-        $direction = $input['direction'] ?? \TinyCat\Http\Web::get('direction', 'asc');
+        $sort = $input['sort'] ?? \TinyCat\Http\Request::current()->query('sort', '');
+        $direction = $input['direction'] ?? \TinyCat\Http\Request::current()->query('direction', 'asc');
         return ['sort' => is_string($sort) && isset($config['columns'][$sort]) ? $sort : '',
             'direction' => $direction === 'desc' ? 'desc' : 'asc'];
-    }
-
-    /** @param array{columns: array<string, string>, default: string, tie: string} $config
-     * @param array<string, mixed>|null $input */
-    public static function sortOrder(array $config, ?array $input = null): string
-    {
-        $state = self::sortState($config, $input);
-        return $state['sort'] === '' ? $config['default'] : $config['columns'][$state['sort']] . ' ' . strtoupper($state['direction']) . ', ' . $config['tie'] . ' DESC';
     }
 
     /** @param array{columns: array<string, string>, default: string, tie: string} $config
@@ -214,4 +206,5 @@ final class Views
         }
         return $headings;
     }
+
 }

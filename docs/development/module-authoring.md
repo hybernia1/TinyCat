@@ -140,7 +140,7 @@ Prázdné zdroje nemusíš deklarovat. `module.json`:
 ```json
 {
   "format": 2,
-  "coreApi": 2,
+  "coreApi": 3,
   "id": "tinycat.notes",
   "namespace": "TinyCat\\Notes\\",
   "httpNamespace": "notes",
@@ -617,12 +617,11 @@ Core je přeloží pro serverové konzumenty a zachová jako překladové výraz
 klientské komponenty. Podporované jsou také doslovné texty. Sekce stejné skupiny
 se slučují; klíč pole má jediného vlastníka.
 
-Core Settings z těchto definic odvodí katalogy `ComponentLookup` pro sekce, pole
-a ukázky formátů. Společné komponenty je využívají stejně při PHP vykreslení
-i v klientském balíku; překladové závislosti se odvodí automaticky. Administrační
-HTML neobsahuje atribut `data-settings-presentation`. Hodnoty, výchozí hodnoty,
-možnosti a callbacky se do prezentačních katalogů nekopírují. Formulář ani modal
-nevzniká před otevřením. Neúplná prezentace identifikuje sekci nebo pole.
+Core Settings derives one `ComponentLookup` named `settings.metadata` for section
+labels, field presentation and format examples. Owners are evaluated once per
+lookup operation. PHP and browser components share the result, including inferred
+translation dependencies; values, defaults, options and callbacks stay outside
+this presentation catalog. Forms and dialogs are created only when opened.
 
 `GET /api/settings/editor` nadále vrací autorizovaná data a omezení bez HTML,
 překladových klíčů a komponentových definic. Aktuální hodnoty se načítají až při
@@ -631,6 +630,29 @@ ani opakování překladových závislostí těchto popisků v asset manifestu; 
 a samotné definice dál vlastní modul. Core nezná jeho název ani klíče nastavení.
 Vypnutý nebo chybějící vlastník nepřispívá sekcí ani prezentačními metadaty.
 
+
+### Settings values and private storage
+
+`Core/Settings/Sections::normalize` validates values for both initial installation
+and later saves. An optional `normalize` callback receives the already validated
+value and returns `[value, storageType]`. It must not rebuild its field definition
+or call the HTTP administration layer. Use `group` with `fields` for nested data;
+partial writes retain omitted children and blank passwords, while unknown children
+are rejected. Use `flags` with `options` for a complete named checkbox selection;
+omitted flags are false.
+
+`password` fields are private automatically; other fields may declare
+`sensitive: true`. A group containing a private child is also private. The editor
+removes private values recursively and the settings list returns private entries
+as `null`. Technical writes outside the editor must call
+`Store::setSetting(..., sensitive: true)`. The existing `autoload = 0` flag keeps
+private values out of the shared cache. The cache contains only their names so
+unknown ordinary keys still use their fallback without an extra database query.
+Changing an existing field's sensitivity requires an explicit data migration.
+
+Saves validate before writing and commit atomically. A failed deferred effect
+returns `settings_post_commit_failed` with `details.committed = true`, preserving
+committed values and file references rather than claiming complete success.
 
 ### Public search presentation
 

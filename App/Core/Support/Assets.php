@@ -9,8 +9,8 @@ final class Assets
     {
         AssetGraph::validate($path);
         $minify = match (pathinfo($path, PATHINFO_EXTENSION)) {
-            'css' => ClientAssets::option('performance.minify_css'),
-            'js' => ClientAssets::option('performance.minify_js'),
+            'css' => CompiledAssets::option('performance.minify_css'),
+            'js' => CompiledAssets::option('performance.minify_js'),
             default => false,
         };
         return CompiledAssets::asset($path, $minify)

@@ -30,6 +30,8 @@ final class Metadata
             'image_width' => $image !== '' ? max(0, (int) ($meta['image_width'] ?? 0)) : 0,
             'image_height' => $image !== '' ? max(0, (int) ($meta['image_height'] ?? 0)) : 0,
             'image_alt' => $image !== '' ? ($plain(trim((string) ($meta['image_alt'] ?? ''))) ?: $metaTitle) : '',
+            'prev' => $absolute(trim((string) ($meta['prev'] ?? ''))), 'next' => $absolute(trim((string) ($meta['next'] ?? ''))),
+            'alternatives' => http_response_code() < 400 ? \TinyCat\Http\LocaleRouting::alternatives(\TinyCat\Http\LocaleRouting::split((string) (parse_url((string) ($page['current'] ?? '/'), PHP_URL_PATH) ?: '/'))['path']) : [],
             'rss' => $absolute(trim((string) ($meta['rss'] ?? ''))),
             'oembed' => (string) ($meta['oembed'] ?? ''), 'oembed_xml' => (string) ($meta['oembed_xml'] ?? ''),
             'robots' => trim((string) ($meta['robots'] ?? '')),

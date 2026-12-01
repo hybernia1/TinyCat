@@ -1,6 +1,5 @@
-import "../../../../Core/Ui/assets/runtime/dom-scope.js";
-import "../../../../Core/Ui/assets/runtime/deferred-request.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
+import "../../../../Core/Ui/assets/runtime/deferred-request.js";
 import "../../../../Core/Ui/assets/runtime/api-client.js";
 import "../../../../Core/Ui/assets/runtime/navigation.js";
 import "./runtime.js";

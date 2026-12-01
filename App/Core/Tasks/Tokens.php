@@ -64,7 +64,7 @@ final class Tokens
 
         if ($token === '' && $create) {
             $token = bin2hex(random_bytes(32));
-            \TinyCat\Core\Settings\Store::setSetting('cron.token', $token, 'string', 'cron');
+            \TinyCat\Core\Settings\Store::setSetting('cron.token', $token, 'string', 'cron', sensitive: true);
         }
 
         return $token;
@@ -73,7 +73,7 @@ final class Tokens
     public static function cron_token_rotate(): string
     {
         $token = bin2hex(random_bytes(32));
-        \TinyCat\Core\Settings\Store::setSetting('cron.token', $token, 'string', 'cron');
+        \TinyCat\Core\Settings\Store::setSetting('cron.token', $token, 'string', 'cron', sensitive: true);
         return $token;
     }
 

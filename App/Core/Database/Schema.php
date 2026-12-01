@@ -21,34 +21,17 @@ final class Schema
     public static function configure(array $tables, callable $accountReady): void
     {
         if (count($tables) !== count(array_unique($tables))) { throw new LogicException('Required database table names must be unique.'); }
+        foreach ($tables as $table) { \TinyCat\Core\Database\Statements::identifier($table); }
         self::$requiredTables = $tables;
         self::$accountReady = \Closure::fromCallable($accountReady);
     }
 
     /**
-     * @return array<mixed>
+     * @return list<string>
      */
-    public static function app_required_tables(): array
+    public static function requiredTables(): array
     {
         return self::$requiredTables;
-    }
-
-    /**
-     * @param array<mixed> $tables
-     * @return array<mixed>
-     */
-    public static function app_existing_tables(array $tables): array
-    {
-        $tables = array_values(array_unique(array_filter(array_map(
-            static fn (mixed $table): string => trim((string) $table),
-            $tables
-        ), static fn (string $table): bool => preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $table) === 1)));
-
-        if ($tables === []) {
-            return [];
-        }
-
-        return self::existing(Connection::get(), $tables);
     }
 
     /** One inventory per batch, shared by HTTP readiness and explicit deployment connections.
@@ -68,18 +51,13 @@ final class Schema
         return $existing;
     }
 
-    public static function app_sql_identifier(string $identifier): string
-    {
-        return \TinyCat\Core\Database\Statements::quote($identifier);
-    }
-
     /**
-     * @param array<mixed> $requiredTables
+     * @param list<string>|null $requiredTables
      * @return array<mixed>
      */
-    public static function app_db_status(?array $requiredTables = null): array
+    public static function status(?array $requiredTables = null): array
     {
-        $requiredTables ??= \TinyCat\Database\Schema::app_required_tables();
+        $requiredTables ??= \TinyCat\Database\Schema::requiredTables();
         $status = [
             'connected' => false,
             'account_ready' => false,
@@ -93,7 +71,7 @@ final class Schema
             if ($requiredTables === []) {
                 \TinyCat\Database\Connection::get()->query('SELECT 1');
             }
-            $existingTables = array_flip(\TinyCat\Database\Schema::app_existing_tables(array_map('strval', $requiredTables)));
+            $existingTables = array_flip(self::existing(Connection::get(), $requiredTables));
             $status['connected'] = true;
 
             foreach ($requiredTables as $table) {
@@ -116,30 +94,22 @@ final class Schema
     }
 
     /**
-     * @param array<mixed> $requiredTables
+     * @param list<string>|null $requiredTables
      */
-    public static function app_db_ready(?array $requiredTables = null): bool
+    public static function ready(?array $requiredTables = null): bool
     {
-        return (bool) \TinyCat\Database\Schema::app_db_status($requiredTables)['ready'];
-    }
-
-    public static function identifier(string $name): string
-    {
-        if (preg_match('/^[a-z][a-z0-9_]*$/D', $name) !== 1) { throw new \InvalidArgumentException('Invalid schema identifier.'); }
-        return $name;
+        return (bool) \TinyCat\Database\Schema::status($requiredTables)['ready'];
     }
 
     public static function exists(PDO $pdo, string $table): bool
     {
-        self::identifier($table);
-        $query = $pdo->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-        $query->execute([$table]); return $query->fetchColumn() !== false;
+        return self::existing($pdo, [$table]) !== [];
     }
 
     /** @return list<string> */
     public static function columns(PDO $pdo, string $table): array
     {
-        $table = self::identifier($table);
+        $table = \TinyCat\Core\Database\Statements::quote($table);
         $query = \TinyCat\Core\Database\Statements::query($pdo, 'SHOW COLUMNS FROM ' . $table);
         return array_values(array_map(static fn (array $row): string => (string) $row['Field'], $query->fetchAll(PDO::FETCH_ASSOC)));
     }

@@ -37,12 +37,12 @@ foreach (['filesystem', 'memcached'] as $driver) {
         while (!is_file($directory . '/read-result') && microtime(true) < $deadline && proc_get_status($worker)['running']) { usleep(10000); }
         $assert(is_file($directory . '/read-result'), 'Reader completes after the controlled commit');
         $assert(json_decode((string) file_get_contents($directory . '/read-result'), true) === true, 'Concurrent old request may retain its own snapshot');
-        $assert(Cache::read('core_autoload_settings') === null, 'Completed invalidation removes the older in-flight fill');
+        $assert(Cache::read('core_autoload_settings_v2') === null, 'Completed invalidation removes the older in-flight fill');
         Store::reset(); $assert(Store::setting('site.public_enabled') === false, 'A following request cannot re-enable public web from the stale fill');
         echo "PASS controlled settings read/fill versus commit/invalidation ($driver)\n";
     } finally {
         if (is_resource($worker)) { if (proc_get_status($worker)['running']) { proc_terminate($worker); } proc_close($worker); $worker = null; }
-        Cache::forget('core_autoload_settings');
+        Cache::forget('core_autoload_settings_v2');
     }
 }
 echo "PASS settings cache concurrency ($checks checks)\n";

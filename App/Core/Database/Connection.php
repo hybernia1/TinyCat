@@ -19,6 +19,7 @@ if (!defined('TINYCAT')) {
 final class Connection
 {
     private static ?PDO $pdo = null;
+    private const array OPTIONS = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false];
 
     /** Inspect the current transaction without opening a connection for a cache hit. */
     public static function inTransaction(): bool { return self::$pdo?->inTransaction() ?? false; }
@@ -35,37 +36,23 @@ final class Connection
             throw new RuntimeException('Database config must be an array.');
         }
 
-        $options = [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ];
+        $options = self::OPTIONS;
 
         if (isset($database['options']) && is_array($database['options'])) {
-            $options = $database['options'] + $options;
+            $options += $database['options'];
         }
 
         if (isset($database['dsn'])) {
             if (!is_string($database['dsn']) || !str_starts_with($database['dsn'], 'mysql:')) { throw new RuntimeException('Only MySQL/MariaDB connections are supported.'); }
-            self::$pdo = new PDO(
-                (string) $database['dsn'],
-                (string) ($database['user'] ?? ''),
-                (string) ($database['password'] ?? ''),
-                $options
-            );
-
-            return self::$pdo;
+            $dsn = $database['dsn'];
+        } else {
+            if (($database['driver'] ?? 'mysql') !== 'mysql') { throw new RuntimeException('Only MySQL/MariaDB connections are supported.'); }
+            $host = (string) ($database['host'] ?? 'localhost');
+            $name = (string) ($database['name'] ?? '');
+            $charset = (string) ($database['charset'] ?? 'utf8mb4');
+            $port = isset($database['port']) ? ';port=' . (int) $database['port'] : '';
+            $dsn = sprintf('mysql:host=%s%s;dbname=%s;charset=%s', $host, $port, $name, $charset);
         }
-
-        $driver = (string) ($database['driver'] ?? 'mysql');
-
-        if ($driver !== 'mysql') { throw new RuntimeException('Only MySQL/MariaDB connections are supported.'); }
-
-        $host = (string) ($database['host'] ?? 'localhost');
-        $name = (string) ($database['name'] ?? '');
-        $charset = (string) ($database['charset'] ?? 'utf8mb4');
-        $port = isset($database['port']) ? ';port=' . (int) $database['port'] : '';
-        $dsn = sprintf('mysql:host=%s%s;dbname=%s;charset=%s', $host, $port, $name, $charset);
 
         self::$pdo = new PDO(
             $dsn,
@@ -73,13 +60,15 @@ final class Connection
             (string) ($database['password'] ?? ''),
             $options
         );
-
         return self::$pdo;
     }
 
     public static function set(PDO $pdo): void
     {
         if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') { throw new RuntimeException('Only MySQL/MariaDB connections are supported.'); }
+        foreach (self::OPTIONS as $attribute => $value) {
+            if (!$pdo->setAttribute($attribute, $value)) { throw new RuntimeException('Cannot establish the database connection contract.'); }
+        }
         self::$pdo = $pdo;
     }
 
@@ -99,14 +88,7 @@ final class Connection
      */
     public static function query(string $sql, array $params = []): PDOStatement
     {
-        return self::queryOn(self::get(), $sql, $params);
-    }
-
-    /** Execute against an explicitly supplied connection, including isolated migrations.
-     * @param array<mixed> $params */
-    public static function queryOn(PDO $pdo, string $sql, array $params = []): PDOStatement
-    {
-        return \TinyCat\Core\Database\Statements::query($pdo, $sql, $params);
+        return \TinyCat\Core\Database\Statements::query(self::get(), $sql, $params);
     }
 
     /**
@@ -166,7 +148,7 @@ final class Connection
 
         $sql = sprintf(
             'INSERT INTO %s (%s) VALUES (%s)',
-            self::identifier($table),
+            \TinyCat\Core\Database\Statements::identifier($table, true),
             implode(', ', $columns),
             implode(', ', $placeholders)
         );
@@ -194,12 +176,12 @@ final class Connection
         $columns = self::columns(array_keys($values));
         $updates = [];
         foreach (array_keys($data) as $column) {
-            $name = self::column($column);
+            $name = \TinyCat\Core\Database\Statements::identifier($column);
             $updates[] = $name . ' = VALUES(' . $name . ')';
         }
         $conflict = 'ON DUPLICATE KEY UPDATE ';
         // Native MySQL semantics apply: a conflict on any unique index selects the row.
-        self::exec('INSERT INTO ' . self::identifier($table) . ' (' . implode(', ', $columns) . ') VALUES ('
+        self::exec('INSERT INTO ' . \TinyCat\Core\Database\Statements::identifier($table, true) . ' (' . implode(', ', $columns) . ') VALUES ('
             . implode(', ', array_fill(0, count($values), '?')) . ') ' . $conflict . implode(', ', $updates), array_values($values));
     }
 
@@ -216,7 +198,7 @@ final class Connection
         $sets = [];
 
         foreach ($data as $column => $value) {
-            $name = self::column($column);
+            $name = \TinyCat\Core\Database\Statements::identifier($column);
             $param = ':set_' . $column;
             $sets[] = $name . ' = ' . $param;
             $params[$param] = $value;
@@ -225,7 +207,7 @@ final class Connection
         [$whereSql, $whereParams] = self::where($where);
 
         return self::exec(
-            sprintf('UPDATE %s SET %s WHERE %s', self::identifier($table), implode(', ', $sets), $whereSql),
+            sprintf('UPDATE %s SET %s WHERE %s', \TinyCat\Core\Database\Statements::identifier($table, true), implode(', ', $sets), $whereSql),
             $params + $whereParams
         );
     }
@@ -240,7 +222,7 @@ final class Connection
         [$whereSql, $params] = self::where($where);
 
         return self::exec(
-            sprintf('DELETE FROM %s WHERE %s', self::identifier($table), $whereSql),
+            sprintf('DELETE FROM %s WHERE %s', \TinyCat\Core\Database\Statements::identifier($table, true), $whereSql),
             $params
         );
     }
@@ -258,7 +240,7 @@ final class Connection
         $select = self::selectColumns($columns);
 
         return self::one(
-            sprintf('SELECT %s FROM %s WHERE %s LIMIT 1', $select, self::identifier($table), $whereSql),
+            sprintf('SELECT %s FROM %s WHERE %s LIMIT 1', $select, \TinyCat\Core\Database\Statements::identifier($table, true), $whereSql),
             $params
         );
     }
@@ -269,7 +251,7 @@ final class Connection
     public static function count(string $table, array $where = []): int
     {
         $params = [];
-        $sql = sprintf('SELECT COUNT(*) FROM %s', self::identifier($table));
+        $sql = sprintf('SELECT COUNT(*) FROM %s', \TinyCat\Core\Database\Statements::identifier($table, true));
 
         if ($where !== []) {
             [$whereSql, $params] = self::where($where);
@@ -289,7 +271,7 @@ final class Connection
         }
 
         if (is_string($columns)) {
-            return self::column($columns);
+            return \TinyCat\Core\Database\Statements::identifier($columns);
         }
 
         return implode(', ', self::columns($columns));
@@ -301,17 +283,7 @@ final class Connection
      */
     private static function columns(array $columns): array
     {
-        return array_map(static fn (string|int $column): string => self::column((string) $column), $columns);
-    }
-
-    private static function column(string $column): string
-    {
-        return self::identifier($column, false);
-    }
-
-    private static function identifier(string $identifier, bool $allowDot = true): string
-    {
-        return \TinyCat\Core\Database\Statements::identifier($identifier, $allowDot);
+        return array_map(static fn (string|int $column): string => \TinyCat\Core\Database\Statements::identifier((string) $column), $columns);
     }
 
     /**
@@ -325,7 +297,7 @@ final class Connection
         $index = 0;
 
         foreach ($where as $column => $value) {
-            $name = self::column((string) $column);
+            $name = \TinyCat\Core\Database\Statements::identifier((string) $column);
             $param = ':where_' . $column . '_' . $index;
 
             if ($value === null) {

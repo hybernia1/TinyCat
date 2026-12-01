@@ -8,7 +8,7 @@ final class ServiceProvider implements \TinyCat\Core\Modules\ProvidesFileReferen
 {
     public static function schemas(): array
     {
-        return ['tinycat.settings' => new ModuleSchema(1, ['settings'], ['tinycat.settings.initial' => 'c7c9ea7d4d506ef76f81e49f03f7ae2a478829f946f7af222d6928a04499711e'], new SchemaMigration(1, 'tinycat.settings.fresh-v1', __DIR__ . '/migrations/fresh-v1.php'), gateRoutes: false)];
+        return ['tinycat.settings' => new ModuleSchema(2, ['settings'], ['tinycat.settings.initial' => 'c7c9ea7d4d506ef76f81e49f03f7ae2a478829f946f7af222d6928a04499711e', new SchemaMigration(2, 'tinycat.settings.private-values', __DIR__ . '/migrations/0002-private-values.php')], new SchemaMigration(2, 'tinycat.settings.fresh-v2', __DIR__ . '/migrations/fresh-v2.php'), gateRoutes: false)];
     }
 
     public static function initialize(): void
@@ -21,9 +21,7 @@ final class ServiceProvider implements \TinyCat\Core\Modules\ProvidesFileReferen
     public static function contributions(): \TinyCat\Core\Modules\Contributions
     {
         return new \TinyCat\Core\Modules\Contributions(componentLookups: [
-            new \TinyCat\Core\Modules\ComponentLookup('settings.sections', Sections::sectionLookup(...)),
-            new \TinyCat\Core\Modules\ComponentLookup('settings.fields', Sections::fieldLookup(...)),
-            new \TinyCat\Core\Modules\ComponentLookup('settings.formats', Sections::formatLookup(...)),
+            new \TinyCat\Core\Modules\ComponentLookup('settings.metadata', Sections::lookup(...)),
         ], maintenance: [new \TinyCat\Core\Modules\MaintenanceTask('orphan_branding_files', \TinyCat\Core\Ui\Branding::cleanupOrphans(...), 60)], settings: Settings::sections(), temporaryDirectories: [new \TinyCat\Core\Modules\TemporaryDirectory('branding', static fn (): string => \TinyCat\Support\Paths::basePath('uploads/site'), 40)], navigation: [new \TinyCat\Core\Modules\NavigationItem('tinycat.settings.admin', static fn (): array => [
             'modal' => 'modal-settings-editor', 'modal_url' => '/api/settings/editor', 'icon' => 'settings', 'label' => \TinyCat\Support\Localization::t('settings.title'),
         ], 80)]);
@@ -44,21 +42,9 @@ final class ServiceProvider implements \TinyCat\Core\Modules\ProvidesFileReferen
         \TinyCat\Http\Router::route(['GET', 'HEAD'], '/site.webmanifest', static function (): void {
             \TinyCat\Core\Ui\Branding::respondManifest();
         });
-        \TinyCat\Http\Router::route(['GET', 'HEAD'], '/favicon-32x32.png', static function (): void {
-            \TinyCat\Core\Ui\Branding::respondIcon('favicon');
-        });
-        \TinyCat\Http\Router::route(['GET', 'HEAD'], '/apple-touch-icon.png', static function (): void {
-            \TinyCat\Core\Ui\Branding::respondIcon('apple');
-        });
-        \TinyCat\Http\Router::route(['GET', 'HEAD'], '/icon-192.png', static function (): void {
-            \TinyCat\Core\Ui\Branding::respondIcon('pwa-192');
-        });
-        \TinyCat\Http\Router::route(['GET', 'HEAD'], '/icon-512.png', static function (): void {
-            \TinyCat\Core\Ui\Branding::respondIcon('pwa-512');
-        });
-        \TinyCat\Http\Router::route(['GET', 'HEAD'], '/icon-maskable-512.png', static function (): void {
-            \TinyCat\Core\Ui\Branding::respondIcon('maskable-512');
-        });
+        foreach (\TinyCat\Core\Ui\Branding::VARIANTS as $kind => $variant) {
+            \TinyCat\Http\Router::route(['GET', 'HEAD'], $variant['route'], static function () use ($kind): void { \TinyCat\Core\Ui\Branding::respondIcon($kind); });
+        }
 
     }
 }

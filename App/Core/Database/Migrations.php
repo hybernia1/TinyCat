@@ -24,7 +24,6 @@ final class Migrations
         if ($sources === false || $sources->fetchColumn() !== false) { throw new RuntimeException('A completed TinyCat 6.0.6 migration journal is required.'); }
         $suffix = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
         $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (kind VARCHAR(16) NOT NULL DEFAULT \'schema\', stream VARCHAR(190) NOT NULL, migration VARCHAR(190) NOT NULL, sequence INTEGER NULL, release_version VARCHAR(190) NULL, checksum CHAR(64) NOT NULL, applied_at DATETIME NULL, PRIMARY KEY (kind, stream, migration))' . $suffix);
-        Schema::requireColumns($pdo, 'migrations', ['kind', 'stream', 'migration', 'sequence', 'release_version', 'checksum', 'applied_at']);
         self::shape($pdo, 'migrations', ['kind', 'stream', 'migration', 'checksum'], ['kind', 'stream', 'migration']);
     }
 
@@ -32,19 +31,18 @@ final class Migrations
     public static function history(PDO $pdo, string $kind, ?string $stream = null): array
     {
         if (!in_array($kind, ['global', 'schema'], true)) { throw new \InvalidArgumentException('Invalid migration kind.'); }
-        $rows = [];
         if (Schema::exists($pdo, 'migrations')) {
-            $query = $pdo->prepare('SELECT kind, stream, migration, sequence, release_version, checksum, applied_at FROM migrations WHERE kind = ?' . ($stream === null ? '' : ' AND stream = ?'));
-            $query->execute($stream === null ? [$kind] : [$kind, $stream]);
-            foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $row) { $rows[$row['stream'] . ':' . $row['migration']] = $row; }
+            $query = \TinyCat\Core\Database\Statements::query($pdo, 'SELECT kind, stream, migration, sequence, release_version, checksum, applied_at FROM migrations WHERE kind = ?' . ($stream === null ? '' : ' AND stream = ?'), $stream === null ? [$kind] : [$kind, $stream]);
+            return array_values($query->fetchAll(PDO::FETCH_ASSOC));
         }
-        return array_values($rows);
+        return [];
     }
 
     public static function record(PDO $pdo, string $kind, string $stream, string $migration, ?int $sequence, ?string $release, string $checksum): void
     {
         $record = ['kind' => $kind, 'stream' => $stream, 'migration' => $migration, 'sequence' => $sequence, 'release_version' => $release, 'checksum' => $checksum, 'applied_at' => gmdate('Y-m-d H:i:s')];
-        self::validate($record); self::insert($pdo, $record);
+        self::validate($record);
+        \TinyCat\Core\Database\Statements::query($pdo, 'INSERT INTO migrations (kind, stream, migration, sequence, release_version, checksum, applied_at) VALUES (?, ?, ?, ?, ?, ?, ?)', array_values($record));
     }
 
     /** @param list<string> $required
@@ -52,6 +50,8 @@ final class Migrations
     private static function shape(PDO $pdo, string $table, array $required, array $expectedPrimary): void
     {
         $info = \TinyCat\Core\Database\Statements::query($pdo, 'SHOW COLUMNS FROM ' . $table)->fetchAll(PDO::FETCH_ASSOC);
+        $names = array_column($info, 'Field');
+        if (array_diff(['kind', 'stream', 'migration', 'sequence', 'release_version', 'checksum', 'applied_at'], $names) !== []) { throw new RuntimeException('Historical schema is incompatible: ' . $table); }
         $primary = [];
         foreach ($info as $column) {
             $name = $column['Field'];
@@ -59,13 +59,6 @@ final class Migrations
             if ($column['Key'] === 'PRI') { $primary[] = $name; }
         }
         if ($primary !== $expectedPrimary) { throw new RuntimeException('Invalid migration journal primary key: ' . $table); }
-    }
-
-    /** @param array<string, mixed> $record */
-    private static function insert(PDO $pdo, array $record): void
-    {
-        $query = $pdo->prepare('INSERT INTO migrations (kind, stream, migration, sequence, release_version, checksum, applied_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
-        $query->execute(array_values($record));
     }
 
     /** @param array<string, mixed> $record */

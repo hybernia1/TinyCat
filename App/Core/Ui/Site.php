@@ -10,23 +10,16 @@ final class Site
         return (string) \TinyCat\Core\Runtime\Startup::option('site.name', 'TinyCat');
     }
 
-    public static function site_google_analytics_configured(): bool
+    public static function analyticsId(): string
     {
-        $measurementId = trim((string) \TinyCat\Core\Runtime\Startup::option('analytics.google_measurement_id', ''));
-
-        return preg_match('/^G-[A-Z0-9]+$/i', $measurementId) === 1;
-    }
-
-    public static function site_captcha_enabled(): bool
-    {
-        return (bool) \TinyCat\Core\Runtime\Startup::option('security.captcha.enabled', false);
+        $id = trim((string) \TinyCat\Core\Runtime\Startup::option('analytics.google_measurement_id', ''));
+        return preg_match('/^G-[A-Z0-9]+$/i', $id) === 1 ? $id : '';
     }
 
     public static function site_home_title(): string
     {
         $title = trim((string) \TinyCat\Core\Runtime\Startup::option('site.home_title', ''));
-
-        return $title !== '' ? $title : \TinyCat\Core\Ui\Site::site_name();
+        return $title !== '' ? $title : self::site_name();
     }
 
     public static function site_meta_description(): string

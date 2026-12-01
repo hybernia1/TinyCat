@@ -84,8 +84,8 @@ final class Actions
      */
     public static function tc_admin_users_filters(): array
     {
-        $role = (string) \TinyCat\Http\Web::get('role', '');
-        $status = (string) \TinyCat\Http\Web::get('status', '');
+        $role = (string) \TinyCat\Http\Request::current()->query('role', '');
+        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
 
         if (!array_key_exists($role, \TinyCat\Core\Identity\Roles::coreAdminLabels())) {
             $role = '';
@@ -96,11 +96,11 @@ final class Actions
         }
 
         return [
-            'q' => \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', '')),
+            'q' => \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', '')),
             'role' => $role,
             'status' => $status,
-            'updated_from' => \TinyCat\Core\Identity\ReadModel::tc_admin_user_filter_date((string) \TinyCat\Http\Web::get('updated_from', '')),
-            'updated_to' => \TinyCat\Core\Identity\ReadModel::tc_admin_user_filter_date((string) \TinyCat\Http\Web::get('updated_to', '')),
+            'updated_from' => \TinyCat\Core\Identity\ReadModel::tc_admin_user_filter_date((string) \TinyCat\Http\Request::current()->query('updated_from', '')),
+            'updated_to' => \TinyCat\Core\Identity\ReadModel::tc_admin_user_filter_date((string) \TinyCat\Http\Request::current()->query('updated_to', '')),
         ] + \TinyCat\Core\Ui\Admin\Views::sortState(\TinyCat\Core\Identity\ReadModel::SORT);
     }
 
@@ -193,7 +193,7 @@ final class Actions
             \TinyCat\Core\Ui\Admin\Views::admin_page(),
             \TinyCat\Core\Ui\Admin\Views::admin_per_page()
         );
-        $items = $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(\TinyCat\Core\Identity\ReadModel::SORT, $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
+        $items = $query->order(\TinyCat\Database\Query::sortOrder(\TinyCat\Core\Identity\ReadModel::SORT, $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
 
         return [
             'items' => $items,

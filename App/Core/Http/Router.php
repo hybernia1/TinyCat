@@ -162,7 +162,7 @@ final class Router
             $path = '/api' . ($path === '/' ? '' : $path);
         }
 
-        self::route($methods, $path, $handler, publicWeb: $publicWeb);
+        self::route($methods, $path, $handler, 'application/json', publicWeb: $publicWeb);
     }
 
     public static function dispatch(?string $path = null, ?string $method = null): bool
@@ -313,18 +313,11 @@ final class Router
         try {
             $result = call_user_func_array($route['handler'], $params);
 
-            if (self::isApiPath($path)) {
-                Response::success($result);
-            }
-
             if ($result === null) {
                 return;
             }
 
-            if (is_array($result) || is_object($result)) {
-                Response::success($result);
-            }
-
+            if (is_array($result) || (is_object($result) && !$result instanceof \Stringable)) { throw new \LogicException('Native route handlers must render their response explicitly.'); }
             echo Values::string($result);
         } catch (Throwable $exception) {
             if (self::isApiPath($path) || Request::current()->wantsJson()) {

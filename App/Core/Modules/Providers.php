@@ -18,9 +18,7 @@ final class Providers
     private static ?Catalog $startupCatalog = null;
     /** @var \WeakMap<Definition, true>|null */
     private static ?\WeakMap $validated = null;
-    /** @var \WeakMap<Definition, array<string, ModuleSchema>>|null */
-    private static ?\WeakMap $streams = null;
-    /** @var \WeakMap<Catalog, array<string, ModuleSchema>>|null */
+    /** @var \WeakMap<Catalog, array{schemas: array<string, ModuleSchema>, owners: array<string, string>}>|null */
     private static ?\WeakMap $schemas = null;
     private static int $revision = -1;
 
@@ -31,20 +29,20 @@ final class Providers
     public static function duringStartup(Catalog $catalog, callable $action): mixed
     {
         if (self::$startupCatalog === $catalog) { return $action(); }
-        $previous = [self::$startupCatalog, self::$validated, self::$streams, self::$schemas, self::$revision];
+        $previous = [self::$startupCatalog, self::$validated, self::$schemas, self::$revision];
         self::$startupCatalog = $catalog;
         self::$validated = new \WeakMap();
-        self::$streams = new \WeakMap(); self::$schemas = new \WeakMap();
+        self::$schemas = new \WeakMap();
         self::$revision = Resources::revision();
         try { return $action(); }
-        finally { [self::$startupCatalog, self::$validated, self::$streams, self::$schemas, self::$revision] = $previous; }
+        finally { [self::$startupCatalog, self::$validated, self::$schemas, self::$revision] = $previous; }
     }
 
     private static function refreshValidation(): void
     {
         if (self::$startupCatalog !== null && self::$revision !== Resources::revision()) {
             self::$validated = new \WeakMap();
-            self::$streams = new \WeakMap(); self::$schemas = new \WeakMap();
+            self::$schemas = new \WeakMap();
             self::$revision = Resources::revision();
         }
     }
@@ -71,7 +69,6 @@ final class Providers
                     $navigation = \TinyCat\Core\Ui\Admin\Definitions::menu($definition);
                     $bundles[$definition->id] = new Contributions(...array_replace(get_object_vars($bundle), ['navigation' => [...$bundle->navigation, $navigation]]));
                 }
-                if (isset($definition->providers['routes'])) { self::provider($definition, 'routes', Module::class); }
             }
             return $bundles;
         });
@@ -80,31 +77,42 @@ final class Providers
     /** @return array<string, ModuleSchema> */
     public static function schemas(Catalog $catalog): array
     {
+        return self::schemaPlan($catalog)['schemas'];
+    }
+
+    /** @return array{schemas: array<string, ModuleSchema>, owners: array<string, string>} */
+    public static function schemaPlan(Catalog $catalog): array
+    {
         self::refreshValidation();
         if (self::$schemas !== null && isset(self::$schemas[$catalog])) { return self::$schemas[$catalog]; }
         $schemas = ModuleAutoload::withCatalog($catalog, static function () use ($catalog): array {
-            $schemas = []; $ids = [];
-            if ($catalog->has('tinycat.support') && isset($catalog->get('tinycat.support')->resources['migrations'])) { $schemas['tinycat.support'] = \TinyCat\Core\Tasks\Schema::schema($catalog->get('tinycat.support')->root); }
+            $schemas = []; $owners = []; $ids = [];
             foreach ($catalog->definitions() as $definition) {
                 self::validate($definition);
                 if (!isset($definition->providers['schema'])) { continue; }
-                $streams = self::streams($definition);
+                $provider = self::provider($definition, 'schema', ProvidesSchemas::class);
+                $streams = $provider::schemas();
                 foreach ($streams as $stream => $schema) {
-                if (preg_match('/^[a-z][a-z0-9.-]+$/D', $stream) !== 1) { throw new \InvalidArgumentException('Invalid schema stream ID.'); }
-                if (isset($schemas[$stream])) { throw new \InvalidArgumentException('Duplicate schema stream: ' . $stream); }
-                foreach ([...$schema->migrations, ...($schema->baseline !== null ? [$schema->baseline] : [])] as $migration) {
-                    if ($migration->file !== null) {
-                        $file = realpath($migration->file);
-                        $root = $definition->resources['migrations'] ?? null;
-                        if ($file === false || !is_file($file) || !is_readable($file) || $root === null || !ModuleAutoload::inside($file, $root) || pathinfo($file, PATHINFO_EXTENSION) !== 'php') { throw new \InvalidArgumentException('Migration is outside its declared module resources.'); }
+                    if (preg_match('/^[a-z][a-z0-9.-]+$/D', $stream) !== 1) { throw new \InvalidArgumentException('Invalid schema stream ID.'); }
+                    if (isset($schemas[$stream])) { throw new \InvalidArgumentException('Duplicate schema stream: ' . $stream); }
+                    foreach ([...$schema->migrations, ...($schema->baseline !== null ? [$schema->baseline] : [])] as $migration) {
+                        if ($migration->file !== null) {
+                            $file = realpath($migration->file);
+                            $root = $definition->resources['migrations'] ?? null;
+                            if ($file === false || !is_file($file) || !is_readable($file) || $root === null || !ModuleAutoload::inside($file, $root) || pathinfo($file, PATHINFO_EXTENSION) !== 'php') { throw new \InvalidArgumentException('Migration is outside its declared module resources.'); }
+                        }
+                        if (isset($ids[$migration->id])) { throw new \InvalidArgumentException('Duplicate module migration ID: ' . $migration->id); }
+                        $ids[$migration->id] = true;
                     }
-                    if (isset($ids[$migration->id])) { throw new \InvalidArgumentException('Duplicate module migration ID: ' . $migration->id); }
-                    $ids[$migration->id] = true;
-                }
-                $schemas[$stream] = $schema;
+                    $schemas[$stream] = $schema;
+                    $owners[$stream] = $definition->id;
                 }
             }
-            return $schemas;
+            if (!isset($schemas['tinycat.support']) && $catalog->has('tinycat.support') && isset($catalog->get('tinycat.support')->resources['migrations'])) {
+                $schemas = ['tinycat.support' => \TinyCat\Core\Tasks\Schema::schema($catalog->get('tinycat.support')->root)] + $schemas;
+                $owners = ['tinycat.support' => 'tinycat.support'] + $owners;
+            }
+            return ['schemas' => $schemas, 'owners' => $owners];
         });
         if (self::$schemas !== null) { self::$schemas[$catalog] = $schemas; }
         return $schemas;
@@ -112,12 +120,15 @@ final class Providers
 
     public static function routes(Catalog $catalog, Api $api): void
     {
-        $schemas = array_filter(self::schemas($catalog), static fn (ModuleSchema $schema): bool => $schema->gateRoutes);
-        $owners = self::schemaOwners($catalog);
-        ModuleAutoload::withCatalog($catalog, static function () use ($catalog, $api, $schemas, $owners): void {
+        $plan = self::schemaPlan($catalog);
+        $schemas = [];
+        foreach ($plan['schemas'] as $id => $schema) {
+            if ($schema->gateRoutes) { $schemas[$plan['owners'][$id]][$id] = $schema; }
+        }
+        ModuleAutoload::withCatalog($catalog, static function () use ($catalog, $api, $schemas): void {
             foreach ($catalog->definitions() as $definition) {
                 if (isset($definition->providers['routes'])) {
-                    $owned = array_filter($schemas, static fn (string $id): bool => ($owners[$id] ?? null) === $definition->id, ARRAY_FILTER_USE_KEY);
+                    $owned = $schemas[$definition->id] ?? [];
                     $moduleApi = $owned !== []
                         ? $api->whenReady(static fn (): bool => \TinyCat\Database\ModuleSchemas::ready(\TinyCat\Database\Connection::get(), $owned))
                         : $api;
@@ -190,29 +201,6 @@ final class Providers
     /** @return array<string, string> Historical schema stream => current owner. */
     public static function schemaOwners(Catalog $catalog): array
     {
-        return ModuleAutoload::withCatalog($catalog, static function () use ($catalog): array {
-            $owners = ['tinycat.support' => 'tinycat.support'];
-            foreach ($catalog->definitions() as $definition) {
-                if (!isset($definition->providers['schema'])) { continue; }
-                $class = $definition->providers['schema'];
-                self::validate($definition);
-                $ids = array_keys(self::streams($definition));
-                foreach ($ids as $id) {
-                    if (isset($owners[$id])) { throw new \InvalidArgumentException('Duplicate schema stream owner.'); }
-                    $owners[$id] = $definition->id;
-                }
-            }
-            return $owners;
-        });
-    }
-
-    /** @return array<string, ModuleSchema> */
-    private static function streams(Definition $definition): array
-    {
-        $provider = self::provider($definition, 'schema', ProvidesSchemas::class);
-        if (self::$streams !== null && isset(self::$streams[$definition])) { return self::$streams[$definition]; }
-        $streams = $provider::schemas();
-        if (self::$streams !== null) { self::$streams[$definition] = $streams; }
-        return $streams;
+        return self::schemaPlan($catalog)['owners'];
     }
 }

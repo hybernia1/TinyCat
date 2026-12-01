@@ -172,18 +172,6 @@ final class Tags
         $since = \TinyCat\Support\Dates::dateDb('-' . $days . ' days');
         $cacheKey = 'public_trending_tags_v3_' . $limit . '_' . $days;
 
-        $cached = \TinyCat\Support\Cache::get($cacheKey, 3600);
-
-        if (is_array($cached)) {
-            return $cached;
-        }
-
-        if (!$compute) {
-            $stale = \TinyCat\Support\Cache::read($cacheKey);
-
-            return is_array($stale) ? $stale : [];
-        }
-
         return \TinyCat\Support\Cache::rememberArray($cacheKey, 3600, static function () use ($limit, $since): array {
             $feedIndex = ' FORCE INDEX (content_sidebar_index)';
             $rows = \TinyCat\Database\Query::select(
@@ -223,7 +211,7 @@ final class Tags
             }
 
             return $tags;
-        });
+        }, refresh: $compute);
     }
 
     private const TAG_PATTERN = '/(?<![\p{L}\p{N}\p{M}_.@#-])#([\p{L}\p{N}][\p{L}\p{N}\p{M}_-]*)/u';

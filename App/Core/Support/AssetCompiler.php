@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Support;
 
 use TinyCat\Core\Ui\Components;
+use RuntimeException;
 
 /** One compiler for signed releases and locally prepared module selections. */
 final class AssetCompiler
@@ -23,19 +24,10 @@ final class AssetCompiler
      * @return array<string, mixed> */
     public static function regenerate(): array
     {
-        $backup = '';
-        try {
-            $result = \TinyCat\Core\Updates\Manager::runLifecycle(static function () use (&$backup): array {
-                $operation = json_decode((string) file_get_contents(Storage::path('updates/operation.json')), true, 512, JSON_THROW_ON_ERROR);
-                $backup = $operation['backup'];
-                self::rebuild();
-                return ['assets' => 'built'];
-            }, false, static function (): void { self::php(); });
-        } catch (\Throwable $error) {
-            $operation = json_decode((string) @file_get_contents(Storage::path('updates/operation.json')), true);
-            if ($backup !== '' && ($operation['backup'] ?? null) === $backup && ($operation['phase'] ?? null) === 'failed') { \TinyCat\Core\Updates\Manager::rollback($backup); }
-            throw $error;
-        }
+        $result = \TinyCat\Core\Updates\Manager::runLifecycle(static function (): array {
+            self::rebuild();
+            return ['assets' => 'built'];
+        }, false, static function (): void { self::php(); }, rollbackOnFailure: true);
         // The build committed and released deployment admission; use the same
         // bounded retirement as scheduled cleanup, never prune a failed build.
         $cleanup = ['changed' => 0, 'has_more' => true];
@@ -141,7 +133,8 @@ final class AssetCompiler
                 $minified[$key] ??= $type === 'js' ? Minifier::minifyJavaScript($source) : Minifier::minifyCss($source);
                 return ['raw' => $emit($prefix, $source, $type), 'min' => $emit($prefix . '-min', $minified[$key], $type)];
             };
-            $runtime = $variants('runtime', AssetGraph::javascript(ClientAssets::runtime()));
+            $runtimeSources = AssetGraph::order(['App/Core/Ui/assets/runtime/component-renderer.js']);
+            $runtime = $variants('runtime', AssetGraph::javascript($runtimeSources));
             $dependencies = [];
             $asset = static function (string $path) use (&$asset, &$manifest, $emit, $variants, &$dependencies): string {
                 if (isset($manifest['assets'][$path])) { $dependencies[$manifest['assets'][$path]['raw']] = true; return $manifest['assets'][$path]['raw']; }
@@ -166,19 +159,19 @@ final class AssetCompiler
                 $dependencies = [];
                 $client = [
                     'runtime' => $runtime,
-                    'app' => $variants('app', AssetGraph::javascript(AssetGraph::order(ClientAssets::entries($path), ClientAssets::runtime()))),
-                    'components' => $emit('components', ClientAssets::componentScript($path), 'js'),
+                    'app' => $variants('app', AssetGraph::javascript(AssetGraph::order(ClientAssets::entries($path), $runtimeSources))),
+                    'components' => $emit('components', self::componentScript($path), 'js'),
                     'catalogs' => [],
                     'styles' => $variants('styles', AssetGraph::stylesheet(ClientAssets::sourceStyles($path), $asset), 'css'),
                 ];
                 foreach ($catalogs as $locale => $catalog) {
-                    $deferred = ClientAssets::deferred($path, $locale, $variants, $catalog['app'], $asset);
+                    $deferred = self::deferred($path, $locale, $variants, $catalog['app'], $asset);
                     foreach (['raw', 'min'] as $js) {
                         foreach (['raw', 'min'] as $css) {
                             $key = $js . '-' . $css;
                             $selected = $deferred === [] ? [] : array_replace($deferred, ['script' => $deferred['script'][$js], 'style' => $deferred['style'][$css] ?? null]);
                             $client['deferred'][$locale][$key] = $selected;
-                            $client['catalog_variants'][$locale][$key] = $emit('i18n-' . $locale, ClientAssets::catalogScript($path, $locale, $catalog['app'], $selected), 'js');
+                            $client['catalog_variants'][$locale][$key] = $emit('i18n-' . $locale, self::catalogScript($path, $locale, $catalog['app'], $selected), 'js');
                         }
                     }
                     $client['catalogs'][$locale] = $client['catalog_variants'][$locale]['min-min'];
@@ -191,7 +184,7 @@ final class AssetCompiler
             $manifest['generation'] = $server['generation'] = $generation;
             $manifest['version'] = $server['version'] = Version::CURRENT;
             $manifest['translations'] = $server;
-            $files['assets/build/manifest.json'] = ClientAssets::encode($manifest);
+            $files['assets/build/manifest.json'] = self::encode($manifest);
             ksort($files);
             return ['files' => $files, 'manifest' => $manifest, 'server' => $server, 'components' => $templates, 'catalogs' => $runtimeCatalogs];
         };
@@ -199,4 +192,62 @@ final class AssetCompiler
         $assets = static fn (): array => AssetGraph::withSnapshot($clients);
         return \TinyCat\Core\Modules\Resources::withCatalog(\TinyCat\Core\Modules\Resources::catalog(), static fn (): array => TranslationSources::withSnapshot($assets, reuse: $catalogs !== null));
     }
+    public static function componentScript(string $path): string
+    {
+        $administration = \TinyCat\Core\Ui\Admin\Definitions::all($path);
+        return 'window.TinyCat.components.register(' . self::encode((object) ClientAssets::definitions($path)) . ');'
+            . ($administration !== [] ? 'window.TinyCat.adminDefinitions=' . self::encode((object) $administration) . ';' : '')
+            . 'window.TinyCat.api.registerMessages(' . self::encode((object) ClientAssets::messages($path)) . ');';
+    }
+
+    /** @param array<string, string> $dictionary
+     * @param array<string, mixed> $deferred */
+    private static function catalogScript(string $path, string $locale, array $dictionary, array $deferred): string
+    {
+        return 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) ClientAssets::catalog($path, $locale, $dictionary)) . ');'
+            . ($deferred !== [] ? 'window.TinyCat.deferredAssets=' . self::encode($deferred) . ';' : '');
+    }
+
+    /** Build one additive editor payload per delivery scope, excluding the initial graph.
+     * @param array<string, string> $dictionary
+     * @param callable(string, string, string): array{raw: string, min: string} $emit
+     * @param callable(string): string $asset
+     * @return array<string, mixed>
+     */
+    private static function deferred(string $path, string $locale, callable $emit, array $dictionary, callable $asset): array
+    {
+        $resources = []; $selectors = [];
+        foreach (ClientAssets::features($path, true) as $feature) {
+            if (!isset($feature['defer'])) { continue; }
+            foreach (['resources', 'selectors'] as $kind) {
+                $values = $feature['defer'][$kind] ?? [];
+                if (!is_array($values) || !array_is_list($values)) { throw new RuntimeException('Invalid deferred asset triggers.'); }
+                foreach ($values as $value) {
+                    if (!is_string($value) || $value === '') { throw new RuntimeException('Invalid deferred asset trigger.'); }
+                    if ($kind === 'resources') {
+                        if (!str_starts_with($value, '/api/') || str_contains($value, '?') || str_contains($value, '#')) { throw new RuntimeException('Deferred resources require API path prefixes.'); }
+                        $resources[] = $value;
+                    } else { $selectors[] = $value; }
+                }
+            }
+        }
+        if ($resources === [] && $selectors === []) { return []; }
+        $definitions = array_diff_key(ClientAssets::definitions($path, true), ClientAssets::definitions($path));
+        $catalog = array_diff_key(ClientAssets::catalog($path, $locale, $dictionary, true), ClientAssets::catalog($path, $locale, $dictionary));
+        $messages = array_diff_key(ClientAssets::messages($path, true), ClientAssets::messages($path));
+        $source = 'window.TinyCat.components.register(' . self::encode((object) $definitions) . ');'
+            . 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $catalog) . ');'
+            . 'window.TinyCat.api.registerMessages(' . self::encode((object) $messages) . ');'
+            . AssetGraph::javascript(AssetGraph::order(ClientAssets::entries($path, true), AssetGraph::order(ClientAssets::entries($path))));
+        $styles = array_values(array_diff(ClientAssets::sourceStyles($path, true), ClientAssets::sourceStyles($path)));
+        return ['resources' => array_values(array_unique($resources)), 'selectors' => array_values(array_unique($selectors)),
+            'script' => $emit('editors-' . $locale, $source, 'js'),
+            'style' => $styles === [] ? null : $emit('editor-styles', AssetGraph::stylesheet($styles, $asset), 'css')];
+    }
+
+    private static function encode(mixed $value): string
+    {
+        return json_encode($value, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    }
+
 }

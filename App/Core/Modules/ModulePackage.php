@@ -107,14 +107,16 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
         } catch (\Throwable $error) { self::cleanup($stage); throw $error; }
     }
 
-    /** @return array<string, mixed> */
-    public static function install(string $archive, ?string $revision = null): array
+    /** @param array<string, string> $expected Verified catalog identity, checked before any mutation.
+     * @return array<string, mixed> */
+    public static function install(string $archive, ?string $revision = null, array $expected = []): array
     {
-        return self::workspace(static fn (): array => self::installUnlocked($archive, $revision));
+        return self::workspace(static fn (): array => self::installUnlocked($archive, $revision, $expected));
     }
 
-    /** @return array<string, mixed> */
-    private static function installUnlocked(string $archive, ?string $revision): array
+    /** @param array<string, string> $expected
+     * @return array<string, mixed> */
+    private static function installUnlocked(string $archive, ?string $revision, array $expected): array
     {
         $root = Paths::basePath();
         $baseFile = $root . '/App/distribution.json';
@@ -124,6 +126,9 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
         if (!in_array($base['format'] ?? null, [3, 4], true) || $state === null) { throw new \RuntimeException('Install the current framework before adding module packages.'); }
         $prepared = self::prepareUnlocked($archive); $package = $prepared['package']; $stage = $prepared['stage'];
         try {
+            foreach ($expected as $field => $value) {
+                if (($package[$field] ?? null) !== $value) { throw new \RuntimeException('Module package does not match signed catalog.'); }
+            }
             $id = $package['id']; $prefix = 'App/Modules/' . $package['directory'] . '/';
             $packages = PackageRegistry::read($root); $old = $packages[$id] ?? null;
             if (isset($base['selection'][$id])) { throw new \RuntimeException('This module is supplied by the distribution; update it through the distribution updater.'); }

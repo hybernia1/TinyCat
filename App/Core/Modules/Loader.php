@@ -118,8 +118,8 @@ final readonly class Loader
     public function register(Api $api): array
     {
         $owners = [];
-        $schemas = $this->schemas();
-        $schemaOwners = Providers::schemaOwners($this->catalog);
+        $plan = Providers::schemaPlan($this->catalog);
+        $schemas = $plan['schemas']; $schemaOwners = $plan['owners'];
         foreach ($schemas as $id => $schema) {
             $owner = $schemaOwners[$id] ?? $id;
             foreach ($schema->tables as $table) { if (isset($owners[$table])) { throw new \InvalidArgumentException('Duplicate table owner: ' . $table); } $owners[$table] = $owner; }

@@ -99,7 +99,7 @@ final class Reports
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $filters = self::filters() + ['per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORT);
         return [
-            'items' => array_map(static fn (array $report): array => Resource::report($report) + ['action_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($definition['endpoint'] . '/' . (int) $report['id'], $filters + ['page' => $pagination['page']])], $query->order(\TinyCat\Core\Ui\Admin\Views::sortOrder(self::SORT))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
+            'items' => array_map(static fn (array $report): array => Resource::report($report) + ['action_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($definition['endpoint'] . '/' . (int) $report['id'], $filters + ['page' => $pagination['page']])], $query->order(\TinyCat\Database\Query::sortOrder(self::SORT, \TinyCat\Core\Ui\Admin\Views::sortState(self::SORT)))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
             'filters' => $filters, 'pagination' => $pagination,
             'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORT, $filters, $definition),
             'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
@@ -126,10 +126,10 @@ final class Reports
     /** @return array<string, string> */
     private static function filters(): array
     {
-        $status = \TinyCat\Http\Web::get('status', '');
-        $reason = \TinyCat\Http\Web::get('reason', '');
+        $status = \TinyCat\Http\Request::current()->query('status', '');
+        $reason = \TinyCat\Http\Request::current()->query('reason', '');
         return [
-            'q' => \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Web::get('q', '')),
+            'q' => \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', '')),
             'status' => in_array($status, ['open', 'reviewed', 'resolved', 'dismissed'], true) ? $status : '',
             'reason' => in_array($reason, self::REASON_IDS, true) ? $reason : '',
         ];

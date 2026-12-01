@@ -496,7 +496,7 @@
     }
     const schema = window.settingsSchema || {sections:[
       {key:'site',label:'Site',icon:'home',fields:[{key:'site.name',label:'Name',type:'text',value:'Current site'},{key:'site.meta_description',label:'Description',type:'textarea',value:'Saved description'}]},
-      {key:'email',label:'Email',icon:'mail',fields:[{key:'email.smtp',label:'SMTP',type:'email_smtp',value:{host:'smtp.example.test',port:587}}]}
+      {key:'email',label:'Email',icon:'mail',fields:[{key:'email.smtp',label:'SMTP',type:'group',value:{host:'smtp.example.test',port:587}}]}
     ]};
     for (const section of schema.sections) for (const field of section.fields) {
       if (field.key === 'site.name') field.value = 'Current site';
@@ -520,7 +520,7 @@
     check(!dialog.querySelector('[data-tab-panel="email"]').hidden && location.hash.includes('modal=settings/editor'), 'Requested section and canonical resource history are shared');
     const control = name => [...dialog.querySelectorAll('form')].map(item => item.elements.namedItem(name)).find(Boolean), description = control('settings[site.meta_description]');
     for (const section of schema.sections) for (const spec of section.fields) {
-      const suffix = spec.type === 'email_smtp' ? '[host]' : spec.type === 'email_templates' ? '[_present]' : '';
+      const suffix = spec.type === 'group' ? '[host]' : spec.type === 'flags' ? '[_present]' : '';
       check(Boolean(control('settings['+spec.key+']'+suffix)), 'The editor retains the submitted field for '+spec.key);
     }
     check(dialog.querySelectorAll('.image-preview-contain').length === 2 && dialog.querySelector('.grid-span-full'), 'Site images and full-width settings retain shared layout primitives');

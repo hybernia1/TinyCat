@@ -31,7 +31,12 @@ final class Statements
     public static function query(PDO $pdo, string $sql, array $params = []): PDOStatement
     {
         $statement = $pdo->prepare($sql);
-        if ($statement === false || !$statement->execute($params)) { throw new RuntimeException('Database statement failed.'); }
+        if ($statement === false) { throw new RuntimeException('Database statement failed.'); }
+        foreach ($params as $key => $value) {
+            $type = match (true) { $value === null => PDO::PARAM_NULL, is_bool($value) => PDO::PARAM_BOOL, is_int($value) => PDO::PARAM_INT, is_resource($value) => PDO::PARAM_LOB, default => PDO::PARAM_STR };
+            if (!$statement->bindValue(is_int($key) ? $key + 1 : ':' . ltrim($key, ':'), $value, $type)) { throw new RuntimeException('Database parameter binding failed.'); }
+        }
+        if (!$statement->execute()) { throw new RuntimeException('Database statement failed.'); }
         return $statement;
     }
 }

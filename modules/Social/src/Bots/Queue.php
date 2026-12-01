@@ -7,7 +7,6 @@ use TinyCat\Database\Query;
 use TinyCat\Database\Transactions;
 use TinyCat\Http\Response;
 use TinyCat\Http\Result;
-use TinyCat\Http\Web;
 use TinyCat\Core\Ui\Admin\Views as AdminViews;
 use TinyCat\Support\Dates;
 use TinyCat\Support\Localization;
@@ -21,15 +20,15 @@ final class Queue
     /** @return array<string, mixed> */
     public static function payload(): array
     {
-        $bot = max(0, (int) Web::get('bot', 0));
+        $bot = max(0, (int) \TinyCat\Http\Request::current()->query('bot', 0));
         $bots = ['' => Localization::t('common.all')];
         foreach (Connection::all('SELECT id, username FROM users WHERE role = ? ORDER BY username, id', ['bot']) as $row) { $bots[(string) $row['id']] = (string) $row['username']; }
         if ($bot > 0 && !array_key_exists((string) $bot, $bots)) { $bot = 0; }
         $sources = Administration::sourceChoices($bot > 0 ? $bot : null);
-        $status = (string) Web::get('status', '');
-        $source = Administration::sourceFilter(Web::get('source', ''));
+        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
+        $source = Administration::sourceFilter(\TinyCat\Http\Request::current()->query('source', ''));
         if (!array_key_exists($source, $sources)) { $source = ''; }
-        $filters = ['q' => AdminViews::admin_filter_text((string) Web::get('q', '')), 'bot' => $bot > 0 ? (string) $bot : '',
+        $filters = ['q' => AdminViews::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', '')), 'bot' => $bot > 0 ? (string) $bot : '',
             'status' => in_array($status, \TinyCat\Core\Identity\Administration::statuses(), true) ? $status : '', 'source' => $source] + AdminViews::sortState(self::SORT);
         $query = new Query('SELECT c.id, c.body, c.published_at, u.id AS bot_id, u.username, u.status, bs.id AS source_id, bs.name AS source_name
             FROM social_posts c INNER JOIN users u ON u.id = c.author_id
@@ -42,7 +41,7 @@ final class Queue
         $pagination = AdminViews::paginationMeta($query->count(), AdminViews::admin_page(), AdminViews::admin_per_page());
         $params = $filters + ['per_page' => $pagination['per_page']];
         $items = [];
-        foreach ($query->order(AdminViews::sortOrder(self::SORT, $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all() as $row) {
+        foreach ($query->order(\TinyCat\Database\Query::sortOrder(self::SORT, $filters))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all() as $row) {
             $id = (int) $row['id'];
             $items[] = ['id' => $id, 'bot_id' => (int) $row['bot_id'], 'username' => (string) $row['username'], 'status' => (string) $row['status'],
                 'bot_url' => Resource::accountUrl((int) $row['bot_id']), 'excerpt' => Text::plain_text_limit((string) $row['body'], 180),

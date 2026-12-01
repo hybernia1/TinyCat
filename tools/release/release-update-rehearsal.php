@@ -439,7 +439,8 @@ require __ROOT__ . '/App/Core/Runtime/autoload.php'; \TinyCat\Core\Runtime\Appli
 if (__CACHED_AUTOLOAD__ && (!function_exists('opcache_is_script_cached') || !opcache_is_script_cached((string) realpath(__ROOT__ . '/App/Core/Runtime/autoload.php')))) {
     throw new RuntimeException('The cached-autoload scenario requires active OPcache and a cached baseline autoloader.');
 }
-if (!TinyCat\Database\Schema::app_db_ready()) { throw new RuntimeException('Baseline schema must be ready before the web update.'); }
+// Published baselines keep their original PHP API; the new boot worker below uses the current API.
+if (!(method_exists(TinyCat\Database\Schema::class, 'ready') ? TinyCat\Database\Schema::ready() : TinyCat\Database\Schema::app_db_ready())) { throw new RuntimeException('Baseline schema must be ready before the web update.'); }
 foreach ([TinyCat\Database\Migrations::class, TinyCat\Database\ModuleSchemas::class, TinyCat\Core\Modules\ModuleSchema::class, TinyCat\Core\Modules\SchemaMigration::class, TinyCat\Core\Tasks\Schema::class, TinyCat\Core\Modules\Lifecycle::class, TinyCat\Core\Modules\Deployment::class, TinyCat\Core\Modules\Loader::class, TinyCat\Core\Modules\Definition::class, TinyCat\Support\AssetCompiler::class] as $class) { if (!class_exists($class)) { throw new RuntimeException('Missing baseline class.'); } }
 foreach (['Policies', 'TextPolicy'] as $textClass) {
     if (is_file(__ROOT__ . '/App/Core/Text/' . $textClass . '.php') && !class_exists('TinyCat\\Core\\Text\\' . $textClass)) { throw new RuntimeException('Original text policy class was not loaded: ' . $textClass); }
@@ -564,9 +565,9 @@ PHP;
 
     $newBootRunner = "define('TINYCAT', true); require " . var_export($installRoot . '/App/Core/Runtime/autoload.php', true)
         . "; \TinyCat\Core\Runtime\Application::start(); if (TinyCat\\Support\\Version::CURRENT !== " . var_export($version, true) . " || " . ($coreOnly ? ($baselineModuleActive ? 'false' : 'class_exists(' . var_export('TinyCat\\Social\\Bots\\Importer', true) . ')') : "!class_exists('TinyCat\\\\Social\\\\Bots\\\\Importer')") . " || class_exists('TinyCat\\\\Extension\\\\Loader')) exit(2);";
-    $newBootRunner .= "; if (!TinyCat\\Database\\Schema::app_db_ready() || (TinyCat\\Core\\Modules\\Distribution::read(" . var_export($installRoot, true) . ")[\"format\"] ?? null) !== " . (int) $manifest['distribution']['format'] . ") exit(3);";
+    $newBootRunner .= "; if (!TinyCat\\Database\\Schema::ready() || (TinyCat\\Core\\Modules\\Distribution::read(" . var_export($installRoot, true) . ")[\"format\"] ?? null) !== " . (int) $manifest['distribution']['format'] . ") exit(3);";
     $newBootRunner .= "; if (TinyCat\\Support\\Languages::language_packages() === []) exit(4);";
-    $newBootRunner = str_replace('; if (TinyCat', '; echo json_encode(["status" => TinyCat\\Database\\Schema::app_db_status(), "activation" => TinyCat\\Core\\Modules\\Deployment::read(' . var_export($installRoot, true) . '), "states" => TinyCat\\Database\\Connection::all("SELECT stream, MAX(sequence) AS version FROM migrations WHERE kind=\'schema\' GROUP BY stream")]); if (TinyCat', $newBootRunner);
+    $newBootRunner = str_replace('; if (TinyCat', '; echo json_encode(["status" => TinyCat\\Database\\Schema::status(), "activation" => TinyCat\\Core\\Modules\\Deployment::read(' . var_export($installRoot, true) . '), "states" => TinyCat\\Database\\Connection::all("SELECT stream, MAX(sequence) AS version FROM migrations WHERE kind=\'schema\' GROUP BY stream")]); if (TinyCat', $newBootRunner);
     [$newBootExit, $newBootOutput] = $run($newBootRunner);
     $assert($newBootExit === 0, 'Updated runtime boots with the selected product: ' . implode(' ', $newBootOutput));
 

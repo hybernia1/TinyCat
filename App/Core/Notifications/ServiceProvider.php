@@ -29,7 +29,7 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
         Api::register($api);
         \TinyCat\Http\Router::route('GET', '/notifications/open', static function (): void {
             $user = \TinyCat\Core\Identity\Access::requireAuth('/login');
-            $item = \TinyCat\Database\Connection::find('notifications', ['id' => (int) \TinyCat\Http\Web::get('id', 0), 'user_id' => (int) $user['id']]);
+            $item = \TinyCat\Database\Connection::find('notifications', ['id' => (int) \TinyCat\Http\Request::current()->query('id', 0), 'user_id' => (int) $user['id']]);
             \TinyCat\Http\Web::redirect($item === null ? '/notifications' : Inbox::targetUrl($item));
         });
 

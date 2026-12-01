@@ -104,7 +104,7 @@ final class Validator
         $errors = self::validate($data, $rules, $messages, true);
 
         if ($errors !== []) {
-            Response::validation($errors);
+            throw new HttpException('Validation failed.', 422, 'validation_error', ['errors' => $errors]);
         }
 
         $validated = [];
@@ -238,7 +238,7 @@ final class Validator
         if ($custom !== null && !is_string($custom)) { throw new LogicException('Validation messages must be strings.'); }
         if (!$structured) { return (string) ($custom ?? 'validation.' . $field . '.' . $rule); }
         $params = ['field' => $field, 'rule' => $rule];
-        $message = $custom !== null ? (string) $custom : \TinyCat\Support\Localization::t($rule === 'required' ? 'common.validation_required' : 'common.validation_invalid', $params);
-        return Response::issue($custom !== null ? 'invalid_value' : 'validation_' . $rule, $message, $params);
+        $message = $custom ?? ($rule === 'required' ? 'Required.' : 'Invalid value.');
+        return ['code' => $custom !== null ? 'invalid_value' : 'validation_' . $rule, 'message' => $message, 'params' => $params];
     }
 }

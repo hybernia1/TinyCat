@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace TinyCat\Core\Tasks;
 
 use TinyCat\Core\Ui\Admin\Views as AdminViews;
-use TinyCat\Http\Web;
 
 /** Validated HTTP list state, shared by the initial page and API requests. */
 final class Administration
@@ -12,10 +11,10 @@ final class Administration
     public static function payload(): array
     {
         $definitions = Tasks::definitions();
-        $task = (string) Web::get('task', '');
-        $status = (string) Web::get('status', '');
+        $task = (string) \TinyCat\Http\Request::current()->query('task', '');
+        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
         $filters = [
-            'q' => AdminViews::admin_filter_text((string) Web::get('q', '')),
+            'q' => AdminViews::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', '')),
             'task' => isset($definitions[$task]) ? $task : '',
             'status' => in_array($status, Resource::STATUSES, true) ? $status : '',
             'per_page' => AdminViews::admin_per_page(),

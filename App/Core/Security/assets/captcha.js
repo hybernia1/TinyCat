@@ -1,9 +1,10 @@
+import "./index.js";
 import "../../Ui/assets/runtime/dom.js";
+import "../../Ui/assets/runtime/component-renderer.js";
 import "../../Ui/assets/runtime/lifecycle.js";
 (function () {
   "use strict";
   var TinyCat = window.TinyCat = window.TinyCat || {};
-  TinyCat.captcha = {};
   var qs = TinyCat.dom.find;
   var qsa = TinyCat.dom.all;
   var captchaProviderLoads = {};
