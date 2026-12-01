@@ -108,6 +108,7 @@ final class Providers
                     $owners[$stream] = $definition->id;
                 }
             }
+            if (isset($schemas['tinycat.support']) && $catalog->has('tinycat.support') && $catalog->get($owners['tinycat.support'])->manifest !== null) { throw new \InvalidArgumentException('Duplicate schema stream: tinycat.support'); }
             if (!isset($schemas['tinycat.support']) && $catalog->has('tinycat.support') && isset($catalog->get('tinycat.support')->resources['migrations'])) {
                 $schemas = ['tinycat.support' => \TinyCat\Core\Tasks\Schema::schema($catalog->get('tinycat.support')->root)] + $schemas;
                 $owners = ['tinycat.support' => 'tinycat.support'] + $owners;

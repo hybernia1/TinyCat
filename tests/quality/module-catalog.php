@@ -294,12 +294,13 @@ try {
     $assert(Definition::fromManifest($compactFile)->resources === [], 'Explicit resources replace standard defaults, including an explicit empty selection');
 
     require $root . '/tests/fixtures/modules/legacy.php';
-    foreach (['Alpha' => ['alpha', 'fixture_alpha'], 'Beta' => ['beta', 'fixture_beta'], 'Duplicate' => ['invalid', 'fixture_alpha'], 'Invalid' => ['invalid', 'invalid-table']] as $owner => [$id, $table]) {
+    foreach (['Alpha' => ['alpha', 'fixture_alpha'], 'Beta' => ['beta', 'fixture_beta'], 'Duplicate' => ['invalid', 'fixture_alpha'], 'Invalid' => ['invalid', 'invalid-table'], 'CoreClaim' => ['coreclaim', 'fixture_core_claim']] as $owner => [$id, $table]) {
         $directory = $temporary . '/App/Modules/Fixture' . $owner; mkdir($directory . '/src', 0700, true);
         $namespace = 'TinyCat\\Fixture' . $owner;
+        $stream = $owner === 'CoreClaim' ? 'tinycat.support' : 'fixture.' . strtolower($owner);
         mkdir($directory . '/migrations');
         file_put_contents($directory . '/migrations/initial.php', '<?php return static function (\PDO $pdo): void { throw new \RuntimeException("Offline registration must not run DDL"); };');
-        $source = '<?php namespace ' . $namespace . '; final class Module implements \\TinyCat\\Core\\Modules\\Module, \\TinyCat\\Core\\Modules\\ProvidesSchemas { public static function schemas(): array { \\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] = (\\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] ?? 0) + 1; return ["fixture.' . strtolower($owner) . '" => new \\TinyCat\\Core\\Modules\\ModuleSchema(1, [' . var_export($table, true) . '], [new \\TinyCat\\Core\\Modules\\SchemaMigration(1, "fixture.' . strtolower($owner) . '.initial", dirname(__DIR__) . "/migrations/initial.php")])]; } public static function register(\\TinyCat\\Http\\Api $api): void { \\TinyCat\\ModuleFixture\\Calls::$registered[] = ' . var_export(strtolower($owner), true) . '; } }';
+        $source = '<?php namespace ' . $namespace . '; final class Module implements \\TinyCat\\Core\\Modules\\Module, \\TinyCat\\Core\\Modules\\ProvidesSchemas { public static function schemas(): array { \\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] = (\\TinyCat\\ModuleFixture\\Calls::$schemas["' . strtolower($owner) . '"] ?? 0) + 1; return ["' . $stream . '" => new \\TinyCat\\Core\\Modules\\ModuleSchema(1, [' . var_export($table, true) . '], [new \\TinyCat\\Core\\Modules\\SchemaMigration(1, "fixture.' . strtolower($owner) . '.initial", dirname(__DIR__) . "/migrations/initial.php")])]; } public static function register(\\TinyCat\\Http\\Api $api): void { \\TinyCat\\ModuleFixture\\Calls::$registered[] = ' . var_export(strtolower($owner), true) . '; } }';
         file_put_contents($directory . '/src/Module.php', $source);
         file_put_contents($directory . '/module.json', json_encode(['format' => 2, 'coreApi' => 3, 'id' => 'fixture.' . $id, 'httpNamespace' => 'fixture-' . strtolower($owner), 'namespace' => $namespace . '\\', 'providers' => ['routes', 'schema'], 'resources' => ['migrations' => 'migrations']], JSON_THROW_ON_ERROR));
     }
@@ -350,6 +351,8 @@ try {
     $successorCatalog = new Catalog(array_map(static fn (Definition $definition): Definition => $definition->id === 'tinycat.scheduler' ? $successor : $definition, $legacy->catalog->definitions()));
     $successorPlan = TinyCat\Core\Modules\Providers::schemaPlan($successorCatalog);
     $assert($successorPlan['owners']['tinycat.support'] === 'tinycat.scheduler' && $successorPlan['schemas']['tinycat.support']->migrations == $bridgeSchema->migrations, 'Already loaded bridge accepts the successor registration once with unchanged migration history');
+    $claimedCore = new Catalog([...$legacy->catalog->definitions(), Definition::fromManifest($temporary . '/App/Modules/FixtureCoreClaim/module.json')]);
+    $reject(static fn () => TinyCat\Core\Modules\Providers::schemaPlan($claimedCore), 'A functional module cannot replace the technical stream during the bridge');
     // End-to-end inventory against all current built-ins, still without executing a handler.
     $expected = [];
     foreach ($legacy->schemas() as $schema) { $expected = [...$expected, ...$schema->tables]; }
