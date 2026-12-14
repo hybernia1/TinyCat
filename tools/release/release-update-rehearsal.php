@@ -257,6 +257,12 @@ try {
     exec('git -C ' . escapeshellarg($root) . ' archive --format=zip --output=' . escapeshellarg($baselineArchive) . ' ' . escapeshellarg($baselineRef), $archiveOutput, $archiveExit);
     if ($archiveExit !== 0) { throw new RuntimeException('Cannot extract the published supported baseline.'); }
     $extractZip($baselineArchive, $installRoot);
+    if (!$coreOnly && is_file($installRoot . '/tools/modules/prepare.php')) {
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($installRoot . '/tools/modules/prepare.php') . ' 2>&1', $prepareOutput, $prepareExit);
+        if ($prepareExit !== 0) {
+            throw new RuntimeException('Cannot prepare baseline module sources: ' . implode(' ', $prepareOutput));
+        }
+    }
     if ($coreOnly && is_dir($installRoot . '/App/Modules')) { $removeTree($installRoot . '/App/Modules'); }
     $retiredContracts = array_values(array_filter($retiredContracts, static fn (string $relative): bool => is_file($installRoot . '/' . $relative)));
     $installConfig = $baseConfig;

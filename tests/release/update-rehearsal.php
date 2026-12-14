@@ -237,6 +237,12 @@ try {
     }
 
     $extractZip($baselineArchive, $installRoot);
+    if (is_file($installRoot . '/tools/modules/prepare.php')) {
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($installRoot . '/tools/modules/prepare.php') . ' 2>&1', $prepareOutput, $prepareExit);
+        if ($prepareExit !== 0) {
+            throw new RuntimeException('Cannot prepare baseline module sources: ' . implode(' ', $prepareOutput));
+        }
+    }
     foreach ($retiredContracts as $relative) {
         $assert(is_file($installRoot . '/' . $relative), 'Published baseline contains the retired contract before update: ' . $relative);
     }
