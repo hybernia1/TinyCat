@@ -29,7 +29,6 @@ import "./toasts.js";
   var pushHistory = TinyCat.navigation.push;
   var currentAjaxUrl = TinyCat.lists.currentAjaxUrl;
   var uiText = TinyCat.i18n.label;
-  var resultErrors = TinyCat.api.errors;
   var confirmAction = TinyCat.actions.confirm;
   function refreshFormCaptcha(form, data) {
     var details = resultErrorDetails(data);

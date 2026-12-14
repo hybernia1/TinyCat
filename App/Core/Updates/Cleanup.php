@@ -261,12 +261,7 @@ final class Cleanup
             foreach (array_diff_key($keep, $before) as $name => $_) { $pending[] = $name; }
         }
         $changed = 0; $more = false;
-        $legacy = getenv('TINYCAT_RUNTIME_ASSET_DIRECTORY') ?: Storage::path('cache');
-        $directories = [
-            $assets => self::ASSET_NAME, $compiled => self::PHP_NAME,
-            $legacy . '/assets' => '/^(?:[a-z0-9_-]{1,120}\\.[a-f0-9]{20}(?:\\.min)?\\.(?:css|js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)|\\.retired-at)$/D',
-            $legacy . '/prepared-assets' => '/^(?:[a-f0-9]{64}(?:\\.part)?\\.json|\\.retired-at)$/D',
-        ];
+        $directories = [$assets => self::ASSET_NAME, $compiled => self::PHP_NAME];
         $batch = max(1, $batch);
         $key = 'deployment-build-directory-' . hash('sha256', $root);
         $count = count($directories);
@@ -281,18 +276,16 @@ final class Cleanup
         foreach ($directories as $directory => $pattern) {
             $budget = intdiv($batch, count($directories)) + ($index++ < $batch % count($directories) ? 1 : 0);
             self::safePath($directory);
-            $managed = $directory === $assets || $directory === $compiled;
-            $result = FileSweep::run($directory, $budget, static function (array $files) use ($root, $pattern, $keep, $managed): array {
+            $result = FileSweep::run($directory, $budget, static function (array $files) use ($root, $pattern, $keep): array {
                 $changed = 0;
                 foreach ($files as $file) {
                     $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-                    if (($managed && isset($keep[$relative])) || preg_match($pattern, $file->getFilename()) !== 1) { continue; }
+                    if (isset($keep[$relative]) || preg_match($pattern, $file->getFilename()) !== 1) { continue; }
                     if (FileSweep::remove($file->getPathname())) { $changed++; }
                 }
                 return ['changed' => $changed, 'has_more' => false];
             }, 'release-builds', false);
             $changed += $result['changed']; $more = $more || $result['has_more'];
-            if (!$managed && !$result['has_more'] && is_dir($directory)) { @rmdir($directory); }
         }
         return ['changed' => $changed, 'has_more' => $more];
     }

@@ -110,7 +110,7 @@ vlastníci schémat; viz [inventář a datové vlastnictví](../development/doma
 Bootstrap nikdy neprovádí DDL.
 Webserver musí používat kořenový `.htaccess` nebo ekvivalentní pravidla:
 `App/`, konfigurace a soukromé `storage/` nejsou veřejné soubory. Nové assety
-se doručují z `/assets/build/`; `/cache/assets/` zůstává pro staré otevřené stránky.
+se doručují z `/assets/build/`, nikoli ze soukromé cache.
 
 Statické WebP soubory musí vracet `Content-Type: image/webp`. Apache má explicitní
 mapování v kořenovém `.htaccess`. Pokud soubory obsluhuje přímo nginx, načti jeho
@@ -203,12 +203,10 @@ The Cache page shows disk usage for application cache, public build files,
 compiled PHP and update backups; service memory usage is shown separately.
 
 Content changes produce new immutable URLs. Minification selects existing raw/min
-variants. HTTP cache rules remain unchanged. `update_files` cleans obsolete
+variants. `update_files` cleans obsolete
 build files immediately when neither the current build nor the sole rollback needs them.
-The same pass removes recognized old asset/prepared-cache files immediately,
-including obsolete retirement markers and empty directories. There is no separate
-transition grace period. Local configuration, media and unknown files are kept.
-The `/cache/assets/` Apache rule remains solely for URLs in already open old pages.
+Historical private cache directories are neither served by Apache nor scanned by build cleanup.
+Local configuration, media and unknown files are kept.
 
 Historical asset reader transitions belong to their signed release lifecycle.
 Current fresh installations use owner-declared baselines and do not replay those

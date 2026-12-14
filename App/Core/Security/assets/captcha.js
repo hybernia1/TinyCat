@@ -121,11 +121,8 @@ import "../../Ui/assets/runtime/lifecycle.js";
       root.dataset.captchaState = "error";
     });
   }
-  function initCaptchaRoot(root) {
-    initExternalCaptchaRoot(root);
-  }
   TinyCat.captcha.hydrate = function (scope) {
-    qsa("[data-captcha]", scope || document).forEach(initCaptchaRoot);
+    qsa("[data-captcha]", scope || document).forEach(initExternalCaptchaRoot);
   };
   TinyCat.lifecycle.register("captcha", { hydrate: TinyCat.captcha.hydrate });
 }());

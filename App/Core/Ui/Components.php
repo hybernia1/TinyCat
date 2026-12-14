@@ -175,7 +175,8 @@ final class Components
         }
         if (array_key_exists('lookup', $value)) {
             $key = Values::string(self::value($value['lookup'], $data));
-            return self::value($value['cases'][$key] ?? $value['default'] ?? $key, $data);
+            if (array_key_exists($key, $value['cases'])) { return self::value($value['cases'][$key], $data); }
+            return array_key_exists('default', $value) ? self::value($value['default'], $data) : $key;
         }
         if (array_key_exists('options', $value)) {
             $items = (array) self::value($value['options'], $data);
@@ -243,7 +244,7 @@ final class Components
     {
         if (!is_array($node)) { return Html::e(Values::string($node)); }
         if (array_is_list($node)) { return implode('', array_map(static fn (mixed $child): string => self::node($child, $data), $node)); }
-        if (isset($node['when']) && !self::truth(self::value($node['when'], $data))) { return ''; }
+        if (array_key_exists('when', $node) && !self::truth(self::value($node['when'], $data))) { return ''; }
         if (isset($node['each'])) {
             $output = '';
             foreach ((array) self::value($node['each'], $data) as $key => $entry) {

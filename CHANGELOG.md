@@ -1,5 +1,12 @@
 # Changelog
 
+## 12.1.0 - 2026-12-14
+
+- Share validation and decoding for avatars, branding and post images while retaining owner-specific limits and error messages.
+- Simplify component catalogs and align PHP and browser rendering for null conditions, zero children and explicit null lookups. Build locale-independent editor resources once per scope and reuse base translations across delivery variants.
+- Retire the Social administration shortcuts `/admin/social/bots` and `/admin/social/moderation`. Use the canonical accounts, sources, queue and reports pages; the module menu entry and published content link resolvers remain available.
+- Remove obsolete private asset-cache serving and cleanup. Current build assets and the verified rollback inventory remain protected. Simplify module package serialization, update checks, and client scripts and discussion styles.
+
 ## 12.0.0 - 2026-12-01
 
 - Bridge the next Tasks schema registration: preload-compatible schema provider entry, unchanged historical stream and migration checksums, and selection of the declared owner without duplicate registration.

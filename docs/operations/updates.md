@@ -476,11 +476,7 @@ maintenance callbacks; core cleanup contains no Social table or domain list.
 
 Additional technical maintenance participants have separate ownership and retention:
 
-- `update_files` retires old `cache/assets` and `cache/prepared-assets` outputs
-  together with obsolete builds and backups. Only recognized legacy filenames
-  and obsolete retirement markers are removed; unknown files remain untouched.
-  No transition grace period or separate maintenance callback remains. Empty
-  retired directories disappear after their recognized files are removed.
+- `update_files` retires obsolete builds and backups. It does not scan historical private asset cache directories.
 - `abandoned_module_packages` retires recognized uploaded ZIPs and extracted
   module workspaces older than 48 hours. A package-operation lock protects both
   preparation and installation; cleanup takes it without waiting, then checks

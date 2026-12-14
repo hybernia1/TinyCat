@@ -7,7 +7,6 @@ use TinyCat\Core\Modules\{DeploymentIdentity, Loader, Resources};
 use TinyCat\Support\{AssetCompiler, Assets, CompiledAssets, CompiledTranslations, Config};
 Config::configure(new TinyCat\Core\Runtime\Configuration([]));
 set_exception_handler(static function (Throwable $error): never { fwrite(STDERR, (string) $error . "\n"); exit(1); });
-putenv('TINYCAT_RUNTIME_ASSET_DIRECTORY=' . $root . '/private-assets');
 Resources::configure(Loader::fromSelection($root, require $root . '/App/modules.php')->catalog);
 $assert = static function (bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } };
 $publish = static function (array $files) use ($root): void {
@@ -28,13 +27,11 @@ if ($mode === 'no-ctype') {
     foreach (['ctype_alpha', 'ctype_digit', 'ctype_space', 'ctype_alnum'] as $function) { $assert(!function_exists($function), 'The restricted CLI fixture must really lack ctype.'); }
     AssetCompiler::publish();
     foreach ($built['files'] as $path => $text) { $assert(file_get_contents($root . '/' . $path) === $text, 'Restricted CLI publishes the identical build: ' . $path); }
-    $legacy = $root . '/private-assets/assets'; mkdir($legacy, 0700, true);
-    file_put_contents($legacy . '/.retired-at', (string) (time() - 40 * 86400));
-    $old = $legacy . '/old.' . str_repeat('a', 20) . '.js'; file_put_contents($old, 'retired'); touch($old, time() - 40 * 86400);
+    $old = $root . '/assets/build/old.' . str_repeat('a', 24) . '.js'; file_put_contents($old, 'retired');
     mkdir($root . '/storage/updates', 0700, true);
     TinyCat\Core\Updates\Cleanup::run(5000);
-    $assert(!is_dir($legacy), 'Restricted CLI retires old asset cache without ctype.');
-    echo "PASS identical complete build and legacy cleanup without ctype\n"; exit;
+    $assert(!is_file($old), 'Restricted CLI retires unreferenced build files without ctype.');
+    echo "PASS identical complete build and build cleanup without ctype\n"; exit;
 }
 $manifest = $built['manifest']; $server = $built['server'];
 $client = $manifest['clients']['/'];
@@ -190,12 +187,8 @@ switch ($mode) {
         $orphan = $root . '/assets/build/orphan.' . str_repeat('0', 24) . '.js';
         $orphanPhp = $root . '/App/Core/Support/compiled/cs.' . str_repeat('0', 24) . '.php';
         file_put_contents($orphan, 'unused'); file_put_contents($orphanPhp, '<?php return [];');
-        $legacyDirectory = $root . '/private-assets/assets';
-        mkdir($legacyDirectory, 0700, true);
-        file_put_contents($legacyDirectory . '/unused.' . str_repeat('a', 20) . '.js', 'unused cache');
         $rebuilt = AssetCompiler::regenerate();
         $assert($rebuilt['assets'] === 'built' && !$rebuilt['cleanup']['has_more'], 'A successful manual build completes the shared retirement after releasing its deployment lock.');
-        $assert(!is_dir($legacyDirectory), 'Manual rebuild removes legacy cache immediately without a transition grace period.');
         $assert(!is_file($orphan) && !is_file($orphanPhp), 'Manual rebuilding immediately removes fresh unreferenced public and PHP outputs.');
         $assert(is_file($root . $next['clients']['/']['styles']['raw']), 'The preceding build remains available for the sole rollback snapshot.');
         $assert(count(glob($root . '/storage/updates/backups/*', GLOB_ONLYDIR)) === 1, 'Manual rebuilding also retires superseded deployment backups.');

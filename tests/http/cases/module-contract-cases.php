@@ -25,7 +25,7 @@ foreach (['/api/social/statuses', '/api/social/pages', '/api/social/bots/account
 }
 [$status] = $request('GET', '/api/users', null, 'admin', ['X-Test-Without-Social' => '1']);
 $assert($status === 200, 'Core account API remains available without Social');
-foreach (['/admin/bots', '/admin/bots/accounts', '/admin/bots/list', '/admin/bots/queue', '/admin/bots/7', '/admin/moderation', '/admin/moderation/reports'] as $old) {
+foreach (['/admin/bots', '/admin/bots/accounts', '/admin/bots/list', '/admin/bots/queue', '/admin/bots/7', '/admin/moderation', '/admin/moderation/reports', '/admin/social/bots', '/admin/social/bots?bot=7', '/admin/social/moderation'] as $old) {
     file_get_contents('http://' . $address . $old, false, stream_context_create(['http' => ['header' => "X-Test-Role: admin\r\nAccept: text/html", 'ignore_errors' => true, 'follow_location' => 0]]));
     $headers = http_get_last_response_headers() ?? [];
     $assert(preg_match('/\s404\s/', (string) ($headers[0] ?? '')) === 1, 'Retired Social admin bookmarks no longer redirect: ' . $old);

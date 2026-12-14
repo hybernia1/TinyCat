@@ -44,6 +44,11 @@ if ($formatted !== \TinyCat\Tools\Quality\ComponentFormat::format($formatted)
     || json_decode($formatted, true, 512, JSON_THROW_ON_ERROR) !== ['ui/example' => ['tag' => 'div', 'children' => [' ', ['t' => 'common.save']]]]) {
     throw new RuntimeException('Component formatting must be idempotent and retain text whitespace.');
 }
+$emptyChildren = \TinyCat\Tools\Quality\ComponentFormat::format('{"ui/example":{"tag":"div","children":[[]]}}');
+if ($emptyChildren !== \TinyCat\Tools\Quality\ComponentFormat::format('{"ui/example":{"tag":"div"}}')
+    || $emptyChildren !== \TinyCat\Tools\Quality\ComponentFormat::format($emptyChildren)) {
+    throw new RuntimeException('Formatting nested empty children must produce the canonical empty element in one pass.');
+}
 $bindingSource = '{"ui/example":{"component":"ui/field","data":{"attrs":{},"children":[],"values":{},"tag":"literal"}}}';
 if (json_decode(\TinyCat\Tools\Quality\ComponentFormat::format($bindingSource), false, 512, JSON_THROW_ON_ERROR)
     != json_decode($bindingSource, false, 512, JSON_THROW_ON_ERROR)) { throw new RuntimeException('Formatting must preserve ordinary data maps and empty object/list types.'); }

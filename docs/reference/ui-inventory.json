@@ -464,7 +464,10 @@
       "source": "App/Core/Notifications/assets/components.json",
       "dependencies": [],
       "inputs": [
+        "class",
+        "icon",
         "item.id",
+        "label",
         "method"
       ]
     },
@@ -5516,7 +5519,7 @@
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 195,
+        "line": 187,
         "context": [],
         "selector": ".status-comment-like-button .icon"
       },
@@ -5780,7 +5783,7 @@
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 201,
+        "line": 193,
         "context": [],
         "selector": ".status-comment-like-button.is-active"
       },
@@ -5800,7 +5803,7 @@
     "is-child": [
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 35,
+        "line": 36,
         "context": [],
         "selector": ".status-comment.is-child"
       },
@@ -5880,7 +5883,7 @@
     "is-reply": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 113,
+        "line": 105,
         "context": [],
         "selector": ".status-comment-form.is-reply"
       },
@@ -7978,7 +7981,7 @@
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 35,
+        "line": 36,
         "context": [],
         "selector": ".status-comment.is-child"
       },
@@ -7994,7 +7997,7 @@
     "status-comment-author": [
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 54,
+        "line": 55,
         "context": [],
         "selector": ".status-comment-author"
       }
@@ -8010,7 +8013,7 @@
     "status-comment-bubble": [
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 43,
+        "line": 44,
         "context": [],
         "selector": ".status-comment-bubble"
       }
@@ -8032,7 +8035,7 @@
     "status-comment-diff-marker": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 230,
+        "line": 222,
         "context": [],
         "selector": ".status-comment-diff-marker"
       }
@@ -8052,7 +8055,7 @@
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 233,
+        "line": 225,
         "context": [],
         "selector": ".status-comment-diff-removed"
       }
@@ -8060,33 +8063,33 @@
     "status-comment-editor": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 155,
+        "line": 147,
         "context": [],
         "selector": ".status-comment-editor"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 160,
+        "line": 152,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 171,
+        "line": 163,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input:focus"
       }
     ],
     "status-comment-form": [
       {
-        "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 105,
+        "source": "modules/Social/assets/content/styles/discussion-content.css",
+        "line": 28,
         "context": [],
         "selector": ".status-comment-form"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 113,
+        "line": 105,
         "context": [],
         "selector": ".status-comment-form.is-reply"
       },
@@ -8110,7 +8113,7 @@
     "status-comment-heading": [
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 63,
+        "line": 64,
         "context": [],
         "selector": ".status-comment-heading"
       },
@@ -8124,7 +8127,7 @@
     "status-comment-heading-time": [
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 71,
+        "line": 72,
         "context": [],
         "selector": ".status-comment-heading-time"
       }
@@ -8146,7 +8149,7 @@
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 227,
+        "line": 219,
         "context": [],
         "selector": ".status-comment-history-diff"
       }
@@ -8170,13 +8173,13 @@
     "status-comment-input": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 140,
+        "line": 132,
         "context": [],
         "selector": ".status-comment-input"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 150,
+        "line": 142,
         "context": [],
         "selector": ".status-comment-input:focus"
       }
@@ -8184,13 +8187,13 @@
     "status-comment-input-shell": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 119,
+        "line": 111,
         "context": [],
         "selector": ".status-comment-input-shell"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 133,
+        "line": 125,
         "context": [],
         "selector": ".status-comment-input-shell:focus-within"
       }
@@ -8198,7 +8201,7 @@
     "status-comment-like": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 188,
+        "line": 180,
         "context": [],
         "selector": ".status-comment-like"
       }
@@ -8218,31 +8221,31 @@
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 195,
+        "line": 187,
         "context": [],
         "selector": ".status-comment-like-button .icon"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 201,
+        "line": 193,
         "context": [],
         "selector": ".status-comment-like-button.is-active"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 206,
+        "line": 198,
         "context": [],
         "selector": ".status-comment-like-button"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 221,
+        "line": 213,
         "context": [],
         "selector": ".status-comment-like-button:hover"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 224,
+        "line": 216,
         "context": [],
         "selector": ".status-comment-like-button:focus-visible"
       }
@@ -8258,7 +8261,7 @@
     "status-comment-main": [
       {
         "source": "modules/Social/assets/content/styles/discussion-content.css",
-        "line": 39,
+        "line": 40,
         "context": [],
         "selector": ".status-comment-main"
       },
@@ -8294,7 +8297,7 @@
     "status-comment-submit": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 177,
+        "line": 169,
         "context": [],
         "selector": ".status-comment-submit"
       }
@@ -8438,13 +8441,13 @@
     "status-editor-input": [
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 160,
+        "line": 152,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input"
       },
       {
         "source": "modules/Social/assets/content/styles/discussion-editing.css",
-        "line": 171,
+        "line": 163,
         "context": [],
         "selector": ".status-comment-editor .status-editor-input:focus"
       },
@@ -11465,7 +11468,7 @@
           "selector": ".status-comment-history-diff",
           "context": [],
           "source": "modules/Social/assets/content/styles/discussion-editing.css",
-          "line": 227,
+          "line": 219,
           "declarations": [
             [
               "white-space",
@@ -11523,7 +11526,7 @@
           "selector": ".status-comment-diff-removed",
           "context": [],
           "source": "modules/Social/assets/content/styles/discussion-editing.css",
-          "line": 233,
+          "line": 225,
           "declarations": [
             [
               "text-decoration",
@@ -11861,19 +11864,19 @@
       "methods": [
         {
           "name": "current",
-          "line": 93
+          "line": 92
         },
         {
           "name": "current",
-          "line": 107
+          "line": 106
         },
         {
           "name": "error",
-          "line": 120
+          "line": 119
         },
         {
           "name": "finish",
-          "line": 126
+          "line": 125
         }
       ]
     },
@@ -14558,7 +14561,6 @@
       "imports": [
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/i18n.js",
-        "App/Core/Ui/assets/runtime/navigation.js",
         "modules/Social/assets/content/runtime.js",
         "App/Core/Ui/assets/image-selection.js",
         "App/Core/Ui/assets/toasts.js"

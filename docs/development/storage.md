@@ -182,8 +182,7 @@ build; updates, module lifecycle and explicit rebuilds prepare it in a fresh PHP
 worker. See [module deployment](../operations/module-deployment.md).
 
 `Updates/Cleanup` protects the current build and the single verified rollback,
-then retires unreferenced outputs and recognized legacy `storage/cache/assets`
-and `prepared-assets` files without a separate age-based grace period. Unknown
+then retires unreferenced files only in the public build and compiled PHP directories. Unknown
 files are preserved. `Assets` only resolves owned source paths through the build. Source selection belongs
 to `ClientAssets`, payload generation to `AssetCompiler`, and installed delivery to
 `CompiledAssets`; readers use the common deployment identity.
@@ -192,9 +191,7 @@ Asset type ownership belongs to `AssetGraph`; `Minifier` only transforms text.
 HTML minification runs once in the shared document after page composition.
 
 `cache.directory` and `TINYCAT_CACHE_DIRECTORY` relocate private computed cache
-and its operational namespaces. Test bootstrap additionally sets
-`TINYCAT_RUNTIME_ASSET_DIRECTORY` to isolate retirement of legacy public-cache
-files. It is a fixture override, not a production asset relocation setting.
+and its operational namespaces; neither setting relocates public assets.
 
 ## Generated exports
 

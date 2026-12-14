@@ -8,6 +8,14 @@
       "description": "Reference social publishing module with profiles, posts, discussions, feeds and moderation.",
       "releases": [
         {
+          "version": "12.1.0",
+          "minimum_core": "12.1.0",
+          "minimum_php": "8.4.0",
+          "url": "https://github.com/hybernia1/TinyCat/releases/download/v12.1.0/tinycat.social-12.1.0.zip",
+          "sha256": "20189f628705de3f29a5b9f1c08f8821ed8c97a57d7cedff3d1151eab19d8524",
+          "bytes": 335863
+        },
+        {
           "version": "12.0.0",
           "minimum_core": "12.0.0",
           "minimum_php": "8.4.0",

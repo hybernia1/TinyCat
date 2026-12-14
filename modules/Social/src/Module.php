@@ -217,7 +217,7 @@ final class Module implements
         Site\Api::register($api);
         Search\Api::register($api);
 
-        // HTML pages, feeds and compatibility redirects.
+        // HTML pages, feeds and module entry points.
         Router::route(['GET', 'HEAD'], '/author/{author_id:[0-9]+}/feed', static fn (string $author_id) => Posts\Syndication::respond('author', '', (int) $author_id), contentType: 'text/plain', publicWeb: true);
 
         // Public embed snippets keep a stable entry URL; its source belongs to Social.
@@ -232,19 +232,9 @@ final class Module implements
         Router::route('GET', '/status', static function (): void { Site\PublicPages::respond('status'); }, publicWeb: true);
         Router::route('GET', '/tag', static function (): void { Site\PublicPages::respond('tag'); }, publicWeb: true);
 
-        Router::route('GET', '/admin/social/moderation', static function (): void {
-            Web::redirect(Definitions::route('social.moderation-reports'));
-        });
-
         Router::route('GET', '/admin/social', static function (): never {
             \TinyCat\Core\Identity\Access::require_admin();
             Web::redirect(Definitions::route('social.bot-creation'));
-        });
-        Router::route('GET', '/admin/social/bots', static function (): void {
-            $botId = max(0, (int) \TinyCat\Http\Request::current()->query('bot', 0));
-            Web::redirect($botId > 0
-                ? '/admin/social/bots/sources?' . http_build_query(['bot' => $botId])
-                : '/admin/social/bots/accounts');
         });
 
         Site\PublicPages::register();

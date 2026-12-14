@@ -164,14 +164,28 @@ final class AssetCompiler
                     'catalogs' => [],
                     'styles' => $variants('styles', AssetGraph::stylesheet(ClientAssets::sourceStyles($path), $asset), 'css'),
                 ];
+                $editor = self::deferred($path);
+                $editorStyle = null;
                 foreach ($catalogs as $locale => $catalog) {
-                    $deferred = self::deferred($path, $locale, $variants, $catalog['app'], $asset);
+                    $baseLabels = ClientAssets::catalog($path, $locale, $catalog['app']);
+                    $catalogScript = 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $baseLabels) . ');';
+                    $baseUrl = $editor === null ? $emit('i18n-' . $locale, $catalogScript, 'js') : null;
+                    $deferred = [];
+                    if ($editor !== null) {
+                        $labels = array_diff_key(ClientAssets::catalog($path, $locale, $catalog['app'], true), $baseLabels);
+                        $script = $editor['prefix'] . 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $labels) . ');' . $editor['suffix'];
+                        $scriptVariants = $variants('editors-' . $locale, $script);
+                        if ($editor['styles'] !== []) {
+                            $editorStyle ??= $variants('editor-styles', AssetGraph::stylesheet($editor['styles'], $asset), 'css');
+                        }
+                        $deferred = ['resources' => $editor['resources'], 'selectors' => $editor['selectors'], 'script' => $scriptVariants, 'style' => $editorStyle];
+                    }
                     foreach (['raw', 'min'] as $js) {
                         foreach (['raw', 'min'] as $css) {
                             $key = $js . '-' . $css;
                             $selected = $deferred === [] ? [] : array_replace($deferred, ['script' => $deferred['script'][$js], 'style' => $deferred['style'][$css] ?? null]);
                             $client['deferred'][$locale][$key] = $selected;
-                            $client['catalog_variants'][$locale][$key] = $emit('i18n-' . $locale, self::catalogScript($path, $locale, $catalog['app'], $selected), 'js');
+                            $client['catalog_variants'][$locale][$key] = $baseUrl ?? $emit('i18n-' . $locale, $catalogScript . 'window.TinyCat.deferredAssets=' . self::encode($selected) . ';', 'js');
                         }
                     }
                     $client['catalogs'][$locale] = $client['catalog_variants'][$locale]['min-min'];
@@ -200,21 +214,10 @@ final class AssetCompiler
             . 'window.TinyCat.api.registerMessages(' . self::encode((object) ClientAssets::messages($path)) . ');';
     }
 
-    /** @param array<string, string> $dictionary
-     * @param array<string, mixed> $deferred */
-    private static function catalogScript(string $path, string $locale, array $dictionary, array $deferred): string
-    {
-        return 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) ClientAssets::catalog($path, $locale, $dictionary)) . ');'
-            . ($deferred !== [] ? 'window.TinyCat.deferredAssets=' . self::encode($deferred) . ';' : '');
-    }
-
-    /** Build one additive editor payload per delivery scope, excluding the initial graph.
-     * @param array<string, string> $dictionary
-     * @param callable(string, string, string): array{raw: string, min: string} $emit
-     * @param callable(string): string $asset
-     * @return array<string, mixed>
+    /** Prepare the locale-independent part of the additive editor payload.
+     * @return array{resources: list<string>, selectors: list<string>, prefix: string, suffix: string, styles: list<string>}|null
      */
-    private static function deferred(string $path, string $locale, callable $emit, array $dictionary, callable $asset): array
+    private static function deferred(string $path): ?array
     {
         $resources = []; $selectors = [];
         foreach (ClientAssets::features($path, true) as $feature) {
@@ -231,18 +234,17 @@ final class AssetCompiler
                 }
             }
         }
-        if ($resources === [] && $selectors === []) { return []; }
+        if ($resources === [] && $selectors === []) { return null; }
         $definitions = array_diff_key(ClientAssets::definitions($path, true), ClientAssets::definitions($path));
-        $catalog = array_diff_key(ClientAssets::catalog($path, $locale, $dictionary, true), ClientAssets::catalog($path, $locale, $dictionary));
         $messages = array_diff_key(ClientAssets::messages($path, true), ClientAssets::messages($path));
-        $source = 'window.TinyCat.components.register(' . self::encode((object) $definitions) . ');'
-            . 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $catalog) . ');'
-            . 'window.TinyCat.api.registerMessages(' . self::encode((object) $messages) . ');'
-            . AssetGraph::javascript(AssetGraph::order(ClientAssets::entries($path, true), AssetGraph::order(ClientAssets::entries($path))));
-        $styles = array_values(array_diff(ClientAssets::sourceStyles($path, true), ClientAssets::sourceStyles($path)));
-        return ['resources' => array_values(array_unique($resources)), 'selectors' => array_values(array_unique($selectors)),
-            'script' => $emit('editors-' . $locale, $source, 'js'),
-            'style' => $styles === [] ? null : $emit('editor-styles', AssetGraph::stylesheet($styles, $asset), 'css')];
+        return [
+            'resources' => array_values(array_unique($resources)),
+            'selectors' => array_values(array_unique($selectors)),
+            'prefix' => 'window.TinyCat.components.register(' . self::encode((object) $definitions) . ');',
+            'suffix' => 'window.TinyCat.api.registerMessages(' . self::encode((object) $messages) . ');'
+                . AssetGraph::javascript(AssetGraph::order(ClientAssets::entries($path, true), AssetGraph::order(ClientAssets::entries($path)))),
+            'styles' => array_values(array_diff(ClientAssets::sourceStyles($path, true), ClientAssets::sourceStyles($path))),
+        ];
     }
 
     private static function encode(mixed $value): string

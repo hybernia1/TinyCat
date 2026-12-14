@@ -68,7 +68,7 @@ import "./icons.js";
     if (spec === null || typeof spec !== "object") { return document.createTextNode(text(spec)); }
     var fragment;
     if (Array.isArray(spec)) { fragment = document.createDocumentFragment(); spec.forEach(function (child) { fragment.appendChild(node(child, data)); }); return fragment; }
-    if (Object.prototype.hasOwnProperty.call(spec, "when") && !truth(value(spec.when, data))) { return document.createDocumentFragment(); }
+    if (own(spec, "when") && !truth(value(spec.when, data))) { return document.createDocumentFragment(); }
     if (spec.each) { fragment = document.createDocumentFragment(); var items = value(spec.each, data) || {}; Object.keys(items).forEach(function (key) { var scope = Object.assign({}, data, { _key: Array.isArray(items) ? Number(key) : key }); scope[spec.as || "entry"] = items[key]; fragment.appendChild(node(spec.children, scope)); }); return fragment; }
     if (spec.component) { return T.components.render(spec.component, bindings(spec.data || {}, data, true)); }
     if (spec.icon) { var icon = T.icons.create(value(spec.icon, data)); if (spec.class) { icon.setAttribute("class", spec.class); } return icon; }
@@ -77,7 +77,7 @@ import "./icons.js";
     if (spec.slot) { var content = value(spec.slot, data); if (!(content instanceof Node)) { throw new TypeError("A browser component slot requires a DOM node."); } return content; }
     if (!spec.tag) { return document.createTextNode(text(value(spec, data))); }
     var tag = value(spec.tag, data), root = T.dom.element(tag, value(spec.attrs || {}, data));
-    root.appendChild(node(spec.children || [], data));
+    if (spec.children != null) { root.appendChild(node(spec.children, data)); }
     if (tag === "textarea") { root.value = root.textContent; }
     return root;
   }

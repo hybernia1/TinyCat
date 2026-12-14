@@ -378,22 +378,6 @@ $detail = \TinyCat\Core\Tasks\Cleanup\Task::details(['summary' => ['tasks' => [[
 $assert(count($detail) === 2 && $detail[0]['status']['code'] === 'warning' && $detail[1]['status']['code'] === 'critical', 'Cleanup details retain per-part pending and failure information using shared status tones, including historical owners.');
 $assert(\TinyCat\Core\Tasks\Cleanup\Task::details(['summary' => []]) === [], 'Historical runs without maintenance data do not gain unrelated detail sections.');
 
-// Legacy asset caches retire in the same pass, without a separate grace period.
-$runtimeRoot = getenv('TINYCAT_RUNTIME_ASSET_DIRECTORY') . '/assets';
-if (!is_dir($runtimeRoot)) { mkdir($runtimeRoot, 0700, true); }
-$old = $runtimeRoot . '/old.' . str_repeat('a', 20) . '.js';
-$fresh = $runtimeRoot . '/fresh.' . str_repeat('b', 20) . '.js';
-foreach ([$old, $fresh, $runtimeRoot . '/unknown.js'] as $path) { file_put_contents($path, 'fixture'); }
-touch($old, time() - 40 * 86400);
-file_put_contents($runtimeRoot . '/.retired-at', (string) time());
-$preparedRoot = dirname($runtimeRoot) . '/prepared-assets';
-mkdir($preparedRoot, 0700, true);
-file_put_contents($preparedRoot . '/' . str_repeat('a', 64) . '.json', '{}');
-file_put_contents($preparedRoot . '/.retired-at', (string) time());
-Cleanup::run(500);
-$assert(!is_file($old) && !is_file($fresh) && is_file($runtimeRoot . '/unknown.js'), 'The shared cleanup retires both old and fresh recognized legacy outputs, preserving unknown files.');
-$assert(!is_file($runtimeRoot . '/.retired-at') && !is_dir($preparedRoot), 'Obsolete retirement markers and empty legacy cache directories disappear in the shared pass.');
-
 // Abandoned package preparation has a different format from generic temporary writes.
 $packageMetadata = ['format' => 2, 'coreApi' => 3, 'id' => 'fixture.retention', 'namespace' => 'Fixture\\Retention\\', 'requires' => [], 'providers' => [], 'resources' => new stdClass()];
 $packageFiles = ['module.json' => json_encode($packageMetadata, JSON_THROW_ON_ERROR), 'src/Probe.php' => '<?php throw new RuntimeException("Preparation must not execute package PHP");'];

@@ -878,19 +878,14 @@
             {
               "tag": "span",
               "attrs": {"class": "badge"},
-              "children": {
-                "plural": "bots.sources_count",
-                "count": {"count": {"get": "items"}},
-                "values": {"count": {"count": {"get": "items"}}}
-              }
+              "children": {"plural": "bots.sources_count", "count": {"count": {"get": "items"}}}
             },
             {
               "tag": "span",
               "attrs": {"class": "badge badge-primary"},
               "children": {
                 "plural": "bots.active_sources_count",
-                "count": {"count": {"get": "items"}, "where": "enabled"},
-                "values": {"count": {"count": {"get": "items"}, "where": "enabled"}}
+                "count": {"count": {"get": "items"}, "where": "enabled"}
               }
             }
           ]
@@ -1006,11 +1001,7 @@
                     {
                       "tag": "td",
                       "children": [
-                        {
-                          "plural": "bots.every_minutes",
-                          "count": {"get": "source.interval_minutes"},
-                          "values": {"count": {"get": "source.interval_minutes"}}
-                        },
+                        {"plural": "bots.every_minutes", "count": {"get": "source.interval_minutes"}},
                         {
                           "tag": "div",
                           "attrs": {"class": "table-meta"},
@@ -2519,11 +2510,7 @@
                           {"tag": "strong", "children": {"get": "author.username"}},
                           {
                             "tag": "small",
-                            "children": {
-                              "plural": "public.active_user_posts",
-                              "count": {"get": "author.posts_count"},
-                              "values": {"count": {"get": "author.posts_count"}}
-                            }
+                            "children": {"plural": "public.active_user_posts", "count": {"get": "author.posts_count"}}
                           }
                         ]
                       }

@@ -132,9 +132,7 @@ Locally selected modules use the same installed build as signed releases.
 Deployment and explicit rebuilding compile in a fresh worker, publishing immutable
 outputs before the manifest. HTTP never upgrades or compiles a generation.
 Shared deployment cleanup protects the current build and one verified rollback.
-It retires unreferenced generated outputs and recognized legacy `assets` and
-`prepared-assets` cache files immediately, without a separate age-based grace
-period. Unknown files and user data remain untouched.
+It retires unreferenced generated outputs immediately, without scanning historical cache directories. Unknown files and user data remain untouched.
 Source validation and compilation share an operation-local document/inventory snapshot;
 a new operation reads sources afresh, with roots and selection revisions kept distinct.
 Runtime catalog caches never supply build input.

@@ -11,13 +11,12 @@ DirectoryIndex index.php
 RedirectMatch 404 ^/\.git(?:/|$)
 RedirectMatch 404 ^/\.work(?:/|$)
 RedirectMatch 404 ^/(App|Public|Extensions|lang|migrations|modules|tests|tools)(/|$)
-RedirectMatch 404 "^/storage(?:$|/(?!cache/assets/[A-Za-z0-9._-]+\.(?:css|js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)$).*)"
+RedirectMatch 404 ^/storage(/|$)
 
 <IfModule mod_setenvif.c>
     SetEnvIfNoCase Authorization "^(.+)$" HTTP_AUTHORIZATION=$1
     SetEnvIfNoCase Request_URI "\.(css|js|mjs|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf|eot)$" tinycat_static_asset
     SetEnvIfNoCase Request_URI "^/assets/build/[A-Za-z0-9_-]+\.[a-f0-9]{24}\.(css|js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)$" tinycat_versioned_asset
-    SetEnvIfNoCase Request_URI "^/(?:cache/assets|storage/cache/assets)/[A-Za-z0-9._-]+\.(css|js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)$" tinycat_versioned_asset
     SetEnvIfNoCase Request_URI "^/uploads/.*\.(svg|png|jpe?g|gif|webp|avif)$" tinycat_upload_asset
 </IfModule>
 
@@ -55,7 +54,6 @@ RedirectMatch 404 "^/storage(?:$|/(?!cache/assets/[A-Za-z0-9._-]+\.(?:css|js|svg
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-    RewriteRule ^cache/assets/([A-Za-z0-9._-]+\.(?:css|js|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf))$ storage/cache/assets/$1 [L]
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L]

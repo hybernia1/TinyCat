@@ -261,7 +261,7 @@ se neadoptují. Nasazení vyžaduje dokončený přechod původních zdrojů 9.0
 každá zbylá tabulka `module_installations` blokuje změnu schématu.
 
 Social již neregistruje stará přesměrování `/admin/bots` a `/admin/moderation`
-ani nepřepisuje staré modalové fragmenty a historii. Používej kanonické odkazy
+ani zkratky `/admin/social/bots` a `/admin/social/moderation`; vstup `/admin/social` pro modulové menu zůstává. Nepřepisuje staré modalové fragmenty ani historii. Používej kanonické odkazy
 `/admin/social/...`. Jeho `legacyReadRoutes` obsahuje pouze dvě trvalé GET adresy
 resolverů odkazů příspěvků a komentářů pod `/api/statuses/.../links/...`, které
 jsou uložené v obsahu a feedech. Obecná registrace přesných čtecích adres zůstává.

@@ -1,6 +1,5 @@
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/i18n.js";
-import "../../../../Core/Ui/assets/runtime/navigation.js";
 import "./runtime.js";
 import "../../../../Core/Ui/assets/image-selection.js";
 import "../../../../Core/Ui/assets/toasts.js";
@@ -8,7 +7,6 @@ import "../../../../Core/Ui/assets/toasts.js";
   "use strict";
   var TinyCat = window.TinyCat, uploads = new WeakMap();
   var qs = TinyCat.dom.find;
-  var compactUrl = TinyCat.navigation.compact;
   function markStatusLinkImage(image, ready) {
     if (!image) return;
     var media = image.closest ? image.closest("[data-status-link-media]") : null;
