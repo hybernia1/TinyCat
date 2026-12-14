@@ -943,6 +943,37 @@ class Manager extends Package
         return $backup;
     }
 
+    /** The fresh compiler runs under the parent updater's deployment lock. Record
+     * absent build outputs before publishing any, including on an older updater.
+     * @param list<string> $paths */
+    public static function recordPackageBuildOutputs(array $paths): void
+    {
+        $journal = self::updateRoot() . '/operation.json';
+        if ($paths === [] || !is_file($journal)) { return; }
+        $operation = self::decodeJson((string) file_get_contents($journal), 'deployment operation');
+        if (($operation['kind'] ?? null) !== 'package' || ($operation['phase'] ?? null) !== 'applying') { return; }
+
+        $root = realpath(self::updateRoot() . '/backups');
+        $backup = $root === false ? false : realpath($root . '/' . ($operation['backup'] ?? ''));
+        if ($backup === false || dirname($backup) !== $root) { throw new RuntimeException('Invalid package backup directory.'); }
+        $file = $backup . '/backup.json';
+        $metadata = self::decodeJson((string) file_get_contents($file), 'backup');
+        if (($metadata['format'] ?? null) !== 2 || !is_array($metadata['files'] ?? null) || !is_array($metadata['new_files'] ?? null)) {
+            throw new RuntimeException('Invalid package backup inventory.');
+        }
+        $known = $metadata['files'] + array_fill_keys($metadata['new_files'], true);
+        $new = [];
+        foreach ($paths as $path) {
+            if (!in_array(dirname(self::managedPath($path)), ['assets/build', 'App/Core/Support/compiled'], true)) {
+                throw new RuntimeException('Unexpected build output directory.');
+            }
+            if (!isset($known[$path]) && !file_exists(\TinyCat\Support\Paths::basePath($path))) { $new[] = $path; }
+        }
+        if ($new === []) { return; }
+        array_push($metadata['new_files'], ...$new);
+        self::writeJsonFile($file, $metadata);
+    }
+
     private static function backupDatabase(string $backupDirectory): void
     {
         \TinyCat\Database\Snapshots::write(\TinyCat\Database\Connection::get(), $backupDirectory);

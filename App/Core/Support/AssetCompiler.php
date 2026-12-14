@@ -84,6 +84,7 @@ final class AssetCompiler
                 if (is_link($parent)) { throw new \RuntimeException('Asset output contains a symbolic link.'); }
             }
         }
+        \TinyCat\Core\Updates\Manager::recordPackageBuildOutputs(array_keys($files));
         foreach ($files as $relative => $content) {
             $target = Paths::basePath($relative);
             if (is_file($target) && file_get_contents($target) === $content) { continue; }
