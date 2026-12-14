@@ -15,14 +15,17 @@ const slot = {
   classList: { add() {}, remove() {} },
   hasAttribute: () => false, replaceWith() { this.isConnected = false; }
 };
-const document = { hidden: false, addEventListener() {} };
-const T = {
-  site: {}, dom: { all(selector) {
+const document = {
+  hidden: false, addEventListener() {},
+  querySelectorAll(selector) {
     queries++;
     if (selector === ".public-sidebar, .profile-sidebar-stack") { return [sidebar]; }
     if (selector === "[data-public-sidebar-slot][data-sidebar-url]") { return [slot]; }
     return [];
-  } },
+  }
+};
+const T = {
+  site: {},
   lifecycle: { register(name, service) { services[name] = service; }, hydrate() {} },
   api: { unwrap: data => data, request() { requests++; return new Promise(resolve => { resolveRequest = resolve; }); } }
 };
