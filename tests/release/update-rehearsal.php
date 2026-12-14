@@ -472,8 +472,11 @@ PHP;
     [$freshExit, $freshOutput] = $run($freshBoot);
     $assert($freshExit === 0, 'Fresh candidate artifact boots: ' . implode(' ', $freshOutput));
     if (is_file($root . '/config.php') && in_array('mysql', PDO::getAvailableDrivers(), true)) {
+        // Combined archives replace Social in the original updater process and therefore require
+        // a matching module API. Published cross-API upgrades use separate core and module ZIPs.
+        $combinedBaseline = version_compare($baselineVersion, '12.1.0', '<') ? '12.1.0' : $baselineVersion;
         $rehearsal = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/release/release-update-rehearsal.php')
-            . ' --baseline-version=' . escapeshellarg($baselineVersion) . ' --direct-web --cached-autoload --asset-worker-no-ctype --artifact=' . escapeshellarg($artifactRoot) . ' --key=' . escapeshellarg($signingKey);
+            . ' --baseline-version=' . escapeshellarg($combinedBaseline) . ' --direct-web --cached-autoload --asset-worker-no-ctype --artifact=' . escapeshellarg($artifactRoot) . ' --key=' . escapeshellarg($signingKey);
         passthru($rehearsal, $rehearsalExit);
         $assert($rehearsalExit === 0, 'Published baseline installs and rolls back the signed successor with representative MySQL data.');
     } else { echo "SKIP supported-baseline MySQL update rehearsal: local MySQL configuration unavailable.\n"; }
