@@ -2,39 +2,35 @@
   "settings/sections": {
     "tag": "div",
     "attrs": {"class": "stack stack-gap-16", "data-editor-sections": ""},
-    "children": [
-      {
-        "each": {"get": "sections"},
-        "as": "section",
-        "children": {
-          "tag": "form",
-          "attrs": {
-            "class": "grid sm:grid-2",
-            "enctype": "multipart/form-data",
-            "data-editor-section": {"get": "section.key"},
-            "data-editor-label": {
-              "lookup": {"get": "section.key"},
-              "default": "",
-              "catalog": "settings.metadata",
-              "field": "label"
-            },
-            "data-editor-icon": {
-              "lookup": {"get": "section.key"},
-              "default": "settings",
-              "catalog": "settings.metadata",
-              "field": "icon"
-            }
+    "children": {
+      "each": {"get": "sections"},
+      "as": "section",
+      "children": {
+        "tag": "form",
+        "attrs": {
+          "class": "grid sm:grid-2",
+          "enctype": "multipart/form-data",
+          "data-editor-section": {"get": "section.key"},
+          "data-editor-label": {
+            "lookup": {"get": "section.key"},
+            "default": "",
+            "catalog": "settings.metadata",
+            "field": "label"
           },
-          "children": [
-            {
-              "each": {"get": "section.fields"},
-              "as": "field",
-              "children": {"component": "settings/field", "data": {"get": "field"}}
-            }
-          ]
+          "data-editor-icon": {
+            "lookup": {"get": "section.key"},
+            "default": "settings",
+            "catalog": "settings.metadata",
+            "field": "icon"
+          }
+        },
+        "children": {
+          "each": {"get": "section.fields"},
+          "as": "field",
+          "children": {"component": "settings/field", "data": {"get": "field"}}
         }
       }
-    ]
+    }
   },
   "settings/field": {
     "each": {"lookup": {"get": "key"}, "default": [], "catalog": "settings.metadata", "field": "views"},
@@ -66,47 +62,38 @@
             "placeholder": {"or": [{"get": "display.placeholder"}, {"get": "attributes.placeholder"}]}
           },
           "when": {"eq": [{"get": "kind"}, "textarea"]},
-          "children": [{"get": "value"}]
+          "children": {"get": "value"}
         },
         {
           "tag": "select",
           "attrs": {"get": "attributes"},
           "when": {"eq": [{"get": "kind"}, "select"]},
-          "children": [
-            {
-              "each": {"get": "options"},
-              "as": "option",
+          "children": {
+            "each": {"get": "options"},
+            "as": "option",
+            "children": {
+              "tag": "option",
+              "attrs": {"value": {"get": "option.value"}, "selected": {"get": "option.selected"}},
               "children": {
-                "tag": "option",
-                "attrs": {"value": {"get": "option.value"}, "selected": {"get": "option.selected"}},
-                "children": [
+                "if": [
+                  {"lookup": {"get": "option.value"}, "default": "", "catalog": "settings.metadata", "field": "example"},
                   {
-                    "if": [
+                    "concat": [
+                      {"get": "option.value"},
+                      " - ",
                       {
                         "lookup": {"get": "option.value"},
                         "default": "",
                         "catalog": "settings.metadata",
                         "field": "example"
-                      },
-                      {
-                        "concat": [
-                          {"get": "option.value"},
-                          " - ",
-                          {
-                            "lookup": {"get": "option.value"},
-                            "default": "",
-                            "catalog": "settings.metadata",
-                            "field": "example"
-                          }
-                        ]
-                      },
-                      {"get": "option.label"}
+                      }
                     ]
-                  }
+                  },
+                  {"get": "option.label"}
                 ]
               }
             }
-          ]
+          }
         },
         {
           "tag": "input",
@@ -122,20 +109,18 @@
               "tag": "input",
               "attrs": {"type": "checkbox", "name": {"get": "name"}, "value": "1", "checked": {"get": "checked"}}
             },
-            {"tag": "span", "children": [{"t": "settings.enabled"}]}
+            {"tag": "span", "children": {"t": "settings.enabled"}}
           ]
         },
         {
           "tag": "div",
           "attrs": {"class": "grid sm:grid-2"},
           "when": {"eq": [{"get": "kind"}, "group"]},
-          "children": [
-            {
-              "each": {"get": "fields"},
-              "as": "field",
-              "children": {"component": "settings/field", "data": {"get": "field"}}
-            }
-          ]
+          "children": {
+            "each": {"get": "fields"},
+            "as": "field",
+            "children": {"component": "settings/field", "data": {"get": "field"}}
+          }
         },
         {
           "tag": "input",
@@ -146,28 +131,26 @@
           "tag": "div",
           "attrs": {"class": "stack gap-2"},
           "when": {"eq": [{"get": "kind"}, "templates"]},
-          "children": [
-            {
-              "each": {"get": "options"},
-              "as": "option",
-              "children": {
-                "tag": "label",
-                "attrs": {"class": "check-line"},
-                "children": [
-                  {
-                    "tag": "input",
-                    "attrs": {
-                      "type": "checkbox",
-                      "name": {"get": "option.name"},
-                      "value": "1",
-                      "checked": {"get": "option.selected"}
-                    }
-                  },
-                  {"tag": "span", "children": [{"get": "option.label"}]}
-                ]
-              }
+          "children": {
+            "each": {"get": "options"},
+            "as": "option",
+            "children": {
+              "tag": "label",
+              "attrs": {"class": "check-line"},
+              "children": [
+                {
+                  "tag": "input",
+                  "attrs": {
+                    "type": "checkbox",
+                    "name": {"get": "option.name"},
+                    "value": "1",
+                    "checked": {"get": "option.selected"}
+                  }
+                },
+                {"tag": "span", "children": {"get": "option.label"}}
+              ]
             }
-          ]
+          }
         },
         {
           "tag": "input",
@@ -187,7 +170,7 @@
               "tag": "span",
               "attrs": {"class": "content-image-preview-empty"},
               "when": {"not": {"get": "value"}},
-              "children": [{"icon": "image"}, {"tag": "span", "children": [{"t": "settings.image_empty"}]}]
+              "children": [{"icon": "image"}, {"tag": "span", "children": {"t": "settings.image_empty"}}]
             }
           ]
         },
@@ -201,7 +184,7 @@
               "attrs": {"class": "btn btn-secondary sm"},
               "children": [
                 {"icon": "upload"},
-                {"tag": "span", "children": [{"t": "settings.image_upload"}]},
+                {"tag": "span", "children": {"t": "settings.image_upload"}},
                 {
                   "tag": "input",
                   "attrs": {
@@ -219,7 +202,7 @@
               "when": {"get": "value"},
               "children": [
                 {"tag": "input", "attrs": {"type": "checkbox", "name": {"get": "remove_name"}, "value": "1"}},
-                {"tag": "span", "children": [{"t": "settings.image_remove"}]}
+                {"tag": "span", "children": {"t": "settings.image_remove"}}
               ]
             }
           ]
@@ -229,6 +212,6 @@
   },
   "settings/editor-form": {
     "tag": "div",
-    "children": [{"component": "settings/sections", "data": {"sections": {"get": "sections"}}}]
+    "children": {"component": "settings/sections", "data": {"sections": {"get": "sections"}}}
   }
 }

@@ -20,25 +20,23 @@
       "role": {"get": "role"},
       "aria-label": {"get": "label"}
     },
-    "children": [
-      {
-        "each": {"get": "items"},
-        "children": [
-          {
-            "tag": "a",
-            "attrs": {"get": "entry.attributes"},
-            "when": {"get": "entry.attributes.href"},
-            "children": [{"icon": {"get": "entry.icon"}, "when": {"get": "entry.icon"}}, {"get": "entry.label"}]
-          },
-          {
-            "tag": "button",
-            "attrs": {"get": "entry.attributes"},
-            "when": {"not": {"get": "entry.attributes.href"}},
-            "children": [{"icon": {"get": "entry.icon"}, "when": {"get": "entry.icon"}}, {"get": "entry.label"}]
-          }
-        ]
-      }
-    ]
+    "children": {
+      "each": {"get": "items"},
+      "children": [
+        {
+          "tag": "a",
+          "attrs": {"get": "entry.attributes"},
+          "when": {"get": "entry.attributes.href"},
+          "children": [{"icon": {"get": "entry.icon"}, "when": {"get": "entry.icon"}}, {"get": "entry.label"}]
+        },
+        {
+          "tag": "button",
+          "attrs": {"get": "entry.attributes"},
+          "when": {"not": {"get": "entry.attributes.href"}},
+          "children": [{"icon": {"get": "entry.icon"}, "when": {"get": "entry.icon"}}, {"get": "entry.label"}]
+        }
+      ]
+    }
   },
   "ui/field": {
     "tag": "label",
@@ -56,7 +54,7 @@
         ]
       },
       {"component": "ui/input", "data": {"attributes": {"get": "attributes"}}, "when": {"not": {"get": "textarea"}}},
-      {"tag": "textarea", "attrs": {"get": "attributes"}, "when": {"get": "textarea"}, "children": [{"get": "value"}]}
+      {"tag": "textarea", "attrs": {"get": "attributes"}, "when": {"get": "textarea"}, "children": {"get": "value"}}
     ]
   },
   "ui/select": {
@@ -82,21 +80,19 @@
             "tag": "option",
             "attrs": {"value": "", "selected": {"if": [{"eq": [{"string": {"get": "value"}}, ""]}, true, null]}},
             "when": {"get": "all"},
-            "children": [{"t": "common.all"}]
+            "children": {"t": "common.all"}
           },
           {
             "each": {"get": "choices"},
             "as": "choice",
-            "children": [
-              {
-                "tag": "option",
-                "attrs": {
-                  "value": {"get": "_key"},
-                  "selected": {"if": [{"eq": [{"string": {"get": "_key"}}, {"string": {"get": "value"}}]}, true, null]}
-                },
-                "children": [{"get": "choice"}]
-              }
-            ]
+            "children": {
+              "tag": "option",
+              "attrs": {
+                "value": {"get": "_key"},
+                "selected": {"if": [{"eq": [{"string": {"get": "_key"}}, {"string": {"get": "value"}}]}, true, null]}
+              },
+              "children": {"get": "choice"}
+            }
           }
         ]
       }
@@ -110,16 +106,14 @@
       {
         "tag": "div",
         "attrs": {"class": "pagination-summary"},
-        "children": [
-          {
-            "t": "common.pagination_summary",
-            "values": {
-              "from": {"get": "navigation.from"},
-              "to": {"get": "navigation.to"},
-              "total": {"get": "navigation.total"}
-            }
+        "children": {
+          "t": "common.pagination_summary",
+          "values": {
+            "from": {"get": "navigation.from"},
+            "to": {"get": "navigation.to"},
+            "total": {"get": "navigation.total"}
           }
-        ]
+        }
       },
       {
         "tag": "div",
@@ -149,7 +143,7 @@
                 "tag": "span",
                 "attrs": {"class": "pagination-link is-active", "aria-current": "page"},
                 "when": {"get": "page.current"},
-                "children": [{"get": "page.number"}]
+                "children": {"get": "page.number"}
               },
               {
                 "tag": "a",
@@ -161,7 +155,7 @@
                   "data-history": {"get": "page.history_url"}
                 },
                 "when": {"not": {"get": "page.current"}},
-                "children": [{"get": "page.number"}]
+                "children": {"get": "page.number"}
               }
             ]
           },
@@ -197,7 +191,7 @@
       {
         "each": {"get": "fields"},
         "as": "value",
-        "children": [{"tag": "input", "attrs": {"type": "hidden", "name": {"get": "_key"}, "value": {"get": "value"}}}]
+        "children": {"tag": "input", "attrs": {"type": "hidden", "name": {"get": "_key"}, "value": {"get": "value"}}}
       },
       {
         "tag": "button",
@@ -212,7 +206,7 @@
           {
             "tag": "span",
             "attrs": {"class": {"if": [{"and": [{"get": "icon"}, {"not": {"get": "show_label"}}]}, "sr-only", null]}},
-            "children": [{"get": "label"}]
+            "children": {"get": "label"}
           }
         ]
       }
@@ -250,20 +244,20 @@
                   "data-modal-close": "",
                   "aria-label": {"get": "close_label"}
                 },
-                "children": [{"slot": {"get": "close_icon"}}]
+                "children": {"slot": {"get": "close_icon"}}
               }
             ]
           },
           {
             "tag": "div",
             "attrs": {"class": {"or": [{"get": "body_class"}, "modal-body"]}},
-            "children": [{"slot": {"get": "body"}}]
+            "children": {"slot": {"get": "body"}}
           },
           {
             "tag": "div",
             "attrs": {"class": "modal-footer"},
             "when": {"get": "has_footer"},
-            "children": [{"slot": {"get": "footer"}}]
+            "children": {"slot": {"get": "footer"}}
           }
         ]
       }
@@ -281,7 +275,7 @@
     },
     "when": {"get": "config.enabled"},
     "children": [
-      {"tag": "span", "attrs": {"class": "label"}, "children": [{"t": "security.captcha_label"}]},
+      {"tag": "span", "attrs": {"class": "label"}, "children": {"t": "security.captcha_label"}},
       {"tag": "div", "attrs": {"class": "captcha-widget", "data-captcha-widget": ""}}
     ]
   },
@@ -300,13 +294,11 @@
       {
         "each": {"get": "filters"},
         "as": "value",
-        "children": [
-          {
-            "tag": "input",
-            "attrs": {"type": "hidden", "name": {"get": "_key"}, "value": {"get": "value"}},
-            "when": {"not": {"eq": [{"get": "_key"}, "q"]}}
-          }
-        ]
+        "children": {
+          "tag": "input",
+          "attrs": {"type": "hidden", "name": {"get": "_key"}, "value": {"get": "value"}},
+          "when": {"not": {"eq": [{"get": "_key"}, "q"]}}
+        }
       },
       {"tag": "input", "attrs": {"type": "hidden", "name": "per_page", "value": {"get": "pagination.per_page"}}},
       {
@@ -338,38 +330,34 @@
       {
         "each": {"get": "filters"},
         "as": "value",
-        "children": [{"tag": "input", "attrs": {"type": "hidden", "name": {"get": "_key"}, "value": {"get": "value"}}}]
+        "children": {"tag": "input", "attrs": {"type": "hidden", "name": {"get": "_key"}, "value": {"get": "value"}}}
       },
       {"tag": "input", "attrs": {"type": "hidden", "name": "page", "value": "1"}},
       {
         "tag": "label",
         "attrs": {"class": "field-inline"},
         "children": [
-          {"tag": "span", "attrs": {"class": "sr-only"}, "children": [{"t": "common.per_page"}]},
+          {"tag": "span", "attrs": {"class": "sr-only"}, "children": {"t": "common.per_page"}},
           {
             "tag": "select",
             "attrs": {"class": "select select-sm", "name": "per_page", "data-submit-on-change": ""},
-            "children": [
-              {
-                "each": [10, 25, 50, 100],
-                "children": [
-                  {
-                    "tag": "option",
-                    "attrs": {
-                      "value": {"get": "entry"},
-                      "selected": {
-                        "if": [
-                          {"eq": [{"string": {"get": "entry"}}, {"string": {"get": "pagination.per_page"}}]},
-                          true,
-                          null
-                        ]
-                      }
-                    },
-                    "children": [{"get": "entry"}]
+            "children": {
+              "each": [10, 25, 50, 100],
+              "children": {
+                "tag": "option",
+                "attrs": {
+                  "value": {"get": "entry"},
+                  "selected": {
+                    "if": [
+                      {"eq": [{"string": {"get": "entry"}}, {"string": {"get": "pagination.per_page"}}]},
+                      true,
+                      null
+                    ]
                   }
-                ]
+                },
+                "children": {"get": "entry"}
               }
-            ]
+            }
           }
         ]
       }
@@ -436,12 +424,10 @@
       },
       "data-avatar-user-id": {"get": "user.id"}
     },
-    "children": [
-      {
-        "component": "ui/avatar-content",
-        "data": {"user": {"get": "user"}, "alt": {"get": "alt"}, "fallback_icon": {"get": "fallback_icon"}}
-      }
-    ]
+    "children": {
+      "component": "ui/avatar-content",
+      "data": {"user": {"get": "user"}, "alt": {"get": "alt"}, "fallback_icon": {"get": "fallback_icon"}}
+    }
   },
   "ui/avatar-content": [
     {
@@ -463,7 +449,7 @@
         "data-avatar-user-id": {"get": "user.id"},
         "hidden": {"if": [{"get": "user.avatar_url"}, true, null]}
       },
-      "children": [{"icon": {"or": [{"get": "fallback_icon"}, "user"]}}]
+      "children": {"icon": {"or": [{"get": "fallback_icon"}, "user"]}}
     }
   ],
   "ui/modal-trigger": {
@@ -478,7 +464,7 @@
     },
     "children": [
       {"icon": {"get": "icon"}},
-      {"tag": "span", "when": {"not": {"get": "icon_only"}}, "children": [{"get": "label"}]}
+      {"tag": "span", "when": {"not": {"get": "icon_only"}}, "children": {"get": "label"}}
     ]
   },
   "ui/admin-list": {
@@ -501,7 +487,7 @@
       {
         "tag": "div",
         "attrs": {"class": "card-body", "id": {"get": "target_id"}},
-        "children": [{"slot": {"get": "content"}}]
+        "children": {"slot": {"get": "content"}}
       }
     ]
   },
@@ -527,7 +513,7 @@
     },
     "children": [
       {"icon": {"get": "icon"}},
-      {"tag": "span", "attrs": {"class": "sr-only"}, "children": [{"get": "label"}]}
+      {"tag": "span", "attrs": {"class": "sr-only"}, "children": {"get": "label"}}
     ]
   },
   "ui/sort-heading": [
@@ -542,7 +528,7 @@
       },
       "when": {"get": "order"},
       "children": [
-        {"tag": "span", "children": [{"get": "label"}]},
+        {"tag": "span", "children": {"get": "label"}},
         {
           "tag": "span",
           "attrs": {
@@ -550,7 +536,7 @@
             "aria-hidden": "true",
             "data-active": {"or": [{"get": "order.ascending"}, {"get": "order.descending"}]}
           },
-          "children": [{"icon": {"if": [{"get": "order.descending"}, "arrow-down", "arrow-up"]}}]
+          "children": {"icon": {"if": [{"get": "order.descending"}, "arrow-down", "arrow-up"]}}
         }
       ]
     },
@@ -726,18 +712,16 @@
       },
       "role": {"lookup": {"get": "tone"}, "cases": {"critical": "alert", "danger": "alert"}, "default": "status"}
     },
-    "children": [
-      {
-        "tag": "div",
-        "attrs": {"class": "stack stack-gap-8 min-w-0"},
-        "children": [
-          {"get": "label", "when": {"get": "label"}},
-          {"tag": "strong", "when": {"get": "title"}, "children": [{"get": "title"}]},
-          {"tag": "span", "when": {"get": "description"}, "children": [{"get": "description"}]},
-          {"tag": "small", "when": {"get": "detail"}, "children": [{"get": "detail"}]}
-        ]
-      }
-    ]
+    "children": {
+      "tag": "div",
+      "attrs": {"class": "stack stack-gap-8 min-w-0"},
+      "children": [
+        {"get": "label", "when": {"get": "label"}},
+        {"tag": "strong", "when": {"get": "title"}, "children": {"get": "title"}},
+        {"tag": "span", "when": {"get": "description"}, "children": {"get": "description"}},
+        {"tag": "small", "when": {"get": "detail"}, "children": {"get": "detail"}}
+      ]
+    }
   },
   "ui/empty-state": {
     "tag": "div",
@@ -750,7 +734,7 @@
       {
         "tag": "p",
         "attrs": {"class": "empty-state-label"},
-        "children": [{"or": [{"get": "label"}, {"t": "common.no_records"}]}]
+        "children": {"or": [{"get": "label"}, {"t": "common.no_records"}]}
       }
     ]
   },
@@ -773,7 +757,7 @@
       {
         "tag": "summary",
         "attrs": {"class": "btn btn-ghost sm", "aria-label": {"t": "common.filters"}},
-        "children": [{"icon": "filter"}, {"tag": "span", "children": [{"t": "common.filters"}]}]
+        "children": [{"icon": "filter"}, {"tag": "span", "children": {"t": "common.filters"}}]
       },
       {"tag": "div", "attrs": {"class": "popover-panel filter-menu-panel", "data-filter-panel": {"get": "id"}}}
     ]
@@ -805,7 +789,7 @@
       "data-modal-url": {"get": "url"},
       "data-modal-refresh": "true"
     },
-    "children": [{"icon": "refresh"}, {"tag": "span", "children": [{"t": "common.refresh"}]}]
+    "children": [{"icon": "refresh"}, {"tag": "span", "children": {"t": "common.refresh"}}]
   },
   "ui/editor-actions": {
     "tag": "div",
@@ -815,13 +799,13 @@
         "tag": "div",
         "attrs": {"class": "modal-editor-destructive"},
         "when": {"get": "destructive"},
-        "children": [{"slot": {"get": "destructive"}}]
+        "children": {"slot": {"get": "destructive"}}
       },
       {
         "tag": "button",
         "attrs": {"type": "button", "class": "btn btn-secondary", "data-modal-close": ""},
         "when": {"get": "cancel_label"},
-        "children": [{"get": "cancel_label"}]
+        "children": {"get": "cancel_label"}
       },
       {"slot": {"get": "primary"}, "when": {"get": "primary"}}
     ]
@@ -837,7 +821,7 @@
     },
     "children": [
       {"icon": {"get": "icon"}, "when": {"get": "icon"}},
-      {"tag": "span", "children": [{"get": "label"}]},
+      {"tag": "span", "children": {"get": "label"}},
       {"icon": "close"}
     ]
   },
@@ -848,12 +832,12 @@
       {
         "tag": "button",
         "attrs": {"get": "button_attributes"},
-        "children": [{"icon": "plus"}, {"tag": "span", "children": [{"get": "label"}]}]
+        "children": [{"icon": "plus"}, {"tag": "span", "children": {"get": "label"}}]
       },
       {
         "tag": "span",
         "attrs": {"class": "load-more-state", "role": "status", "hidden": true},
-        "children": [{"get": "loading_label"}]
+        "children": {"get": "loading_label"}
       }
     ]
   },
@@ -878,230 +862,215 @@
     {
       "tag": "span",
       "attrs": {"data-account-title-status": ""},
-      "children": [
-        {"component": "ui/account-status", "data": {"status": {"get": "user.status"}, "label": {"get": "status_label"}}}
-      ]
+      "children": {
+        "component": "ui/account-status",
+        "data": {"status": {"get": "user.status"}, "label": {"get": "status_label"}}
+      }
     },
-    {"tag": "span", "children": [{"get": "user.username"}]}
+    {"tag": "span", "children": {"get": "user.username"}}
   ],
   "ui/code-block": {
     "tag": "pre",
     "attrs": {"class": "code-block"},
-    "children": [{"tag": "code", "attrs": {"get": "attributes"}, "children": [{"get": "text"}]}]
+    "children": {"tag": "code", "attrs": {"get": "attributes"}, "children": {"get": "text"}}
   },
   "ui/public-header": [
     {
       "tag": "header",
       "attrs": {"class": "navbar"},
-      "children": [
-        {
-          "tag": "div",
-          "attrs": {"class": "container navbar-inner"},
-          "children": [
-            {
-              "tag": "a",
-              "attrs": {"class": "navbar-brand", "href": {"get": "urls.home"}},
-              "children": [
-                {
-                  "tag": "img",
-                  "attrs": {
-                    "class": "brand-logo",
-                    "src": {"get": "siteLogoUrl"},
-                    "alt": {"t": "common.site_logo_alt", "values": {"site": {"get": "appName"}}}
-                  },
-                  "when": {"get": "siteLogoUrl"}
+      "children": {
+        "tag": "div",
+        "attrs": {"class": "container navbar-inner"},
+        "children": [
+          {
+            "tag": "a",
+            "attrs": {"class": "navbar-brand", "href": {"get": "urls.home"}},
+            "children": [
+              {
+                "tag": "img",
+                "attrs": {
+                  "class": "brand-logo",
+                  "src": {"get": "siteLogoUrl"},
+                  "alt": {"t": "common.site_logo_alt", "values": {"site": {"get": "appName"}}}
                 },
-                {
-                  "tag": "strong",
-                  "attrs": {"aria-hidden": {"if": [{"get": "siteLogoUrl"}, "true", null]}},
-                  "children": [{"get": "appName"}]
-                }
-              ]
-            },
-            {
-              "tag": "form",
-              "attrs": {
-                "class": "global-search",
-                "action": {"get": "urls.search"},
-                "method": "get",
-                "role": "search",
-                "data-global-search": "",
-                "data-search-api": "/api/search",
-                "data-search-all": {"t": "public.search_all"},
-                "data-search-empty": {"t": "public.search_empty"},
-                "data-search-min": {"t": "public.search_min"},
-                "data-search-captcha-title": {"t": "public.search_captcha_title"},
-                "data-search-captcha-required": {"t": "public.search_captcha_required"},
-                "data-search-captcha-submit": {"t": "common.confirm"},
-                "autocomplete": "off"
+                "when": {"get": "siteLogoUrl"}
               },
-              "when": {"get": "hasGlobalSearch"},
-              "children": [
-                {
-                  "tag": "label",
-                  "attrs": {"class": "sr-only", "for": "global-search-input"},
-                  "children": [{"t": "common.search"}]
-                },
-                {
-                  "tag": "div",
-                  "attrs": {
-                    "class": "global-search-control input-icon",
-                    "data-popover": "",
-                    "data-popover-mode": "input",
-                    "data-popover-match-width": "true"
-                  },
-                  "children": [
-                    {"icon": "search"},
-                    {
-                      "tag": "input",
-                      "attrs": {
-                        "class": "input global-search-input",
-                        "id": "global-search-input",
-                        "type": "search",
-                        "name": "q",
-                        "value": {"get": "searchQuery"},
-                        "placeholder": {"t": "public.search_suggest_placeholder"},
-                        "minlength": "2",
-                        "maxlength": "80",
-                        "data-global-search-input": "",
-                        "data-popover-trigger": ""
-                      }
-                    },
-                    {
-                      "tag": "div",
-                      "attrs": {
-                        "class": "popover-panel global-search-results",
-                        "data-global-search-results": "",
-                        "hidden": true
-                      }
-                    }
-                  ]
-                }
-              ]
+              {
+                "tag": "strong",
+                "attrs": {"aria-hidden": {"if": [{"get": "siteLogoUrl"}, "true", null]}},
+                "children": {"get": "appName"}
+              }
+            ]
+          },
+          {
+            "tag": "form",
+            "attrs": {
+              "class": "global-search",
+              "action": {"get": "urls.search"},
+              "method": "get",
+              "role": "search",
+              "data-global-search": "",
+              "data-search-api": "/api/search",
+              "data-search-all": {"t": "public.search_all"},
+              "data-search-empty": {"t": "public.search_empty"},
+              "data-search-min": {"t": "public.search_min"},
+              "data-search-captcha-title": {"t": "public.search_captcha_title"},
+              "data-search-captcha-required": {"t": "public.search_captcha_required"},
+              "data-search-captcha-submit": {"t": "common.confirm"},
+              "autocomplete": "off"
             },
-            {
-              "tag": "nav",
-              "attrs": {"class": "nav-links", "aria-label": {"t": "common.main_navigation"}},
-              "children": [
-                {
-                  "each": {"get": "nav"},
-                  "as": "item",
-                  "children": {
-                    "tag": "a",
+            "when": {"get": "hasGlobalSearch"},
+            "children": [
+              {
+                "tag": "label",
+                "attrs": {"class": "sr-only", "for": "global-search-input"},
+                "children": {"t": "common.search"}
+              },
+              {
+                "tag": "div",
+                "attrs": {
+                  "class": "global-search-control input-icon",
+                  "data-popover": "",
+                  "data-popover-mode": "input",
+                  "data-popover-match-width": "true"
+                },
+                "children": [
+                  {"icon": "search"},
+                  {
+                    "tag": "input",
                     "attrs": {
-                      "class": "nav-link nav-link-icon",
-                      "href": {"get": "item.href"},
-                      "target": {"if": [{"eq": [{"get": "item.target"}, "_blank"]}, "_blank", null]},
-                      "rel": {"if": [{"eq": [{"get": "item.target"}, "_blank"]}, "noopener", null]},
-                      "aria-current": {"if": [{"get": "item.active"}, "page", null]},
-                      "aria-label": {"or": [{"get": "item.label"}, {"get": "item.href"}]},
-                      "title": {"or": [{"get": "item.label"}, {"get": "item.href"}]}
-                    },
-                    "children": [{"icon": {"or": [{"get": "item.icon"}, "link"]}}]
-                  }
-                },
-                {"slot": {"get": "notificationMenu"}, "when": {"get": "authenticated"}},
-                {"slot": {"get": "userMenu"}, "when": {"get": "authenticated"}},
-                {
-                  "tag": "details",
-                  "attrs": {"class": "context-menu language-menu", "data-language-menu": "", "data-popover": ""},
-                  "when": {"not": {"get": "authenticated"}},
-                  "children": [
-                    {
-                      "tag": "summary",
-                      "attrs": {
-                        "class": "nav-link nav-link-icon",
-                        "aria-label": {"concat": [{"t": "common.language"}, ": ", {"get": "currentLanguageName"}]},
-                        "title": {"get": "currentLanguageName"}
-                      },
-                      "children": [
-                        {
-                          "tag": "svg",
-                          "attrs": {
-                            "class": "language-flag",
-                            "viewBox": "0 0 24 16",
-                            "aria-hidden": "true",
-                            "focusable": "false"
-                          },
-                          "children": [
-                            {
-                              "tag": "use",
-                              "attrs": {
-                                "href": {"concat": [{"get": "languageFlagSprite"}, "#", {"get": "languageFlagId"}]}
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "tag": "nav",
-                      "attrs": {"class": "popover-panel language-menu-list", "aria-label": {"t": "common.language"}},
-                      "children": [
-                        {
-                          "each": {"get": "languageLinks"},
-                          "as": "languageLink",
-                          "children": {
-                            "tag": "a",
-                            "attrs": {
-                              "class": "context-menu-action language-menu-link",
-                              "href": {"get": "languageLink.url"},
-                              "lang": {"get": "languageLink.language"},
-                              "data-popover-close": "",
-                              "data-language-link": {"get": "languageLink.language"},
-                              "aria-current": {"if": [{"get": "languageLink.active"}, "true", null]}
-                            },
-                            "children": [
-                              {
-                                "tag": "svg",
-                                "attrs": {
-                                  "class": "language-flag",
-                                  "viewBox": "0 0 24 16",
-                                  "aria-hidden": "true",
-                                  "focusable": "false"
-                                },
-                                "children": [
-                                  {
-                                    "tag": "use",
-                                    "attrs": {
-                                      "href": {
-                                        "concat": [
-                                          {"get": "languageFlagSprite"},
-                                          "#flag-",
-                                          {"get": "languageLink.language"}
-                                        ]
-                                      }
-                                    }
-                                  }
-                                ]
-                              },
-                              {"tag": "span", "children": [{"get": "languageLink.name"}]}
-                            ]
-                          }
-                        }
-                      ]
+                      "class": "input global-search-input",
+                      "id": "global-search-input",
+                      "type": "search",
+                      "name": "q",
+                      "value": {"get": "searchQuery"},
+                      "placeholder": {"t": "public.search_suggest_placeholder"},
+                      "minlength": "2",
+                      "maxlength": "80",
+                      "data-global-search-input": "",
+                      "data-popover-trigger": ""
                     }
-                  ]
-                },
-                {
+                  },
+                  {
+                    "tag": "div",
+                    "attrs": {
+                      "class": "popover-panel global-search-results",
+                      "data-global-search-results": "",
+                      "hidden": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "nav",
+            "attrs": {"class": "nav-links", "aria-label": {"t": "common.main_navigation"}},
+            "children": [
+              {
+                "each": {"get": "nav"},
+                "as": "item",
+                "children": {
                   "tag": "a",
                   "attrs": {
                     "class": "nav-link nav-link-icon",
-                    "href": {"get": "urls.login"},
-                    "aria-current": {"if": [{"eq": [{"get": "current"}, "/login"]}, "page", null]},
-                    "data-modal-open": {"get": "loginModalId"},
-                    "data-modal-url": {"get": "loginModalUrl"},
-                    "aria-label": {"t": "common.login"},
-                    "title": {"t": "common.login"}
+                    "href": {"get": "item.href"},
+                    "target": {"if": [{"eq": [{"get": "item.target"}, "_blank"]}, "_blank", null]},
+                    "rel": {"if": [{"eq": [{"get": "item.target"}, "_blank"]}, "noopener", null]},
+                    "aria-current": {"if": [{"get": "item.active"}, "page", null]},
+                    "aria-label": {"or": [{"get": "item.label"}, {"get": "item.href"}]},
+                    "title": {"or": [{"get": "item.label"}, {"get": "item.href"}]}
                   },
-                  "when": {"not": {"get": "authenticated"}},
-                  "children": [{"icon": "user"}]
+                  "children": {"icon": {"or": [{"get": "item.icon"}, "link"]}}
                 }
-              ]
-            }
-          ]
-        }
-      ]
+              },
+              {"slot": {"get": "notificationMenu"}, "when": {"get": "authenticated"}},
+              {"slot": {"get": "userMenu"}, "when": {"get": "authenticated"}},
+              {
+                "tag": "details",
+                "attrs": {"class": "context-menu language-menu", "data-language-menu": "", "data-popover": ""},
+                "when": {"not": {"get": "authenticated"}},
+                "children": [
+                  {
+                    "tag": "summary",
+                    "attrs": {
+                      "class": "nav-link nav-link-icon",
+                      "aria-label": {"concat": [{"t": "common.language"}, ": ", {"get": "currentLanguageName"}]},
+                      "title": {"get": "currentLanguageName"}
+                    },
+                    "children": {
+                      "tag": "svg",
+                      "attrs": {
+                        "class": "language-flag",
+                        "viewBox": "0 0 24 16",
+                        "aria-hidden": "true",
+                        "focusable": "false"
+                      },
+                      "children": {
+                        "tag": "use",
+                        "attrs": {"href": {"concat": [{"get": "languageFlagSprite"}, "#", {"get": "languageFlagId"}]}}
+                      }
+                    }
+                  },
+                  {
+                    "tag": "nav",
+                    "attrs": {"class": "popover-panel language-menu-list", "aria-label": {"t": "common.language"}},
+                    "children": {
+                      "each": {"get": "languageLinks"},
+                      "as": "languageLink",
+                      "children": {
+                        "tag": "a",
+                        "attrs": {
+                          "class": "context-menu-action language-menu-link",
+                          "href": {"get": "languageLink.url"},
+                          "lang": {"get": "languageLink.language"},
+                          "data-popover-close": "",
+                          "data-language-link": {"get": "languageLink.language"},
+                          "aria-current": {"if": [{"get": "languageLink.active"}, "true", null]}
+                        },
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "attrs": {
+                              "class": "language-flag",
+                              "viewBox": "0 0 24 16",
+                              "aria-hidden": "true",
+                              "focusable": "false"
+                            },
+                            "children": {
+                              "tag": "use",
+                              "attrs": {
+                                "href": {
+                                  "concat": [{"get": "languageFlagSprite"}, "#flag-", {"get": "languageLink.language"}]
+                                }
+                              }
+                            }
+                          },
+                          {"tag": "span", "children": {"get": "languageLink.name"}}
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "a",
+                "attrs": {
+                  "class": "nav-link nav-link-icon",
+                  "href": {"get": "urls.login"},
+                  "aria-current": {"if": [{"eq": [{"get": "current"}, "/login"]}, "page", null]},
+                  "data-modal-open": {"get": "loginModalId"},
+                  "data-modal-url": {"get": "loginModalUrl"},
+                  "aria-label": {"t": "common.login"},
+                  "title": {"t": "common.login"}
+                },
+                "when": {"not": {"get": "authenticated"}},
+                "children": {"icon": "user"}
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "tag": "aside",
@@ -1111,35 +1080,33 @@
         "lang": {"get": "languageSuggestion.language"}
       },
       "when": {"get": "languageSuggestion"},
-      "children": [
-        {
-          "tag": "div",
-          "attrs": {"class": "container language-suggestion-inner"},
-          "children": [
-            {"tag": "span", "children": [{"get": "languageSuggestion.message"}]},
-            {
-              "tag": "a",
-              "attrs": {
-                "class": "btn btn-secondary sm",
-                "href": {"get": "languageSuggestion.url"},
-                "data-popover-close": "",
-                "data-language-link": {"get": "languageSuggestion.language"}
-              },
-              "children": [{"get": "languageSuggestion.action"}]
+      "children": {
+        "tag": "div",
+        "attrs": {"class": "container language-suggestion-inner"},
+        "children": [
+          {"tag": "span", "children": {"get": "languageSuggestion.message"}},
+          {
+            "tag": "a",
+            "attrs": {
+              "class": "btn btn-secondary sm",
+              "href": {"get": "languageSuggestion.url"},
+              "data-popover-close": "",
+              "data-language-link": {"get": "languageSuggestion.language"}
             },
-            {
-              "tag": "button",
-              "attrs": {
-                "class": "language-suggestion-close nav-link nav-link-icon",
-                "type": "button",
-                "data-language-suggestion-close": "",
-                "aria-label": {"get": "languageSuggestion.close"}
-              },
-              "children": [{"icon": "close"}]
-            }
-          ]
-        }
-      ]
+            "children": {"get": "languageSuggestion.action"}
+          },
+          {
+            "tag": "button",
+            "attrs": {
+              "class": "language-suggestion-close nav-link nav-link-icon",
+              "type": "button",
+              "data-language-suggestion-close": "",
+              "aria-label": {"get": "languageSuggestion.close"}
+            },
+            "children": {"icon": "close"}
+          }
+        ]
+      }
     }
   ],
   "ui/search-page": {
@@ -1164,55 +1131,51 @@
           "attrs": {"class": "stack stack-gap-8"},
           "when": {"get": "group.items"},
           "children": [
-            {"tag": "h2", "attrs": {"class": "text-base m-0"}, "children": [{"get": "group.name"}]},
+            {"tag": "h2", "attrs": {"class": "text-base m-0"}, "children": {"get": "group.name"}},
             {"slot": {"get": "group.content"}, "when": {"get": "group.content"}},
             {
               "tag": "ul",
               "attrs": {"class": "result-list"},
               "when": {"not": {"get": "group.content"}},
-              "children": [
-                {
-                  "each": {"get": "group.items"},
-                  "as": "item",
+              "children": {
+                "each": {"get": "group.items"},
+                "as": "item",
+                "children": {
+                  "tag": "li",
                   "children": {
-                    "tag": "li",
+                    "tag": "a",
+                    "attrs": {"class": "identity-row", "href": {"get": "item.url"}},
                     "children": [
                       {
-                        "tag": "a",
-                        "attrs": {"class": "identity-row", "href": {"get": "item.url"}},
+                        "tag": "span",
+                        "attrs": {"class": "avatar"},
                         "children": [
                           {
-                            "tag": "span",
-                            "attrs": {"class": "avatar"},
-                            "children": [
-                              {
-                                "tag": "img",
-                                "attrs": {"src": {"get": "item.avatar_url"}, "alt": "", "loading": "lazy"},
-                                "when": {"get": "item.avatar_url"}
-                              },
-                              {"icon": "search", "when": {"not": {"get": "item.avatar_url"}}}
-                            ]
+                            "tag": "img",
+                            "attrs": {"src": {"get": "item.avatar_url"}, "alt": "", "loading": "lazy"},
+                            "when": {"get": "item.avatar_url"}
                           },
-                          {
-                            "tag": "span",
-                            "attrs": {"class": "identity-copy"},
-                            "children": [
-                              {"tag": "strong", "children": [{"get": "item.title"}]},
-                              {"tag": "span", "when": {"get": "item.excerpt"}, "children": [{"get": "item.excerpt"}]}
-                            ]
-                          }
+                          {"icon": "search", "when": {"not": {"get": "item.avatar_url"}}}
+                        ]
+                      },
+                      {
+                        "tag": "span",
+                        "attrs": {"class": "identity-copy"},
+                        "children": [
+                          {"tag": "strong", "children": {"get": "item.title"}},
+                          {"tag": "span", "when": {"get": "item.excerpt"}, "children": {"get": "item.excerpt"}}
                         ]
                       }
                     ]
                   }
                 }
-              ]
+              }
             },
             {
               "tag": "a",
               "attrs": {"class": "btn btn-secondary", "href": {"get": "group.next_url"}},
               "when": {"get": "group.next_url"},
-              "children": [{"t": "notifications.load_more"}]
+              "children": {"t": "notifications.load_more"}
             }
           ]
         }
@@ -1233,27 +1196,21 @@
         "tag": "div",
         "attrs": {"class": "cookie-consent-copy"},
         "children": [
-          {
-            "tag": "strong",
-            "attrs": {"id": "cookie-consent-title"},
-            "children": [{"t": "privacy.cookie_consent_title"}]
-          },
+          {"tag": "strong", "attrs": {"id": "cookie-consent-title"}, "children": {"t": "privacy.cookie_consent_title"}},
           {
             "tag": "span",
-            "children": [
-              {
-                "if": [
-                  {"get": "captchaEnabled"},
-                  {"t": "privacy.cookie_consent_text_captcha"},
-                  {"t": "privacy.cookie_consent_text"}
-                ]
-              }
-            ]
+            "children": {
+              "if": [
+                {"get": "captchaEnabled"},
+                {"t": "privacy.cookie_consent_text_captcha"},
+                {"t": "privacy.cookie_consent_text"}
+              ]
+            }
           },
           {
             "tag": "a",
             "attrs": {"href": {"get": "privacyUrl"}, "rel": "privacy-policy"},
-            "children": [{"t": "privacy.title"}]
+            "children": {"t": "privacy.title"}
           }
         ]
       },
@@ -1264,12 +1221,12 @@
           {
             "tag": "button",
             "attrs": {"class": "btn btn-primary sm", "type": "button", "data-cookie-consent-choice": "granted"},
-            "children": [{"t": "privacy.cookie_consent_accept"}]
+            "children": {"t": "privacy.cookie_consent_accept"}
           },
           {
             "tag": "button",
             "attrs": {"class": "btn btn-secondary sm", "type": "button", "data-cookie-consent-choice": "denied"},
-            "children": [{"t": "privacy.cookie_consent_necessary"}]
+            "children": {"t": "privacy.cookie_consent_necessary"}
           }
         ]
       }
@@ -1292,9 +1249,11 @@
           {
             "tag": "div",
             "attrs": {"class": "card-header"},
-            "children": [
-              {"tag": "h2", "attrs": {"class": "text-lg m-0 cluster gap-2"}, "children": [{"t": "privacy.data_title"}]}
-            ]
+            "children": {
+              "tag": "h2",
+              "attrs": {"class": "text-lg m-0 cluster gap-2"},
+              "children": {"t": "privacy.data_title"}
+            }
           },
           {
             "tag": "div",
@@ -1303,22 +1262,22 @@
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.data_account", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.data_account", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.data_email", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.data_email", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.data_technical", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.data_technical", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.data_server_logs", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.data_server_logs", "values": {"site": {"get": "siteName"}}}
               }
             ]
           }
@@ -1331,13 +1290,11 @@
           {
             "tag": "div",
             "attrs": {"class": "card-header"},
-            "children": [
-              {
-                "tag": "h2",
-                "attrs": {"class": "text-lg m-0 cluster gap-2"},
-                "children": [{"t": "privacy.recovery_title"}]
-              }
-            ]
+            "children": {
+              "tag": "h2",
+              "attrs": {"class": "text-lg m-0 cluster gap-2"},
+              "children": {"t": "privacy.recovery_title"}
+            }
           },
           {
             "tag": "div",
@@ -1346,22 +1303,22 @@
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.recovery_email", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.recovery_email", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.recovery_no_contact", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.recovery_no_contact", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.recovery_lost", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.recovery_lost", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.recovery_rotation", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.recovery_rotation", "values": {"site": {"get": "siteName"}}}
               }
             ]
           }
@@ -1374,13 +1331,11 @@
           {
             "tag": "div",
             "attrs": {"class": "card-header"},
-            "children": [
-              {
-                "tag": "h2",
-                "attrs": {"class": "text-lg m-0 cluster gap-2"},
-                "children": [{"icon": "info"}, " ", {"t": "privacy.cookies_title"}]
-              }
-            ]
+            "children": {
+              "tag": "h2",
+              "attrs": {"class": "text-lg m-0 cluster gap-2"},
+              "children": [{"icon": "info"}, " ", {"t": "privacy.cookies_title"}]
+            }
           },
           {
             "tag": "div",
@@ -1389,31 +1344,29 @@
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.cookies_session", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.cookies_session", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
                 "when": {"get": "siteCaptchaEnabled"},
-                "children": [{"t": "privacy.cookies_captcha", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.cookies_captcha", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [{"t": "privacy.cookies_remember", "values": {"site": {"get": "siteName"}}}]
+                "children": {"t": "privacy.cookies_remember", "values": {"site": {"get": "siteName"}}}
               },
               {
                 "tag": "p",
                 "attrs": {"class": "mb-0"},
-                "children": [
-                  {
-                    "if": [
-                      {"get": "siteGoogleAnalyticsConfigured"},
-                      {"t": "privacy.cookies_analytics", "values": {"site": {"get": "siteName"}}},
-                      {"t": "privacy.cookies_no_analytics", "values": {"site": {"get": "siteName"}}}
-                    ]
-                  }
-                ]
+                "children": {
+                  "if": [
+                    {"get": "siteGoogleAnalyticsConfigured"},
+                    {"t": "privacy.cookies_analytics", "values": {"site": {"get": "siteName"}}},
+                    {"t": "privacy.cookies_no_analytics", "values": {"site": {"get": "siteName"}}}
+                  ]
+                }
               }
             ]
           }
@@ -1437,7 +1390,7 @@
       {
         "tag": "button",
         "attrs": {"type": "submit", "class": "btn btn-secondary sm", "disabled": {"get": "disabled"}},
-        "children": [{"get": "label"}]
+        "children": {"get": "label"}
       }
     ]
   },
@@ -1461,120 +1414,104 @@
       {
         "tag": "div",
         "attrs": {"class": "table-wrap min-w-0"},
-        "children": [
-          {
-            "tag": "table",
-            "attrs": {"class": "table"},
-            "children": [
-              {
-                "component": "ui/table-head",
-                "data": {
-                  "columns": [
-                    {"label": {"t": "modules.module"}},
-                    {"label": {"t": "common.status"}},
-                    {"label": {"t": "modules.dependencies"}},
-                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell"}}
-                  ]
-                }
-              },
-              {
-                "tag": "tbody",
-                "children": [
-                  {
-                    "each": {"get": "rows"},
-                    "as": "item",
-                    "children": {
-                      "tag": "tr",
-                      "children": [
-                        {
-                          "tag": "td",
-                          "children": [
-                            {
-                              "tag": "div",
-                              "attrs": {"class": "identity-row identity-row-inset"},
-                              "children": [
-                                {"tag": "span", "attrs": {"class": "avatar sm"}, "children": [{"icon": "settings"}]},
-                                {
-                                  "tag": "div",
-                                  "attrs": {"class": "table-identity-body"},
-                                  "children": [
-                                    {
-                                      "tag": "strong",
-                                      "attrs": {"class": "table-primary"},
-                                      "children": [{"get": "item.name"}]
-                                    },
-                                    {
-                                      "tag": "span",
-                                      "attrs": {"class": "table-meta"},
-                                      "children": [
-                                        {"get": "item.id"},
-                                        {
-                                          "tag": "span",
-                                          "when": {"get": "item.package_version"},
-                                          "children": [" · v", {"get": "item.package_version"}]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "tag": "td",
-                          "children": [
-                            {
-                              "component": "ui/status-badge",
-                              "data": {
-                                "tone": {"get": "item.tone"},
-                                "label": {"get": "item.status_label"},
-                                "text": true
-                              }
-                            },
-                            {
-                              "tag": "div",
-                              "attrs": {"class": "table-meta"},
-                              "when": {"get": "item.required"},
-                              "children": [{"t": "modules.required"}]
-                            }
-                          ]
-                        },
-                        {
-                          "tag": "td",
-                          "children": [
-                            {
-                              "tag": "span",
-                              "attrs": {"class": "table-text"},
-                              "children": [{"or": [{"get": "item.dependencies"}, "—"]}]
-                            },
-                            {
-                              "tag": "div",
-                              "attrs": {"class": "table-meta"},
-                              "when": {"get": "item.blocked"},
-                              "children": [{"t": "modules.needed_by", "values": {"modules": {"get": "item.blocked"}}}]
-                            }
-                          ]
-                        },
-                        {
-                          "tag": "td",
-                          "attrs": {"class": "table-actions-cell"},
-                          "children": [
-                            {
-                              "tag": "div",
-                              "attrs": {"class": "table-actions"},
-                              "children": [{"component": "ui/module-activation", "data": {"get": "item.activation"}}]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  }
+        "children": {
+          "tag": "table",
+          "attrs": {"class": "table"},
+          "children": [
+            {
+              "component": "ui/table-head",
+              "data": {
+                "columns": [
+                  {"label": {"t": "modules.module"}},
+                  {"label": {"t": "common.status"}},
+                  {"label": {"t": "modules.dependencies"}},
+                  {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell"}}
                 ]
               }
-            ]
-          }
-        ]
+            },
+            {
+              "tag": "tbody",
+              "children": {
+                "each": {"get": "rows"},
+                "as": "item",
+                "children": {
+                  "tag": "tr",
+                  "children": [
+                    {
+                      "tag": "td",
+                      "children": {
+                        "tag": "div",
+                        "attrs": {"class": "identity-row identity-row-inset"},
+                        "children": [
+                          {"tag": "span", "attrs": {"class": "avatar sm"}, "children": {"icon": "settings"}},
+                          {
+                            "tag": "div",
+                            "attrs": {"class": "table-identity-body"},
+                            "children": [
+                              {"tag": "strong", "attrs": {"class": "table-primary"}, "children": {"get": "item.name"}},
+                              {
+                                "tag": "span",
+                                "attrs": {"class": "table-meta"},
+                                "children": [
+                                  {"get": "item.id"},
+                                  {
+                                    "tag": "span",
+                                    "when": {"get": "item.package_version"},
+                                    "children": [" · v", {"get": "item.package_version"}]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "tag": "td",
+                      "children": [
+                        {
+                          "component": "ui/status-badge",
+                          "data": {"tone": {"get": "item.tone"}, "label": {"get": "item.status_label"}, "text": true}
+                        },
+                        {
+                          "tag": "div",
+                          "attrs": {"class": "table-meta"},
+                          "when": {"get": "item.required"},
+                          "children": {"t": "modules.required"}
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "td",
+                      "children": [
+                        {
+                          "tag": "span",
+                          "attrs": {"class": "table-text"},
+                          "children": {"or": [{"get": "item.dependencies"}, "—"]}
+                        },
+                        {
+                          "tag": "div",
+                          "attrs": {"class": "table-meta"},
+                          "when": {"get": "item.blocked"},
+                          "children": {"t": "modules.needed_by", "values": {"modules": {"get": "item.blocked"}}}
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "td",
+                      "attrs": {"class": "table-actions-cell"},
+                      "children": {
+                        "tag": "div",
+                        "attrs": {"class": "table-actions"},
+                        "children": {"component": "ui/module-activation", "data": {"get": "item.activation"}}
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
       }
     ]
   },
@@ -1597,7 +1534,7 @@
       {
         "tag": "span",
         "attrs": {"hidden": true, "data-help-text": "", "id": {"get": "help_id"}},
-        "children": [{"get": "text"}]
+        "children": {"get": "text"}
       }
     ]
   },
@@ -1635,23 +1572,21 @@
       {
         "tag": "nav",
         "attrs": {"class": "public-workspace-nav", "aria-label": {"get": "title"}},
-        "children": [
-          {
-            "each": {"get": "navigation"},
-            "as": "entry",
-            "children": {
-              "tag": "a",
-              "attrs": {
-                "class": "btn btn-ghost",
-                "href": {"get": "entry.url"},
-                "aria-current": {"if": [{"get": "entry.active"}, "page", null]}
-              },
-              "children": [{"icon": {"get": "entry.icon"}}, {"get": "entry.label"}]
-            }
+        "children": {
+          "each": {"get": "navigation"},
+          "as": "entry",
+          "children": {
+            "tag": "a",
+            "attrs": {
+              "class": "btn btn-ghost",
+              "href": {"get": "entry.url"},
+              "aria-current": {"if": [{"get": "entry.active"}, "page", null]}
+            },
+            "children": [{"icon": {"get": "entry.icon"}}, {"get": "entry.label"}]
           }
-        ]
+        }
       },
-      {"tag": "div", "attrs": {"class": "min-w-0"}, "children": [{"slot": {"get": "content"}}]}
+      {"tag": "div", "attrs": {"class": "min-w-0"}, "children": {"slot": {"get": "content"}}}
     ]
   },
   "ui/cache-services": [
@@ -1668,13 +1603,11 @@
       {
         "tag": "div",
         "attrs": {"class": "cluster"},
-        "children": [
-          {
-            "tag": "h2",
-            "attrs": {"class": "text-base m-0 cluster gap-2"},
-            "children": [{"icon": {"get": "widget.icon"}}, {"get": "widget.title"}]
-          }
-        ]
+        "children": {
+          "tag": "h2",
+          "attrs": {"class": "text-base m-0 cluster gap-2"},
+          "children": [{"icon": {"get": "widget.icon"}}, {"get": "widget.title"}]
+        }
       },
       {
         "component": "ui/dashboard-metrics",
@@ -1685,57 +1618,55 @@
         "tag": "ul",
         "attrs": {"class": "result-list", "data-widget-list": ""},
         "when": {"eq": [{"get": "widget.type"}, "list"]},
-        "children": [
-          {
-            "each": {"get": "widget.data.items"},
-            "as": "entry",
-            "children": {
-              "tag": "li",
-              "attrs": {"class": "identity-row identity-row-compact"},
-              "children": [
-                {
-                  "component": "ui/avatar",
-                  "data": {
-                    "user": {"get": "entry.user"},
-                    "size": "sm",
-                    "alt": "",
-                    "fallback_icon": {"or": [{"get": "entry.icon"}, "file-text"]}
-                  }
-                },
-                {
-                  "tag": "div",
-                  "attrs": {"class": "identity-copy identity-copy-truncate"},
-                  "children": [
-                    {
-                      "tag": "div",
-                      "attrs": {"class": "inline-flex justify-between gap-2 text-sm"},
-                      "children": [
-                        {
-                          "tag": "a",
-                          "attrs": {"href": {"get": "entry.url"}},
-                          "children": [{"tag": "strong", "children": [{"get": "entry.label"}]}]
-                        },
-                        " ",
-                        {
-                          "tag": "small",
-                          "attrs": {"class": "text-muted"},
-                          "when": {"get": "entry.time"},
-                          "children": [{"icon": "clock"}, {"get": "entry.time"}]
-                        }
-                      ]
-                    },
-                    {
-                      "tag": "p",
-                      "attrs": {"class": "m-0"},
-                      "when": {"get": "entry.detail"},
-                      "children": [{"get": "entry.detail"}]
-                    }
-                  ]
+        "children": {
+          "each": {"get": "widget.data.items"},
+          "as": "entry",
+          "children": {
+            "tag": "li",
+            "attrs": {"class": "identity-row identity-row-compact"},
+            "children": [
+              {
+                "component": "ui/avatar",
+                "data": {
+                  "user": {"get": "entry.user"},
+                  "size": "sm",
+                  "alt": "",
+                  "fallback_icon": {"or": [{"get": "entry.icon"}, "file-text"]}
                 }
-              ]
-            }
+              },
+              {
+                "tag": "div",
+                "attrs": {"class": "identity-copy identity-copy-truncate"},
+                "children": [
+                  {
+                    "tag": "div",
+                    "attrs": {"class": "inline-flex justify-between gap-2 text-sm"},
+                    "children": [
+                      {
+                        "tag": "a",
+                        "attrs": {"href": {"get": "entry.url"}},
+                        "children": {"tag": "strong", "children": {"get": "entry.label"}}
+                      },
+                      " ",
+                      {
+                        "tag": "small",
+                        "attrs": {"class": "text-muted"},
+                        "when": {"get": "entry.time"},
+                        "children": [{"icon": "clock"}, {"get": "entry.time"}]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "p",
+                    "attrs": {"class": "m-0"},
+                    "when": {"get": "entry.detail"},
+                    "children": {"get": "entry.detail"}
+                  }
+                ]
+              }
+            ]
           }
-        ]
+        }
       },
       {
         "component": "ui/empty-state",
@@ -1746,16 +1677,14 @@
         "tag": "a",
         "attrs": {"href": {"get": "widget.data.url"}},
         "when": {"eq": [{"get": "widget.type"}, "status"]},
-        "children": [
-          {
-            "component": "ui/notice",
-            "data": {
-              "detail": {"get": "widget.data.detail"},
-              "tone": {"get": "widget.data.tone"},
-              "title": {"get": "widget.data.text"}
-            }
+        "children": {
+          "component": "ui/notice",
+          "data": {
+            "detail": {"get": "widget.data.detail"},
+            "tone": {"get": "widget.data.tone"},
+            "title": {"get": "widget.data.text"}
           }
-        ]
+        }
       },
       {"slot": {"get": "widget.content"}, "when": {"eq": [{"get": "widget.type"}, "custom"]}},
       {
@@ -1792,8 +1721,8 @@
               }
             ]
           },
-          {"tag": "strong", "children": [{"get": "application.value"}]},
-          {"tag": "p", "attrs": {"class": "m-0 text-muted"}, "children": [{"get": "application.description"}]},
+          {"tag": "strong", "children": {"get": "application.value"}},
+          {"tag": "p", "attrs": {"class": "m-0 text-muted"}, "children": {"get": "application.description"}},
           {
             "component": "ui/detail-table",
             "data": {"title": {"get": "application.name"}, "rows": {"get": "application.rows"}}
@@ -1913,7 +1842,7 @@
           {
             "tag": "button",
             "attrs": {"class": "btn btn-secondary sm", "type": "submit"},
-            "children": [{"icon": "refresh"}, {"tag": "span", "children": [{"t": "admin.cache.opcache_reset"}]}]
+            "children": [{"icon": "refresh"}, {"tag": "span", "children": {"t": "admin.cache.opcache_reset"}}]
           }
         ]
       }
@@ -1922,50 +1851,40 @@
   "ui/detail-table": {
     "tag": "div",
     "attrs": {"class": "table-wrap"},
-    "children": [
-      {
-        "tag": "table",
-        "attrs": {"class": "table", "aria-label": {"get": "title"}},
-        "children": [
-          {
-            "tag": "tbody",
+    "children": {
+      "tag": "table",
+      "attrs": {"class": "table", "aria-label": {"get": "title"}},
+      "children": {
+        "tag": "tbody",
+        "children": {
+          "each": {"get": "rows"},
+          "as": "row",
+          "children": {
+            "tag": "tr",
             "children": [
+              {"tag": "th", "attrs": {"scope": "row"}, "children": {"or": [{"get": "row.label"}, {"get": "row.name"}]}},
               {
-                "each": {"get": "rows"},
-                "as": "row",
-                "children": {
-                  "tag": "tr",
-                  "children": [
-                    {
-                      "tag": "th",
-                      "attrs": {"scope": "row"},
-                      "children": [{"or": [{"get": "row.label"}, {"get": "row.name"}]}]
-                    },
-                    {
-                      "tag": "td",
-                      "attrs": {"class": "is-resource-text"},
-                      "children": [
-                        {
-                          "component": "ui/status-badge",
-                          "data": {"label": {"get": "row.value"}, "tone": {"get": "row.tone"}, "text": true},
-                          "when": {"get": "row.badge"}
-                        },
-                        {
-                          "tag": "span",
-                          "attrs": {"get": "row.attributes"},
-                          "when": {"not": {"get": "row.badge"}},
-                          "children": [{"get": "row.value"}]
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "tag": "td",
+                "attrs": {"class": "is-resource-text"},
+                "children": [
+                  {
+                    "component": "ui/status-badge",
+                    "data": {"label": {"get": "row.value"}, "tone": {"get": "row.tone"}, "text": true},
+                    "when": {"get": "row.badge"}
+                  },
+                  {
+                    "tag": "span",
+                    "attrs": {"get": "row.attributes"},
+                    "when": {"not": {"get": "row.badge"}},
+                    "children": {"get": "row.value"}
+                  }
+                ]
               }
             ]
           }
-        ]
+        }
       }
-    ]
+    }
   },
   "ui/dashboard-metrics": {
     "tag": "div",
@@ -2032,9 +1951,7 @@
       ": ",
       {
         "tag": "strong",
-        "children": [
-          {"if": [{"get": "metric.display_value"}, {"get": "metric.display_value"}, {"get": "metric.value"}]}
-        ]
+        "children": {"if": [{"get": "metric.display_value"}, {"get": "metric.display_value"}, {"get": "metric.value"}]}
       }
     ]
   },

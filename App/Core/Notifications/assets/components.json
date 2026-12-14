@@ -3,13 +3,13 @@
     "tag": "span",
     "attrs": {"class": "identity-copy"},
     "children": [
-      {"tag": "strong", "children": [{"or": [{"get": "item.message"}, {"t": "notifications.messages.generic"}]}]},
-      {"tag": "span", "when": {"get": "item.excerpt"}, "children": [{"get": "item.excerpt"}]},
+      {"tag": "strong", "children": {"or": [{"get": "item.message"}, {"t": "notifications.messages.generic"}]}},
+      {"tag": "span", "when": {"get": "item.excerpt"}, "children": {"get": "item.excerpt"}},
       {
         "tag": "time",
         "attrs": {"datetime": {"get": "item.created_at"}},
         "when": {"get": "item.created_at"},
-        "children": [{"date": {"get": "item.created_at"}}]
+        "children": {"date": {"get": "item.created_at"}}
       }
     ]
   },
@@ -27,20 +27,8 @@
       {"tag": "input", "attrs": {"type": "hidden", "name": "id", "value": {"get": "item.id"}}},
       {
         "tag": "button",
-        "attrs": {
-          "class": {
-            "concat": ["btn btn-ghost btn-icon sm", {"if": [{"eq": [{"get": "method"}, "DELETE"]}, " text-danger", ""]}]
-          },
-          "type": "submit",
-          "aria-label": {
-            "if": [
-              {"eq": [{"get": "method"}, "DELETE"]},
-              {"t": "notifications.delete"},
-              {"t": "notifications.mark_read"}
-            ]
-          }
-        },
-        "children": [{"icon": {"if": [{"eq": [{"get": "method"}, "DELETE"]}, "trash", "check"]}}]
+        "attrs": {"class": {"get": "class"}, "type": "submit", "aria-label": {"get": "label"}},
+        "children": {"icon": {"get": "icon"}}
       }
     ]
   },
@@ -58,10 +46,25 @@
         "children": [
           {
             "component": "notifications/action",
-            "data": {"item": {"get": "item"}, "method": "PATCH"},
+            "data": {
+              "item": {"get": "item"},
+              "method": "PATCH",
+              "label": {"t": "notifications.mark_read"},
+              "icon": "check",
+              "class": "btn btn-ghost btn-icon sm"
+            },
             "when": {"get": "item.unread"}
           },
-          {"component": "notifications/action", "data": {"item": {"get": "item"}, "method": "DELETE"}}
+          {
+            "component": "notifications/action",
+            "data": {
+              "item": {"get": "item"},
+              "method": "DELETE",
+              "label": {"t": "notifications.delete"},
+              "icon": "trash",
+              "class": "btn btn-ghost btn-icon sm text-danger"
+            }
+          }
         ]
       }
     ]
@@ -97,71 +100,69 @@
   "notifications/page": {
     "tag": "div",
     "attrs": {"id": "notifications-view"},
-    "children": [
-      {
-        "tag": "section",
-        "attrs": {"class": "stack stack-gap-14"},
-        "children": [
-          {
-            "tag": "div",
-            "attrs": {"class": "card-header cluster justify-between"},
-            "children": [
-              {
-                "tag": "h1",
-                "attrs": {"class": "notification-heading text-lg m-0 cluster gap-2 min-w-0"},
-                "children": [{"icon": "bell"}, " ", {"t": "notifications.title"}]
-              },
-              {
-                "tag": "form",
-                "attrs": {
-                  "method": "post",
-                  "action": "/api/notifications",
-                  "data-api-method": "PATCH",
-                  "data-ajax-form": "",
-                  "data-ajax-target": "#notifications-view",
-                  "hidden": {"not": {"get": "has_unread"}}
-                },
-                "children": [
-                  {"csrf": true},
-                  {"tag": "input", "attrs": {"type": "hidden", "name": "read", "value": "1"}},
-                  {
-                    "tag": "button",
-                    "attrs": {"class": "btn btn-secondary sm", "type": "submit"},
-                    "children": [
-                      {"icon": "check"},
-                      " ",
-                      {"tag": "span", "children": [{"t": "notifications.mark_all_read"}]}
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "div",
-            "attrs": {"id": "notifications-list"},
-            "children": [{"component": "notifications/items", "data": {"items": {"get": "items"}, "preview": false}}]
-          },
-          {
-            "component": "ui/load-more",
-            "data": {
-              "attributes": {"class": "load-more", "data-notification-more": ""},
-              "button_attributes": {
-                "class": "btn btn-secondary",
-                "type": "button",
-                "data-ajax": "",
-                "data-url": {"get": "next_url"},
-                "data-method": "GET",
-                "data-ajax-target": "#notifications-list"
-              },
-              "label": {"t": "notifications.load_more"},
-              "loading_label": {"t": "notifications.loading"}
+    "children": {
+      "tag": "section",
+      "attrs": {"class": "stack stack-gap-14"},
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {"class": "card-header cluster justify-between"},
+          "children": [
+            {
+              "tag": "h1",
+              "attrs": {"class": "notification-heading text-lg m-0 cluster gap-2 min-w-0"},
+              "children": [{"icon": "bell"}, " ", {"t": "notifications.title"}]
             },
-            "when": {"get": "next_url"}
-          }
-        ]
-      }
-    ]
+            {
+              "tag": "form",
+              "attrs": {
+                "method": "post",
+                "action": "/api/notifications",
+                "data-api-method": "PATCH",
+                "data-ajax-form": "",
+                "data-ajax-target": "#notifications-view",
+                "hidden": {"not": {"get": "has_unread"}}
+              },
+              "children": [
+                {"csrf": true},
+                {"tag": "input", "attrs": {"type": "hidden", "name": "read", "value": "1"}},
+                {
+                  "tag": "button",
+                  "attrs": {"class": "btn btn-secondary sm", "type": "submit"},
+                  "children": [
+                    {"icon": "check"},
+                    " ",
+                    {"tag": "span", "children": {"t": "notifications.mark_all_read"}}
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "attrs": {"id": "notifications-list"},
+          "children": {"component": "notifications/items", "data": {"items": {"get": "items"}, "preview": false}}
+        },
+        {
+          "component": "ui/load-more",
+          "data": {
+            "attributes": {"class": "load-more", "data-notification-more": ""},
+            "button_attributes": {
+              "class": "btn btn-secondary",
+              "type": "button",
+              "data-ajax": "",
+              "data-url": {"get": "next_url"},
+              "data-method": "GET",
+              "data-ajax-target": "#notifications-list"
+            },
+            "label": {"t": "notifications.load_more"},
+            "loading_label": {"t": "notifications.loading"}
+          },
+          "when": {"get": "next_url"}
+        }
+      ]
+    }
   },
   "notifications/menu": {
     "tag": "div",
@@ -189,7 +190,7 @@
           {
             "tag": "span",
             "attrs": {"class": "nav-badge", "data-notification-count": "", "hidden": {"not": {"get": "has_unread"}}},
-            "children": [{"get": "badge"}]
+            "children": {"get": "badge"}
           }
         ]
       },
@@ -207,11 +208,7 @@
             "tag": "div",
             "attrs": {"class": "notification-preview-header"},
             "children": [
-              {
-                "tag": "strong",
-                "attrs": {"id": "notification-preview-title"},
-                "children": [{"t": "notifications.title"}]
-              },
+              {"tag": "strong", "attrs": {"id": "notification-preview-title"}, "children": {"t": "notifications.title"}},
               {
                 "tag": "span",
                 "attrs": {
@@ -219,19 +216,19 @@
                   "data-notification-menu-count": "",
                   "hidden": {"not": {"get": "has_unread"}}
                 },
-                "children": [{"get": "badge"}]
+                "children": {"get": "badge"}
               }
             ]
           },
           {
             "tag": "div",
             "attrs": {"class": "notification-preview-list", "data-notification-list": ""},
-            "children": [{"component": "notifications/items", "data": {"items": {"get": "items"}, "preview": true}}]
+            "children": {"component": "notifications/items", "data": {"items": {"get": "items"}, "preview": true}}
           },
           {
             "tag": "a",
             "attrs": {"class": "btn btn-ghost notification-preview-more", "href": "/notifications"},
-            "children": [{"icon": "bell"}, " ", {"tag": "span", "children": [{"t": "notifications.more"}]}]
+            "children": [{"icon": "bell"}, " ", {"tag": "span", "children": {"t": "notifications.more"}}]
           }
         ]
       }

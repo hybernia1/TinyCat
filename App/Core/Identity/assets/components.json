@@ -140,7 +140,7 @@
         },
         "when": {"not": {"get": "create"}},
         "children": [
-          {"tag": "span", "attrs": {"class": "label"}, "children": [{"t": "account.avatar"}]},
+          {"tag": "span", "attrs": {"class": "label"}, "children": {"t": "account.avatar"}},
           {"component": "users/avatar-control", "data": {"user": {"get": "user"}}}
         ]
       }
@@ -150,74 +150,68 @@
     "tag": "tr",
     "attrs": {"class": {"if": [{"eq": [{"get": "user.status"}, "active"]}, null, "table-row-inactive"]}},
     "children": [
-      {"tag": "td", "children": [{"component": "users/identity-row", "data": {"user": {"get": "user"}}}]},
+      {"tag": "td", "children": {"component": "users/identity-row", "data": {"user": {"get": "user"}}}},
       {
         "tag": "td",
-        "children": [
-          {
-            "lookup": {"get": "user.role"},
-            "cases": {
-              "admin": {"t": "users.roles.admin"},
-              "user": {"t": "users.roles.user"},
-              "bot": {"t": "users.roles.bot"}
-            }
+        "children": {
+          "lookup": {"get": "user.role"},
+          "cases": {
+            "admin": {"t": "users.roles.admin"},
+            "user": {"t": "users.roles.user"},
+            "bot": {"t": "users.roles.bot"}
           }
-        ]
+        }
       },
       {
         "tag": "td",
-        "children": [
-          {
-            "tag": "time",
-            "attrs": {"class": "table-meta", "datetime": {"get": "user.updated_at"}},
-            "children": [{"date": {"get": "user.updated_at"}}]
-          }
-        ]
+        "children": {
+          "tag": "time",
+          "attrs": {"class": "table-meta", "datetime": {"get": "user.updated_at"}},
+          "children": {"date": {"get": "user.updated_at"}}
+        }
       },
       {
         "tag": "td",
         "attrs": {"class": "table-actions-cell"},
-        "children": [
-          {
-            "tag": "div",
-            "attrs": {"class": "table-actions"},
-            "children": [
-              {
-                "component": "ui/modal-trigger",
-                "data": {
-                  "class": "btn sm btn-ghost btn-icon",
-                  "modal": {"concat": ["user-edit-", {"get": "user.id"}]},
-                  "url": {"concat": ["/api/users/", {"get": "user.id"}, "/management?panel=administration"]},
-                  "label": {"t": "users.edit_user", "values": {"username": {"get": "user.username"}}},
-                  "icon": "edit",
-                  "icon_only": true
-                }
-              },
-              {
-                "component": "ui/activation-action",
-                "data": {
-                  "active": {"eq": [{"get": "user.status"}, "active"]},
-                  "url": {"concat": ["/api/users/", {"get": "user.id"}, "/activation"]},
-                  "target": "#users-list"
-                },
-                "when": {"not": {"get": "user.protected"}}
-              },
-              {
-                "component": "ui/api-action",
-                "data": {
-                  "url": {"concat": ["/api/users/", {"get": "user.id"}]},
-                  "method": "DELETE",
-                  "target": "#users-list",
-                  "confirm": {"t": "users.delete_confirm", "values": {"username": {"get": "user.username"}}},
-                  "label": {"t": "common.delete"},
-                  "icon": "trash",
-                  "button_class": "btn sm btn-ghost btn-icon text-danger"
-                },
-                "when": {"get": "user.can_delete"}
+        "children": {
+          "tag": "div",
+          "attrs": {"class": "table-actions"},
+          "children": [
+            {
+              "component": "ui/modal-trigger",
+              "data": {
+                "class": "btn sm btn-ghost btn-icon",
+                "modal": {"concat": ["user-edit-", {"get": "user.id"}]},
+                "url": {"concat": ["/api/users/", {"get": "user.id"}, "/management?panel=administration"]},
+                "label": {"t": "users.edit_user", "values": {"username": {"get": "user.username"}}},
+                "icon": "edit",
+                "icon_only": true
               }
-            ]
-          }
-        ]
+            },
+            {
+              "component": "ui/activation-action",
+              "data": {
+                "active": {"eq": [{"get": "user.status"}, "active"]},
+                "url": {"concat": ["/api/users/", {"get": "user.id"}, "/activation"]},
+                "target": "#users-list"
+              },
+              "when": {"not": {"get": "user.protected"}}
+            },
+            {
+              "component": "ui/api-action",
+              "data": {
+                "url": {"concat": ["/api/users/", {"get": "user.id"}]},
+                "method": "DELETE",
+                "target": "#users-list",
+                "confirm": {"t": "users.delete_confirm", "values": {"username": {"get": "user.username"}}},
+                "label": {"t": "common.delete"},
+                "icon": "trash",
+                "button_class": "btn sm btn-ghost btn-icon text-danger"
+              },
+              "when": {"get": "user.can_delete"}
+            }
+          ]
+        }
       }
     ]
   },
@@ -250,42 +244,38 @@
       {
         "tag": "div",
         "attrs": {"class": "table-wrap"},
-        "children": [
-          {
-            "tag": "table",
-            "attrs": {"class": "table"},
-            "children": [
-              {
-                "component": "ui/table-head",
-                "data": {
-                  "columns": [
-                    {"label": {"t": "users.table_user"}, "order": {"get": "sorting.username"}},
-                    {"label": {"t": "common.role"}, "order": {"get": "sorting.role"}},
-                    {"label": {"t": "common.updated"}, "order": {"get": "sorting.updated_at"}},
-                    {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell", "scope": "col"}}
-                  ]
-                }
-              },
-              {
-                "tag": "tbody",
-                "children": [
-                  {
-                    "each": {"get": "items"},
-                    "as": "user",
-                    "children": [{"component": "users/admin-row", "data": {"user": {"get": "user"}}}]
-                  },
-                  {
-                    "tag": "tr",
-                    "when": {"not": {"get": "items"}},
-                    "children": [
-                      {"tag": "td", "attrs": {"colspan": "4"}, "children": [{"component": "ui/empty-state"}]}
-                    ]
-                  }
+        "children": {
+          "tag": "table",
+          "attrs": {"class": "table"},
+          "children": [
+            {
+              "component": "ui/table-head",
+              "data": {
+                "columns": [
+                  {"label": {"t": "users.table_user"}, "order": {"get": "sorting.username"}},
+                  {"label": {"t": "common.role"}, "order": {"get": "sorting.role"}},
+                  {"label": {"t": "common.updated"}, "order": {"get": "sorting.updated_at"}},
+                  {"label": {"t": "common.actions"}, "attributes": {"class": "table-actions-cell", "scope": "col"}}
                 ]
               }
-            ]
-          }
-        ]
+            },
+            {
+              "tag": "tbody",
+              "children": [
+                {
+                  "each": {"get": "items"},
+                  "as": "user",
+                  "children": {"component": "users/admin-row", "data": {"user": {"get": "user"}}}
+                },
+                {
+                  "tag": "tr",
+                  "when": {"not": {"get": "items"}},
+                  "children": {"tag": "td", "attrs": {"colspan": "4"}, "children": {"component": "ui/empty-state"}}
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         "component": "ui/pagination",
@@ -369,13 +359,11 @@
           {"tag": "input", "attrs": {"type": "checkbox", "name": "platform_terms", "value": "1", "required": true}},
           {
             "tag": "span",
-            "children": [
-              {
-                "tag": "a",
-                "attrs": {"href": "/privacy", "target": "_blank", "rel": "privacy-policy"},
-                "children": [{"t": "auth.platform_terms_agree"}]
-              }
-            ]
+            "children": {
+              "tag": "a",
+              "attrs": {"href": "/privacy", "target": "_blank", "rel": "privacy-policy"},
+              "children": {"t": "auth.platform_terms_agree"}
+            }
           }
         ]
       },
@@ -400,14 +388,14 @@
         "when": {"not": {"get": "register"}},
         "children": [
           {"tag": "input", "attrs": {"type": "checkbox", "name": "remember", "value": "1"}},
-          {"tag": "span", "children": [{"t": "auth.remember_me"}]}
+          {"tag": "span", "children": {"t": "auth.remember_me"}}
         ]
       },
       {"component": "ui/captcha", "data": {"config": {"get": "captcha"}}},
       {
         "tag": "button",
         "attrs": {"class": "btn btn-primary", "type": "submit"},
-        "children": [{"if": [{"get": "register"}, {"t": "common.register"}, {"t": "common.login"}]}]
+        "children": {"if": [{"get": "register"}, {"t": "common.register"}, {"t": "common.login"}]}
       }
     ]
   },
@@ -423,25 +411,23 @@
       {
         "tag": "h1",
         "attrs": {"class": "text-xl m-0", "data-auth-heading": ""},
-        "children": [
-          {
-            "lookup": {"get": "mode"},
-            "cases": {
-              "register": {"t": "auth.register_title"},
-              "recovery": {"t": "auth.recovery_title"},
-              "reset": {"t": "auth.recovery_title"}
-            },
-            "default": {"t": "auth.login_title"}
-          }
-        ]
+        "children": {
+          "lookup": {"get": "mode"},
+          "cases": {
+            "register": {"t": "auth.register_title"},
+            "recovery": {"t": "auth.recovery_title"},
+            "reset": {"t": "auth.recovery_title"}
+          },
+          "default": {"t": "auth.login_title"}
+        }
       },
       {
         "tag": "p",
         "attrs": {"class": "text-muted m-0"},
         "when": {"or": [{"eq": [{"get": "mode"}, "recovery"]}, {"eq": [{"get": "mode"}, "reset"]}]},
-        "children": [
-          {"if": [{"eq": [{"get": "mode"}, "reset"]}, {"t": "auth.recovery_reset_intro"}, {"t": "auth.recovery_intro"}]}
-        ]
+        "children": {
+          "if": [{"eq": [{"get": "mode"}, "reset"]}, {"t": "auth.recovery_reset_intro"}, {"t": "auth.recovery_intro"}]
+        }
       },
       {"component": "ui/notice", "data": {"tone": "danger", "label": {"get": "error"}}, "when": {"get": "error"}},
       {"component": "ui/notice", "data": {"tone": "success", "label": {"get": "message"}}, "when": {"get": "message"}},
@@ -489,9 +475,7 @@
               "data-modal-url": {"if": [{"get": "modal"}, {"get": "switch_modal_url"}, null]}
             },
             "when": {"or": [{"not": {"eq": [{"get": "mode"}, "login"]}}, {"get": "registration_enabled"}]},
-            "children": [
-              {"if": [{"eq": [{"get": "mode"}, "login"]}, {"t": "auth.register_link"}, {"t": "common.login"}]}
-            ]
+            "children": {"if": [{"eq": [{"get": "mode"}, "login"]}, {"t": "auth.register_link"}, {"t": "common.login"}]}
           },
           {
             "tag": "a",
@@ -501,7 +485,7 @@
               "data-modal-url": {"if": [{"get": "modal"}, {"get": "recovery_modal_url"}, null]}
             },
             "when": {"eq": [{"get": "mode"}, "login"]},
-            "children": [{"t": "auth.recovery_link"}]
+            "children": {"t": "auth.recovery_link"}
           }
         ]
       }
@@ -586,7 +570,7 @@
       "title": {"t": "account.avatar_edit"},
       "aria-label": {"t": "account.avatar_edit"}
     },
-    "children": [{"component": "ui/avatar-content", "data": {"user": {"get": "user"}, "alt": {"get": "user.username"}}}]
+    "children": {"component": "ui/avatar-content", "data": {"user": {"get": "user"}, "alt": {"get": "user.username"}}}
   },
   "users/logout-page": {
     "tag": "article",
@@ -595,19 +579,17 @@
       {
         "tag": "div",
         "attrs": {"class": "card-header"},
-        "children": [
-          {
-            "tag": "h1",
-            "attrs": {"class": "text-lg m-0 cluster gap-2"},
-            "children": [{"icon": "logout"}, " ", {"t": "auth.logout_title"}]
-          }
-        ]
+        "children": {
+          "tag": "h1",
+          "attrs": {"class": "text-lg m-0 cluster gap-2"},
+          "children": [{"icon": "logout"}, " ", {"t": "auth.logout_title"}]
+        }
       },
       {
         "tag": "div",
         "attrs": {"class": "card-body stack"},
         "children": [
-          {"tag": "p", "attrs": {"class": "text-muted mb-0"}, "children": [{"t": "auth.logout_intro"}]},
+          {"tag": "p", "attrs": {"class": "text-muted mb-0"}, "children": {"t": "auth.logout_intro"}},
           {
             "tag": "form",
             "attrs": {
@@ -627,7 +609,7 @@
               {
                 "tag": "button",
                 "attrs": {"type": "submit", "class": "btn btn-danger"},
-                "children": [{"icon": "logout"}, " ", {"tag": "span", "children": [{"t": "common.logout"}]}]
+                "children": [{"icon": "logout"}, " ", {"tag": "span", "children": {"t": "common.logout"}}]
               }
             ]
           }
@@ -638,53 +620,49 @@
   "users/account-home": {
     "tag": "section",
     "attrs": {"class": "max-w-auth-sm mx-auto"},
-    "children": [
-      {
-        "tag": "article",
-        "attrs": {"class": "card"},
-        "children": [
-          {
-            "tag": "div",
-            "attrs": {"class": "card-header"},
-            "children": [
-              {
-                "tag": "h1",
-                "attrs": {"class": "text-lg m-0 cluster gap-2"},
-                "children": [{"icon": "user"}, " ", {"t": "account.title"}]
-              }
-            ]
-          },
-          {
-            "tag": "div",
-            "attrs": {"class": "card-body stack"},
-            "children": [
-              {"tag": "p", "attrs": {"class": "m-0"}, "children": [{"concat": ["@", {"get": "user.username"}]}]},
-              {
-                "tag": "div",
-                "attrs": {"class": "cluster gap-2"},
-                "children": [
-                  {
-                    "component": "ui/modal-trigger",
-                    "data": {
-                      "modal": {"get": "account_modal"},
-                      "label": {"t": "account.profile_settings"},
-                      "icon": "settings",
-                      "url": {"get": "account_url"},
-                      "class": "btn btn-primary sm"
-                    }
-                  },
-                  {
-                    "tag": "a",
-                    "attrs": {"href": {"get": "logout_url"}, "class": "btn btn-secondary"},
-                    "children": [{"icon": "logout"}, " ", {"t": "common.logout"}]
-                  }
-                ]
-              }
-            ]
+    "children": {
+      "tag": "article",
+      "attrs": {"class": "card"},
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {"class": "card-header"},
+          "children": {
+            "tag": "h1",
+            "attrs": {"class": "text-lg m-0 cluster gap-2"},
+            "children": [{"icon": "user"}, " ", {"t": "account.title"}]
           }
-        ]
-      }
-    ]
+        },
+        {
+          "tag": "div",
+          "attrs": {"class": "card-body stack"},
+          "children": [
+            {"tag": "p", "attrs": {"class": "m-0"}, "children": {"concat": ["@", {"get": "user.username"}]}},
+            {
+              "tag": "div",
+              "attrs": {"class": "cluster gap-2"},
+              "children": [
+                {
+                  "component": "ui/modal-trigger",
+                  "data": {
+                    "modal": {"get": "account_modal"},
+                    "label": {"t": "account.profile_settings"},
+                    "icon": "settings",
+                    "url": {"get": "account_url"},
+                    "class": "btn btn-primary sm"
+                  }
+                },
+                {
+                  "tag": "a",
+                  "attrs": {"href": {"get": "logout_url"}, "class": "btn btn-secondary"},
+                  "children": [{"icon": "logout"}, " ", {"t": "common.logout"}]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   },
   "users/account-form": {
     "tag": "form",
@@ -695,64 +673,62 @@
       "data-editor-icon": "user",
       "data-original-locale": {"get": "original_locale"}
     },
-    "children": [
-      {
-        "tag": "div",
-        "attrs": {"class": "grid sm:grid-2"},
-        "children": [
-          {
-            "component": "ui/field",
-            "data": {
-              "label": {"t": "common.username"},
-              "attributes": {
-                "class": "input",
-                "name": "username",
-                "type": "text",
-                "value": {"get": "user.username"},
-                "disabled": true
-              }
-            }
-          },
-          {
-            "component": "ui/select",
-            "data": {
-              "label": {"t": "common.language"},
-              "value": {"get": "user.locale"},
-              "choices": {"get": "languages"},
-              "attributes": {"class": "select", "name": "locale"}
-            }
-          },
-          {
-            "component": "ui/select",
-            "data": {
-              "label": {"t": "account.theme"},
-              "value": {"get": "user.theme"},
-              "choices": {
-                "system": {"t": "account.theme_system"},
-                "light": {"t": "account.theme_light"},
-                "dark": {"t": "account.theme_dark"}
-              },
-              "attributes": {"class": "select", "name": "theme"}
-            }
-          },
-          {
-            "component": "ui/field",
-            "data": {
-              "label": {"t": "account.bio"},
-              "attributes": {
-                "class": "textarea",
-                "name": "bio",
-                "data-max-length": {"get": "options.bio_max_length"},
-                "rows": "6"
-              },
-              "textarea": true,
-              "value": {"get": "user.bio"},
-              "field_class": "field grid-span-full"
+    "children": {
+      "tag": "div",
+      "attrs": {"class": "grid sm:grid-2"},
+      "children": [
+        {
+          "component": "ui/field",
+          "data": {
+            "label": {"t": "common.username"},
+            "attributes": {
+              "class": "input",
+              "name": "username",
+              "type": "text",
+              "value": {"get": "user.username"},
+              "disabled": true
             }
           }
-        ]
-      }
-    ]
+        },
+        {
+          "component": "ui/select",
+          "data": {
+            "label": {"t": "common.language"},
+            "value": {"get": "user.locale"},
+            "choices": {"get": "languages"},
+            "attributes": {"class": "select", "name": "locale"}
+          }
+        },
+        {
+          "component": "ui/select",
+          "data": {
+            "label": {"t": "account.theme"},
+            "value": {"get": "user.theme"},
+            "choices": {
+              "system": {"t": "account.theme_system"},
+              "light": {"t": "account.theme_light"},
+              "dark": {"t": "account.theme_dark"}
+            },
+            "attributes": {"class": "select", "name": "theme"}
+          }
+        },
+        {
+          "component": "ui/field",
+          "data": {
+            "label": {"t": "account.bio"},
+            "attributes": {
+              "class": "textarea",
+              "name": "bio",
+              "data-max-length": {"get": "options.bio_max_length"},
+              "rows": "6"
+            },
+            "textarea": true,
+            "value": {"get": "user.bio"},
+            "field_class": "field grid-span-full"
+          }
+        }
+      ]
+    }
   },
   "users/email-form": {
     "tag": "form",
@@ -808,7 +784,7 @@
               "checked": {"not": {"not": {"get": "user.email_notifications"}}}
             }
           },
-          {"tag": "span", "children": [{"t": "account.email_notifications"}]}
+          {"tag": "span", "children": {"t": "account.email_notifications"}}
         ]
       }
     ]
@@ -872,27 +848,25 @@
   },
   "users/account-editor": {
     "tag": "div",
-    "children": [
-      {
-        "tag": "div",
-        "attrs": {"data-editor-sections": ""},
-        "children": [
-          {"slot": {"get": "account_form"}},
-          {"slot": {"get": "email_form"}},
-          {"slot": {"get": "password_form"}, "when": {"get": "has_password"}},
-          {
-            "tag": "div",
-            "attrs": {
-              "data-editor-section": "avatar",
-              "data-editor-label": "account.avatar",
-              "data-editor-icon": "user",
-              "data-editor-editable": "false"
-            },
-            "children": [{"component": "users/avatar-control", "data": {"user": {"get": "user"}}}]
-          }
-        ]
-      }
-    ]
+    "children": {
+      "tag": "div",
+      "attrs": {"data-editor-sections": ""},
+      "children": [
+        {"slot": {"get": "account_form"}},
+        {"slot": {"get": "email_form"}},
+        {"slot": {"get": "password_form"}, "when": {"get": "has_password"}},
+        {
+          "tag": "div",
+          "attrs": {
+            "data-editor-section": "avatar",
+            "data-editor-label": "account.avatar",
+            "data-editor-icon": "user",
+            "data-editor-editable": "false"
+          },
+          "children": {"component": "users/avatar-control", "data": {"user": {"get": "user"}}}
+        }
+      ]
+    }
   },
   "users/avatar-upload": {
     "tag": "form",
@@ -901,82 +875,78 @@
       "data-modal-close-on-success": "true",
       "enctype": "multipart/form-data"
     },
-    "children": [
-      {
-        "tag": "div",
-        "attrs": {"class": "avatar-upload", "data-avatar-upload": ""},
-        "children": [
-          {
+    "children": {
+      "tag": "div",
+      "attrs": {"class": "avatar-upload", "data-avatar-upload": ""},
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {"class": "avatar-editor-preview cluster gap-1"},
+          "children": {
             "tag": "div",
-            "attrs": {"class": "avatar-editor-preview cluster gap-1"},
+            "attrs": {"class": "avatar xl avatar-upload-preview", "aria-label": {"t": "account.avatar_preview"}},
             "children": [
               {
-                "tag": "div",
-                "attrs": {"class": "avatar xl avatar-upload-preview", "aria-label": {"t": "account.avatar_preview"}},
-                "children": [
-                  {
-                    "tag": "img",
-                    "attrs": {
-                      "src": {"if": [{"get": "user.avatar_url"}, {"get": "user.avatar_url"}, null]},
-                      "alt": {"get": "user.username"},
-                      "data-avatar-upload-preview": "",
-                      "hidden": {"not": {"get": "user.avatar_url"}}
-                    }
-                  },
-                  {
-                    "tag": "span",
-                    "attrs": {
-                      "class": "avatar-fallback avatar-upload-empty",
-                      "data-avatar-upload-empty": "",
-                      "hidden": {"not": {"not": {"get": "user.avatar_url"}}}
-                    },
-                    "children": [{"icon": "user"}]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "tag": "div",
-            "attrs": {"class": "avatar-editor-controls"},
-            "children": [
-              {
-                "tag": "small",
+                "tag": "img",
                 "attrs": {
-                  "class": "avatar-upload-empty-note",
-                  "data-avatar-upload-empty-note": "",
+                  "src": {"if": [{"get": "user.avatar_url"}, {"get": "user.avatar_url"}, null]},
+                  "alt": {"get": "user.username"},
+                  "data-avatar-upload-preview": "",
+                  "hidden": {"not": {"get": "user.avatar_url"}}
+                }
+              },
+              {
+                "tag": "span",
+                "attrs": {
+                  "class": "avatar-fallback avatar-upload-empty",
+                  "data-avatar-upload-empty": "",
                   "hidden": {"not": {"not": {"get": "user.avatar_url"}}}
                 },
-                "children": [{"t": "account.avatar_upload_empty"}]
-              },
-              {
-                "tag": "label",
-                "attrs": {"class": "avatar-upload-drop"},
-                "children": [
-                  {
-                    "tag": "input",
-                    "attrs": {
-                      "class": "sr-only",
-                      "type": "file",
-                      "name": "avatar",
-                      "required": true,
-                      "accept": "image/jpeg,image/png,image/webp",
-                      "aria-label": {"t": "account.avatar_upload_label"},
-                      "data-avatar-upload-input": "",
-                      "data-client-image-max-dimension": "400",
-                      "data-client-image-max-bytes": "26214400"
-                    }
-                  },
-                  {"icon": "upload"},
-                  {"tag": "span", "children": [{"t": "account.avatar_upload_label"}]}
-                ]
-              },
-              {"tag": "small", "attrs": {"class": "text-muted"}, "children": ["JPG, PNG, WebP"]}
+                "children": {"icon": "user"}
+              }
             ]
           }
-        ]
-      }
-    ]
+        },
+        {
+          "tag": "div",
+          "attrs": {"class": "avatar-editor-controls"},
+          "children": [
+            {
+              "tag": "small",
+              "attrs": {
+                "class": "avatar-upload-empty-note",
+                "data-avatar-upload-empty-note": "",
+                "hidden": {"not": {"not": {"get": "user.avatar_url"}}}
+              },
+              "children": {"t": "account.avatar_upload_empty"}
+            },
+            {
+              "tag": "label",
+              "attrs": {"class": "avatar-upload-drop"},
+              "children": [
+                {
+                  "tag": "input",
+                  "attrs": {
+                    "class": "sr-only",
+                    "type": "file",
+                    "name": "avatar",
+                    "required": true,
+                    "accept": "image/jpeg,image/png,image/webp",
+                    "aria-label": {"t": "account.avatar_upload_label"},
+                    "data-avatar-upload-input": "",
+                    "data-client-image-max-dimension": "400",
+                    "data-client-image-max-bytes": "26214400"
+                  }
+                },
+                {"icon": "upload"},
+                {"tag": "span", "children": {"t": "account.avatar_upload_label"}}
+              ]
+            },
+            {"tag": "small", "attrs": {"class": "text-muted"}, "children": ["JPG, PNG, WebP"]}
+          ]
+        }
+      ]
+    }
   },
   "users/avatar-remove": {
     "tag": "form",
@@ -986,13 +956,11 @@
       "data-confirm-title": {"t": "account.remove_avatar_title"},
       "data-confirm-variant": "danger"
     },
-    "children": [
-      {
-        "tag": "button",
-        "attrs": {"type": "submit", "class": "btn avatar-editor-remove"},
-        "children": [{"icon": "trash"}, {"tag": "span", "children": [{"t": "common.delete"}]}]
-      }
-    ]
+    "children": {
+      "tag": "button",
+      "attrs": {"type": "submit", "class": "btn avatar-editor-remove"},
+      "children": [{"icon": "trash"}, {"tag": "span", "children": {"t": "common.delete"}}]
+    }
   },
   "users/avatar-save": {
     "tag": "button",
@@ -1003,7 +971,7 @@
       "data-avatar-save": "",
       "disabled": true
     },
-    "children": [{"t": "account.save_avatar"}]
+    "children": {"t": "account.save_avatar"}
   },
   "users/avatar-actions": {
     "component": "ui/editor-actions",
@@ -1031,7 +999,7 @@
       {
         "tag": "button",
         "attrs": {"type": "submit", "class": "btn btn-primary"},
-        "children": [{"if": [{"get": "create"}, {"t": "common.create"}, {"t": "common.save"}]}]
+        "children": {"if": [{"get": "create"}, {"t": "common.create"}, {"t": "common.save"}]}
       }
     ]
   },
@@ -1047,7 +1015,7 @@
           "title": {"get": "displayName"}
         },
         "children": [
-          {"tag": "span", "attrs": {"class": "avatar sm"}, "children": [{"slot": {"get": "avatar"}}]},
+          {"tag": "span", "attrs": {"class": "avatar sm"}, "children": {"slot": {"get": "avatar"}}},
           {
             "tag": "span",
             "attrs": {"class": "nav-badge", "aria-hidden": "true"},
@@ -1058,7 +1026,7 @@
             "tag": "span",
             "attrs": {"class": "sr-only"},
             "when": {"get": "profileNeedsEmail"},
-            "children": [{"t": "account.email_missing_title"}]
+            "children": {"t": "account.email_missing_title"}
           }
         ]
       },
@@ -1066,18 +1034,18 @@
         "tag": "div",
         "attrs": {"class": "popover-panel user-menu-popover"},
         "children": [
-          {"tag": "strong", "attrs": {"class": "user-menu-identity"}, "children": [{"get": "displayName"}]},
+          {"tag": "strong", "attrs": {"class": "user-menu-identity"}, "children": {"get": "displayName"}},
           {
             "tag": "a",
             "attrs": {"class": "context-menu-action", "href": "/admin", "data-popover-close": ""},
             "when": {"get": "viewerIsAdmin"},
-            "children": [{"icon": "dashboard"}, " ", {"tag": "span", "children": [{"t": "common.admin"}]}]
+            "children": [{"icon": "dashboard"}, " ", {"tag": "span", "children": {"t": "common.admin"}}]
           },
           {
             "tag": "a",
             "attrs": {"class": "context-menu-action", "href": {"get": "profileUrl"}, "data-popover-close": ""},
             "when": {"get": "profileUrl"},
-            "children": [{"icon": "user"}, " ", {"tag": "span", "children": [{"t": "account.public_profile"}]}]
+            "children": [{"icon": "user"}, " ", {"tag": "span", "children": {"t": "account.public_profile"}}]
           },
           {
             "tag": "a",
@@ -1088,53 +1056,51 @@
               "data-modal-url": {"get": "editModalUrl"},
               "data-popover-close": ""
             },
-            "children": [{"icon": "settings"}, " ", {"tag": "span", "children": [{"t": "settings.title"}]}]
+            "children": [{"icon": "settings"}, " ", {"tag": "span", "children": {"t": "settings.title"}}]
           },
           {
             "tag": "div",
             "attrs": {"class": "user-menu-theme"},
-            "children": [
-              {
-                "component": "ui/switcher",
-                "data": {
-                  "class": "user-menu-theme-switch",
-                  "role": "group",
-                  "label": {"t": "account.theme"},
-                  "items": [
-                    {
-                      "icon": "monitor",
-                      "attributes": {
-                        "type": "button",
-                        "data-user-menu-theme": "system",
-                        "aria-label": {"t": "account.theme_system"},
-                        "title": {"t": "account.theme_system"},
-                        "aria-pressed": {"if": [{"eq": [{"get": "theme"}, "system"]}, "true", "false"]}
-                      }
-                    },
-                    {
-                      "icon": "sun",
-                      "attributes": {
-                        "type": "button",
-                        "data-user-menu-theme": "light",
-                        "aria-label": {"t": "account.theme_light"},
-                        "title": {"t": "account.theme_light"},
-                        "aria-pressed": {"if": [{"eq": [{"get": "theme"}, "light"]}, "true", "false"]}
-                      }
-                    },
-                    {
-                      "icon": "moon",
-                      "attributes": {
-                        "type": "button",
-                        "data-user-menu-theme": "dark",
-                        "aria-label": {"t": "account.theme_dark"},
-                        "title": {"t": "account.theme_dark"},
-                        "aria-pressed": {"if": [{"eq": [{"get": "theme"}, "dark"]}, "true", "false"]}
-                      }
+            "children": {
+              "component": "ui/switcher",
+              "data": {
+                "class": "user-menu-theme-switch",
+                "role": "group",
+                "label": {"t": "account.theme"},
+                "items": [
+                  {
+                    "icon": "monitor",
+                    "attributes": {
+                      "type": "button",
+                      "data-user-menu-theme": "system",
+                      "aria-label": {"t": "account.theme_system"},
+                      "title": {"t": "account.theme_system"},
+                      "aria-pressed": {"if": [{"eq": [{"get": "theme"}, "system"]}, "true", "false"]}
                     }
-                  ]
-                }
+                  },
+                  {
+                    "icon": "sun",
+                    "attributes": {
+                      "type": "button",
+                      "data-user-menu-theme": "light",
+                      "aria-label": {"t": "account.theme_light"},
+                      "title": {"t": "account.theme_light"},
+                      "aria-pressed": {"if": [{"eq": [{"get": "theme"}, "light"]}, "true", "false"]}
+                    }
+                  },
+                  {
+                    "icon": "moon",
+                    "attributes": {
+                      "type": "button",
+                      "data-user-menu-theme": "dark",
+                      "aria-label": {"t": "account.theme_dark"},
+                      "title": {"t": "account.theme_dark"},
+                      "aria-pressed": {"if": [{"eq": [{"get": "theme"}, "dark"]}, "true", "false"]}
+                    }
+                  }
+                ]
               }
-            ]
+            }
           },
           {
             "tag": "form",
@@ -1155,7 +1121,7 @@
               {
                 "tag": "button",
                 "attrs": {"class": "context-menu-action is-danger", "type": "submit"},
-                "children": [{"icon": "logout"}, " ", {"tag": "span", "children": [{"t": "common.logout"}]}]
+                "children": [{"icon": "logout"}, " ", {"tag": "span", "children": {"t": "common.logout"}}]
               }
             ]
           }
@@ -1175,28 +1141,26 @@
           {
             "tag": "strong",
             "attrs": {"class": "table-primary", "title": {"get": "user.username"}},
-            "children": [{"get": "user.username"}]
+            "children": {"get": "user.username"}
           },
           {
             "tag": "div",
             "attrs": {"class": "table-meta"},
-            "children": [
-              {
-                "component": "ui/account-status",
-                "data": {
-                  "status": {"get": "user.status"},
-                  "label": {
-                    "lookup": {"get": "user.status"},
-                    "cases": {
-                      "active": {"t": "users.statuses.active"},
-                      "waiting": {"t": "users.statuses.waiting"},
-                      "ban": {"t": "users.statuses.ban"}
-                    }
-                  },
-                  "text": true
-                }
+            "children": {
+              "component": "ui/account-status",
+              "data": {
+                "status": {"get": "user.status"},
+                "label": {
+                  "lookup": {"get": "user.status"},
+                  "cases": {
+                    "active": {"t": "users.statuses.active"},
+                    "waiting": {"t": "users.statuses.waiting"},
+                    "ban": {"t": "users.statuses.ban"}
+                  }
+                },
+                "text": true
               }
-            ]
+            }
           }
         ]
       }
@@ -1271,9 +1235,9 @@
       {
         "tag": "button",
         "attrs": {"type": "submit", "class": "btn btn-primary"},
-        "children": [
-          {"if": [{"eq": [{"get": "mode"}, "reset"]}, {"t": "auth.recovery_submit"}, {"t": "auth.recovery_link"}]}
-        ]
+        "children": {
+          "if": [{"eq": [{"get": "mode"}, "reset"]}, {"t": "auth.recovery_submit"}, {"t": "auth.recovery_link"}]
+        }
       }
     ]
   },

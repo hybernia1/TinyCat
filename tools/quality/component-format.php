@@ -46,6 +46,10 @@ final class ComponentFormat
                 || (in_array($instruction, ['t', 'plural'], true) && $name === 'values' && $child instanceof \stdClass && get_object_vars($child) === [])) {
                 unset($fields[$name]); continue;
             }
+            // Keep scalar children wrapped: a falsey direct child can differ from a list in the browser.
+            while ($childKind === 'node' && is_array($child) && count($child) === 1 && ($child[0] instanceof \stdClass || is_array($child[0]))) {
+                $child = $child[0];
+            }
             $fields[$name] = self::normalize($child, $childKind);
         }
         $ordered = new \stdClass();

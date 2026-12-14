@@ -26,7 +26,7 @@
               "class": {"if": [{"get": "available"}, "btn btn-secondary sm", "btn btn-primary sm"]},
               "type": "submit"
             },
-            "children": [{"icon": "refresh"}, " ", {"tag": "span", "children": [{"t": "updates.check"}]}]
+            "children": [{"icon": "refresh"}, " ", {"tag": "span", "children": {"t": "updates.check"}}]
           }
         ]
       }
@@ -48,12 +48,10 @@
           },
           {
             "tag": "span",
-            "children": [
-              {
-                "t": "updates.maintenance_active_help",
-                "values": {"from": {"get": "maintenance_from"}, "to": {"get": "maintenance_to"}}
-              }
-            ]
+            "children": {
+              "t": "updates.maintenance_active_help",
+              "values": {"from": {"get": "maintenance_from"}, "to": {"get": "maintenance_to"}}
+            }
           },
           {
             "tag": "form",
@@ -71,11 +69,7 @@
               {
                 "tag": "button",
                 "attrs": {"class": "btn btn-danger sm", "type": "submit"},
-                "children": [
-                  {"icon": "unlock"},
-                  " ",
-                  {"tag": "span", "children": [{"t": "updates.maintenance_disable"}]}
-                ]
+                "children": [{"icon": "unlock"}, " ", {"tag": "span", "children": {"t": "updates.maintenance_disable"}}]
               }
             ]
           }
@@ -86,8 +80,8 @@
         "attrs": {"class": "alert alert-danger stack"},
         "when": {"get": "error"},
         "children": [
-          {"tag": "strong", "children": [{"t": "updates.error_detail"}]},
-          {"tag": "code", "children": [{"get": "error"}]}
+          {"tag": "strong", "children": {"t": "updates.error_detail"}},
+          {"tag": "code", "children": {"get": "error"}}
         ]
       },
       {
@@ -122,15 +116,15 @@
                 "tag": "div",
                 "attrs": {"class": "stack stack-gap-4"},
                 "children": [
-                  {"tag": "span", "attrs": {"class": "text-muted"}, "children": [{"t": "updates.current_version"}]},
-                  {"tag": "strong", "attrs": {"class": "text-xl"}, "children": [{"get": "current_version"}]}
+                  {"tag": "span", "attrs": {"class": "text-muted"}, "children": {"t": "updates.current_version"}},
+                  {"tag": "strong", "attrs": {"class": "text-xl"}, "children": {"get": "current_version"}}
                 ]
               },
               {
                 "tag": "span",
                 "attrs": {"class": "text-muted"},
                 "when": {"not": {"get": "available"}},
-                "children": [{"get": "status_label"}]
+                "children": {"get": "status_label"}
               }
             ]
           },
@@ -157,7 +151,7 @@
                   {
                     "tag": "button",
                     "attrs": {"class": "btn btn-primary", "type": "submit", "disabled": {"not": {"get": "canInstall"}}},
-                    "children": [{"icon": "download"}, " ", {"tag": "span", "children": [{"t": "updates.install"}]}]
+                    "children": [{"icon": "download"}, " ", {"tag": "span", "children": {"t": "updates.install"}}]
                   }
                 ]
               }
@@ -173,13 +167,11 @@
           {
             "tag": "div",
             "attrs": {"class": "card-header"},
-            "children": [
-              {
-                "tag": "h2",
-                "attrs": {"class": "text-lg m-0 cluster gap-2"},
-                "children": [{"icon": "check-circle"}, " ", {"t": "updates.last_result"}]
-              }
-            ]
+            "children": {
+              "tag": "h2",
+              "attrs": {"class": "text-lg m-0 cluster gap-2"},
+              "children": [{"icon": "check-circle"}, " ", {"t": "updates.last_result"}]
+            }
           },
           {
             "tag": "div",
@@ -198,7 +190,7 @@
                 "tag": "p",
                 "attrs": {"class": "m-0"},
                 "when": {"get": "result.backup"},
-                "children": [{"t": "updates.backup_path"}, " ", {"tag": "code", "children": [{"get": "result.backup"}]}]
+                "children": [{"t": "updates.backup_path"}, " ", {"tag": "code", "children": {"get": "result.backup"}}]
               },
               {
                 "tag": "p",
@@ -206,7 +198,7 @@
                 "children": [
                   {"t": "updates.applied_migrations"},
                   " ",
-                  {"tag": "strong", "children": [{"get": "migration_count"}]}
+                  {"tag": "strong", "children": {"get": "migration_count"}}
                 ]
               }
             ]
@@ -221,7 +213,7 @@
             "tag": "summary",
             "attrs": {"class": "disclosure-summary"},
             "children": [
-              {"tag": "span", "attrs": {"class": ""}, "children": [{"t": "updates.migration_history"}]},
+              {"tag": "span", "attrs": {"class": ""}, "children": {"t": "updates.migration_history"}},
               {"icon": "chevron-down", "class": "icon disclosure-chevron"}
             ]
           },
@@ -238,79 +230,66 @@
                 "tag": "div",
                 "attrs": {"class": "table-wrap min-w-0"},
                 "when": {"get": "history"},
-                "children": [
-                  {
-                    "tag": "table",
-                    "attrs": {"class": "table"},
-                    "children": [
-                      {
-                        "component": "ui/table-head",
-                        "data": {
-                          "columns": [
-                            {"label": {"t": "updates.migration"}},
-                            {"label": {"t": "updates.version"}},
-                            {"label": {"t": "updates.applied_at"}}
-                          ]
-                        }
-                      },
-                      {
-                        "tag": "tbody",
-                        "children": [
-                          {
-                            "each": {"get": "history"},
-                            "as": "migration",
-                            "children": {
-                              "tag": "tr",
-                              "children": [
-                                {
-                                  "tag": "td",
-                                  "children": [
-                                    {
-                                      "tag": "div",
-                                      "attrs": {"class": "identity-row identity-row-inset"},
-                                      "children": [
-                                        {
-                                          "tag": "span",
-                                          "attrs": {"class": "avatar sm", "aria-hidden": "true"},
-                                          "children": [{"icon": "database"}]
-                                        },
-                                        {
-                                          "tag": "div",
-                                          "attrs": {"class": "table-identity-body"},
-                                          "children": [
-                                            {
-                                              "tag": "code",
-                                              "attrs": {
-                                                "class": "table-primary",
-                                                "title": {"get": "migration.migration"}
-                                              },
-                                              "children": [{"get": "migration.migration"}]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {"tag": "td", "children": ["v", {"get": "migration.version"}]},
-                                {
-                                  "tag": "td",
-                                  "children": [
-                                    {
-                                      "tag": "time",
-                                      "attrs": {"class": "table-meta", "datetime": {"get": "migration.applied_at"}},
-                                      "children": [{"get": "migration.applied_label"}]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          }
+                "children": {
+                  "tag": "table",
+                  "attrs": {"class": "table"},
+                  "children": [
+                    {
+                      "component": "ui/table-head",
+                      "data": {
+                        "columns": [
+                          {"label": {"t": "updates.migration"}},
+                          {"label": {"t": "updates.version"}},
+                          {"label": {"t": "updates.applied_at"}}
                         ]
                       }
-                    ]
-                  }
-                ]
+                    },
+                    {
+                      "tag": "tbody",
+                      "children": {
+                        "each": {"get": "history"},
+                        "as": "migration",
+                        "children": {
+                          "tag": "tr",
+                          "children": [
+                            {
+                              "tag": "td",
+                              "children": {
+                                "tag": "div",
+                                "attrs": {"class": "identity-row identity-row-inset"},
+                                "children": [
+                                  {
+                                    "tag": "span",
+                                    "attrs": {"class": "avatar sm", "aria-hidden": "true"},
+                                    "children": {"icon": "database"}
+                                  },
+                                  {
+                                    "tag": "div",
+                                    "attrs": {"class": "table-identity-body"},
+                                    "children": {
+                                      "tag": "code",
+                                      "attrs": {"class": "table-primary", "title": {"get": "migration.migration"}},
+                                      "children": {"get": "migration.migration"}
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {"tag": "td", "children": ["v", {"get": "migration.version"}]},
+                            {
+                              "tag": "td",
+                              "children": {
+                                "tag": "time",
+                                "attrs": {"class": "table-meta", "datetime": {"get": "migration.applied_at"}},
+                                "children": {"get": "migration.applied_label"}
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             ]
           }

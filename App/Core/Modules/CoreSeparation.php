@@ -45,8 +45,11 @@ final class CoreSeparation
             $stage = ModulePackage::stage();
             $files = [];
             try {
-                foreach (['App/distribution.json' => $core, PackageRegistry::FILE => ['format' => 1, 'packages' => $next]] as $path => $record) {
-                    $bytes = json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+                $metadata = [
+                    'App/distribution.json' => json_encode($core, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n",
+                    PackageRegistry::FILE => PackageRegistry::encode($next),
+                ];
+                foreach ($metadata as $path => $bytes) {
                     if (strlen($bytes) > 4194304 || !Storage::write($stage . '/' . $path, $bytes)) { throw new \RuntimeException('Cannot stage core separation metadata.'); }
                     $files[$path] = hash('sha256', $bytes);
                 }

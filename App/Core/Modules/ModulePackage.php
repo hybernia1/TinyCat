@@ -151,8 +151,8 @@ final class ModulePackage extends \TinyCat\Core\Updates\Package
             $definitions = Loader::fromSelection($root, $selection)->catalog->definitions();
             new Catalog([...$definitions, Definition::fromManifest($stage . '/module.json')]);
             $fingerprint = hash('sha256', json_encode([$packages, $state, $base], JSON_THROW_ON_ERROR));
-            $record = json_encode(['format' => 1, 'packages' => $next], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-            if (strlen($record) > 4194304) { throw new \RuntimeException('Local module catalog exceeds its size limit.'); }
+            $record = PackageRegistry::encode($next);
+            if (strlen($record) > PackageRegistry::MAX_BYTES) { throw new \RuntimeException('Local module catalog exceeds its size limit.'); }
             $mapped = $stage . '/mapped'; self::ensureDirectory($mapped . '/' . $prefix);
             $files = [];
             foreach ($package['files'] as $path => $hash) {

@@ -7,12 +7,20 @@ final class PackageRegistry
 {
     public const FILE = 'App/module-packages.json';
 
+    public const MAX_BYTES = 4194304;
+
+    /** @param array<mixed> $packages */
+    public static function encode(array $packages): string
+    {
+        return json_encode(['format' => 1, 'packages' => $packages], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+    }
+
     /** @return array<string, array<string, mixed>> */
     public static function read(string $root): array
     {
         $file = $root . '/' . self::FILE;
         if (!is_file($file)) { return []; }
-        if (is_link($file) || filesize($file) > 4194304) { throw new \RuntimeException('Invalid local module catalog.'); }
+        if (is_link($file) || filesize($file) > self::MAX_BYTES) { throw new \RuntimeException('Invalid local module catalog.'); }
         $data = json_decode((string) file_get_contents($file), true, 64, JSON_THROW_ON_ERROR);
         if (!is_array($data) || ($data['format'] ?? null) !== 1 || !is_array($data['packages'] ?? null)) { throw new \RuntimeException('Invalid local module catalog.'); }
         foreach ($data['packages'] as $id => $package) {

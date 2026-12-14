@@ -25,9 +25,7 @@ final class RasterStorage
     public function upload(array $file): array
     {
         if (!$this->policy->enabled) { throw new RuntimeException('Image uploads are disabled.'); }
-        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
-            throw new RuntimeException('WebP image conversion is not available.');
-        }
+        \TinyCat\Core\Files\Images::requireWebp();
 
         if (in_array($file['error'] ?? UPLOAD_ERR_NO_FILE, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) {
             throw new RuntimeException('The server could not receive the uploaded image.');
@@ -58,6 +56,7 @@ final class RasterStorage
             clearstatcache(true, $temporary);
             $size = filesize($temporary);
             if ($size === false) { throw new RuntimeException('Could not read image file size.'); }
+            Images::requireWebp();
             return $this->storeFile($temporary, $size);
         } finally { if (is_file($temporary)) { unlink($temporary); } }
     }
@@ -65,40 +64,23 @@ final class RasterStorage
     /** @return array<mixed> */
     private function storeFile(string $tmpName, int $size): array
     {
-        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
-            throw new RuntimeException('WebP image conversion is not available.');
-        }
         $maxSize = $this->policy->maxBytes;
-        clearstatcache(true, $tmpName);
-        $actualSize = @filesize($tmpName);
-        $info = @getimagesize($tmpName);
-        $sourceError = \TinyCat\Core\Files\Images::image_source_error(
-            $info,
+        $source = \TinyCat\Core\Files\Images::image_read(
+            $tmpName,
             $size,
-            is_int($actualSize) ? $actualSize : 0,
             $this->policy->allowedMimes,
             $this->policy->maxSourceBytes,
             $this->policy->maxSourceDimension,
             $this->policy->maxSourcePixels
         );
 
-        if ($sourceError !== '') {
-            throw new InvalidFile(match ($sourceError) {
+        if (is_string($source)) {
+            throw new InvalidFile(match ($source) {
+                'decode' => 'Uploaded image could not be read.',
                 'size' => 'Uploaded image is too large or has an invalid size.',
                 'not_image', 'mime' => 'Image type is not allowed.',
                 default => 'Image dimensions are too large.',
             });
-        }
-
-        if (!is_array($info)) {
-            throw new InvalidFile('Image type is not allowed.');
-        }
-
-        $mime = strtolower((string) $info['mime']);
-        $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
-
-        if (!$source instanceof GdImage) {
-            throw new InvalidFile('Uploaded image could not be read.');
         }
 
         try { $canvas = $this->resize($source); }

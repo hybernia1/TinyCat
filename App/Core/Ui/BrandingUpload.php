@@ -15,9 +15,7 @@ final class BrandingUpload
      */
     public static function upload(array $file, string $name, string $variant): array
     {
-        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
-            throw new RuntimeException('WebP image conversion is not available.');
-        }
+        \TinyCat\Core\Files\Images::requireWebp();
 
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
@@ -29,37 +27,23 @@ final class BrandingUpload
             throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
         }
 
-        clearstatcache(true, $tmpName);
-        $actualSize = @filesize($tmpName);
-        $info = @getimagesize($tmpName);
-        $sourceError = \TinyCat\Core\Files\Images::image_source_error(
-            $info,
+        $source = \TinyCat\Core\Files\Images::image_read(
+            $tmpName,
             (int) ($file['size'] ?? 0),
-            is_int($actualSize) ? $actualSize : 0,
             ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
             64 * 1024 * 1024,
             8192,
             16_777_216
         );
 
-        if ($sourceError !== '') {
-            throw new \TinyCat\Core\Files\InvalidFile(match ($sourceError) {
+        if (is_string($source)) {
+            throw new \TinyCat\Core\Files\InvalidFile(match ($source) {
+                'decode' => 'Only JPEG, PNG, GIF, and WebP images can be uploaded.',
                 'size' => 'Uploaded image is too large or has an invalid size.',
                 'empty' => 'Uploaded image is empty.',
                 'dimensions' => 'Uploaded image dimensions are too large.',
                 default => 'Only JPEG, PNG, GIF, and WebP images can be uploaded.',
             });
-        }
-
-        if (!is_array($info)) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
-        }
-
-        $mime = strtolower((string) $info['mime']);
-        $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
-
-        if (!$source instanceof GdImage) {
-            throw new \TinyCat\Core\Files\InvalidFile('Only JPEG, PNG, GIF, and WebP images can be uploaded.');
         }
 
         $sourceWidth = imagesx($source);

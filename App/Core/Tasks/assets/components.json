@@ -49,36 +49,32 @@
       {
         "tag": "div",
         "attrs": {"class": "table-wrap"},
-        "children": [
-          {
-            "tag": "table",
-            "attrs": {"class": "table", "aria-label": {"t": "cron.list_title"}},
-            "children": [
-              {
-                "component": "ui/table-head",
-                "data": {
-                  "columns": [
-                    {"label": {"t": "cron.task"}, "attributes": {"scope": "col"}},
-                    {"label": {"t": "cron.latest"}, "attributes": {"scope": "col"}},
-                    {"label": {"t": "cron.status"}, "attributes": {"scope": "col"}},
-                    {"label": {"t": "cron.duration"}, "attributes": {"scope": "col"}},
-                    {"label": {"t": "common.actions"}, "attributes": {"scope": "col"}}
-                  ]
-                }
-              },
-              {
-                "tag": "tbody",
-                "children": [
-                  {
-                    "each": {"get": "items"},
-                    "as": "task",
-                    "children": [{"component": "scheduler/task-row", "data": {"task": {"get": "task"}}}]
-                  }
+        "children": {
+          "tag": "table",
+          "attrs": {"class": "table", "aria-label": {"t": "cron.list_title"}},
+          "children": [
+            {
+              "component": "ui/table-head",
+              "data": {
+                "columns": [
+                  {"label": {"t": "cron.task"}, "attributes": {"scope": "col"}},
+                  {"label": {"t": "cron.latest"}, "attributes": {"scope": "col"}},
+                  {"label": {"t": "cron.status"}, "attributes": {"scope": "col"}},
+                  {"label": {"t": "cron.duration"}, "attributes": {"scope": "col"}},
+                  {"label": {"t": "common.actions"}, "attributes": {"scope": "col"}}
                 ]
               }
-            ]
-          }
-        ]
+            },
+            {
+              "tag": "tbody",
+              "children": {
+                "each": {"get": "items"},
+                "as": "task",
+                "children": {"component": "scheduler/task-row", "data": {"task": {"get": "task"}}}
+              }
+            }
+          ]
+        }
       },
       {
         "tag": "section",
@@ -87,235 +83,199 @@
           {
             "tag": "div",
             "attrs": {"class": "card-header split"},
-            "children": [
-              {
-                "tag": "h2",
-                "attrs": {"class": "text-lg m-0 cluster gap-2"},
-                "children": [{"icon": "clock"}, {"t": "cron.history"}]
-              }
-            ]
+            "children": {
+              "tag": "h2",
+              "attrs": {"class": "text-lg m-0 cluster gap-2"},
+              "children": [{"icon": "clock"}, {"t": "cron.history"}]
+            }
           },
           {
             "tag": "div",
             "attrs": {"class": "card-body"},
-            "children": [
-              {
-                "tag": "div",
-                "attrs": {"class": "stack stack-gap-14 table-layout"},
-                "children": [
-                  {
-                    "component": "ui/list-toolbar",
-                    "data": {
-                      "url": {"admin_ref": "core.scheduler-runs", "field": "endpoint"},
-                      "target": {"admin_ref": "core.scheduler-runs", "field": "target"},
-                      "history": {"admin_ref": "core.scheduler-runs", "field": "path"},
-                      "filters": {"get": "filters"},
-                      "pagination": {"get": "pagination"},
-                      "filter_modal": {"admin_ref": "core.scheduler-runs", "field": "filterId"}
-                    }
-                  },
-                  {
-                    "tag": "div",
-                    "attrs": {"class": "table-wrap"},
+            "children": {
+              "tag": "div",
+              "attrs": {"class": "stack stack-gap-14 table-layout"},
+              "children": [
+                {
+                  "component": "ui/list-toolbar",
+                  "data": {
+                    "url": {"admin_ref": "core.scheduler-runs", "field": "endpoint"},
+                    "target": {"admin_ref": "core.scheduler-runs", "field": "target"},
+                    "history": {"admin_ref": "core.scheduler-runs", "field": "path"},
+                    "filters": {"get": "filters"},
+                    "pagination": {"get": "pagination"},
+                    "filter_modal": {"admin_ref": "core.scheduler-runs", "field": "filterId"}
+                  }
+                },
+                {
+                  "tag": "div",
+                  "attrs": {"class": "table-wrap"},
+                  "children": {
+                    "tag": "table",
+                    "attrs": {"class": "table"},
                     "children": [
                       {
-                        "tag": "table",
-                        "attrs": {"class": "table"},
+                        "component": "ui/table-head",
+                        "data": {
+                          "columns": [
+                            {"label": {"t": "cron.task"}, "order": {"get": "sorting.task"}},
+                            {"label": {"t": "cron.started"}, "order": {"get": "sorting.started_at"}},
+                            {"label": {"t": "cron.status"}, "order": {"get": "sorting.status"}},
+                            {"label": {"t": "cron.duration"}, "order": {"get": "sorting.duration_ms"}},
+                            {"label": {"t": "cron.result"}, "attributes": {"scope": "col"}},
+                            {
+                              "label": {"t": "common.actions"},
+                              "attributes": {"scope": "col", "class": "table-actions-cell"}
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "tag": "tbody",
                         "children": [
                           {
-                            "component": "ui/table-head",
-                            "data": {
-                              "columns": [
-                                {"label": {"t": "cron.task"}, "order": {"get": "sorting.task"}},
-                                {"label": {"t": "cron.started"}, "order": {"get": "sorting.started_at"}},
-                                {"label": {"t": "cron.status"}, "order": {"get": "sorting.status"}},
-                                {"label": {"t": "cron.duration"}, "order": {"get": "sorting.duration_ms"}},
-                                {"label": {"t": "cron.result"}, "attributes": {"scope": "col"}},
+                            "each": {"get": "runs"},
+                            "as": "run",
+                            "children": {
+                              "tag": "tr",
+                              "children": [
                                 {
-                                  "label": {"t": "common.actions"},
-                                  "attributes": {"scope": "col", "class": "table-actions-cell"}
+                                  "tag": "td",
+                                  "children": {
+                                    "tag": "div",
+                                    "attrs": {"class": "identity-row identity-row-inset"},
+                                    "children": [
+                                      {
+                                        "tag": "span",
+                                        "attrs": {"class": "avatar sm", "aria-hidden": "true"},
+                                        "children": {
+                                          "component": "scheduler/icon",
+                                          "data": {"name": {"get": "run.task"}}
+                                        }
+                                      },
+                                      {
+                                        "tag": "div",
+                                        "attrs": {"class": "table-identity-body"},
+                                        "children": {
+                                          "tag": "span",
+                                          "attrs": {"class": "table-primary"},
+                                          "children": {
+                                            "component": "scheduler/name",
+                                            "data": {"name": {"get": "run.task"}}
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "tag": "td",
+                                  "children": {
+                                    "tag": "div",
+                                    "attrs": {"class": "stack stack-gap-4"},
+                                    "children": [
+                                      {
+                                        "tag": "time",
+                                        "attrs": {"datetime": {"get": "run.started_at"}},
+                                        "when": {"get": "run.started_at"},
+                                        "children": {"date": {"get": "run.started_at"}}
+                                      },
+                                      {
+                                        "tag": "small",
+                                        "attrs": {"class": "cluster gap-2 table-meta"},
+                                        "children": {
+                                          "lookup": {"get": "run.mode"},
+                                          "cases": {
+                                            "admin": {"t": "cron.modes.admin"},
+                                            "http": {"t": "cron.modes.http"},
+                                            "cli": {"t": "cron.modes.cli"}
+                                          },
+                                          "default": ""
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "tag": "td",
+                                  "children": {
+                                    "component": "scheduler/status",
+                                    "data": {"status": {"get": "run.status"}}
+                                  }
+                                },
+                                {
+                                  "tag": "td",
+                                  "children": {
+                                    "if": [
+                                      {"eq": [{"get": "run.duration_ms"}, null]},
+                                      "",
+                                      {"concat": [{"get": "run.duration_ms"}, " ms"]}
+                                    ]
+                                  }
+                                },
+                                {
+                                  "tag": "td",
+                                  "children": {
+                                    "each": [{"get": "run.summary.count"}, {"get": "run.summary.changed"}],
+                                    "as": "metric",
+                                    "children": {
+                                      "tag": "div",
+                                      "when": {"not": {"eq": [{"get": "metric"}, null]}},
+                                      "children": {
+                                        "lookup": {"string": {"get": "_key"}},
+                                        "cases": {
+                                          "0": {"t": "cron.summary_count", "values": {"count": {"get": "metric"}}},
+                                          "1": {"t": "cron.summary_changed", "values": {"count": {"get": "metric"}}}
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "tag": "td",
+                                  "attrs": {"class": "table-actions-cell"},
+                                  "children": {
+                                    "tag": "div",
+                                    "attrs": {"class": "table-actions"},
+                                    "children": {
+                                      "component": "ui/modal-trigger",
+                                      "data": {
+                                        "class": "btn sm btn-ghost btn-icon",
+                                        "modal": {"concat": ["scheduler-run-", {"get": "run.id"}]},
+                                        "url": {"get": "run.detail_url"},
+                                        "label": {"t": "cron.run_details"},
+                                        "icon": "eye",
+                                        "icon_only": true
+                                      }
+                                    }
+                                  }
                                 }
                               ]
                             }
                           },
                           {
-                            "tag": "tbody",
-                            "children": [
-                              {
-                                "each": {"get": "runs"},
-                                "as": "run",
-                                "children": [
-                                  {
-                                    "tag": "tr",
-                                    "children": [
-                                      {
-                                        "tag": "td",
-                                        "children": [
-                                          {
-                                            "tag": "div",
-                                            "attrs": {"class": "identity-row identity-row-inset"},
-                                            "children": [
-                                              {
-                                                "tag": "span",
-                                                "attrs": {"class": "avatar sm", "aria-hidden": "true"},
-                                                "children": [
-                                                  {"component": "scheduler/icon", "data": {"name": {"get": "run.task"}}}
-                                                ]
-                                              },
-                                              {
-                                                "tag": "div",
-                                                "attrs": {"class": "table-identity-body"},
-                                                "children": [
-                                                  {
-                                                    "tag": "span",
-                                                    "attrs": {"class": "table-primary"},
-                                                    "children": [
-                                                      {
-                                                        "component": "scheduler/name",
-                                                        "data": {"name": {"get": "run.task"}}
-                                                      }
-                                                    ]
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "tag": "td",
-                                        "children": [
-                                          {
-                                            "tag": "div",
-                                            "attrs": {"class": "stack stack-gap-4"},
-                                            "children": [
-                                              {
-                                                "tag": "time",
-                                                "attrs": {"datetime": {"get": "run.started_at"}},
-                                                "when": {"get": "run.started_at"},
-                                                "children": [{"date": {"get": "run.started_at"}}]
-                                              },
-                                              {
-                                                "tag": "small",
-                                                "attrs": {"class": "cluster gap-2 table-meta"},
-                                                "children": [
-                                                  {
-                                                    "lookup": {"get": "run.mode"},
-                                                    "cases": {
-                                                      "admin": {"t": "cron.modes.admin"},
-                                                      "http": {"t": "cron.modes.http"},
-                                                      "cli": {"t": "cron.modes.cli"}
-                                                    },
-                                                    "default": ""
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "tag": "td",
-                                        "children": [
-                                          {"component": "scheduler/status", "data": {"status": {"get": "run.status"}}}
-                                        ]
-                                      },
-                                      {
-                                        "tag": "td",
-                                        "children": [
-                                          {
-                                            "if": [
-                                              {"eq": [{"get": "run.duration_ms"}, null]},
-                                              "",
-                                              {"concat": [{"get": "run.duration_ms"}, " ms"]}
-                                            ]
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "tag": "td",
-                                        "children": [
-                                          {
-                                            "each": [{"get": "run.summary.count"}, {"get": "run.summary.changed"}],
-                                            "as": "metric",
-                                            "children": [
-                                              {
-                                                "tag": "div",
-                                                "when": {"not": {"eq": [{"get": "metric"}, null]}},
-                                                "children": [
-                                                  {
-                                                    "lookup": {"string": {"get": "_key"}},
-                                                    "cases": {
-                                                      "0": {
-                                                        "t": "cron.summary_count",
-                                                        "values": {"count": {"get": "metric"}}
-                                                      },
-                                                      "1": {
-                                                        "t": "cron.summary_changed",
-                                                        "values": {"count": {"get": "metric"}}
-                                                      }
-                                                    }
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "tag": "td",
-                                        "attrs": {"class": "table-actions-cell"},
-                                        "children": [
-                                          {
-                                            "tag": "div",
-                                            "attrs": {"class": "table-actions"},
-                                            "children": [
-                                              {
-                                                "component": "ui/modal-trigger",
-                                                "data": {
-                                                  "class": "btn sm btn-ghost btn-icon",
-                                                  "modal": {"concat": ["scheduler-run-", {"get": "run.id"}]},
-                                                  "url": {"get": "run.detail_url"},
-                                                  "label": {"t": "cron.run_details"},
-                                                  "icon": "eye",
-                                                  "icon_only": true
-                                                }
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
-                              },
-                              {
-                                "tag": "tr",
-                                "when": {"not": {"get": "runs"}},
-                                "children": [
-                                  {
-                                    "tag": "td",
-                                    "attrs": {"colspan": "6", "class": "text-muted"},
-                                    "children": [{"component": "ui/empty-state"}]
-                                  }
-                                ]
-                              }
-                            ]
+                            "tag": "tr",
+                            "when": {"not": {"get": "runs"}},
+                            "children": {
+                              "tag": "td",
+                              "attrs": {"colspan": "6", "class": "text-muted"},
+                              "children": {"component": "ui/empty-state"}
+                            }
                           }
                         ]
                       }
                     ]
-                  },
-                  {
-                    "component": "ui/pagination",
-                    "data": {
-                      "navigation": {"get": "navigation"},
-                      "target": {"admin_ref": "core.scheduler-runs", "field": "target"}
-                    }
                   }
-                ]
-              }
-            ]
+                },
+                {
+                  "component": "ui/pagination",
+                  "data": {
+                    "navigation": {"get": "navigation"},
+                    "target": {"admin_ref": "core.scheduler-runs", "field": "target"}
+                  }
+                }
+              ]
+            }
           }
         ]
       }
@@ -376,19 +336,17 @@
             "tag": "div",
             "attrs": {"class": "stack stack-gap-4"},
             "children": [
-              {"tag": "dt", "attrs": {"class": "text-muted"}, "children": [{"t": "cron.started"}]},
+              {"tag": "dt", "attrs": {"class": "text-muted"}, "children": {"t": "cron.started"}},
               {
                 "tag": "dd",
                 "attrs": {"class": "m-0"},
-                "children": [
-                  {
-                    "if": [
-                      {"eq": [{"get": "item.started_at"}, null]},
-                      {"t": "cron.unfinished"},
-                      {"date": {"get": "item.started_at"}}
-                    ]
-                  }
-                ]
+                "children": {
+                  "if": [
+                    {"eq": [{"get": "item.started_at"}, null]},
+                    {"t": "cron.unfinished"},
+                    {"date": {"get": "item.started_at"}}
+                  ]
+                }
               }
             ]
           },
@@ -396,19 +354,17 @@
             "tag": "div",
             "attrs": {"class": "stack stack-gap-4"},
             "children": [
-              {"tag": "dt", "attrs": {"class": "text-muted"}, "children": [{"t": "cron.duration"}]},
+              {"tag": "dt", "attrs": {"class": "text-muted"}, "children": {"t": "cron.duration"}},
               {
                 "tag": "dd",
                 "attrs": {"class": "m-0"},
-                "children": [
-                  {
-                    "if": [
-                      {"eq": [{"get": "item.duration_ms"}, null]},
-                      {"t": "cron.unfinished"},
-                      {"concat": [{"get": "item.duration_ms"}, " ms"]}
-                    ]
-                  }
-                ]
+                "children": {
+                  "if": [
+                    {"eq": [{"get": "item.duration_ms"}, null]},
+                    {"t": "cron.unfinished"},
+                    {"concat": [{"get": "item.duration_ms"}, " ms"]}
+                  ]
+                }
               }
             ]
           }
@@ -419,8 +375,8 @@
         "attrs": {"class": "stack stack-gap-8"},
         "when": {"get": "item.error"},
         "children": [
-          {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": [{"t": "cron.error"}]},
-          {"tag": "p", "attrs": {"class": "is-resource-text text-danger m-0"}, "children": [{"get": "item.error"}]}
+          {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": {"t": "cron.error"}},
+          {"tag": "p", "attrs": {"class": "is-resource-text text-danger m-0"}, "children": {"get": "item.error"}}
         ]
       },
       {
@@ -431,19 +387,19 @@
             "tag": "div",
             "attrs": {"class": "cluster justify-between gap-2"},
             "children": [
-              {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": [{"t": "cron.result"}]},
+              {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": {"t": "cron.result"}},
               {"component": "scheduler/status", "data": {"status": {"get": "item.status"}}}
             ]
           },
           {
             "tag": "div",
             "when": {"not": {"eq": [{"get": "item.summary.count"}, null]}},
-            "children": [{"t": "cron.summary_count", "values": {"count": {"get": "item.summary.count"}}}]
+            "children": {"t": "cron.summary_count", "values": {"count": {"get": "item.summary.count"}}}
           },
           {
             "tag": "div",
             "when": {"not": {"eq": [{"get": "item.summary.changed"}, null]}},
-            "children": [{"t": "cron.summary_changed", "values": {"count": {"get": "item.summary.changed"}}}]
+            "children": {"t": "cron.summary_changed", "values": {"count": {"get": "item.summary.changed"}}}
           },
           ""
         ]
@@ -451,49 +407,33 @@
       {
         "each": {"get": "item.details"},
         "as": "detail",
-        "children": [
-          {
-            "tag": "details",
-            "attrs": {"class": "disclosure-item"},
-            "children": [
-              {
-                "tag": "summary",
-                "attrs": {"class": "disclosure-summary"},
-                "children": [
-                  {
-                    "tag": "strong",
-                    "attrs": {"class": "min-w-0 is-resource-text"},
-                    "children": [{"get": "detail.title"}]
-                  },
-                  {
-                    "component": "ui/status-badge",
-                    "data": {
-                      "label": {"get": "detail.status.name"},
-                      "tone": {"get": "detail.status.code"},
-                      "text": true
-                    },
-                    "when": {"get": "detail.status"}
-                  },
-                  {
-                    "icon": "chevron-down",
-                    "class": "icon disclosure-chevron",
-                    "when": {"not": {"get": "detail.status"}}
-                  }
-                ]
-              },
-              {
-                "tag": "div",
-                "attrs": {"class": "disclosure-body"},
-                "children": [
-                  {
-                    "component": "ui/detail-table",
-                    "data": {"title": {"get": "detail.title"}, "rows": {"get": "detail.rows"}}
-                  }
-                ]
+        "children": {
+          "tag": "details",
+          "attrs": {"class": "disclosure-item"},
+          "children": [
+            {
+              "tag": "summary",
+              "attrs": {"class": "disclosure-summary"},
+              "children": [
+                {"tag": "strong", "attrs": {"class": "min-w-0 is-resource-text"}, "children": {"get": "detail.title"}},
+                {
+                  "component": "ui/status-badge",
+                  "data": {"label": {"get": "detail.status.name"}, "tone": {"get": "detail.status.code"}, "text": true},
+                  "when": {"get": "detail.status"}
+                },
+                {"icon": "chevron-down", "class": "icon disclosure-chevron", "when": {"not": {"get": "detail.status"}}}
+              ]
+            },
+            {
+              "tag": "div",
+              "attrs": {"class": "disclosure-body"},
+              "children": {
+                "component": "ui/detail-table",
+                "data": {"title": {"get": "detail.title"}, "rows": {"get": "detail.rows"}}
               }
-            ]
-          }
-        ]
+            }
+          ]
+        }
       },
       {"extensions": "scheduler/run-detail"},
       {
@@ -504,7 +444,7 @@
             "tag": "summary",
             "attrs": {"class": "disclosure-summary"},
             "children": [
-              {"tag": "strong", "children": [{"t": "cron.execution_details"}]},
+              {"tag": "strong", "children": {"t": "cron.execution_details"}},
               {"icon": "chevron-down", "class": "icon disclosure-chevron"}
             ]
           },
@@ -520,19 +460,17 @@
                     "tag": "div",
                     "attrs": {"class": "stack stack-gap-4"},
                     "children": [
-                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": [{"t": "cron.finished"}]},
+                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": {"t": "cron.finished"}},
                       {
                         "tag": "dd",
                         "attrs": {"class": "m-0"},
-                        "children": [
-                          {
-                            "if": [
-                              {"eq": [{"get": "item.finished_at"}, null]},
-                              {"t": "cron.unfinished"},
-                              {"date": {"get": "item.finished_at"}}
-                            ]
-                          }
-                        ]
+                        "children": {
+                          "if": [
+                            {"eq": [{"get": "item.finished_at"}, null]},
+                            {"t": "cron.unfinished"},
+                            {"date": {"get": "item.finished_at"}}
+                          ]
+                        }
                       }
                     ]
                   },
@@ -540,21 +478,19 @@
                     "tag": "div",
                     "attrs": {"class": "stack stack-gap-4"},
                     "children": [
-                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": [{"t": "cron.trigger"}]},
+                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": {"t": "cron.trigger"}},
                       {
                         "tag": "dd",
                         "attrs": {"class": "m-0"},
-                        "children": [
-                          {
-                            "lookup": {"get": "item.mode"},
-                            "cases": {
-                              "admin": {"t": "cron.modes.admin"},
-                              "http": {"t": "cron.modes.http"},
-                              "cli": {"t": "cron.modes.cli"}
-                            },
-                            "default": ""
-                          }
-                        ]
+                        "children": {
+                          "lookup": {"get": "item.mode"},
+                          "cases": {
+                            "admin": {"t": "cron.modes.admin"},
+                            "http": {"t": "cron.modes.http"},
+                            "cli": {"t": "cron.modes.cli"}
+                          },
+                          "default": ""
+                        }
                       }
                     ]
                   },
@@ -562,8 +498,8 @@
                     "tag": "div",
                     "attrs": {"class": "stack stack-gap-4"},
                     "children": [
-                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": [{"t": "cron.run_id"}]},
-                      {"tag": "dd", "attrs": {"class": "m-0"}, "children": [{"get": "item.id"}]}
+                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": {"t": "cron.run_id"}},
+                      {"tag": "dd", "attrs": {"class": "m-0"}, "children": {"get": "item.id"}}
                     ]
                   },
                   {
@@ -571,11 +507,11 @@
                     "attrs": {"class": "stack stack-gap-4"},
                     "when": {"get": "item.actor"},
                     "children": [
-                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": [{"t": "cron.actor"}]},
+                      {"tag": "dt", "attrs": {"class": "text-muted"}, "children": {"t": "cron.actor"}},
                       {
                         "tag": "dd",
                         "attrs": {"class": "m-0"},
-                        "children": [{"or": [{"get": "item.actor.username"}, {"get": "item.actor.id"}]}]
+                        "children": {"or": [{"get": "item.actor.username"}, {"get": "item.actor.id"}]}
                       }
                     ]
                   }
@@ -586,38 +522,32 @@
                 "attrs": {"class": "stack stack-gap-8"},
                 "when": {"get": "item.options"},
                 "children": [
-                  {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": [{"t": "cron.parameters"}]},
+                  {"tag": "h3", "attrs": {"class": "text-lg m-0"}, "children": {"t": "cron.parameters"}},
                   {
                     "tag": "dl",
                     "attrs": {"class": "stack stack-gap-4"},
-                    "children": [
-                      {
-                        "each": {"get": "item.options"},
-                        "as": "value",
+                    "children": {
+                      "each": {"get": "item.options"},
+                      "as": "value",
+                      "children": {
+                        "tag": "div",
+                        "attrs": {"class": "split"},
                         "children": [
                           {
-                            "tag": "div",
-                            "attrs": {"class": "split"},
-                            "children": [
-                              {
-                                "tag": "dt",
-                                "attrs": {"class": "text-muted"},
-                                "children": [
-                                  {
-                                    "component": "scheduler/option",
-                                    "data": {
-                                      "key": {"concat": [{"get": "item.task"}, ":", {"get": "_key"}]},
-                                      "name": {"get": "_key"}
-                                    }
-                                  }
-                                ]
-                              },
-                              {"tag": "dd", "attrs": {"class": "m-0"}, "children": [{"get": "value"}]}
-                            ]
-                          }
+                            "tag": "dt",
+                            "attrs": {"class": "text-muted"},
+                            "children": {
+                              "component": "scheduler/option",
+                              "data": {
+                                "key": {"concat": [{"get": "item.task"}, ":", {"get": "_key"}]},
+                                "name": {"get": "_key"}
+                              }
+                            }
+                          },
+                          {"tag": "dd", "attrs": {"class": "m-0"}, "children": {"get": "value"}}
                         ]
                       }
-                    ]
+                    }
                   }
                 ]
               }
@@ -655,7 +585,7 @@
       {
         "tag": "button",
         "attrs": {"class": "btn btn-primary", "type": "submit"},
-        "children": [{"icon": "refresh"}, " ", {"tag": "span", "children": [{"t": "cron.rotate"}]}]
+        "children": [{"icon": "refresh"}, " ", {"tag": "span", "children": {"t": "cron.rotate"}}]
       }
     ]
   },
@@ -806,68 +736,62 @@
     "children": [
       {
         "tag": "td",
-        "children": [
-          {
-            "tag": "div",
-            "attrs": {"class": "identity-row identity-row-inset"},
-            "children": [
-              {
-                "tag": "span",
-                "attrs": {"class": "avatar sm", "aria-hidden": "true"},
-                "children": [{"component": "scheduler/icon", "data": {"name": {"get": "task.name"}}}]
-              },
-              {
-                "tag": "div",
-                "attrs": {"class": "table-identity-body"},
-                "children": [
-                  {
-                    "tag": "span",
-                    "attrs": {"class": "table-primary"},
-                    "children": [{"component": "scheduler/name", "data": {"name": {"get": "task.name"}}}]
-                  },
-                  {
-                    "tag": "div",
-                    "attrs": {"class": "table-meta"},
-                    "children": [
-                      {
+        "children": {
+          "tag": "div",
+          "attrs": {"class": "identity-row identity-row-inset"},
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {"class": "avatar sm", "aria-hidden": "true"},
+              "children": {"component": "scheduler/icon", "data": {"name": {"get": "task.name"}}}
+            },
+            {
+              "tag": "div",
+              "attrs": {"class": "table-identity-body"},
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {"class": "table-primary"},
+                  "children": {"component": "scheduler/name", "data": {"name": {"get": "task.name"}}}
+                },
+                {
+                  "tag": "div",
+                  "attrs": {"class": "table-meta"},
+                  "children": [
+                    {
+                      "tag": "div",
+                      "children": {
+                        "lookup": {"get": "task.name"},
+                        "default": "",
+                        "catalog": "scheduler.tasks",
+                        "field": "schedule"
+                      }
+                    },
+                    {
+                      "each": {"get": "task.options"},
+                      "as": "option",
+                      "children": {
                         "tag": "div",
+                        "attrs": {"class": "help m-0"},
                         "children": [
                           {
-                            "lookup": {"get": "task.name"},
-                            "default": "",
-                            "catalog": "scheduler.tasks",
-                            "field": "schedule"
-                          }
-                        ]
-                      },
-                      {
-                        "each": {"get": "task.options"},
-                        "as": "option",
-                        "children": [
-                          {
-                            "tag": "div",
-                            "attrs": {"class": "help m-0"},
-                            "children": [
-                              {
-                                "component": "scheduler/option",
-                                "data": {
-                                  "key": {"concat": [{"get": "task.name"}, ":", {"get": "_key"}]},
-                                  "name": {"get": "_key"}
-                                }
-                              },
-                              ": ",
-                              {"get": "option"}
-                            ]
-                          }
+                            "component": "scheduler/option",
+                            "data": {
+                              "key": {"concat": [{"get": "task.name"}, ":", {"get": "_key"}]},
+                              "name": {"get": "_key"}
+                            }
+                          },
+                          ": ",
+                          {"get": "option"}
                         ]
                       }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       },
       {
         "tag": "td",
@@ -876,13 +800,13 @@
             "tag": "time",
             "attrs": {"datetime": {"get": "task.latest.started_at"}, "class": "table-meta"},
             "when": {"get": "task.latest.started_at"},
-            "children": [{"date": {"get": "task.latest.started_at"}}]
+            "children": {"date": {"get": "task.latest.started_at"}}
           },
           {
             "tag": "span",
             "attrs": {"class": "table-meta"},
             "when": {"not": {"get": "task.latest"}},
-            "children": [{"t": "cron.never"}]
+            "children": {"t": "cron.never"}
           }
         ]
       },
@@ -900,43 +824,37 @@
       {
         "tag": "td",
         "attrs": {"class": "table-meta"},
-        "children": [
-          {
-            "if": [
-              {"eq": [{"get": "task.latest.duration_ms"}, null]},
-              "—",
-              {"concat": [{"get": "task.latest.duration_ms"}, " ms"]}
-            ]
-          }
-        ]
+        "children": {
+          "if": [
+            {"eq": [{"get": "task.latest.duration_ms"}, null]},
+            "—",
+            {"concat": [{"get": "task.latest.duration_ms"}, " ms"]}
+          ]
+        }
       },
       {
         "tag": "td",
         "attrs": {"class": "table-actions-cell"},
-        "children": [
-          {
-            "tag": "div",
-            "attrs": {"class": "table-actions"},
-            "children": [
-              {
-                "component": "ui/api-action",
-                "data": {
-                  "url": {"get": "task.run_url"},
-                  "method": "POST",
-                  "target": {"admin_ref": "core.scheduler-runs", "field": "target"},
-                  "label": {"t": "cron.run_now"},
-                  "icon": "play",
-                  "button_class": "btn sm btn-secondary",
-                  "show_label": true
-                }
-              }
-            ]
+        "children": {
+          "tag": "div",
+          "attrs": {"class": "table-actions"},
+          "children": {
+            "component": "ui/api-action",
+            "data": {
+              "url": {"get": "task.run_url"},
+              "method": "POST",
+              "target": {"admin_ref": "core.scheduler-runs", "field": "target"},
+              "label": {"t": "cron.run_now"},
+              "icon": "play",
+              "button_class": "btn sm btn-secondary",
+              "show_label": true
+            }
           }
-        ]
+        }
       }
     ]
   },
-  "scheduler/page": {"tag": "div", "attrs": {"id": {"get": "target_id"}}, "children": [{"slot": {"get": "content"}}]},
+  "scheduler/page": {"tag": "div", "attrs": {"id": {"get": "target_id"}}, "children": {"slot": {"get": "content"}}},
   "scheduler/configuration-action": {
     "component": "ui/modal-trigger",
     "data": {

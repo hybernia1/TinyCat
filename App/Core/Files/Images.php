@@ -8,6 +8,29 @@ use GdImage;
 
 final class Images
 {
+    public static function requireWebp(): void
+    {
+        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
+            throw new RuntimeException('WebP image conversion is not available.');
+        }
+    }
+
+    /**
+     * @param list<string> $allowedMimes
+     * @return GdImage|'size'|'not_image'|'mime'|'empty'|'dimensions'|'decode'
+     */
+    public static function image_read(string $path, int $reportedBytes, array $allowedMimes, int $maxBytes, int $maxDimension, int $maxPixels): GdImage|string
+    {
+        clearstatcache(true, $path);
+        $actualBytes = @filesize($path);
+        $info = @getimagesize($path);
+        $error = self::image_source_error($info, $reportedBytes, $actualBytes !== false ? $actualBytes : 0, $allowedMimes, $maxBytes, $maxDimension, $maxPixels);
+        if ($error !== '') { return $error; }
+
+        $image = self::image_open($path, strtolower((string) ($info['mime'] ?? '')));
+        return $image !== false ? $image : 'decode';
+    }
+
     /** Decode only after checking source metadata and resource limits. */
     public static function image_open(string $path, string $mime): GdImage|false
     {
@@ -67,7 +90,8 @@ final class Images
 
     /**
      * @param array<mixed> $allowedMimes
-     * @param array<mixed> $info
+     * @param array<mixed>|false $info
+     * @return ''|'size'|'not_image'|'mime'|'empty'|'dimensions'
      */
     public static function image_source_error(
         array|false $info,

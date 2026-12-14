@@ -92,8 +92,8 @@ final class Lifecycle
                 if ($packages !== $originalPackages) {
                     $stage = ModulePackage::stage();
                     if (!mkdir($stage . '/App', 0700, true)) { throw new \RuntimeException('Cannot stage module registration.'); }
-                    $record = json_encode(['format' => 1, 'packages' => $packages], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-                    if (strlen($record) > 4194304 || !Storage::write($stage . '/' . PackageRegistry::FILE, $record)) { throw new \RuntimeException('Cannot stage module registration.'); }
+                    $record = PackageRegistry::encode($packages);
+                    if (strlen($record) > PackageRegistry::MAX_BYTES || !Storage::write($stage . '/' . PackageRegistry::FILE, $record)) { throw new \RuntimeException('Cannot stage module registration.'); }
                     $changes = ['stage' => $stage, 'files' => [PackageRegistry::FILE => hash('sha256', $record)], 'delete' => []];
                 }
                 return Manager::runLifecycle(static function () use ($root, $plan, $active, $installed, $schemas, $pending): array {

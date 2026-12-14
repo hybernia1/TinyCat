@@ -183,11 +183,11 @@ class Manager extends Package
         } finally { self::removeDirectory($stage); flock($lock, LOCK_UN); fclose($lock); }
     }
 
-    /** @param array<mixed> $manifest
+    /** Apply after checking deployment state and compatibility under the operation lock.
+     * @param array<mixed> $manifest
      * @return array<mixed> */
     private static function applyStaged(string $stage, array $manifest): array
     {
-        self::assertIdle(); self::assertCompatibility($manifest);
         $plan = $manifest['distribution'] ?? null;
         if (is_array($plan)) {
             \TinyCat\Core\Modules\Distribution::verifyArtifact($stage, $plan);
@@ -416,7 +416,8 @@ class Manager extends Package
 
             $stageDirectory = $workDirectory . DIRECTORY_SEPARATOR . 'package';
             self::extractPackage($packagePath, $stageDirectory, $manifest);
-            self::preflightManagedTargets($manifest);
+            self::assertIdle();
+            self::assertCompatibility($manifest);
             return self::applyStaged($stageDirectory, $manifest);
         } finally {
             self::removeDirectory($workDirectory);

@@ -57,9 +57,7 @@ final class Avatar
      */
     public static function prepare(array $file): string
     {
-        if (!extension_loaded('gd') || !function_exists('imagewebp')) {
-            throw new RuntimeException('WebP image conversion is not available.');
-        }
+        \TinyCat\Core\Files\Images::requireWebp();
 
         if (in_array($file['error'] ?? UPLOAD_ERR_NO_FILE, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) { throw new RuntimeException('The server could not receive the uploaded avatar.'); }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -72,38 +70,23 @@ final class Avatar
             throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not valid.');
         }
 
-        clearstatcache(true, $tmpName);
-        $actualSize = @filesize($tmpName);
-        $info = @getimagesize($tmpName);
-        $sourceError = \TinyCat\Core\Files\Images::image_source_error(
-            $info,
+        $source = \TinyCat\Core\Files\Images::image_read(
+            $tmpName,
             (int) ($file['size'] ?? 0),
-            is_int($actualSize) ? $actualSize : 0,
             self::ALLOWED_MIMES,
             self::MAX_UPLOAD_SIZE,
             self::MAX_SOURCE_DIMENSION,
             self::MAX_SOURCE_PIXELS
         );
 
-        if ($sourceError !== '') {
-            throw new \TinyCat\Core\Files\InvalidFile(match ($sourceError) {
+        if (is_string($source)) {
+            throw new \TinyCat\Core\Files\InvalidFile(match ($source) {
+                'decode' => 'Uploaded avatar could not be read.',
                 'size' => 'Avatar image is too large or has an invalid size.',
                 'not_image', 'empty' => 'Uploaded avatar is not an image.',
                 'mime' => 'Only JPEG, PNG, and WebP avatars are allowed.',
                 default => 'Avatar image dimensions are too large.',
             });
-        }
-
-        if (!is_array($info)) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not an image.');
-        }
-
-        $mime = strtolower((string) $info['mime']);
-
-        $source = \TinyCat\Core\Files\Images::image_open($tmpName, $mime);
-
-        if (!$source instanceof GdImage) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar could not be read.');
         }
 
         try { $canvas = self::resizeSquare($source); }
