@@ -25,7 +25,7 @@ $assert($inventory['unreferenced_private_methods'] === [], 'No unreferenced priv
 
 $assert(array_filter($inventory['global_functions'], static fn (array $item): bool => str_starts_with($item['file'], 'App/')) === [], 'Production application has no procedural global facade.');
 $owners = array_values(array_unique(array_column($inventory['class_methods'], 'owner')));
-foreach (['Connection', 'Router', 'Authentication', 'Posts', 'Comments', 'Inbox', 'Importer', 'Store'] as $owner) {
+foreach (['Connection', 'Router', 'Authentication', 'PostCreation', 'Comments', 'Inbox', 'Importer', 'Store'] as $owner) {
     $assert(in_array($owner, $owners, true), 'Module implementation is inventoried: ' . $owner);
 }
 

@@ -114,7 +114,7 @@ function tc_monolith_inventory(string $root): array
         $relative = str_replace('\\', '/', substr($path, strlen($root) + 1));
         $classMatches = [];
         preg_match_all(
-            '/(?m)^\s*(?:final\s+|abstract\s+)?(?:class|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/',
+            '/(?m)^\s*(?:(?:final|abstract|readonly)\s+)*(?:class|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/',
             $source,
             $foundClasses,
             PREG_OFFSET_CAPTURE
