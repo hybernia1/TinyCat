@@ -15,6 +15,9 @@ $modules = TinyCat\Core\Modules\Loader::fromSelection($root, ['tinycat.social' =
 $api = TinyCat\Core\Runtime\Application::boot(new TinyCat\Core\Runtime\Context(locale: static fn (): string => 'en'));
 TinyCat\Core\Modules\Resources::configure($modules->catalog);
 $modules->register($api);
+$bundles = TinyCat\Core\Modules\Providers::contributions($modules->catalog);
+unset($bundles['tinycat.notifications']);
+TinyCat\Core\Modules\Resources::configureRegistries(new TinyCat\Core\Modules\Registries($bundles));
 TinyCat\Core\Identity\Authentication::reset(null, true);
 $pdo = \tinycat_test_database();
  Connection::set($pdo);

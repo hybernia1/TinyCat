@@ -1,12 +1,22 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Settings;
+
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Modules\SettingsSection;
+use TinyCat\Core\Runtime\Startup;
+use TinyCat\Core\Ui\Theme;
+use TinyCat\Support\Localization;
 
 /** Settings owned by this capability; definitions are evaluated only for the editor. */
 final class Settings
 {
-    /** @return list<\TinyCat\Core\Modules\SettingsSection> */
-    public static function sections(): array { return [new \TinyCat\Core\Modules\SettingsSection('tinycat.settings.settings.site', 'site', self::section_site(...), 0), new \TinyCat\Core\Modules\SettingsSection('tinycat.settings.settings.performance', 'performance', self::section_performance(...), 100), new \TinyCat\Core\Modules\SettingsSection('tinycat.settings.settings.localization', 'localization', self::section_localization(...), 300), new \TinyCat\Core\Modules\SettingsSection('tinycat.settings.settings.analytics', 'analytics', self::section_analytics(...), 601)]; }
+    /** @return list<SettingsSection> */
+    public static function sections(): array
+    {
+        return [new SettingsSection('tinycat.settings.settings.site', 'site', self::section_site(...), 0), new SettingsSection('tinycat.settings.settings.performance', 'performance', self::section_performance(...), 100), new SettingsSection('tinycat.settings.settings.localization', 'localization', self::section_localization(...), 300), new SettingsSection('tinycat.settings.settings.analytics', 'analytics', self::section_analytics(...), 601)];
+    }
 
     /** @return array<mixed> */
     public static function section_site(): array
@@ -26,19 +36,6 @@ final class Settings
                     ['key' => 'site.favicon_url', 'path_key' => 'site.favicon_path', 'label' => ['t' => 'settings.fields.site_favicon'], 'type' => 'site_image', 'variant' => 'favicon', 'default' => ''],
                 ],
         ];
-    }
-
-    /** @return array<string, string> */
-    private static function choices(string $kind): array
-    {
-        $options = ['' => \TinyCat\Support\Localization::t('settings.fields.automatic')];
-        if ($kind === 'themes') { $options += \TinyCat\Core\Ui\Theme::choices(); }
-        else {
-            foreach (\TinyCat\Core\Modules\Resources::registries()->entries->homepages as $entry) { $options[$entry->id] = ($entry->label)(); }
-        }
-        $selected = (string) \TinyCat\Core\Runtime\Startup::option($kind === 'themes' ? 'site.theme' : 'site.homepage', '');
-        if ($selected !== '' && !isset($options[$selected])) { $options[$selected] = $selected . ' (' . \TinyCat\Support\Localization::t('common.not_found') . ')'; }
-        return $options;
     }
 
     /** @return array<mixed> */
@@ -62,7 +59,7 @@ final class Settings
                 'label' => ['t' => 'settings.sections.localization'],
                 'icon' => 'globe',
                 'fields' => [
-                    ['key' => 'i18n.locale', 'label' => ['t' => 'settings.fields.locale'], 'type' => 'language', 'default' => (string) \TinyCat\Core\Settings\Store::config('install.locale', 'en')],
+                    ['key' => 'i18n.locale', 'label' => ['t' => 'settings.fields.locale'], 'type' => 'language', 'default' => (string) Store::config('install.locale', 'en')],
                     ['key' => 'datetime.timezone', 'label' => ['t' => 'settings.fields.timezone'], 'type' => 'timezone', 'default' => 'UTC'],
                     ['key' => 'datetime.date', 'label' => ['t' => 'settings.fields.date_format'], 'type' => 'date_format', 'default' => 'd.m.Y'],
                     ['key' => 'datetime.time', 'label' => ['t' => 'settings.fields.time_format'], 'type' => 'time_format', 'default' => 'H:i'],
@@ -84,11 +81,30 @@ final class Settings
         ];
     }
 
+    /** @return array<string, string> */
+    private static function choices(string $kind): array
+    {
+        $options = ['' => Localization::t('settings.fields.automatic')];
+        if ($kind === 'themes') {
+            $options += Theme::choices();
+        } else {
+            foreach (Resources::registries()->entries->homepages as $entry) {
+                $options[$entry->id] = ($entry->label)();
+            }
+        }
+        $selected = (string) Startup::option($kind === 'themes' ? 'site.theme' : 'site.homepage', '');
+        if ($selected !== '' && !isset($options[$selected])) {
+            $options[$selected] = $selected . ' (' . Localization::t('common.not_found') . ')';
+        }
+        return $options;
+    }
+
     /** @return array{string, string} */
     private static function normalizeMeasurement(string $value): array
     {
-
-        if ($value !== '' && preg_match('/^G-[A-Z0-9]+$/i', $value) !== 1) { throw new \InvalidArgumentException('Google Analytics Measurement ID must look like G-XXXXXXXXXX.'); }
+        if ($value !== '' && preg_match('/^G-[A-Z0-9]+$/i', $value) !== 1) {
+            throw new \InvalidArgumentException('Google Analytics Measurement ID must look like G-XXXXXXXXXX.');
+        }
         return [$value, 'string'];
     }
 }

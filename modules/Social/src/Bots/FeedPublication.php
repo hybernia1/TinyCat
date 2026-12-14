@@ -1,13 +1,24 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Bots;
 
 use RuntimeException;
+use TinyCat\Core\Settings\Store;
+use TinyCat\Core\Text\Text;
+use TinyCat\Social\Posts\ImageStorage;
 use TinyCat\Social\Posts\LinkParser;
+use TinyCat\Social\Posts\Links;
+use TinyCat\Social\Posts\Policy;
 use TinyCat\Social\Posts\PostCreation;
+use TinyCat\Social\Posts\Providers;
+use TinyCat\Social\Posts\Tags;
 
 final class FeedPublication
 {
+    private const MORE = '(?:read\s+more|continue\s+reading|keep\s+reading|číst\s+(?:dál|dále|více)|přečíst\s+(?:více|celý\s+článek)|celý\s+článek|pokračovat\s+ve\s+čtení)';
+    private const END = '[\s.…!»:→›\-]*';
+
     /** Pure preparation, shared by preview and execution.
      * @param array<string, mixed> $source
      * @param array<string, mixed> $item */
@@ -21,8 +32,8 @@ final class FeedPublication
      * @return list<array<string, mixed>> */
     public function enrich(array $source, array $items): array
     {
-        return str_contains((string) ($source['post_template'] ?? ''), '{{image}}') && \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled
-            ? \TinyCat\Social\Bots\WordPressFeed::images($items, static fn (string $url): bool => \TinyCat\Social\Posts\Policy::blockedHost($url) === '') : $items;
+        return str_contains((string) ($source['post_template'] ?? ''), '{{image}}') && ImageStorage::current()->policy->enabled
+            ? WordPressFeed::images($items, static fn (string $url): bool => Policy::blockedHost($url) === '') : $items;
     }
 
     /** Downloads and owner-specific preparation happen outside the publication transaction.
@@ -33,14 +44,21 @@ final class FeedPublication
     {
         $image = self::prepareImage($source, $item);
         try {
-            $link = \TinyCat\Social\Posts\LinkParser::fromRaw((string) ($item['url'] ?? ''));
-            $links = \TinyCat\Social\Posts\Links::prepareLinks($entry->links, ['url_hash' => (string) ($link['url_hash'] ?? ''), 'title' => (string) ($item['title'] ?? ''), 'description' => self::descriptionText((string) (($item['description_html'] ?? '') !== '' ? $item['description_html'] : ($item['description'] ?? '')), 1200), 'audio_url' => (string) ($item['audio_url'] ?? ''), 'image_urls' => array_values(array_filter((array) ($item['image_urls'] ?? [$item['image_url'] ?? '']), is_string(...)))]);
+            $link = LinkParser::fromRaw((string) ($item['url'] ?? ''));
+            $links = Links::prepareLinks($entry->links, ['url_hash' => (string) ($link['url_hash'] ?? ''), 'title' => (string) ($item['title'] ?? ''), 'description' => self::descriptionText((string) (($item['description_html'] ?? '') !== '' ? $item['description_html'] : ($item['description'] ?? '')), 1200), 'audio_url' => (string) ($item['audio_url'] ?? ''), 'image_urls' => array_values(array_filter((array) ($item['image_urls'] ?? [$item['image_url'] ?? '']), is_string(...)))]);
             return compact('links', 'image');
-        } catch (\Throwable $error) { if ($image !== null) { $this->discard($image); } throw $error; }
+        } catch (\Throwable $error) {
+            if ($image !== null) {
+                $this->discard($image);
+            } throw $error;
+        }
     }
 
     /** @param array<mixed> $image */
-    public function discard(array $image): void { \TinyCat\Social\Posts\ImageStorage::files()->delete((string) $image['path']); }
+    public function discard(array $image): void
+    {
+        ImageStorage::files()->delete((string) $image['path']);
+    }
 
     /** Called inside the source store's transaction; must not download files.
      * @param array<string, mixed> $source
@@ -74,37 +92,29 @@ final class FeedPublication
         return trim(preg_replace("/\n{3,}/", "\n\n", strtr((string) ($source['post_template'] ?? self::defaultSourceTemplate()), $values)) ?? '');
     }
 
-    /**
-     * @param list<string> $categories
-     */
-    private static function feedCategoryTags(array $categories): string
-    {
-        $tags = [];
-
-        foreach ($categories as $category) {
-            $tag = \TinyCat\Social\Posts\Tags::normalizeTag((string) $category);
-            if ($tag !== '') {
-                $tags[$tag] = '#' . $tag;
-            }
-        }
-
-        return implode(' ', array_values($tags));
-    }
-
     /** @param array<string, mixed> $source
      * @param array<string, mixed> $item
      * @return array<mixed>|null */
     public static function prepareImage(array $source, array $item): ?array
     {
-        if (\TinyCat\Social\Posts\Providers::youtubeThumbnails((string) ($item['url'] ?? '')) !== []) { return null; }
-        if (!str_contains((string) ($source['post_template'] ?? ''), '{{image}}') || !(bool) \TinyCat\Core\Settings\Store::config('content_images.enabled', true)) { return null; }
+        if (Providers::youtubeThumbnails((string) ($item['url'] ?? '')) !== []) {
+            return null;
+        }
+        if (!str_contains((string) ($source['post_template'] ?? ''), '{{image}}') || !(bool) Store::config('content_images.enabled', true)) {
+            return null;
+        }
         $urls = array_slice(array_values(array_unique(array_filter((array) ($item['image_urls'] ?? [$item['image_url'] ?? '']), static fn (mixed $url): bool => is_string($url) && $url !== ''))), 0, 8);
         $failure = null;
         foreach ($urls as $url) {
-            try { return \TinyCat\Social\Posts\ImageStorage::current()->fromRemote($url); }
-            catch (RuntimeException|\LengthException $exception) { $failure = $exception; }
+            try {
+                return ImageStorage::current()->fromRemote($url);
+            } catch (RuntimeException|\LengthException $exception) {
+                $failure = $exception;
+            }
         }
-        if ($failure !== null) { throw $failure; }
+        if ($failure !== null) {
+            throw $failure;
+        }
         return null;
     }
 
@@ -114,14 +124,16 @@ final class FeedPublication
             '~<a\b([^>]*)>(.*?)</a\s*>~is',
             static function (array $match): string {
                 $label = (string) $match[2];
-                $plainLabel = \TinyCat\Core\Text\Text::htmlText($label);
-                if (\TinyCat\Social\Bots\FeedPublication::isReadMore($plainLabel)) { return ' '; }
+                $plainLabel = Text::htmlText($label);
+                if (FeedPublication::isReadMore($plainLabel)) {
+                    return ' ';
+                }
                 $videoUrl = self::feedHtmlVideoUrl((string) $match[1], 'href');
                 if ($videoUrl === '') {
                     return $label;
                 }
 
-                foreach (\TinyCat\Social\Posts\LinkParser::extract($plainLabel) as $labelLink) {
+                foreach (LinkParser::extract($plainLabel) as $labelLink) {
                     if ((string) ($labelLink['normalized_url'] ?? '') === $videoUrl) {
                         return $label;
                     }
@@ -136,11 +148,11 @@ final class FeedPublication
             static fn (array $match): string => self::feedHtmlVideoUrl((string) $match[1], 'src'),
             $value
         ) ?? $value;
-        $value = \TinyCat\Core\Text\Text::htmlText($value);
+        $value = Text::htmlText($value);
         $value = preg_replace_callback(
-            \TinyCat\Social\Posts\LinkParser::pattern(),
+            LinkParser::pattern(),
             static function (array $match): string {
-                [$url, $tail] = \TinyCat\Social\Posts\LinkParser::splitTail((string) ($match[0] ?? ''));
+                [$url, $tail] = LinkParser::splitTail((string) ($match[0] ?? ''));
                 $videoUrl = self::supportedVideoUrl($url);
                 return ($videoUrl !== '' ? $videoUrl : '') . $tail;
             },
@@ -148,31 +160,10 @@ final class FeedPublication
         ) ?? '';
         $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
         $value = preg_replace('/\s+([.,;:!?])/u', '$1', $value) ?? $value;
-        $value = \TinyCat\Social\Bots\FeedPublication::cleanImportBoilerplate(trim($value));
+        $value = FeedPublication::cleanImportBoilerplate(trim($value));
 
         return function_exists('mb_substr') ? mb_substr($value, 0, $limit, 'UTF-8') : substr($value, 0, $limit);
     }
-
-    private static function feedHtmlVideoUrl(string $attributes, string $name): string
-    {
-        $name = preg_quote($name, '~');
-        if (preg_match('~\b' . $name . '\s*=\s*(["\'])(.*?)\1~is', $attributes, $match) === 1) {
-            return self::supportedVideoUrl(html_entity_decode((string) $match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        }
-        if (preg_match('~\b' . $name . '\s*=\s*([^\s>]+)~i', $attributes, $match) === 1) {
-            return self::supportedVideoUrl(html_entity_decode(trim((string) $match[1], "\"'"), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-        }
-
-        return '';
-    }
-
-    private static function supportedVideoUrl(string $url): string
-    {
-        $link = \TinyCat\Social\Posts\LinkParser::fromRaw(trim($url));
-        return ($link['link_type'] ?? '') === 'video' ? (string) ($link['normalized_url'] ?? '') : '';
-    }
-    private const MORE = '(?:read\s+more|continue\s+reading|keep\s+reading|číst\s+(?:dál|dále|více)|přečíst\s+(?:více|celý\s+článek)|celý\s+článek|pokračovat\s+ve\s+čtení)';
-    private const END = '[\s.…!»:→›\-]*';
 
     public static function isReadMore(string $label): bool
     {
@@ -192,5 +183,41 @@ final class FeedPublication
         }
         unset($line);
         return trim(preg_replace('/\n{3,}/', "\n\n", implode("\n", $lines)) ?? '');
+    }
+
+    /**
+     * @param list<string> $categories
+     */
+    private static function feedCategoryTags(array $categories): string
+    {
+        $tags = [];
+
+        foreach ($categories as $category) {
+            $tag = Tags::normalizeTag((string) $category);
+            if ($tag !== '') {
+                $tags[$tag] = '#' . $tag;
+            }
+        }
+
+        return implode(' ', array_values($tags));
+    }
+
+    private static function feedHtmlVideoUrl(string $attributes, string $name): string
+    {
+        $name = preg_quote($name, '~');
+        if (preg_match('~\b' . $name . '\s*=\s*(["\'])(.*?)\1~is', $attributes, $match) === 1) {
+            return self::supportedVideoUrl(html_entity_decode((string) $match[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
+        if (preg_match('~\b' . $name . '\s*=\s*([^\s>]+)~i', $attributes, $match) === 1) {
+            return self::supportedVideoUrl(html_entity_decode(trim((string) $match[1], "\"'"), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }
+
+        return '';
+    }
+
+    private static function supportedVideoUrl(string $url): string
+    {
+        $link = LinkParser::fromRaw(trim($url));
+        return ($link['link_type'] ?? '') === 'video' ? (string) ($link['normalized_url'] ?? '') : '';
     }
 }

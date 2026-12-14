@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
+use TinyCat\Core\Identity\Usernames;
+use TinyCat\Core\Text\InlineText;
+use TinyCat\Database\Query;
+use TinyCat\Http\LocaleRouting;
+use TinyCat\Support\Values;
+
 final class Mentions
 {
     /**
@@ -11,13 +17,13 @@ final class Mentions
      */
     public static function author_mention_users_by_ids(array $userIds): array
     {
-        $userIds = \TinyCat\Support\Values::positive_int_ids($userIds);
+        $userIds = Values::positive_int_ids($userIds);
 
         if ($userIds === []) {
             return [];
         }
 
-        $users =& \TinyCat\Social\Posts\Mentions::author_mention_user_cache();
+        $users =& Mentions::author_mention_user_cache();
         $missing = array_values(array_filter($userIds, static fn (int $id): bool => !array_key_exists($id, $users)));
 
         if ($missing !== []) {
@@ -25,7 +31,7 @@ final class Mentions
                 $users[$id] = null;
             }
 
-            foreach (\TinyCat\Database\Query::select('SELECT id, username FROM users')
+            foreach (Query::select('SELECT id, username FROM users')
                 ->where('status = ?', 'active')
                 ->whereIn('id', $missing)
                 ->all() as $user) {
@@ -36,7 +42,7 @@ final class Mentions
                     $users[$id] = [
                         'id' => $id,
                         'name' => $name,
-                        'handle' => \TinyCat\Core\Identity\Usernames::normalize($name),
+                        'handle' => Usernames::normalize($name),
                     ];
                 }
             }
@@ -55,8 +61,8 @@ final class Mentions
 
     public static function status_author_url_mention(string $url): string
     {
-        $path = \TinyCat\Social\Posts\Links::internalPath($url);
-        $path = \TinyCat\Http\LocaleRouting::split($path)['path'];
+        $path = Links::internalPath($url);
+        $path = LocaleRouting::split($path)['path'];
 
         if ($path === '' || preg_match('~^/author/([0-9]+)/?$~', $path, $match) !== 1) {
             return '';
@@ -64,7 +70,7 @@ final class Mentions
 
         $authorId = (int) $match[1];
 
-        return $authorId > 0 && isset(\TinyCat\Social\Posts\Mentions::author_mention_users_by_ids([$authorId])[$authorId]) ? '@' . $authorId : '';
+        return $authorId > 0 && isset(Mentions::author_mention_users_by_ids([$authorId])[$authorId]) ? '@' . $authorId : '';
     }
 
     public static function normalize_author_urls_for_storage(string $text): string
@@ -73,8 +79,8 @@ final class Mentions
 
         return (string) preg_replace_callback($pattern, static function (array $match): string {
             $raw = (string) $match[1];
-            [$url, $tail] = \TinyCat\Social\Posts\LinkParser::splitTail($raw);
-            $mention = \TinyCat\Social\Posts\Mentions::status_author_url_mention($url);
+            [$url, $tail] = LinkParser::splitTail($raw);
+            $mention = Mentions::status_author_url_mention($url);
 
             return $mention !== '' ? $mention . $tail : $raw;
         }, $text);
@@ -82,10 +88,10 @@ final class Mentions
 
     public static function normalize_mentions_for_storage(string $text): string
     {
-        $text = \TinyCat\Social\Posts\Mentions::normalize_author_urls_for_storage($text);
+        $text = Mentions::normalize_author_urls_for_storage($text);
         $pattern = '/(?<![\p{L}\p{N}\p{M}_.@#-])@([\p{L}\p{N}](?:[\p{L}\p{N}\p{M}_.-]{0,30}[\p{L}\p{N}\p{M}_])?)(?![\p{L}\p{N}\p{M}_-]|\.[\p{L}\p{N}\p{M}_.-])/u';
 
-        if (!preg_match_all($pattern, \TinyCat\Core\Text\InlineText::withoutLinks($text), $matches)) {
+        if (!preg_match_all($pattern, InlineText::withoutLinks($text), $matches)) {
             return $text;
         }
 
@@ -93,7 +99,7 @@ final class Mentions
         $handles = [];
 
         foreach ((array) $matches[1] as $token) {
-            $token = \TinyCat\Core\Identity\Usernames::key((string) $token);
+            $token = Usernames::key((string) $token);
 
             if (ctype_digit($token)) {
                 $id = (int) $token;
@@ -102,7 +108,7 @@ final class Mentions
                     $ids[$id] = $id;
                 }
             } else {
-                $handle = \TinyCat\Core\Identity\Usernames::key($token);
+                $handle = Usernames::key($token);
 
                 if ($handle !== '') {
                     $handles[$handle] = $handle;
@@ -110,16 +116,16 @@ final class Mentions
             }
         }
 
-        $users = \TinyCat\Social\Posts\Mentions::author_mention_users_by_ids(array_values($ids));
+        $users = Mentions::author_mention_users_by_ids(array_values($ids));
         $map = [];
 
         if ($handles !== []) {
-            foreach (\TinyCat\Database\Query::select('SELECT id, username FROM users')
+            foreach (Query::select('SELECT id, username FROM users')
                 ->where('status = ?', 'active')
                 ->whereIn('username', array_values($handles))
                 ->all() as $user) {
                 $id = (int) ($user['id'] ?? 0);
-                $handle = \TinyCat\Core\Identity\Usernames::key((string) ($user['username'] ?? ''));
+                $handle = Usernames::key((string) ($user['username'] ?? ''));
 
                 if ($id > 0 && $handle !== '') {
                     $map[$handle] = $id;
@@ -127,8 +133,8 @@ final class Mentions
             }
         }
 
-        return \TinyCat\Core\Text\InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback($pattern, static function (array $match) use ($map, $users): string {
-            $token = \TinyCat\Core\Identity\Usernames::key((string) $match[1]);
+        return InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback($pattern, static function (array $match) use ($map, $users): string {
+            $token = Usernames::key((string) $match[1]);
 
             if (ctype_digit($token) && isset($users[(int) $token])) {
                 return '@' . (int) $token;
@@ -149,15 +155,15 @@ final class Mentions
 
     public static function mentions_for_editing(string $text): string
     {
-        if ($text === '' || !preg_match_all(\TinyCat\Social\Posts\Mentions::mention_id_pattern(), \TinyCat\Core\Text\InlineText::withoutLinks($text), $matches)) {
+        if ($text === '' || !preg_match_all(Mentions::mention_id_pattern(), InlineText::withoutLinks($text), $matches)) {
             return $text;
         }
 
-        $ids = \TinyCat\Support\Values::positive_int_ids($matches[1]);
-        $users = \TinyCat\Social\Posts\Mentions::author_mention_users_by_ids($ids);
+        $ids = Values::positive_int_ids($matches[1]);
+        $users = Mentions::author_mention_users_by_ids($ids);
 
-        return \TinyCat\Core\Text\InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback(
-            \TinyCat\Social\Posts\Mentions::mention_id_pattern(),
+        return InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback(
+            Mentions::mention_id_pattern(),
             static function (array $match) use ($users): string {
                 $id = (int) $match[1];
                 $handle = (string) ($users[$id]['handle'] ?? '');

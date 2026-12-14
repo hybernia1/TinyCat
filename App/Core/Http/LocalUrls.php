@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace TinyCat\Http;
 
+use TinyCat\Core\Runtime\Startup;
+
 /** Local and absolute HTTP URLs shared by renderers and redirects. */
 final class LocalUrls
 {
@@ -10,6 +12,7 @@ final class LocalUrls
     {
         return LocaleRouting::url($url);
     }
+
     public static function absolute(string $url = ''): string
     {
         $url = trim($url);
@@ -23,13 +26,13 @@ final class LocalUrls
         }
 
         if (str_starts_with($url, '//')) {
-            $scheme = \TinyCat\Http\Request::current()->requestScheme();
+            $scheme = Request::current()->requestScheme();
 
             return $scheme . ':' . $url;
         }
 
         $path = '/' . ltrim($url, '/');
-        $base = rtrim((string) \TinyCat\Core\Runtime\Startup::option('app.url', ''), '/');
+        $base = rtrim((string) Startup::option('app.url', ''), '/');
 
         if ($base !== '') {
             return $base . $path;
@@ -37,6 +40,6 @@ final class LocalUrls
 
         $host = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost');
 
-        return \TinyCat\Http\Request::current()->requestScheme() . '://' . $host . $path;
+        return Request::current()->requestScheme() . '://' . $host . $path;
     }
 }

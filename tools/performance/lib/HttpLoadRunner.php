@@ -24,7 +24,9 @@ final class HttpLoadRunner
 
         $multi = curl_multi_init();
         $urls = is_array($url) ? array_values($url) : [$url];
-        if ($urls === []) { throw new RuntimeException('At least one URL is required.'); }
+        if ($urls === []) {
+            throw new RuntimeException('At least one URL is required.');
+        }
         $activeUrls = [];
         $active = [];
         $completed = 0;

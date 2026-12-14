@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Security;
 
+use TinyCat\Core\Identity\Authentication;
+use TinyCat\Core\Ui\Components;
+use TinyCat\Http\Request;
+use TinyCat\Http\Session;
+use TinyCat\Support\Config;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -17,16 +22,6 @@ if (!defined('TINYCAT')) {
  */
 final class Captcha
 {
-    private static ?\Closure $option = null;
-
-    /** @param \Closure(string, mixed): mixed $option */
-    public static function configure(\Closure $option): void { self::$option = $option; }
-
-    private static function option(string $key, mixed $default): mixed
-    {
-        return self::$option !== null ? (self::$option)($key, $default) : \TinyCat\Support\Config::get($key, $default);
-    }
-
     private const int FAILURE_WINDOW = RateLimitPolicy::LOGIN_CAPTCHA_WINDOW;
 
     /** @var array<string, array{response_field: string, verify_url: string}> */
@@ -44,6 +39,13 @@ final class Captcha
             'verify_url' => 'https://api.hcaptcha.com/siteverify',
         ],
     ];
+    private static ?\Closure $option = null;
+
+    /** @param \Closure(string, mixed): mixed $option */
+    public static function configure(\Closure $option): void
+    {
+        self::$option = $option;
+    }
 
     public static function field(string $context = 'form'): string
     {
@@ -51,7 +53,7 @@ final class Captcha
             return '';
         }
 
-        return \TinyCat\Core\Ui\Components::render('ui/captcha', ['config' => self::configuration($context)]);
+        return Components::render('ui/captcha', ['config' => self::configuration($context)]);
     }
 
     /** @return array{enabled: bool, provider: string, site_key: string, context: string, refresh: bool} */
@@ -75,7 +77,7 @@ final class Captcha
 
         $provider = self::provider();
         $responseField = self::PROVIDERS[$provider]['response_field'];
-        $token = trim((string) \TinyCat\Http\Request::current()->input($responseField, ''));
+        $token = trim((string) Request::current()->input($responseField, ''));
 
         if ($token === '' || strlen($token) > 4096) {
             return false;
@@ -88,15 +90,16 @@ final class Captcha
             && self::actionMatches($provider, $context, $result);
     }
 
-
     public static function loginRequired(): bool
     {
-        if (RateLimitPolicy::isExempt(\TinyCat\Core\Identity\Authentication::auth())) { return false; }
+        if (RateLimitPolicy::isExempt(Authentication::auth())) {
+            return false;
+        }
         if (!self::isActive()) {
             return false;
         }
 
-        \TinyCat\Http\Session::start();
+        Session::start();
         $state = $_SESSION['_tinycat_login_guard'] ?? [];
         $updatedAt = is_array($state) ? (int) ($state['updated_at'] ?? 0) : 0;
 
@@ -108,13 +111,15 @@ final class Captcha
         }
 
         return $sessionFailures >= self::loginFailureLimit()
-            || \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_count('login_failed', self::FAILURE_WINDOW) >= self::loginFailureLimit();
+            || RateLimiter::rate_limit_ip_action_count('login_failed', self::FAILURE_WINDOW) >= self::loginFailureLimit();
     }
 
     public static function recordLoginFailure(): void
     {
-        if (RateLimitPolicy::isExempt(\TinyCat\Core\Identity\Authentication::auth())) { return; }
-        \TinyCat\Http\Session::start();
+        if (RateLimitPolicy::isExempt(Authentication::auth())) {
+            return;
+        }
+        Session::start();
         $state = $_SESSION['_tinycat_login_guard'] ?? [];
         $now = time();
         $updatedAt = is_array($state) ? (int) ($state['updated_at'] ?? 0) : 0;
@@ -123,12 +128,12 @@ final class Captcha
             : 1;
 
         $_SESSION['_tinycat_login_guard'] = ['count' => $count, 'updated_at' => $now];
-        \TinyCat\Core\Security\RateLimiter::rate_limit_ip_action_record('login_failed', self::FAILURE_WINDOW);
+        RateLimiter::rate_limit_ip_action_record('login_failed', self::FAILURE_WINDOW);
     }
 
     public static function clearLoginFailures(): void
     {
-        \TinyCat\Http\Session::start();
+        Session::start();
         unset($_SESSION['_tinycat_login_guard']);
     }
 
@@ -145,6 +150,11 @@ final class Captcha
             && self::provider() !== ''
             && self::siteKey() !== ''
             && self::secretKey() !== '';
+    }
+
+    private static function option(string $key, mixed $default): mixed
+    {
+        return self::$option !== null ? (self::$option)($key, $default) : Config::get($key, $default);
     }
 
     private static function siteKey(): string
@@ -178,7 +188,7 @@ final class Captcha
         $data = [
             'secret' => self::secretKey(),
             'response' => $token,
-            'remoteip' => \TinyCat\Core\Security\RateLimiter::rate_limit_ip(),
+            'remoteip' => RateLimiter::rate_limit_ip(),
         ];
 
         if ($provider === 'hcaptcha') {

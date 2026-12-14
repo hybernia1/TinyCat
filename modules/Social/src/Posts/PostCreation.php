@@ -3,20 +3,17 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Social\Posts\Links;
-use TinyCat\Social\Posts\Policy;
-
 use InvalidArgumentException;
+use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\Text;
 use TinyCat\Database\Connection;
 use TinyCat\Database\Transactions;
+use TinyCat\Support\Dates;
 
 /** Shared preparation, validation and persistence of new posts. */
 final readonly class PostCreation
 {
     public const BODY_MAX_LENGTH = 2000;
-
-    /** @return array<string, string> */
-    public static function rules(): array { return ['body' => 'string|max:' . self::BODY_MAX_LENGTH]; }
 
     /**
      * @param array<mixed> $tags
@@ -27,19 +24,27 @@ final readonly class PostCreation
     {
     }
 
+    /** @return array<string, string> */
+    public static function rules(): array
+    {
+        return ['body' => 'string|max:' . self::BODY_MAX_LENGTH];
+    }
+
     public static function fromText(string $text): self
     {
-        $body = self::normalize(\TinyCat\Core\Text\Text::strip_html_tags_preserving_text($text));
-        $body = \TinyCat\Core\Text\Text::plain_text_limit($body, self::BODY_MAX_LENGTH);
+        $body = self::normalize(Text::strip_html_tags_preserving_text($text));
+        $body = Text::plain_text_limit($body, self::BODY_MAX_LENGTH);
         $host = Policy::blockedHost($body);
         $rejection = $host !== ''
             ? ['code' => 'blocked_url', 'message_key' => 'moderation.messages.blocked_url', 'params' => ['host' => $host]]
             : self::tagRejection($body);
-        if ($rejection !== null) { return new self($body, [], [], $rejection); }
+        if ($rejection !== null) {
+            return new self($body, [], [], $rejection);
+        }
 
         $body = Mentions::normalize_mentions_for_storage($body);
         $body = Tags::normalizeTagText($body);
-        $body = \TinyCat\Core\Text\Text::plain_text_limit($body, self::BODY_MAX_LENGTH);
+        $body = Text::plain_text_limit($body, self::BODY_MAX_LENGTH);
         return new self($body, Tags::extractTags($body), Links::status_links_from_text($body), null);
     }
 
@@ -50,7 +55,7 @@ final readonly class PostCreation
         $lines = explode("\n", $body);
         foreach ($lines as &$line) {
             $line = trim($line);
-            $line = \TinyCat\Core\Text\InlineText::map($line, static function (string $part): string {
+            $line = InlineText::map($line, static function (string $part): string {
                 $part = preg_replace('/[\x{200B}\x{FEFF}]/u', '', $part) ?? $part;
                 $part = preg_replace('/[^\S\n]+/u', ' ', $part) ?? $part;
                 return preg_replace('/\[\s*(?:\.{3}|\x{2026})\s*\]/u', "\u{2026}", $part) ?? $part;
@@ -65,7 +70,7 @@ final readonly class PostCreation
     public static function tagRejection(string $body): ?array
     {
         foreach (Tags::tagTokens($body) as $token) {
-            if (strlen(\TinyCat\Core\Text\Text::slug((string) $token)) > Tags::MAX_BYTES) {
+            if (strlen(Text::slug((string) $token)) > Tags::MAX_BYTES) {
                 return ['code' => 'status_tag_too_long', 'message_key' => 'account.messages.status_tag_too_long', 'params' => ['max' => (string) Tags::MAX_BYTES]];
             }
         }
@@ -99,7 +104,7 @@ final readonly class PostCreation
             $contentId = (int) Connection::insert('social_posts', [
                 'body' => $draft->body,
                 'author_id' => $authorId,
-                'published_at' => $publishedAt ?? \TinyCat\Support\Dates::dateDb(),
+                'published_at' => $publishedAt ?? Dates::dateDb(),
             ]);
 
             if ($image !== null) {

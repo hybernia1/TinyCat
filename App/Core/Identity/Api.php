@@ -2,16 +2,17 @@
 declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
-use TinyCat\Core\Identity\Authentication;
-use TinyCat\Core\Identity\Roles;
-use TinyCat\Core\Identity\ReadModel;
-use TinyCat\Core\Identity\Integration;
 
-use \TinyCat\Http\Request;
-use \TinyCat\Http\Response;
-use \TinyCat\Http\Result;
+use TinyCat\Core\Runtime\Startup;
+use TinyCat\Core\Security\Captcha;
+use TinyCat\Core\Security\RequestLimits;
 
+use TinyCat\Core\Ui\Admin\Definitions;
 use TinyCat\Http\Api as Registrar;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Result;
+use TinyCat\Support\Localization;
 
 final class Api
 {
@@ -20,24 +21,28 @@ final class Api
         $api->get('/users/authentication', self::authentication(...));
         $api->post('/users/sessions', static fn (): Result => self::result(Login::auth_login_request()), 'public', 200);
         $api->post('/users/registrations/email-checks', static function (): array {
-            if (!(bool) \TinyCat\Core\Runtime\Startup::option('auth.registration.enabled', false)) { Response::error(\TinyCat\Support\Localization::t('auth.registration_disabled'), 403, 'registration_disabled'); }
+            if (!(bool) Startup::option('auth.registration.enabled', false)) {
+                Response::error(Localization::t('auth.registration_disabled'), 403, 'registration_disabled');
+            }
             return self::emailAvailability();
         }, 'public', 200);
         $api->post('/users/me/email-checks', static fn (): array => self::emailAvailability((int) self::actor()['id']), 'user', 200);
         $api->post('/users/{id:[0-9]+}/email-checks', static fn (Request $r, array $p): array => self::emailAvailability((int) self::target((int) $p['id'])['id']), 'user', 200);
         $api->post('/users/registrations', static fn (): Result => self::result(Actions::registration_request()), 'public');
         $api->post('/users/password-resets', static function (Request $request): Result {
-            \TinyCat\Core\Security\RequestLimits::requireAllowed('recovery');
+            RequestLimits::requireAllowed('recovery');
             self::recoveryCaptcha();
-            \TinyCat\Core\Identity\Integration::sendRecovery((string) $request->input('email', ''));
-            return new Result(['accepted' => true], \TinyCat\Support\Localization::t('auth.recovery_sent'), [], 'auth_recovery_sent', []);
+            Integration::sendRecovery((string) $request->input('email', ''));
+            return new Result(['accepted' => true], Localization::t('auth.recovery_sent'), [], 'auth_recovery_sent', []);
         }, 'public');
         $api->post('/users/password-resets/confirm', static function (Request $request): Result {
-            \TinyCat\Core\Security\RequestLimits::requireAllowed('recovery_confirm');
+            RequestLimits::requireAllowed('recovery_confirm');
             self::recoveryCaptcha();
-            $errors = \TinyCat\Core\Identity\Recovery::confirm(trim((string) $request->input('token', '')), (string) $request->input('password', ''), (string) $request->input('password_confirm', ''));
-            if ($errors !== []) { Response::validation($errors); }
-            return new Result(['password_changed' => true, 'redirect' => '/login'], \TinyCat\Support\Localization::t('auth.recovery_done'), [], 'auth_recovery_done', []);
+            $errors = Recovery::confirm(trim((string) $request->input('token', '')), (string) $request->input('password', ''), (string) $request->input('password_confirm', ''));
+            if ($errors !== []) {
+                Response::validation($errors);
+            }
+            return new Result(['password_changed' => true, 'redirect' => '/login'], Localization::t('auth.recovery_done'), [], 'auth_recovery_done', []);
         }, 'public', 200);
         $api->delete('/users/sessions/current', static function (): array {
             Authentication::authLogout();
@@ -47,23 +52,26 @@ final class Api
         $api->patch('/users/me', static fn (): Result => self::profile(self::actor()));
         $api->patch('/users/me/email', static fn (): Result => self::result(Actions::user_email_update_request(self::actor())));
         $api->put('/users/me/password', static fn (): Result => self::result(Actions::user_password_update_request(self::actor())));
-        $api->get(substr(\TinyCat\Core\Ui\Admin\Definitions::route('core.users', 'endpoint'), 4), self::listing(...), 'admin');
+        $api->get(substr(Definitions::route('core.users', 'endpoint'), 4), self::listing(...), 'admin');
         $api->get('/users/creation', static fn (): array => Resource::creation(), 'admin');
         $api->post('/users', static fn (): Result => self::result(self::adminCreate()), 'admin');
         $api->put('/users/{id:[0-9]+}/activation', static function (Request $r, array $p): Result {
             $user = ReadModel::tc_admin_user_by_id((int) $p['id']);
-            if ($user === null || !Roles::managedByCoreAdmin((string) ($user['role'] ?? ''))) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
+            if ($user === null || !Roles::managedByCoreAdmin((string) ($user['role'] ?? ''))) {
+                Response::error(Localization::t('users.messages.not_found'), 404, 'user_not_found');
+            }
             $data = $r->validated(['enabled' => 'required|boolean']);
             $active = filter_var($data['enabled'], FILTER_VALIDATE_BOOLEAN);
-            Actions::accountWrite(static fn () => \TinyCat\Core\Identity\Administration::setActive(self::actor(), $user, $active, \TinyCat\Core\Identity\Participants::current()));
-            $state = $active ? 'activated' : 'deactivated'; $params = ['entity' => '@' . $user['username']];
-            return new Result(['item' => Resource::user(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])], \TinyCat\Support\Localization::t('common.' . $state, $params), code: 'record_' . $state, params: $params);
+            Actions::accountWrite(static fn () => Administration::setActive(self::actor(), $user, $active, Participants::current()));
+            $state = $active ? 'activated' : 'deactivated';
+            $params = ['entity' => '@' . $user['username']];
+            return new Result(['item' => Resource::user(ReadModel::tc_admin_user_by_id((int) $p['id']) ?? [])], Localization::t('common.' . $state, $params), code: 'record_' . $state, params: $params);
         }, 'admin');
         $api->get('/users/{id:[0-9]+}/management', static fn (Request $r, array $p): array => self::editable(self::target((int) $p['id'])), 'user');
         $api->patch('/users/{id:[0-9]+}', static function (Request $r, array $p): Result {
             $target = self::target((int) $p['id']);
             if ((string) $r->input('scope', '') === 'administration') {
-                \TinyCat\Core\Identity\Access::require_admin();
+                Access::require_admin();
                 return self::result(self::adminUpdate($target));
             }
             return self::profile($target);
@@ -71,9 +79,11 @@ final class Api
         $api->delete('/users/{id:[0-9]+}', static function (Request $r, array $p): array {
             $id = (int) $p['id'];
             $target = ReadModel::tc_admin_user_by_id($id);
-            if ($target === null) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
+            if ($target === null) {
+                Response::error(Localization::t('users.messages.not_found'), 404, 'user_not_found');
+            }
             Actions::tc_admin_user_require_deletable($target);
-            Actions::accountWrite(static fn () => \TinyCat\Core\Identity\Administration::delete(self::actor(), $id, \TinyCat\Core\Identity\Participants::current(true)));
+            Actions::accountWrite(static fn () => Administration::delete(self::actor(), $id, Participants::current(true)));
             return ['deleted_id' => $id];
         }, 'admin');
         $api->get('/users/{id:[0-9]+}/avatar', static fn (Request $r, array $p): array => ['user' => self::avatarProfile((int) $p['id'])], 'user');
@@ -84,26 +94,30 @@ final class Api
         }
     }
 
-    /** @return array{available: bool} */
-    private static function emailAvailability(?int $ignoreId = null): array
-    {
-        header('Cache-Control: no-store, max-age=0');
-        \TinyCat\Core\Security\RequestLimits::requireAllowed('email-check');
-        Request::current()->validated(['email' => 'required|string']);
-        $email = Email::normalize((string) Request::current()->input('email', ''));
-        $issue = $email === '' ? 'email_invalid' : Email::issue($email, $ignoreId);
-        if ($issue === 'email_invalid') { Response::validation(['email' => [Actions::emailIssue($issue)]]); }
-        return ['available' => $issue === null];
-    }
-
     /**
      * @return array<string, mixed>
      */
     public static function actor(): array
     {
         $user = Authentication::auth();
-        if (!is_array($user)) { Response::error(\TinyCat\Support\Localization::t('auth.login_required'), 401, 'unauthenticated'); }
+        if (!is_array($user)) {
+            Response::error(Localization::t('auth.login_required'), 401, 'unauthenticated');
+        }
         return $user;
+    }
+
+    /** @return array{available: bool} */
+    private static function emailAvailability(?int $ignoreId = null): array
+    {
+        header('Cache-Control: no-store, max-age=0');
+        RequestLimits::requireAllowed('email-check');
+        Request::current()->validated(['email' => 'required|string']);
+        $email = Email::normalize((string) Request::current()->input('email', ''));
+        $issue = $email === '' ? 'email_invalid' : Email::issue($email, $ignoreId);
+        if ($issue === 'email_invalid') {
+            Response::validation(['email' => [Actions::emailIssue($issue)]]);
+        }
+        return ['available' => $issue === null];
     }
 
     /** @return array<string, mixed> */
@@ -115,8 +129,8 @@ final class Api
 
     private static function recoveryCaptcha(): void
     {
-        if (!\TinyCat\Core\Security\Captcha::check('recovery')) {
-            Response::error(\TinyCat\Support\Localization::t('auth.invalid_captcha'), 422, 'captcha_invalid', ['errors' => ['captcha' => [\TinyCat\Support\Localization::t('auth.invalid_captcha')]], 'captcha' => \TinyCat\Core\Security\Captcha::configuration('recovery')]);
+        if (!Captcha::check('recovery')) {
+            Response::error(Localization::t('auth.invalid_captcha'), 422, 'captcha_invalid', ['errors' => ['captcha' => [Localization::t('auth.invalid_captcha')]], 'captcha' => Captcha::configuration('recovery')]);
         }
     }
 
@@ -138,7 +152,7 @@ final class Api
         $data = ['user' => Resource::privateProfile($user, Integration::profileUrl((int) ($user['id'] ?? 0))), 'options' => Resource::options(),
             'capabilities' => ['edit' => true, 'password' => (int) $actor['id'] === (int) $user['id']]];
         if (Roles::isAdmin($actor)) {
-            $data['administration'] = ['roles' => array_keys(\TinyCat\Core\Identity\Roles::coreAdminLabels()), 'statuses' => \TinyCat\Core\Identity\Administration::statuses()];
+            $data['administration'] = ['roles' => array_keys(Roles::coreAdminLabels()), 'statuses' => Administration::statuses()];
             $data['user']['protected'] = Administration::isPrimary((int) ($user['id'] ?? 0));
         }
         return $data;
@@ -151,7 +165,7 @@ final class Api
     {
         $mode = Login::auth_modal_mode((string) $request->input('mode', 'login'));
         if (in_array($mode, ['login', 'register'], true) && Authentication::authCheck()) {
-            Response::error(\TinyCat\Support\Localization::t('auth.already_authenticated'), 409, 'already_authenticated');
+            Response::error(Localization::t('auth.already_authenticated'), 409, 'already_authenticated');
         }
         return Resource::authenticationForm($mode, Login::auth_request_next_url(), trim((string) $request->input('token', '')));
     }
@@ -190,7 +204,7 @@ final class Api
     private static function adminCreate(): array
     {
         $id = Actions::adminUserCreate();
-        return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.created'), 'code' => 'user_created'];
+        return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => Localization::t('users.messages.created'), 'code' => 'user_created'];
     }
 
     /**
@@ -200,13 +214,14 @@ final class Api
     private static function adminUpdate(array $target): array
     {
         $id = (int) $target['id'];
-        if (!\TinyCat\Core\Identity\Roles::managedByCoreAdmin((string) ($target['role'] ?? ''))) { Response::error(\TinyCat\Support\Localization::t('users.messages.not_found'), 404, 'user_not_found'); }
+        if (!Roles::managedByCoreAdmin((string) ($target['role'] ?? ''))) {
+            Response::error(Localization::t('users.messages.not_found'), 404, 'user_not_found');
+        }
         Actions::adminUserUpdate($target);
-        return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => \TinyCat\Support\Localization::t('users.messages.saved'), 'code' => 'user_saved'];
+        return ['item' => Resource::user(ReadModel::tc_admin_user_by_id($id) ?? []), 'message' => Localization::t('users.messages.saved'), 'code' => 'user_saved'];
     }
 
     /**
      * @param array<string, string> $params
      */
-
 }

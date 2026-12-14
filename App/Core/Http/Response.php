@@ -5,6 +5,9 @@ namespace TinyCat\Http;
 
 use InvalidArgumentException;
 use Throwable;
+use TinyCat\Core\Runtime\Debug;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Support\Localization;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -21,13 +24,19 @@ final class Response
     public static function downloadFile(string $path, string $filename, string $mime, ?callable $onFinish = null): never
     {
         if ($filename === '' || preg_match('~[\x00-\x1F\x7F/\\\\]~', $filename) === 1 || !mb_check_encoding($filename, 'UTF-8')
-            || preg_match('~^[a-z0-9.+-]+/[a-z0-9.+-]+(?:; charset=utf-8)?$~D', $mime) !== 1) { throw new InvalidArgumentException('Invalid download metadata.'); }
+            || preg_match('~^[a-z0-9.+-]+/[a-z0-9.+-]+(?:; charset=utf-8)?$~D', $mime) !== 1) {
+            throw new InvalidArgumentException('Invalid download metadata.');
+        }
         try {
             $stream = @fopen($path, 'rb');
-            if ($stream === false) { throw new \RuntimeException('Could not open download.'); }
+            if ($stream === false) {
+                throw new \RuntimeException('Could not open download.');
+            }
             try {
                 $stat = fstat($stream);
-                if ($stat === false) { throw new \RuntimeException('Could not inspect download.'); }
+                if ($stat === false) {
+                    throw new \RuntimeException('Could not inspect download.');
+                }
                 $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename);
                 header('Content-Type: ' . $mime);
                 header('Content-Disposition: attachment; filename="' . $fallback . '"; filename*=UTF-8\'\'' . rawurlencode($filename));
@@ -35,43 +44,31 @@ final class Response
                 header('X-Content-Type-Options: nosniff');
                 header('Cache-Control: private, no-store, max-age=0');
                 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'HEAD') {
-                    if (fpassthru($stream) !== $stat['size']) { throw new \RuntimeException('Could not stream complete download.'); }
+                    if (fpassthru($stream) !== $stat['size']) {
+                        throw new \RuntimeException('Could not stream complete download.');
+                    }
                 }
-            } finally { fclose($stream); }
-        } finally { if ($onFinish !== null) { $onFinish(); } }
+            } finally {
+                fclose($stream);
+            }
+        } finally {
+            if ($onFinish !== null) {
+                $onFinish();
+            }
+        }
         exit;
     }
 
     /** CLI uses the same resource envelope and explicit process exit codes. */
     public static function cli(mixed $data, string $code = 'ok', int $status = 200, int $exitCode = 0): never
     {
-        if (PHP_SAPI !== 'cli') { throw new \LogicException('CLI response requires the command line.'); }
+        if (PHP_SAPI !== 'cli') {
+            throw new \LogicException('CLI response requires the command line.');
+        }
         self::assertData($data);
         $ok = $status < 400;
         echo json_encode(self::envelope($ok, $status, null, $ok ? $data : null, [], $ok ? null : ['details' => $data], $code), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
         exit($exitCode);
-    }
-
-    /**
-     * @param array<mixed> $headers
-     */
-    private static function json(mixed $data, int $status = 200, array $headers = []): never
-    {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-
-        foreach ($headers as $name => $value) {
-            if (!preg_match('/^[A-Za-z0-9-]+$/', (string) $name)) {
-                throw new InvalidArgumentException('Invalid response header: ' . $name);
-            }
-
-            header((string) $name . ': ' . (string) $value);
-        }
-
-        if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'HEAD') { exit; }
-        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        exit;
     }
 
     /**
@@ -96,7 +93,9 @@ final class Response
         if ($status === 429 && isset($details['retry_after'])) {
             header('Retry-After: ' . max(1, (int) $details['retry_after']));
         }
-        if (isset($details['errors']) && is_array($details['errors'])) { $details['errors'] = self::issues($details['errors']); }
+        if (isset($details['errors']) && is_array($details['errors'])) {
+            $details['errors'] = self::issues($details['errors']);
+        }
         self::assertData($details);
         self::assertData($params);
         $payload = self::envelope(false, $status, $message, null, [], [
@@ -123,43 +122,73 @@ final class Response
         return ['code' => $code, 'params' => $params, 'message' => $message];
     }
 
-    /** @param array<mixed> $errors
-     * @return array<mixed>
-     */
-    private static function issues(array $errors): array
-    {
-        foreach ($errors as $field => &$issues) {
-            if (!is_array($issues) && !is_string($issues)) { throw new \LogicException('Validation fields must contain issue lists.'); }
-            $issues = array_values(array_map(static function (mixed $issue) use ($field): array {
-                if (is_array($issue) && isset($issue['code'], $issue['message'])) {
-                    if (!is_string($issue['code']) || !is_string($issue['message']) || (isset($issue['params']) && !is_array($issue['params']))) { throw new \LogicException('Validation issues must contain a code, message and parameter map.'); }
-                    $params = array_replace($issue['params'] ?? [], ['field' => (string) $field]);
-                    $message = str_starts_with($issue['code'], 'validation_') && isset($params['rule'])
-                        ? \TinyCat\Support\Localization::t($params['rule'] === 'required' ? 'common.validation_required' : 'common.validation_invalid', $params)
-                        : $issue['message'];
-                    return self::issue($issue['code'], $message, $params);
-                }
-                if (!is_string($issue)) { throw new \LogicException('Invalid validation issue.'); }
-                return ['code' => 'invalid_value', 'params' => ['field' => (string) $field], 'message' => (string) $issue];
-            }, (array) $issues));
-        }
-        unset($issues);
-        return $errors;
-    }
-
     public static function exception(Throwable $exception): never
     {
-        \TinyCat\Core\Runtime\Failure::report($exception);
-        $debug = \TinyCat\Core\Runtime\Debug::enabled();
-        $status = \TinyCat\Core\Runtime\Failure::status($exception);
-        $message = \TinyCat\Core\Runtime\Failure::message($exception);
-        $code = \TinyCat\Core\Runtime\Failure::code($exception);
+        Failure::report($exception);
+        $debug = Debug::enabled();
+        $status = Failure::status($exception);
+        $message = Failure::message($exception);
+        $code = Failure::code($exception);
         $details = $exception instanceof HttpException ? $exception->details : [];
         if ($debug && !$exception instanceof HttpException) {
             $details = ['exception' => $exception::class, 'file' => $exception->getFile(), 'line' => $exception->getLine()];
         }
 
         self::error($message, $status, $code, $details);
+    }
+
+    /**
+     * @param array<mixed> $headers
+     */
+    private static function json(mixed $data, int $status = 200, array $headers = []): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+
+        foreach ($headers as $name => $value) {
+            if (!preg_match('/^[A-Za-z0-9-]+$/', (string) $name)) {
+                throw new InvalidArgumentException('Invalid response header: ' . $name);
+            }
+
+            header((string) $name . ': ' . (string) $value);
+        }
+
+        if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'HEAD') {
+            exit;
+        }
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        exit;
+    }
+
+    /** @param array<mixed> $errors
+     * @return array<mixed>
+     */
+    private static function issues(array $errors): array
+    {
+        foreach ($errors as $field => &$issues) {
+            if (!is_array($issues) && !is_string($issues)) {
+                throw new \LogicException('Validation fields must contain issue lists.');
+            }
+            $issues = array_values(array_map(static function (mixed $issue) use ($field): array {
+                if (is_array($issue) && isset($issue['code'], $issue['message'])) {
+                    if (!is_string($issue['code']) || !is_string($issue['message']) || (isset($issue['params']) && !is_array($issue['params']))) {
+                        throw new \LogicException('Validation issues must contain a code, message and parameter map.');
+                    }
+                    $params = array_replace($issue['params'] ?? [], ['field' => (string) $field]);
+                    $message = str_starts_with($issue['code'], 'validation_') && isset($params['rule'])
+                        ? Localization::t($params['rule'] === 'required' ? 'common.validation_required' : 'common.validation_invalid', $params)
+                        : $issue['message'];
+                    return self::issue($issue['code'], $message, $params);
+                }
+                if (!is_string($issue)) {
+                    throw new \LogicException('Invalid validation issue.');
+                }
+                return ['code' => 'invalid_value', 'params' => ['field' => (string) $field], 'message' => (string) $issue];
+            }, (array) $issues));
+        }
+        unset($issues);
+        return $errors;
     }
 
     /**
@@ -202,7 +231,9 @@ final class Response
 
     private static function assertCode(string $code): void
     {
-        if (preg_match('/^[a-z][a-z0-9_]*$/D', $code) !== 1) { throw new \LogicException('API outcome codes must be stable identifiers.'); }
+        if (preg_match('/^[a-z][a-z0-9_]*$/D', $code) !== 1) {
+            throw new \LogicException('API outcome codes must be stable identifiers.');
+        }
     }
 
     private static function assertData(mixed $data): void
@@ -221,10 +252,15 @@ final class Response
                 if (preg_match('/(?:^|_)(?:label|formatted)$|^(?:ui|components|translations|role_options|status_options|username_hint)$/i', $key) === 1) {
                     throw new \LogicException('UI presentation fields are not allowed in module API resources: ' . $key);
                 }
-                if (count(self::$validatedKeys) < 256) { self::$validatedKeys[$key] = true; }
+                if (count(self::$validatedKeys) < 256) {
+                    self::$validatedKeys[$key] = true;
+                }
             }
-            if (is_array($value)) { self::assertData($value); }
-            elseif (is_object($value) || is_resource($value)) { throw new \LogicException('API resources must contain JSON data values.'); }
+            if (is_array($value)) {
+                self::assertData($value);
+            } elseif (is_object($value) || is_resource($value)) {
+                throw new \LogicException('API resources must contain JSON data values.');
+            }
         }
     }
 }

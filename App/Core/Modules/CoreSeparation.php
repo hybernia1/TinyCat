@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Modules;
 
 use TinyCat\Core\Updates\Manager;
@@ -30,18 +31,24 @@ final class CoreSeparation
             $packages = PackageRegistry::read($root);
             $effective = PackageRegistry::extend($root, $base, $packages);
             $schemas = Distribution::schemas($effective, $root, $state['installed']);
-            if (!ModuleSchemas::ready(Connection::get(), $schemas)) { throw new \RuntimeException('Complete all installed schema upgrades before separating core.'); }
+            if (!ModuleSchemas::ready(Connection::get(), $schemas)) {
+                throw new \RuntimeException('Complete all installed schema upgrades before separating core.');
+            }
             $core = Distribution::describe($root, 'tinycat.core', [], []);
             $next = $packages;
             foreach ($base['selection'] as $id => $binding) {
                 $package = PackageRegistry::capture($root, $id, $effective['selection'], Version::CURRENT);
                 $owned = array_filter($base['schemas'], static fn (string $stream): bool => $base['schemaOwners'][$stream] === $id, ARRAY_FILTER_USE_KEY);
-                if ($package['schemas'] !== $owned) { throw new \RuntimeException('Installed module schema differs from its distribution: ' . $id); }
+                if ($package['schemas'] !== $owned) {
+                    throw new \RuntimeException('Installed module schema differs from its distribution: ' . $id);
+                }
                 $next[$id] = $package;
             }
             $plan = PackageRegistry::extend($root, $core, $next);
             Distribution::selection($plan, $state['active']);
-            if (array_diff($state['installed'], array_keys($plan['selection'])) !== []) { throw new \RuntimeException('Core separation cannot discard an installed owner.'); }
+            if (array_diff($state['installed'], array_keys($plan['selection'])) !== []) {
+                throw new \RuntimeException('Core separation cannot discard an installed owner.');
+            }
             $stage = ModulePackage::stage();
             $files = [];
             try {
@@ -50,26 +57,35 @@ final class CoreSeparation
                     PackageRegistry::FILE => PackageRegistry::encode($next),
                 ];
                 foreach ($metadata as $path => $bytes) {
-                    if (strlen($bytes) > 4194304 || !Storage::write($stage . '/' . $path, $bytes)) { throw new \RuntimeException('Cannot stage core separation metadata.'); }
+                    if (strlen($bytes) > 4194304 || !Storage::write($stage . '/' . $path, $bytes)) {
+                        throw new \RuntimeException('Cannot stage core separation metadata.');
+                    }
                     $files[$path] = hash('sha256', $bytes);
                 }
                 return Manager::runLifecycle(static function () use ($root, $plan, $state): array {
                     // Maintenance and the recovery journal protect this intermediate state.
                     // The fresh compiler worker must see a matching product in all metadata.
-                    $target = $state; $target['product'] = 'tinycat.core';
-                    if (!Storage::write($root . '/storage/deployment.json', json_encode($target, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n")) { throw new \RuntimeException('Cannot stage the separated deployment.'); }
+                    $target = $state;
+                    $target['product'] = 'tinycat.core';
+                    if (!Storage::write($root . '/storage/deployment.json', json_encode($target, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n")) {
+                        throw new \RuntimeException('Cannot stage the separated deployment.');
+                    }
                     Deployment::write($root, $plan, $state['active'], $state['installed'], Version::CURRENT);
                     return ['product' => 'tinycat.core', 'installed' => $state['installed'], 'active' => $state['active']];
                 }, true, static function () use ($root, $before, $base, $next): void {
                     foreach ($before as $path => $hash) {
                         $file = $root . '/' . $path;
-                        if ((is_file($file) ? hash_file('sha256', $file) : null) !== $hash) { throw new \RuntimeException('Deployment changed during core separation; retry.'); }
+                        if ((is_file($file) ? hash_file('sha256', $file) : null) !== $hash) {
+                            throw new \RuntimeException('Deployment changed during core separation; retry.');
+                        }
                     }
                     foreach (array_keys($base['selection']) as $id) {
                         $package = $next[$id];
                         foreach ($package['files'] as $path => $hash) {
                             $file = $root . '/App/Modules/' . $package['directory'] . '/' . $path;
-                            if (!is_file($file) || is_link($file) || hash_file('sha256', $file) !== $hash) { throw new \RuntimeException('Module sources changed during core separation; retry.'); }
+                            if (!is_file($file) || is_link($file) || hash_file('sha256', $file) !== $hash) {
+                                throw new \RuntimeException('Module sources changed during core separation; retry.');
+                            }
                         }
                     }
                 }, ['stage' => $stage, 'files' => $files, 'delete' => []]);

@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Добро пожаловать в {site}",
-      "body": "Здравствуйте, {username}!\n\nДобро пожаловать в {site}. Ваш аккаунт готов.\n\nВойдите: {login_url}\n\n{signature}"
+      "body": "Здравствуйте, {username}!\n\nДобро пожаловать в {site}. Ваш аккаунт готов.\n\nВойдите: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Регистрация на {site} ожидает одобрения",
+          "body": "Здравствуйте, {username}!\n\nМы получили вашу заявку на регистрацию на {site}. Вы сможете войти, когда администратор одобрит вашу учётную запись.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Сбросьте пароль {site}",

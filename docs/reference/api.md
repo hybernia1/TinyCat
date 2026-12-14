@@ -204,7 +204,7 @@ HTTP Basic credentials:
 | URL | Meaning | Default / limits |
 | --- | --- | --- |
 | `/api/scheduler/triggers/cleanup?batch=5000` | Batch per cleanup subtask | Default 500; allowed 500, 1000, 2500, 5000 |
-| `/api/scheduler/triggers/feeds?batch=50` | Maximum feed sources processed | Default 20; clamped to 1?100 |
+| `/api/scheduler/triggers/feeds?batch=50` | Maximum feed sources processed | Default 20; clamped to 1–100 |
 
 The task-specific aliases `cleanup_batch` for cleanup and `bot_limit` for feeds
 are also accepted. Supplying both `batch` and its task-specific alias is rejected.
@@ -532,7 +532,7 @@ Manual imports of one source use the same feeds task and lock, with
 | POST | `/api/social/bots/queue/{id}/publication` | Publish immediately and return the refreshed queue; administrator and CSRF token required |
 | GET | `/api/social/moderation/reports` | List moderation reports |
 | GET | `/api/social/moderation/reports/{id}` | Admin-only preserved post preview and all reports, notes and reviewers for that post |
-| PATCH | `/api/social/moderation/reports/{id}` | Review with `decision=remove|dismiss`; `remove` sets post status to `hidden`, while `dismiss` leaves visibility unchanged |
+| PATCH | `/api/social/moderation/reports/{id}` | Review with `decision=remove` or `decision=dismiss`; `remove` sets post status to `hidden`, while `dismiss` leaves visibility unchanged |
 | POST | `/api/social/moderation/posts/{id}/publication` | Administrator and CSRF required; explicitly restore a hidden post to `published` without changing report outcomes |
 | GET, PATCH | `/api/settings` | Read setting resources / update supplied settings |
 | GET | `/api/updates/release-notes` | Administrator-only cached release version and notes; 404 when unavailable, no remote release fetch |
@@ -756,7 +756,9 @@ Token rotation returns the new token only in its authenticated administrator res
 
 The settings editor resource supplies `sections` with stable keys and field
 values, types, limits and available options. Password inputs, including the
-nested SMTP password, are always blank. Labels, help text, examples and layout
+nested SMTP password, are always blank. SMTP encryption accepts `tls` (STARTTLS),
+`ssl` (TLS on connect), or `none` (explicit plaintext SMTP). Unknown modes are rejected.
+Labels, help text, examples and layout
 belong to the client presentation module and its declared translation catalog.
 The admin shell contains only the resource trigger, never editor markup or
 values. Opening and closing use the shared resource-dialog service; closing
@@ -978,9 +980,4 @@ and integer `value`) and `data.url`. Labels are resolved by the shared component
 catalog, not returned by the domain resource. Unknown, inactive or hidden groups
 return 404. Only the selected owner's lazy loader executes.
 
-Sociální text připravuje přímo `Social/Posts/PostCreation::fromText()`.
-Ruční příspěvky a komentáře zachovávají redakční dovětky; pouze import a jeho
-preview vybírají redakční čištění v Bots před společnou validací. Historie
-komentáře nadále vrací pole `items` se stejnými `at`, `actor` a `changes.body`.
-Account editor používá kanonické URL z `Core/Identity/Views::accountEditorUrl()`;
-resource zůstává autorizovanými JSON daty bez HTML a komponentových definic.
+`Social/Posts/PostCreation::fromText()` prepares social text directly. Manual posts and comments preserve editorial additions; only import and its preview select editorial cleanup in Bots before shared validation. Comment history continues to return an `items` array with the same `at`, `actor`, and `changes.body` fields. The account editor uses the canonical URL from `Core/Identity/Views::accountEditorUrl()`; the resource remains authorized JSON data without HTML or component definitions.

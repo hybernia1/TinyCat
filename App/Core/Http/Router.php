@@ -5,7 +5,9 @@ namespace TinyCat\Http;
 
 use InvalidArgumentException;
 use Throwable;
-use \TinyCat\Support\Values;
+use TinyCat\Core\Runtime\EntryPages;
+use TinyCat\Core\Runtime\Errors;
+use TinyCat\Support\Values;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -22,19 +24,28 @@ final class Router
     private static array $regexes = [];
     /** @var (\Closure(): bool)|null */
     private static ?\Closure $publicWeb = null;
+    /** @var list<array{group: string, path: string, resource: callable, query: list<string>}> */
+    private static array $pages = [];
 
-    public static function configurePublicWeb(\Closure $enabled): void { self::$publicWeb = $enabled; }
-    public static function publicWebEnabled(): bool { return self::$publicWeb === null || (self::$publicWeb)(); }
+    public static function configurePublicWeb(\Closure $enabled): void
+    {
+        self::$publicWeb = $enabled;
+    }
+
+    public static function publicWebEnabled(): bool
+    {
+        return self::$publicWeb === null || (self::$publicWeb)();
+    }
 
     public static function isPublicWebPath(string $path): bool
     {
         foreach (self::$routes as $route) {
-            if ($route['publicWeb'] && self::routeMatch($route['path'], $path) !== null) { return true; }
+            if ($route['publicWeb'] && self::routeMatch($route['path'], $path) !== null) {
+                return true;
+            }
         }
         return false;
     }
-    /** @var list<array{group: string, path: string, resource: callable, query: list<string>}> */
-    private static array $pages = [];
 
     /** Validate one provider atomically before exposing its routes.
      * @param callable(): void $register
@@ -51,7 +62,9 @@ final class Router
                 if ($httpNamespace !== null) {
                     foreach (['/api/', '/admin/'] as $root) {
                         if (str_starts_with($route['path'] . '/', $root) && !str_starts_with($route['path'] . '/', $root . $httpNamespace . '/')) {
-                            if (in_array($route['path'], $legacyReadRoutes, true) && array_diff($route['methods'], ['GET', 'HEAD']) === []) { continue; }
+                            if (in_array($route['path'], $legacyReadRoutes, true) && array_diff($route['methods'], ['GET', 'HEAD']) === []) {
+                                continue;
+                            }
                             throw new InvalidArgumentException('Route escapes its module HTTP namespace: ' . $route['path']);
                         }
                     }
@@ -59,11 +72,18 @@ final class Router
                 $methods = $route['methods'];
                 foreach (array_unique($methods) as $method) {
                     $key = $method . ':' . $route['path'];
-                    if (isset($seen[$key])) { throw new InvalidArgumentException('Duplicate module route: ' . $key); }
+                    if (isset($seen[$key])) {
+                        throw new InvalidArgumentException('Duplicate module route: ' . $key);
+                    }
                     $seen[$key] = true;
                 }
             }
-        } catch (Throwable $error) { self::$routes = $before; self::$routeKeys = $beforeKeys; self::$pages = $beforePages; throw $error; }
+        } catch (Throwable $error) {
+            self::$routes = $before;
+            self::$routeKeys = $beforeKeys;
+            self::$pages = $beforePages;
+            throw $error;
+        }
     }
 
     /** One lazy resource serves native HTTP and client navigation.
@@ -74,7 +94,11 @@ final class Router
     public static function page(string $group, string $path, callable $resource, callable $respond, array $query = [], ?callable $canonical = null): void
     {
         $path = self::routePath($path);
-        foreach ($query as $key) { if (preg_match('/^[a-z][a-z0-9_]*$/D', $key) !== 1) { throw new InvalidArgumentException('Invalid page query key.'); } }
+        foreach ($query as $key) {
+            if (preg_match('/^[a-z][a-z0-9_]*$/D', $key) !== 1) {
+                throw new InvalidArgumentException('Invalid page query key.');
+            }
+        }
         self::route(['GET', 'HEAD'], $path, static function (string ...$params) use ($resource, $respond, $canonical): void {
             self::respondPage($resource(...$params), $respond, $canonical);
         }, publicWeb: true);
@@ -86,8 +110,13 @@ final class Router
      * @param (callable(array<string, mixed>): ?string)|null $canonical */
     public static function respondPage(?array $resource, callable $respond, ?callable $canonical = null): void
     {
-        if ($resource === null) { \TinyCat\Core\Runtime\Errors::respond(404); return; }
-        if ($canonical !== null && Request::current()->method() === 'GET' && ($target = $canonical($resource)) !== null) { Web::redirect($target, 301); }
+        if ($resource === null) {
+            Errors::respond(404);
+            return;
+        }
+        if ($canonical !== null && Request::current()->method() === 'GET' && ($target = $canonical($resource)) !== null) {
+            Web::redirect($target, 301);
+        }
         $respond($resource);
     }
 
@@ -95,12 +124,20 @@ final class Router
     public static function pageResource(string $group, string $path): ?array
     {
         $path = Request::normalizePath($path);
-        if (!self::publicWebEnabled()) { return null; }
-        if ($path === '/') { $path = \TinyCat\Core\Runtime\EntryPages::homepage()->path ?? '/'; }
+        if (!self::publicWebEnabled()) {
+            return null;
+        }
+        if ($path === '/') {
+            $path = EntryPages::homepage()->path ?? '/';
+        }
         foreach (self::$pages as $page) {
-            if ($page['group'] !== $group) { continue; }
+            if ($page['group'] !== $group) {
+                continue;
+            }
             $params = self::routeMatch($page['path'], $path);
-            if ($params !== null) { return call_user_func_array($page['resource'], $params); }
+            if ($params !== null) {
+                return call_user_func_array($page['resource'], $params);
+            }
         }
         return null;
     }
@@ -109,13 +146,20 @@ final class Router
      * @return list<array{pattern: string, query: list<string>}> */
     public static function pageDefinitions(string $group): array
     {
-        if (!self::publicWebEnabled()) { return []; }
-        $definitions = []; $home = \TinyCat\Core\Runtime\EntryPages::homepage()?->path;
+        if (!self::publicWebEnabled()) {
+            return [];
+        }
+        $definitions = [];
+        $home = EntryPages::homepage()?->path;
         foreach (self::$pages as $page) {
-            if ($page['group'] !== $group) { continue; }
+            if ($page['group'] !== $group) {
+                continue;
+            }
             $pattern = self::pattern($page['path']);
             $definitions[] = ['pattern' => $pattern, 'query' => $page['query']];
-            if ($page['path'] === $home && $home !== '/') { $definitions[] = ['pattern' => '^/$', 'query' => $page['query']]; }
+            if ($page['path'] === $home && $home !== '/') {
+                $definitions[] = ['pattern' => '^/$', 'query' => $page['query']];
+            }
         }
         return $definitions;
     }
@@ -141,13 +185,19 @@ final class Router
             'contentType' => $contentType,
             'publicWeb' => $publicWeb,
         ];
-        foreach ($methods as $method) { self::$routeKeys[$method . ':' . $path] = true; }
+        foreach ($methods as $method) {
+            self::$routeKeys[$method . ':' . $path] = true;
+        }
     }
 
     public static function responseType(string $path): string
     {
         $path = Request::normalizePath($path);
-        foreach (self::$routes as $route) { if (self::routeMatch($route['path'], $path) !== null) { return $route['contentType']; } }
+        foreach (self::$routes as $route) {
+            if (self::routeMatch($route['path'], $path) !== null) {
+                return $route['contentType'];
+            }
+        }
         return 'text/html';
     }
 
@@ -183,7 +233,9 @@ final class Router
         $publicWeb = null;
 
         foreach (self::$routes as $route) {
-            if ($route['publicWeb'] && !($publicWeb ??= self::publicWebEnabled())) { continue; }
+            if ($route['publicWeb'] && !($publicWeb ??= self::publicWebEnabled())) {
+                continue;
+            }
             $params = self::routeMatch((string) $route['path'], $path);
 
             if ($params === null) {
@@ -209,7 +261,7 @@ final class Router
                 Response::error('Method not allowed.', 405, 'method_not_allowed', ['allowed' => $allowed]);
             }
 
-            throw new \TinyCat\Http\HttpException('Method not allowed.', 405, 'method_not_allowed');
+            throw new HttpException('Method not allowed.', 405, 'method_not_allowed');
         }
 
         if (self::isApiPath($path)) {
@@ -217,6 +269,13 @@ final class Router
         }
 
         return false;
+    }
+
+    public static function isApiPath(string $path): bool
+    {
+        $path = Request::normalizePath($path);
+
+        return $path === '/api' || str_starts_with($path, '/api/');
     }
 
     /**
@@ -242,7 +301,9 @@ final class Router
             }
         }
 
-        if (in_array('GET', $methods, true) && !in_array('HEAD', $methods, true)) { $methods[] = 'HEAD'; }
+        if (in_array('GET', $methods, true) && !in_array('HEAD', $methods, true)) {
+            $methods[] = 'HEAD';
+        }
         return $methods;
     }
 
@@ -255,7 +316,9 @@ final class Router
             return [];
         }
 
-        if (!str_contains($routePath, '{')) { return null; }
+        if (!str_contains($routePath, '{')) {
+            return null;
+        }
 
         if (!preg_match(self::routeRegex($routePath), $path, $matches)) {
             return null;
@@ -317,7 +380,9 @@ final class Router
                 return;
             }
 
-            if (is_array($result) || (is_object($result) && !$result instanceof \Stringable)) { throw new \LogicException('Native route handlers must render their response explicitly.'); }
+            if (is_array($result) || (is_object($result) && !$result instanceof \Stringable)) {
+                throw new \LogicException('Native route handlers must render their response explicitly.');
+            }
             echo Values::string($result);
         } catch (Throwable $exception) {
             if (self::isApiPath($path) || Request::current()->wantsJson()) {
@@ -327,12 +392,4 @@ final class Router
             throw $exception;
         }
     }
-
-    public static function isApiPath(string $path): bool
-    {
-        $path = Request::normalizePath($path);
-
-        return $path === '/api' || str_starts_with($path, '/api/');
-    }
-
 }

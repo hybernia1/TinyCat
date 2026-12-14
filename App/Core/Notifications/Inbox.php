@@ -3,9 +3,14 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Notifications;
 
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Http\Response;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Localization;
+
 class Inbox
 {
-
     public const PREVIEW_LIMIT = 6;
 
     private const PAGE_LIMIT = 40;
@@ -28,7 +33,7 @@ class Inbox
             return 0;
         }
 
-        return \TinyCat\Database\Connection::count('notifications', ['user_id' => $userId, 'read_at' => null]);
+        return Connection::count('notifications', ['user_id' => $userId, 'read_at' => null]);
     }
 
     public static function latestId(int $userId): int
@@ -37,7 +42,7 @@ class Inbox
             return 0;
         }
 
-        return (int) \TinyCat\Database\Query::select('SELECT COALESCE(MAX(id), 0) FROM notifications')
+        return (int) Query::select('SELECT COALESCE(MAX(id), 0) FROM notifications')
             ->where('user_id = ?', $userId)
             ->value();
     }
@@ -47,9 +52,11 @@ class Inbox
      */
     public static function items(int $userId, int $limit = 80, string $cursorAt = '', int $cursorId = 0): array
     {
-        if ($userId < 1) { return []; }
-        $query = \TinyCat\Database\Query::select('SELECT n.*, u.username AS actor_name, u.username AS actor_username, u.avatar_exists AS actor_avatar_exists,  u.avatar_version AS actor_avatar_version, u.updated_at AS actor_updated_at FROM notifications n LEFT JOIN users u ON u.id = n.actor_id')->where('n.user_id = ?', $userId);
-        [$condition, $params] = \TinyCat\Database\Query::seek(['n.created_at' => 'DESC', 'n.id' => 'DESC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
+        if ($userId < 1) {
+            return [];
+        }
+        $query = Query::select('SELECT n.*, u.username AS actor_name, u.username AS actor_username, u.avatar_exists AS actor_avatar_exists,  u.avatar_version AS actor_avatar_version, u.updated_at AS actor_updated_at FROM notifications n LEFT JOIN users u ON u.id = n.actor_id')->where('n.user_id = ?', $userId);
+        [$condition, $params] = Query::seek(['n.created_at' => 'DESC', 'n.id' => 'DESC'], Query::dateCursor($cursorAt, $cursorId));
         $query->where($condition, ...$params);
         return Types::hydrate($query->order('n.created_at DESC, n.id DESC')->limit(max(1, min(200, $limit)))->all());
     }
@@ -80,9 +87,13 @@ class Inbox
 
     public static function open(int $id, int $userId): string
     {
-        if ($id < 1 || $userId < 1) { return '/notifications'; }
-        $notification = \TinyCat\Database\Connection::one('SELECT * FROM notifications WHERE id = ? AND user_id = ? LIMIT 1', [$id, $userId]);
-        if ($notification === null) { return '/notifications'; }
+        if ($id < 1 || $userId < 1) {
+            return '/notifications';
+        }
+        $notification = Connection::one('SELECT * FROM notifications WHERE id = ? AND user_id = ? LIMIT 1', [$id, $userId]);
+        if ($notification === null) {
+            return '/notifications';
+        }
         self::markRead($id, $userId);
         return self::targetUrl($notification);
     }
@@ -91,20 +102,20 @@ class Inbox
     {
         if ($action === 'read') {
             self::markRead($id, $userId);
-            return \TinyCat\Support\Localization::t('notifications.messages.read_done');
+            return Localization::t('notifications.messages.read_done');
         }
 
         if ($action === 'read_all') {
             self::markAllRead($userId);
-            return \TinyCat\Support\Localization::t('notifications.messages.read_all_done');
+            return Localization::t('notifications.messages.read_all_done');
         }
 
         if ($action === 'delete') {
             self::remove($id, $userId);
-            return \TinyCat\Support\Localization::t('notifications.messages.deleted');
+            return Localization::t('notifications.messages.deleted');
         }
 
-        \TinyCat\Http\Response::error('Unsupported notification action.', 400, 'unsupported_notification_action');
+        Response::error('Unsupported notification action.', 400, 'unsupported_notification_action');
     }
 
     /**
@@ -113,7 +124,7 @@ class Inbox
     public static function state(int $userId): array
     {
         $unread = self::unreadCount($userId);
-        $message = $unread > 0 ? \TinyCat\Support\Localization::plural('notifications.new_count', $unread) : '';
+        $message = $unread > 0 ? Localization::plural('notifications.new_count', $unread) : '';
 
         return [
             'unread' => $unread,
@@ -134,18 +145,18 @@ class Inbox
             return;
         }
 
-        \TinyCat\Database\Connection::update('notifications', [
-            'read_at' => \TinyCat\Support\Dates::dateDb(),
-            'updated_at' => \TinyCat\Support\Dates::dateDb(),
+        Connection::update('notifications', [
+            'read_at' => Dates::dateDb(),
+            'updated_at' => Dates::dateDb(),
         ], ['id' => $id, 'user_id' => $userId]);
     }
 
     private static function markAllRead(int $userId): void
     {
         if ($userId > 0) {
-            \TinyCat\Database\Connection::exec(
+            Connection::exec(
                 'UPDATE notifications SET read_at = ?, updated_at = ? WHERE user_id = ? AND read_at IS NULL',
-                [\TinyCat\Support\Dates::dateDb(), \TinyCat\Support\Dates::dateDb(), $userId]
+                [Dates::dateDb(), Dates::dateDb(), $userId]
             );
         }
     }
@@ -153,7 +164,7 @@ class Inbox
     private static function remove(int $id, int $userId): void
     {
         if ($id > 0 && $userId > 0) {
-            \TinyCat\Database\Connection::delete('notifications', ['id' => $id, 'user_id' => $userId]);
+            Connection::delete('notifications', ['id' => $id, 'user_id' => $userId]);
         }
     }
 

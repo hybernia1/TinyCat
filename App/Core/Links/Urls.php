@@ -1,15 +1,22 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Links;
+
+use TinyCat\Http\LocalUrls;
+use TinyCat\Http\Request;
 
 /** Local/external URL classification independent of domain storage. */
 class Urls
 {
     /** @var \Closure(): string|null */
     private static ?\Closure $base = null;
+
     /** @param \Closure(): string|null $base */
-    public static function configure(?\Closure $base): void { self::$base = $base; }
-    private static function baseUrl(): string { return self::$base !== null ? (self::$base)() : \TinyCat\Http\LocalUrls::absolute('/'); }
+    public static function configure(?\Closure $base): void
+    {
+        self::$base = $base;
+    }
 
     public static function hostKey(string $url): string
     {
@@ -59,14 +66,18 @@ class Urls
         }
 
         if (str_starts_with($url, '/')) {
-            return \TinyCat\Http\Request::current()->path((string) (parse_url($url, PHP_URL_PATH) ?: $url));
+            return Request::current()->path((string) (parse_url($url, PHP_URL_PATH) ?: $url));
         }
 
         if (!preg_match('~^https?://~i', $url) || !self::isInternal($url)) {
             return '';
         }
 
-        return \TinyCat\Http\Request::current()->path((string) (parse_url($url, PHP_URL_PATH) ?: '/'));
+        return Request::current()->path((string) (parse_url($url, PHP_URL_PATH) ?: '/'));
     }
 
+    private static function baseUrl(): string
+    {
+        return self::$base !== null ? (self::$base)() : LocalUrls::absolute('/');
+    }
 }

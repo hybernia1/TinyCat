@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Modules;
 
 /** Owners report their references only when bounded filesystem cleanup asks for them. */

@@ -17,7 +17,9 @@ final readonly class Catalog
         $namespaces = [];
         $httpNamespaces = [];
         foreach ($definitions as $definition) {
-            if (isset($remaining[$definition->id])) { throw new InvalidArgumentException('Duplicate module ID: ' . $definition->id); }
+            if (isset($remaining[$definition->id])) {
+                throw new InvalidArgumentException('Duplicate module ID: ' . $definition->id);
+            }
             foreach ($namespaces as $namespace) {
                 if (str_starts_with(strtolower($namespace), strtolower($definition->namespace))
                     || str_starts_with(strtolower($definition->namespace), strtolower($namespace))) {
@@ -26,7 +28,9 @@ final readonly class Catalog
             }
             $namespaces[] = $definition->namespace;
             if ($definition->httpNamespace !== null) {
-                if (isset($httpNamespaces[$definition->httpNamespace])) { throw new InvalidArgumentException('Duplicate module HTTP namespace: ' . $definition->httpNamespace); }
+                if (isset($httpNamespaces[$definition->httpNamespace])) {
+                    throw new InvalidArgumentException('Duplicate module HTTP namespace: ' . $definition->httpNamespace);
+                }
                 $httpNamespaces[$definition->httpNamespace] = true;
             }
             $remaining[$definition->id] = $definition;
@@ -35,13 +39,17 @@ final readonly class Catalog
             foreach ($definition->legacyReadRoutes as $path) {
                 $namespace = explode('/', $path)[2];
                 foreach ($definitions as $other) {
-                    if ($other->id !== $definition->id && ($other->httpNamespace === $namespace || array_any($other->legacyReadRoutes, static fn (string $alias): bool => explode('/', $alias)[2] === $namespace))) { throw new InvalidArgumentException('Conflicting legacy HTTP namespace: ' . $namespace); }
+                    if ($other->id !== $definition->id && ($other->httpNamespace === $namespace || array_any($other->legacyReadRoutes, static fn (string $alias): bool => explode('/', $alias)[2] === $namespace))) {
+                        throw new InvalidArgumentException('Conflicting legacy HTTP namespace: ' . $namespace);
+                    }
                 }
             }
         }
         foreach ($remaining as $definition) {
             foreach ($definition->requires as $id) {
-                if (!isset($remaining[$id])) { throw new InvalidArgumentException($definition->id . ' requires missing module: ' . $id); }
+                if (!isset($remaining[$id])) {
+                    throw new InvalidArgumentException($definition->id . ' requires missing module: ' . $id);
+                }
             }
         }
         ksort($remaining, SORT_STRING);
@@ -51,9 +59,14 @@ final readonly class Catalog
             $next = null;
             foreach ($remaining as $id => $definition) {
                 $dependencies = $definition->manifest === null ? $definition->requires : [...$framework, ...$definition->requires];
-                if (array_diff($dependencies, array_keys($ordered)) === []) { $next = $id; break; }
+                if (array_diff($dependencies, array_keys($ordered)) === []) {
+                    $next = $id;
+                    break;
+                }
             }
-            if ($next === null) { throw new InvalidArgumentException('Cyclic module dependencies: ' . implode(', ', array_keys($remaining))); }
+            if ($next === null) {
+                throw new InvalidArgumentException('Cyclic module dependencies: ' . implode(', ', array_keys($remaining)));
+            }
             $ordered[$next] = $remaining[$next];
             unset($remaining[$next]);
         }
@@ -67,7 +80,9 @@ final readonly class Catalog
         $definitions = [];
         foreach ($manifests as $id => $file) {
             $definition = Definition::fromManifest($file);
-            if ($definition->id !== $id) { throw new InvalidArgumentException('Selected module ID does not match manifest: ' . $id); }
+            if ($definition->id !== $id) {
+                throw new InvalidArgumentException('Selected module ID does not match manifest: ' . $id);
+            }
             $definitions[] = $definition;
         }
         return new self($definitions);
@@ -84,14 +99,19 @@ final readonly class Catalog
         return $this->definitions[$id] ?? throw new InvalidArgumentException('Module is not selected: ' . $id);
     }
 
-    public function has(string $id): bool { return isset($this->definitions[$id]); }
+    public function has(string $id): bool
+    {
+        return isset($this->definitions[$id]);
+    }
 
     /** @return array<string, string> Module ID => canonical resource path. */
     public function resources(string $kind): array
     {
         $resources = [];
         foreach ($this->definitions as $id => $definition) {
-            if (isset($definition->resources[$kind])) { $resources[$id] = $definition->resources[$kind]; }
+            if (isset($definition->resources[$kind])) {
+                $resources[$id] = $definition->resources[$kind];
+            }
         }
         return $resources;
     }

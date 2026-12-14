@@ -3,12 +3,21 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
 
-use Throwable;
+use TinyCat\Database\Connection;
+use TinyCat\Support\Localization;
 
 final class Usernames
 {
-    public static function maxLength(): int { return 32; }
-    public static function minLength(): int { return 2; }
+    public static function maxLength(): int
+    {
+        return 32;
+    }
+
+    public static function minLength(): int
+    {
+        return 2;
+    }
+
     public static function normalize(string $username): string
     {
         return trim($username);
@@ -34,7 +43,7 @@ final class Usernames
 
     public static function hint(): string
     {
-        return \TinyCat\Support\Localization::t('account.username_hint');
+        return Localization::t('account.username_hint');
     }
 
     public static function taken(string $username, ?int $ignoreId = null): bool
@@ -53,6 +62,6 @@ final class Usernames
             $params['id'] = $ignoreId;
         }
 
-        return (int) \TinyCat\Database\Connection::value($sql, $params) > 0;
+        return (int) Connection::value($sql, $params) > 0;
     }
 }

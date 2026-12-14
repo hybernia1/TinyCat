@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Site;
 
+use TinyCat\Http\LocaleRouting;
 use TinyCat\Social\Posts\Tags;
-use TinyCat\Social\Profiles\Repository;
 use TinyCat\Social\Profiles\Profiles;
+use TinyCat\Social\Profiles\Repository;
 
 /** One data projection for server-rendered and deferred social sidebars. */
 final class Sidebar
@@ -31,7 +33,7 @@ final class Sidebar
         return [
             'tags' => $tags,
             'authors' => array_map(static fn (array $author): array => Profiles::resource($author + ['username' => $author['name'] ?? '']) + ['posts_count' => (int) ($author['posts_count'] ?? 0)], $authors),
-            'privacy_url' => \TinyCat\Http\LocaleRouting::url('/privacy'),
+            'privacy_url' => LocaleRouting::url('/privacy'),
         ];
     }
 }

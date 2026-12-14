@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Moderation;
+
+use TinyCat\Core\Security\RateLimitPolicy;
 
 /** Social quotas and cooldowns do not govern other publication kinds. */
 final class ActionPolicy
@@ -48,15 +51,19 @@ final class ActionPolicy
     /** @param array<mixed> $user */
     public static function isExempt(array $user, string $action): bool
     {
-        return \TinyCat\Core\Security\RateLimitPolicy::isExempt($user)
+        return RateLimitPolicy::isExempt($user)
             || ($action === 'post' && ($user['role'] ?? '') === 'bot');
     }
 
     public static function register(): void
     {
-        \TinyCat\Core\Security\RateLimitPolicy::defineRequest('tinycat.social', 'follow', ['scope' => 'account', 'window' => 3600, 'max' => 120]);
+        RateLimitPolicy::defineRequest('tinycat.social', 'follow', ['scope' => 'account', 'window' => 3600, 'max' => 120]);
         $windows = [];
-        foreach (self::moderationRules() as $rules) { foreach ($rules as $rule) { $windows[] = $rule[0]; } }
-        \TinyCat\Core\Security\RateLimitPolicy::retainWindows('tinycat.social', $windows);
+        foreach (self::moderationRules() as $rules) {
+            foreach ($rules as $rule) {
+                $windows[] = $rule[0];
+            }
+        }
+        RateLimitPolicy::retainWindows('tinycat.social', $windows);
     }
 }

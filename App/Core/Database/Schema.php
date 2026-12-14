@@ -7,6 +7,8 @@ use LogicException;
 use PDO;
 
 use Throwable;
+use TinyCat\Core\Database\Statements;
+use TinyCat\Core\Runtime\Failure;
 
 final class Schema
 {
@@ -20,8 +22,12 @@ final class Schema
      */
     public static function configure(array $tables, callable $accountReady): void
     {
-        if (count($tables) !== count(array_unique($tables))) { throw new LogicException('Required database table names must be unique.'); }
-        foreach ($tables as $table) { \TinyCat\Core\Database\Statements::identifier($table); }
+        if (count($tables) !== count(array_unique($tables))) {
+            throw new LogicException('Required database table names must be unique.');
+        }
+        foreach ($tables as $table) {
+            Statements::identifier($table);
+        }
         self::$requiredTables = $tables;
         self::$accountReady = \Closure::fromCallable($accountReady);
     }
@@ -40,13 +46,17 @@ final class Schema
     public static function existing(PDO $pdo, array $tables): array
     {
         $tables = array_values(array_unique($tables));
-        foreach ($tables as $table) { \TinyCat\Core\Database\Statements::identifier($table); }
+        foreach ($tables as $table) {
+            Statements::identifier($table);
+        }
         $existing = [];
         foreach (array_chunk($tables, 500) as $batch) {
             $placeholders = implode(', ', array_fill(0, count($batch), '?'));
             $sql = 'SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' . $placeholders . ')';
-            $query = \TinyCat\Core\Database\Statements::query($pdo, $sql, $batch);
-            foreach ($query->fetchAll(PDO::FETCH_COLUMN) as $name) { $existing[] = (string) $name; }
+            $query = Statements::query($pdo, $sql, $batch);
+            foreach ($query->fetchAll(PDO::FETCH_COLUMN) as $name) {
+                $existing[] = (string) $name;
+            }
         }
         return $existing;
     }
@@ -57,7 +67,7 @@ final class Schema
      */
     public static function status(?array $requiredTables = null): array
     {
-        $requiredTables ??= \TinyCat\Database\Schema::requiredTables();
+        $requiredTables ??= Schema::requiredTables();
         $status = [
             'connected' => false,
             'account_ready' => false,
@@ -69,7 +79,7 @@ final class Schema
         try {
             // With no required tables there is no schema query to prove connectivity.
             if ($requiredTables === []) {
-                \TinyCat\Database\Connection::get()->query('SELECT 1');
+                Connection::get()->query('SELECT 1');
             }
             $existingTables = array_flip(self::existing(Connection::get(), $requiredTables));
             $status['connected'] = true;
@@ -86,8 +96,8 @@ final class Schema
 
             $status['ready'] = $status['missing_tables'] === [] && $status['account_ready'];
         } catch (Throwable $exception) {
-            \TinyCat\Core\Runtime\Failure::report($exception);
-            $status['error'] = \TinyCat\Core\Runtime\Failure::message($exception, 'Operation failed.');
+            Failure::report($exception);
+            $status['error'] = Failure::message($exception, 'Operation failed.');
         }
 
         return $status;
@@ -98,7 +108,7 @@ final class Schema
      */
     public static function ready(?array $requiredTables = null): bool
     {
-        return (bool) \TinyCat\Database\Schema::status($requiredTables)['ready'];
+        return (bool) Schema::status($requiredTables)['ready'];
     }
 
     public static function exists(PDO $pdo, string $table): bool
@@ -109,15 +119,16 @@ final class Schema
     /** @return list<string> */
     public static function columns(PDO $pdo, string $table): array
     {
-        $table = \TinyCat\Core\Database\Statements::quote($table);
-        $query = \TinyCat\Core\Database\Statements::query($pdo, 'SHOW COLUMNS FROM ' . $table);
+        $table = Statements::quote($table);
+        $query = Statements::query($pdo, 'SHOW COLUMNS FROM ' . $table);
         return array_values(array_map(static fn (array $row): string => (string) $row['Field'], $query->fetchAll(PDO::FETCH_ASSOC)));
     }
 
     /** @param list<string> $columns */
     public static function requireColumns(PDO $pdo, string $table, array $columns): void
     {
-        if (!self::exists($pdo, $table) || array_diff($columns, self::columns($pdo, $table)) !== []) { throw new \RuntimeException('Historical schema is incompatible: ' . $table); }
+        if (!self::exists($pdo, $table) || array_diff($columns, self::columns($pdo, $table)) !== []) {
+            throw new \RuntimeException('Historical schema is incompatible: ' . $table);
+        }
     }
-
 }

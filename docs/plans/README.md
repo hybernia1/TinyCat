@@ -1,19 +1,14 @@
-# Původní plány
+# Original plans
 
-Zachované dokumenty jsou podklady dřívější přestavby, nikoli seznam aktuálních
-úkolů. Jejich původní zadání a stavové poznámky zůstávají v kontextu tehdejších
-verzí. Současnou architekturu popisuje [vývojový návod](../development/core-and-modules.md)
-a [kontrakt modulů](../contracts/module-contract.md).
+The preserved documents are background material for an earlier rebuild, not a list of current tasks. Their original specifications and status notes remain in the context of the versions at the time. The current architecture is described in the [development guide](../development/core-and-modules.md) and the [module contract](../contracts/module-contract.md).
 
-| Dokument | Stav a důvod zachování |
+| Document | Status and reason for preservation |
 | --- | --- |
-| [Modularita 6.0.0](modularity-6.0.0.md) a [inventář](modularity-6.0.0-inventory.json) | Historický audit verze 5.16.1; podklad navazujících návrhů. |
-| [Modulární platforma](modular-platform.md) | Původní návrh z verze 5.22.2; navazující implementace jeho architekturu změnila. |
-| [Implementační plán platformy](modular-platform-implementation.md) | Historie etap A–D; navazuje na něj rebuild. |
-| [Rebuild modulů](module-rebuild.md) | Historické zadání a ověření; jeho seznam modulů a vstupních souborů neodpovídá současným zdrojům. |
-| [Platformní služby](core-services-and-feature-modules.md) | Původní plán propojený s audity etap 1A, 1B a dokončení platformy. |
-| [Sdílené schopnosti core](social-core-capabilities.md) | Všechny čtyři etapy jsou označené jako dokončené. Obsahuje později překonaný společný Publishing a Blog. |
+| [Modularity 6.0.0](modularity-6.0.0.en.md) and [inventory](modularity-6.0.0-inventory.json) | Historical audit of version 5.16.1; background for subsequent proposals. |
+| [Modular platform](modular-platform.en.md) | Original proposal from version 5.22.2; subsequent implementation changed its architecture. |
+| [Platform implementation plan](modular-platform-implementation.en.md) | History of stages A–D; followed by the rebuild. |
+| [Module rebuild](module-rebuild.en.md) | Historical specification and verification; its list of modules and input files does not match the current sources. |
+| [Platform services](core-services-and-feature-modules.en.md) | Original plan linked to the stage 1A, 1B, and platform completion audits. |
+| [Shared core capabilities](social-core-capabilities.en.md) | All four stages are marked complete. It includes the shared Publishing and Blog design that was later superseded. |
 
-Plány ponecháváme kvůli návaznostem historických auditů. Platný zápis komponent
-je v [referenci katalogů](../reference/component-catalog.md), datové vlastnictví
-v [doménovém úložišti](../development/domain-storage.md).
+The plans are retained because historical audits reference them. The current component definitions are in the [catalog reference](../reference/component-catalog.md), and data ownership is described in [domain storage](../development/domain-storage.md).

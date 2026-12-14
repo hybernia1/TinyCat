@@ -5,11 +5,10 @@ namespace TinyCat\Http;
 
 final class Web
 {
-
     public static function redirect(string $url, int $status = 302): never
     {
         http_response_code($status);
-        header('Location: ' . \TinyCat\Http\LocalUrls::resolve($url));
+        header('Location: ' . LocalUrls::resolve($url));
         exit;
     }
 
@@ -30,7 +29,9 @@ final class Web
         ], $directives);
         $csp = [];
         foreach ($directives as $name => $value) {
-            if (preg_match('/^[a-z-]+$/D', $name) !== 1 || preg_match('/[\r\n;]/', $value)) { throw new \InvalidArgumentException('Invalid CSP directive.'); }
+            if (preg_match('/^[a-z-]+$/D', $name) !== 1 || preg_match('/[\r\n;]/', $value)) {
+                throw new \InvalidArgumentException('Invalid CSP directive.');
+            }
             $csp[] = $name . ' ' . $value;
         }
         header('Content-Security-Policy: ' . implode('; ', $csp));
@@ -39,6 +40,4 @@ final class Web
         header('Referrer-Policy: no-referrer');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
     }
-
-
 }

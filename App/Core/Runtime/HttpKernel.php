@@ -1,15 +1,41 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Runtime;
+
+use TinyCat\Core\Modules\DeploymentIdentity;
+use TinyCat\Core\Updates\Manager;
+use TinyCat\Database\Schema;
+use TinyCat\Http\Document;
+use TinyCat\Http\HttpException;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Router;
+use TinyCat\Http\Web;
 
 /** Default technical product wiring; domains provide their own routes and views. */
 final class HttpKernel
 {
     public static function respond(): void
     {
-        if (in_array(\TinyCat\Http\Request::current()->method(), ['GET', 'HEAD'], true)) {
-            \TinyCat\Core\Modules\DeploymentIdentity::withDeploymentSnapshot(self::respondCurrent(...));
-        } else { self::respondCurrent(); }
+        if (in_array(Request::current()->method(), ['GET', 'HEAD'], true)) {
+            DeploymentIdentity::withDeploymentSnapshot(self::respondCurrent(...));
+        } else {
+            self::respondCurrent();
+        }
+    }
+
+    public static function exception(\Throwable $error): void
+    {
+        if (Startup::$exception !== null) {
+            (Startup::$exception)($error);
+            return;
+        }
+        if (Router::isApiPath(Request::current()->path()) || Request::current()->wantsJson()) {
+            Response::exception($error);
+        }
+        Failure::report($error);
+        Document::error(Failure::message($error, 'Request failed.'), Failure::status($error));
     }
 
     private static function respondCurrent(): void
@@ -18,45 +44,59 @@ final class HttpKernel
         ob_start();
         try {
             $policy = Startup::http();
-            \TinyCat\Http\Web::securityHeaders($policy->headers !== null ? ($policy->headers)() : []);
-            $path = \TinyCat\Http\Request::current()->path();
-            if (\TinyCat\Core\Updates\Manager::installationPending()) {
-                $method = \TinyCat\Http\Request::current()->method();
+            Web::securityHeaders($policy->headers !== null ? ($policy->headers)() : []);
+            $path = Request::current()->path();
+            if (Manager::installationPending()) {
+                $method = Request::current()->method();
                 $allowed = ($method === 'GET' && $path === '/install/recovery') || ($method === 'POST' && $path === '/api/installation/recover');
-                if (!$allowed || !\TinyCat\Core\Updates\Manager::installationRecoveryAllowed()) { throw new \TinyCat\Http\HttpException('Installation recovery is required.', 503, 'installation_recovery_required'); }
+                if (!$allowed || !Manager::installationRecoveryAllowed()) {
+                    throw new HttpException('Installation recovery is required.', 503, 'installation_recovery_required');
+                }
             }
-            if ($policy->prepare !== null) { $path = ($policy->prepare)($path); }
-            if ($path === null) { return; }
-            if ($policy->maintenanceExempt === null || !($policy->maintenanceExempt)($path)) { \TinyCat\Core\Updates\Manager::enforceMaintenance($path); }
-            if (($policy->databaseExempt === null || !($policy->databaseExempt)($path)) && \TinyCat\Database\Schema::requiredTables() !== [] && !\TinyCat\Database\Schema::ready()) {
-                if ($policy->databaseUnavailable !== null) { ($policy->databaseUnavailable)($path); }
-                else { self::unavailable('database_not_ready', 'Database is not ready.'); }
+            if ($policy->prepare !== null) {
+                $path = ($policy->prepare)($path);
+            }
+            if ($path === null) {
                 return;
             }
-            if ($policy->beforeDispatch !== null) { ($policy->beforeDispatch)($path); }
-            if (!\TinyCat\Http\Router::dispatch($path)) {
-                if ($policy->notFound !== null) { ($policy->notFound)(); }
-                else { \TinyCat\Http\Document::notFound('Not found.'); }
+            if ($policy->maintenanceExempt === null || !($policy->maintenanceExempt)($path)) {
+                Manager::enforceMaintenance($path);
+            }
+            if (($policy->databaseExempt === null || !($policy->databaseExempt)($path)) && Schema::requiredTables() !== [] && !Schema::ready()) {
+                if ($policy->databaseUnavailable !== null) {
+                    ($policy->databaseUnavailable)($path);
+                } else {
+                    self::unavailable('database_not_ready', 'Database is not ready.');
+                }
+                return;
+            }
+            if ($policy->beforeDispatch !== null) {
+                ($policy->beforeDispatch)($path);
+            }
+            if (!Router::dispatch($path)) {
+                if ($policy->notFound !== null) {
+                    ($policy->notFound)();
+                } else {
+                    Document::notFound('Not found.');
+                }
             }
         } catch (\Throwable $error) {
-            while (ob_get_level() > $bufferLevel) { ob_end_clean(); }
+            while (ob_get_level() > $bufferLevel) {
+                ob_end_clean();
+            }
             self::exception($error);
         } finally {
-            if (ob_get_level() > $bufferLevel) { ob_end_flush(); }
+            if (ob_get_level() > $bufferLevel) {
+                ob_end_flush();
+            }
         }
     }
 
     private static function unavailable(string $code, string $message): void
     {
-        if (\TinyCat\Http\Router::isApiPath(\TinyCat\Http\Request::current()->path()) || \TinyCat\Http\Request::current()->wantsJson()) { \TinyCat\Http\Response::error($message, 503, $code); }
-        \TinyCat\Http\Document::error($message, 503);
-    }
-
-    public static function exception(\Throwable $error): void
-    {
-        if (Startup::$exception !== null) { (Startup::$exception)($error); return; }
-        if (\TinyCat\Http\Router::isApiPath(\TinyCat\Http\Request::current()->path()) || \TinyCat\Http\Request::current()->wantsJson()) { \TinyCat\Http\Response::exception($error); }
-        Failure::report($error);
-        \TinyCat\Http\Document::error(Failure::message($error, 'Request failed.'), Failure::status($error));
+        if (Router::isApiPath(Request::current()->path()) || Request::current()->wantsJson()) {
+            Response::error($message, 503, $code);
+        }
+        Document::error($message, 503);
     }
 }

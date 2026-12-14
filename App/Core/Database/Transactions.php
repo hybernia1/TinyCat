@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace TinyCat\Database;
 
-use Throwable;
 use PDO;
+use Throwable;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -22,10 +22,17 @@ final class Transactions
      * @param callable(): void $callback */
     public static function afterCommit(callable $callback, ?string $key = null): void
     {
-        if (!Connection::get()->inTransaction()) { $callback(); return; }
-        if (self::$afterCommit === null) { throw new \LogicException('Deferred effects require a transaction managed by Transactions::run.'); }
+        if (!Connection::get()->inTransaction()) {
+            $callback();
+            return;
+        }
+        if (self::$afterCommit === null) {
+            throw new \LogicException('Deferred effects require a transaction managed by Transactions::run.');
+        }
         if ($key !== null) {
-            if (isset(self::$afterCommitKeys[$key])) { return; }
+            if (isset(self::$afterCommitKeys[$key])) {
+                return;
+            }
             self::$afterCommitKeys[$key] = true;
         }
         self::$afterCommit->enqueue(\Closure::fromCallable($callback));

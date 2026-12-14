@@ -3,13 +3,23 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Mail;
 
+use Closure;
 use Throwable;
+use TinyCat\Core\Identity\Email;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Core\Runtime\Startup;
+use TinyCat\Core\Settings\Store;
+use TinyCat\Database\Connection;
+use TinyCat\Support\CompiledTranslations;
+use TinyCat\Support\Languages;
+use TinyCat\Support\Localization;
+use TinyCat\Support\TranslationSources;
 
+/** Sends owner-defined, localized messages according to template settings and recipient preferences. */
 final class Templates
 {
-    /**
-     * @return array<mixed>
-     */
+    /** @return array<string, mixed>|null */
     public static function email_user(int $userId): ?array
     {
         if ($userId < 1) {
@@ -17,23 +27,20 @@ final class Templates
         }
 
         try {
-            return \TinyCat\Database\Connection::one('SELECT id, username, email, email_notifications, locale FROM users WHERE id = ? LIMIT 1', [$userId]);
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+            return Connection::one('SELECT id, username, email, email_notifications, locale FROM users WHERE id = ? LIMIT 1', [$userId]);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return null;
         }
     }
 
-    /**
-     * @return array<mixed>
-     */
+    /** @return list<string> */
     public static function email_template_keys(): array
     {
         return array_keys((array) (self::email_catalog('en')['templates'] ?? []));
     }
 
-    /**
-     * @return array<mixed>
-     */
+    /** @return array<string, bool> */
     public static function email_template_default_states(): array
     {
         return array_fill_keys(self::email_template_keys(), true);
@@ -41,68 +48,115 @@ final class Templates
 
     public static function email_template_enabled(string $templateKey): bool
     {
-        $states = \TinyCat\Core\Settings\Store::setting('email.templates', self::email_template_default_states());
+        $states = Store::setting('email.templates', []);
 
         return is_array($states) && array_key_exists($templateKey, $states)
             ? (bool) $states[$templateKey]
             : true;
     }
 
-    /**
-     * @return array<mixed>
-     */
+    /** @return array{signature?: string, templates?: array<string, array<string, mixed>>} */
     public static function email_catalog(string $requestedLocale = ''): array
     {
         static $cache = [];
         static $cacheRevision = -1;
-        $requestedLocale = \TinyCat\Support\Languages::language_code($requestedLocale !== '' ? $requestedLocale : \TinyCat\Support\Localization::locale());
+        $requestedLocale = Languages::language_code($requestedLocale !== '' ? $requestedLocale : Localization::locale());
         $requestedLocale = $requestedLocale !== '' ? $requestedLocale : 'en';
 
-        $revision = class_exists(\TinyCat\Core\Modules\Resources::class, false) ? \TinyCat\Core\Modules\Resources::revision() : 0;
-        if ($cacheRevision !== $revision) { $cache = []; $cacheRevision = $revision; }
+        $revision = class_exists(Resources::class, false) ? Resources::revision() : 0;
+        if ($cacheRevision !== $revision) {
+            $cache = [];
+            $cacheRevision = $revision;
+        }
         $cacheKey = $revision . ':' . $requestedLocale;
         if (isset($cache[$cacheKey])) {
             return $cache[$cacheKey];
         }
 
         $catalog = [];
-        foreach (\TinyCat\Support\Localization::fallbacks($requestedLocale) as $locale) {
-            $data = \TinyCat\Support\CompiledTranslations::emails($locale);
-            if ($data === null && \TinyCat\Support\CompiledTranslations::packages() === null) {
-                $data = \TinyCat\Support\TranslationSources::channel('emails', $locale);
+        foreach (Localization::fallbacks($requestedLocale) as $locale) {
+            $data = CompiledTranslations::emails($locale);
+            if ($data === null && CompiledTranslations::packages() === null) {
+                $data = TranslationSources::channel('emails', $locale);
             }
-            if (is_array($data)) { $catalog = array_replace_recursive($catalog, $data); }
+            if (is_array($data)) {
+                $catalog = array_replace_recursive($catalog, $data);
+            }
         }
         return $cache[$cacheKey] = $catalog;
     }
 
     /**
-     * @param array<mixed> $vars
+     * Returns true only after SMTP accepts the message. Lazy variables are resolved after delivery checks.
+     * @param array<mixed>|Closure(): array<mixed> $vars
      */
-    public static function email_template_send(string $templateKey, int $userId, array $vars = []): bool
+    public static function email_template_send(string $templateKey, int $userId, array|Closure $vars = [], ?string $variant = null): bool
     {
-        if (!\TinyCat\Core\Modules\Resources::registries()->entries->mailDelivery) { return false; }
+        if (!Resources::registries()->entries->mailDelivery) {
+            return false;
+        }
         try {
+            if (!self::email_template_enabled($templateKey)) {
+                return false;
+            }
             $user = self::email_user($userId);
-            if ($user === null) return false;
-            $address = \TinyCat\Core\Identity\Email::normalize((string) ($user['email'] ?? ''));
-            if (!\TinyCat\Core\Identity\Email::valid($address)) return false;
-            if (!self::email_template_enabled($templateKey)) return false;
-            $catalog = self::email_catalog((string) ($user['locale'] ?? ''));
-            $template = (array) (($catalog['templates'] ?? [])[$templateKey] ?? []);
-            if ($template === []) return false;
-            if (($template['channel'] ?? '') === 'notifications' && !(bool) ($user['email_notifications'] ?? false)) return false;
-            $vars += ['site' => (string) \TinyCat\Core\Runtime\Startup::option('site.name', 'TinyCat'), 'username' => (string) $user['username'], 'email' => $address];
-            $vars += ['site_url' => rtrim((string) \TinyCat\Core\Runtime\Startup::option('app.url', ''), '/') . '/', 'signature' => (string) ($catalog['signature'] ?? '')];
-            $vars['signature'] = \TinyCat\Support\Localization::format((string) $vars['signature'], ['site' => (string) \TinyCat\Core\Runtime\Startup::option('site.name', 'TinyCat')]);
-            $subject = (string) ($template['subject'] ?? '');
-            $body = (string) ($template['body'] ?? '');
-            $subject = \TinyCat\Support\Localization::format($subject, $vars);
-            $body = \TinyCat\Support\Localization::format($body, $vars);
-            return \TinyCat\Core\Mail\Smtp::email_smtp_send($address, $subject, $body);
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+            if ($user === null) {
+                return false;
+            }
+            $user['email'] = Email::normalize((string) ($user['email'] ?? ''));
+            if (!Email::valid($user['email'])) {
+                return false;
+            }
+            if (!(bool) ($user['email_notifications'] ?? false)) {
+                foreach (Resources::registries()->entries->notificationTypes as $type) {
+                    if ($type->emailTemplate === $templateKey) {
+                        return false;
+                    }
+                }
+                // An installed module predating owner metadata may still declare its channel in the base catalog.
+                if ((self::email_catalog('en')['templates'][$templateKey]['channel'] ?? '') === 'notifications') {
+                    return false;
+                }
+            }
+            $message = self::render($templateKey, $user, $vars, $variant);
+            return $message !== null && Smtp::email_smtp_send($user['email'], $message['subject'], $message['body']);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return false;
         }
     }
 
+    /**
+     * @param array<string, mixed> $user
+     * @param array<mixed>|Closure(): array<mixed> $variables
+     * @return array{subject: string, body: string}|null
+     */
+    private static function render(string $templateKey, array $user, array|Closure $variables, ?string $variant): ?array
+    {
+        $catalog = self::email_catalog((string) ($user['locale'] ?? ''));
+        $template = $catalog['templates'][$templateKey] ?? null;
+        if ($variant !== null) {
+            $template = $template['variants'][$variant] ?? null;
+        }
+        if (!isset($template['subject'], $template['body'])) {
+            return null;
+        }
+
+        if ($variables instanceof Closure) {
+            $variables = $variables();
+        }
+        $site = (string) Startup::option('site.name', 'TinyCat');
+        $variables += [
+            'site' => $site,
+            'username' => (string) $user['username'],
+            'email' => $user['email'],
+            'site_url' => rtrim((string) Startup::option('app.url', ''), '/') . '/',
+            'signature' => (string) ($catalog['signature'] ?? ''),
+        ];
+        $variables['signature'] = Localization::format((string) $variables['signature'], ['site' => $site]);
+        return [
+            'subject' => Localization::format($template['subject'], $variables),
+            'body' => Localization::format($template['body'], $variables),
+        ];
+    }
 }

@@ -40,7 +40,8 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     ModuleSchemas::synchronize($pdo, $schemas);
     $assert($before === $history() && $pdo->query("SELECT username FROM users WHERE username='checkpoint-retained'")->fetchColumn() === 'checkpoint-retained', 'Checkpoint synchronization preserves complete journal bytes, timestamps and data');
     foreach ($schemas as $id => $schema) {
-        $assert($schema->minimumVersion === $schema->version, 'Built-in owner minimum reaches its completed 9.0.5 schema: ' . $id);
+        $checkpoint = $id === 'tinycat.settings' ? 1 : $schema->version;
+        $assert($schema->minimumVersion === $checkpoint, 'Built-in owner retains its completed 9.0.5 checkpoint: ' . $id);
         $reject = static function (string $message) use ($pdo, $schema, $id, $assert, $history): void {
             $state = $history();
             try { ModuleSchemas::pending($pdo, [$id => $schema]); throw new LogicException('Invalid checkpoint accepted'); }
@@ -54,7 +55,12 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
         if ($schema->version < 2) { continue; }
         $rows = Migrations::history($pdo, 'schema', $id);
         $pdo->prepare("DELETE FROM migrations WHERE kind='schema' AND stream=? AND sequence=?")->execute([$id, $last->version]);
-        $reject('Existing current tables do not admit a pre-checkpoint owner: ' . $id);
+        if ($last->version <= $checkpoint) {
+            $reject('Existing current tables do not admit a pre-checkpoint owner: ' . $id);
+        } else {
+            $state = $history();
+            $assert(ModuleSchemas::pending($pdo, [$id => $schema]) && $history() === $state, 'A post-checkpoint delta is pending without mutating the journal: ' . $id);
+        }
         $row = array_values(array_filter($rows, static fn (array $row): bool => (int) $row['sequence'] === $last->version))[0];
         $pdo->prepare('INSERT INTO migrations(kind,stream,migration,sequence,release_version,checksum,applied_at) VALUES (?,?,?,?,?,?,?)')->execute(array_values($row));
         $pdo->prepare("UPDATE migrations SET sequence=99 WHERE kind='schema' AND stream=? AND sequence=1")->execute([$id]);

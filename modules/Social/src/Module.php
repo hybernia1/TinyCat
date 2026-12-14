@@ -1,16 +1,19 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social;
 
-use TinyCat\Core\Modules as Core;
 use TinyCat\Core\Identity;
+use TinyCat\Core\Identity\Access;
+use TinyCat\Core\Modules as Core;
 use TinyCat\Core\Runtime\InitializesModule;
+use TinyCat\Core\Ui\Admin\Definitions;
 use TinyCat\Database;
+use TinyCat\Http\Api;
+use TinyCat\Http\LocalUrls;
 use TinyCat\Http\Router;
 use TinyCat\Http\Web;
 use TinyCat\Support;
-use TinyCat\Core\Ui\Admin\Definitions;
-use TinyCat\Http\Api;
 
 /** The complete social application: one activation, one resource owner, one initialization. */
 final class Module implements
@@ -140,7 +143,7 @@ final class Module implements
             crawlerHints: [
                 new Core\CrawlerHint(
                     'tinycat.site.sample',
-                    static fn (): string => 'Recent public-post sample for LLMs: ' . \TinyCat\Http\LocalUrls::absolute('/llms-full.txt'),
+                    static fn (): string => 'Recent public-post sample for LLMs: ' . LocalUrls::absolute('/llms-full.txt'),
                 ),
             ],
             localizedRoutes: Site\PublicPages::localizedRoutes(),
@@ -233,7 +236,7 @@ final class Module implements
         Router::route('GET', '/tag', static function (): void { Site\PublicPages::respond('tag'); }, publicWeb: true);
 
         Router::route('GET', '/admin/social', static function (): never {
-            \TinyCat\Core\Identity\Access::require_admin();
+            Access::require_admin();
             Web::redirect(Definitions::route('social.bot-creation'));
         });
 
@@ -246,8 +249,12 @@ final class Module implements
      * @return list<string> */
     public static function fileReferences(string $group, array $candidates): array
     {
-        $source = match ($group) { 'raster-images:uploads/status-images' => ['social_post_images', 'path'], 'link-images' => ['social_links', 'image_url'], default => null };
-        if ($source === null || $candidates === [] || !Database\Schema::exists(Database\Connection::get(), $source[0])) { return []; }
+        $source = match ($group) {
+            'raster-images:uploads/status-images' => ['social_post_images', 'path'], 'link-images' => ['social_links', 'image_url'], default => null
+        };
+        if ($source === null || $candidates === [] || !Database\Schema::exists(Database\Connection::get(), $source[0])) {
+            return [];
+        }
         $rows = Database\Connection::all('SELECT ' . $source[1] . ' AS path FROM ' . $source[0] . ' WHERE ' . $source[1] . ' IN (' . implode(', ', array_fill(0, count($candidates), '?')) . ')', $candidates);
         return array_values(array_map(static fn (array $row): string => (string) $row['path'], $rows));
     }

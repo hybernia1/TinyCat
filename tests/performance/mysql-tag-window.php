@@ -15,7 +15,7 @@ if (preg_match('/^tinycat_perf_[a-z0-9_]+$/D', $settings['name']) !== 1) { throw
 $db = new \TinyCat\Tools\Performance\ProfileDatabase('mysql:host=' . $settings['host'] . ';dbname=' . $settings['name'] . ';charset=utf8mb4', $settings['user'], $settings['password']);
 \TinyCat\Database\Connection::set($db);
 \TinyCat\Core\Identity\Authentication::reset(null, true);
-$archive = new ReflectionMethod(\TinyCat\Social\Posts\Feed::class, 'archive_query');
+$archive = new ReflectionMethod(\TinyCat\Social\Posts\Feed::class, 'archiveQuery');
 $checks = 0;
 $measurements = [];
 $assert = static function (bool $value, string $message) use (&$checks): void { $checks++; if (!$value) { throw new RuntimeException($message); } };

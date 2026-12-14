@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Updates;
 
 use TinyCat\Support\{Dates, Localization, Version};

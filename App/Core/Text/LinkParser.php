@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Text;
 
-
 if (!defined('TINYCAT')) {
     http_response_code(403);
     exit('Forbidden');
@@ -93,9 +92,9 @@ class LinkParser
 
     public static function pattern(): string
     {
-    /**
-     * @return array<mixed>
-     */
+        /**
+         * @return array<mixed>
+         */
         return '~(?<![@\p{L}\p{N}_])(?:https?://(?:[^\s<>"\']|(?<=\d)\'(?=\d))+|(?:www\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?:[/?#](?:[^\s<>"\']|(?<=\d)\'(?=\d))*)?)~iu';
     }
 
@@ -112,7 +111,9 @@ class LinkParser
         while ($end > 0) {
             $last = $url[$end - 1];
             if (isset($pairs[$last])) {
-                if ($excess[$last] <= 0) { break; }
+                if ($excess[$last] <= 0) {
+                    break;
+                }
                 $excess[$last]--;
             } elseif (!str_contains('.,;:!?', $last)) {
                 break;
@@ -160,7 +161,9 @@ class LinkParser
     private static function withScheme(string $url): string
     {
         $url = trim($url);
-        if (preg_match('/[\x00-\x20\x7F<>"\\\\]/', $url) === 1) { return ''; }
+        if (preg_match('/[\x00-\x20\x7F<>"\\\\]/', $url) === 1) {
+            return '';
+        }
 
         if ($url === '' || str_starts_with($url, '//')) {
             return '';

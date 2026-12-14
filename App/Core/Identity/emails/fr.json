@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Bienvenue sur {site}",
-      "body": "Bonjour {username},\n\nBienvenue à {site}. Votre compte est prêt.\n\nConnectez-vous : {login_url}\n\n{signature}"
+      "body": "Bonjour {username},\n\nBienvenue à {site}. Votre compte est prêt.\n\nConnectez-vous : {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Votre inscription sur {site} est en attente de validation",
+          "body": "Bonjour {username},\n\nNous avons reçu votre inscription sur {site}. Vous pourrez vous connecter une fois votre compte validé par un administrateur.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Réinitialisez votre mot de passe {site}",

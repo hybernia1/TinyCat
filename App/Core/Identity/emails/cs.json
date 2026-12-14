@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Vítej na {site}",
-      "body": "Ahoj {username},\n\nvítej na {site}. Tvůj účet je připravený.\n\nPřihlásit se: {login_url}\n\n{signature}"
+      "body": "Ahoj {username},\n\nvítej na {site}. Tvůj účet je připravený.\n\nPřihlásit se: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Registrace na {site} čeká na schválení",
+          "body": "Ahoj {username},\n\nregistraci na {site} jsme přijali. Přihlásit se můžeš až poté, co správce schválí tvůj účet.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Obnova hesla na {site}",

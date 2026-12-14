@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Runtime;
 
 /** Narrow request policies; headers, readiness, maintenance and dispatch stay in the kernel. */

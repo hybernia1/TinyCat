@@ -1,65 +1,71 @@
-# Živé lokální prostředí v Laragonu
+# Live local development with Laragon
 
-## Zapojení instalace
+## Installation setup
 
-Společná testovací instalace **https://tinycat.test/** má DocumentRoot
-`E:/laragon/www/tinycat`. Checkout `C:/Users/Nikola/Documents/tinycat`
-obsahuje zdroje a vývojové nástroje. Existující Laragon poskytuje Apache,
-PHP, MySQL a lokální HTTPS; pro běžné ruční a browserové ověření nezakládej
-paralelní stack ani náhradní `php -S`.
+The shared test installation at **https://tinycat.test/** has
+`E:/laragon/www/tinycat` as its DocumentRoot. The checkout at
+`C:/Users/Nikola/Documents/tinycat` contains the source and development tools.
+The existing Laragon setup provides Apache, PHP, MySQL, and local HTTPS.
+Do not start a parallel stack or use `php -S` for routine manual or browser
+verification.
 
-Vhost je v `E:/laragon/etc/apache2/sites-enabled/tinycat.test.conf`.
-Při diagnostice ověř aktuální cesty a verze služeb, porty 80/443 a 3306,
-DocumentRoot a důvěru certifikátu. Webovou konfiguraci PHP nelze odvozovat
-jen z `php --ini` pro CLI. Lokální výkonové limity nejsou požadavky produkce;
-CLI OPcache ponech vypnutý pro testy přepisující PHP fixture.
+The vhost configuration is at
+`E:/laragon/etc/apache2/sites-enabled/tinycat.test.conf`. When troubleshooting,
+check the current service paths and versions, ports 80/443 and 3306, the
+DocumentRoot, and whether the certificate is trusted. The CLI's `php --ini`
+output does not tell you how PHP is configured for the web. Local performance
+limits are not production requirements. Keep CLI OPcache disabled for tests
+that rewrite PHP fixtures.
 
-## Cesty a konfigurace
+## Paths and configuration
 
-| Účel | Umístění |
+| Purpose | Location |
 | --- | --- |
-| Živý runtime, konfigurace a média | `E:/laragon/www/tinycat` |
-| Živá cache, updater a Apache logy | `E:/laragon/www/tinycat/storage` |
-| Živé feedy, konfigurace a cache | `E:/laragon/www/tinycat/feeds` |
-| Výchozí cache vývojového CLI | `E:/laragon/tmp/tinycat-development-cache` |
-| Vývojové reporty, nástroje a klíče | `.work/` v checkoutu |
+| Live runtime, configuration, and media | `E:/laragon/www/tinycat` |
+| Live cache, updater, and Apache logs | `E:/laragon/www/tinycat/storage` |
+| Live feeds, configuration, and cache | `E:/laragon/www/tinycat/feeds` |
+| Default development CLI cache | `E:/laragon/tmp/tinycat-development-cache` |
+| Development reports, tools, and keys | `.work/` in the checkout |
 
-Ignorovaný `config.php` v checkoutu je lokální CLI/test odkaz na externí
-konfiguraci. Nepatří do distribučního balíčku ani do Gitu.
-Testovací `TINYCAT_CACHE_DIRECTORY` má přednost před výchozí vývojovou cache;
-žádný test nesmí používat cache živé instalace. Vývojové výstupy ukládej podle
-[pravidel storage](storage.md#development-outputs).
+The ignored `config.php` in the checkout is a local CLI/test reference to the
+external configuration. Do not include it in a distribution package or commit
+it to Git. In tests, `TINYCAT_CACHE_DIRECTORY` overrides the default
+development cache. No test may use the live installation's cache. Store
+development output according to the [storage rules](storage.md#development-outputs).
 
-Historické zálohy přesunu jsou mimo runtime v
-`E:/laragon/backup/tinycat-relocation-20261112` a
+Historical relocation backups live outside the runtime at
+`E:/laragon/backup/tinycat-relocation-20261112` and
 `C:/Users/Nikola/AppData/Local/TinyCat/relocation-backup-20261112`.
-Konfigurační zálohy Laragonu jsou také pod `E:/laragon/backup/`.
-Nejsou to disposable cache; jejich stáří neopravňuje k odstranění.
+Laragon configuration backups are also under `E:/laragon/backup/`. These are
+not disposable caches; age alone is not a reason to delete them.
 
-## Synchronizace zdrojů na živou instalaci
+## Synchronizing sources to the live installation
 
-Úprava souboru v checkoutu sama nezmění `tinycat.test`. Po každém uceleném
-funkčním kroku přenes odpovídající runtime změny do externí instalace a ověř, že web opravdu
-načítá novou verzi. Pro související změnu modulu přenes společně PHP, manifest,
-šablony, překlady a assety; zachovej konzistentní výběr modulů. Kanonické
-`modules/<Name>/` mapuj na `E:/laragon/www/tinycat/App/Modules/<Name>/`;
-kořenové `modules/` ani přípravný nástroj do instalace nekopíruj.
+Editing the checkout does not change `tinycat.test`. After each complete
+functional step, copy the corresponding runtime changes to the external
+installation and verify that the site loads the new version. Copy related
+module PHP, manifests, templates, translations, and assets together to keep
+the module selection consistent. Map canonical `modules/<Name>/` sources to
+`E:/laragon/www/tinycat/App/Modules/<Name>/`. Do not copy the repository's
+top-level `modules/` directory or the preparation tool into the installation.
 
-Synchronizace nesmí přepsat živý `config.php`, `storage`, `uploads` ani
-data jiných aplikací. Nekopíruj `.git`, `vendor`, testy nebo dev nástroje
-do webu. Nepoužívej zrcadlení celého kořene s mazáním cíle. Mazání nahrazených
-runtime souborů musí vycházet z konkrétní změny nebo updateru.
-Provozní CLI spusť z externí instalace; vývojový checkout není provozní root.
+Do not overwrite live `config.php`, `storage`, `uploads`, or data belonging
+to other applications. Do not copy `.git`, `vendor`, tests, or development
+tools to the site. Do not mirror the entire repository root with destination
+deletion enabled. Delete superseded runtime files only as part of a specific
+change or through the updater. Run operational CLI commands from the external
+installation, not the development checkout.
 
-Při nutné změně vhostu nejprve zálohuj konfiguraci, ověř ji pomocí Apache
-`-t` (jen kontrola syntaxe) a použij existující správu Laragonu. Laragon
-dokumentuje [CLI reload](https://laragon.org/docs/cli), ale návrat příkazu
-nenahrazuje kontrolu, že služba skutečně běží a odpovídá doména.
-Další instanci Apache/MySQL nespouštěj.
+If you need to change the vhost, back up its configuration first, check the
+syntax with Apache's `-t` option, and use the existing Laragon controls.
+Laragon documents [CLI reload](https://laragon.org/docs/cli), but verify that
+the service actually runs and the domain responds after the command returns.
+Do not start another Apache or MySQL instance.
 
-## Běžné ověření
+## Routine verification
 
-1. Ověř dostupnost existující instalace. Například v PowerShellu:
+1. Check that the existing installation is reachable. For example, in
+   PowerShell:
 
    ```powershell
    curl.exe --silent --show-error --connect-timeout 5 --max-time 20 --output NUL --write-out "%{http_code}\n" https://tinycat.test/
@@ -67,56 +73,65 @@ Další instanci Apache/MySQL nespouštěj.
    php --ini
    ```
 
-2. Browserové ověření otevři na `https://tinycat.test/` a požadované routě.
-   Kontroluj skutečný výsledek UI, konzoli, HTTP odpovědi a načítání assetů.
-   Při změně instalace nebo transportu zahrň chování přes Apache a `.htaccess`.
-3. Při nedostupnosti nejprve zkontroluj stav Laragonu, obsazení portů,
-   DocumentRoot, HTTPS a příslušné logy. Nenahrazuj chybující zapojení
-   paralelním serverem, který by problém pouze obešel.
-4. Používej ověřené HTTPS. Případnou chybu důvěry lokálního certifikátu
-   diagnostikuj; nevypínej ověřování TLS jako výchozí nastavení nástrojů.
+2. Open `https://tinycat.test/` and the relevant route in a browser. Check the
+   actual UI, console, HTTP responses, and asset loading. For installation or
+   transport changes, include behavior through Apache and `.htaccess`.
+3. If the site is unavailable, check Laragon's status, port usage, the
+   DocumentRoot, HTTPS, and the relevant logs first. A parallel server would
+   bypass the faulty setup rather than verify it.
+4. Use verified HTTPS. Diagnose local certificate trust errors instead of
+   disabling TLS verification by default in tools.
 
-## Izolované automatizované testy
+## Isolated automated tests
 
-Živá instalace a deterministická fixture mají odlišný účel:
+The live installation and deterministic fixtures serve different purposes:
 
-- MySQL scénáře se připojují ke stávající službě Laragonu a vytvářejí vlastní
-  dočasnou databázi. Nestartují další MySQL daemon a nepoužívají živou DB jako
-  náhradu fixture. Přihlašovací údaje se nevypisují ani necommitují.
-- Doménové testy používají vlastní dočasné databáze MySQL. Runnery a data zůstávají
-  oddělené od skutečné konfigurace, médií a účtů v `tinycat.test`.
-- Existující API, instalátorové, produktové a recovery testy mohou přes své
-  runnery spustit dočasný PHP HTTP worker nebo statický fixture server,
-  pokud scénář vyžaduje vlastní router, proces, prázdnou DB či oddělené zdroje.
-  Worker se po testu ukončí; neinstaluje se kvůli němu další Apache/MySQL.
-- Rychlé ověření již běžící aplikace samo o sobě takovou izolaci nevyžaduje.
-  Nový test musí mít konkrétní důvod pro vlastní server i novou kopii aplikace.
+- MySQL scenarios connect to the existing Laragon service and create their
+  own temporary database. They do not start a second MySQL daemon or use the
+  live database in place of a fixture. Do not print or commit credentials.
+- Domain tests use their own temporary MySQL databases. Runners and test
+  data stay separate from the real configuration, media, and accounts on
+  `tinycat.test`.
+- Existing API, installer, product, and recovery tests may start a temporary
+  PHP HTTP worker or static fixture server through their runners when a
+  scenario needs its own router, process, empty database, or isolated
+  sources. The worker stops after the test; no separate Apache or MySQL
+  installation is needed.
+- A smoke check of an already running application does not, by itself, need
+  that isolation. A new test must have a concrete reason to use its own
+  server and a separate copy of the application.
 
-Spouštěj příslušné [existující runnery](../../tests/README.md) a zaznamenej,
-která část proběhla na živé instalaci a která nad izolovanými fixtures.
-Výsledek jednoho prostředí automaticky neprokazuje funkčnost druhého.
+Use the relevant [existing runners](../../tests/README.md) and record which
+checks ran against the live installation and which used isolated fixtures.
+Success in one environment does not establish that the other works.
 
-## Sestavení assetů při vývoji
+<a id="sestavení-assetů-při-vývoji"></a>
 
-Po změně klientských zdrojů, komponent nebo překladů synchronizuj související
-runtime soubory a spusť `php App/Console.php assets` v externí instalaci.
-Příkaz připraví a publikuje společnou generaci přes standardní zámek, údržbu,
-zálohu a journal. Při selhání použij standardní obnovu deploymentu.
+## Building assets during development
 
-HTTP pouze čte instalovaný `assets/build/manifest.json`; chybějící či neplatný
-build neopravuje a nenabízí zdrojový fallback. Nemaž manifest ani kompilované
-katalogy jako způsob zapnutí vývojového režimu. Po sestavení ověř načtené URL
-pod `/assets/build/`, také po změně aktivace modulů. Podrobnosti jsou ve
-[sdíleném vykreslování](partials.md) a [module deployment](../operations/module-deployment.md).
+After changing client sources, components, or translations, synchronize the
+related runtime files and run `php App/Console.php assets` in the external
+installation. The command prepares and publishes a shared generation using
+the standard lock, maintenance mode, backup, and journal. If it fails, use
+the standard deployment recovery procedure.
 
-## Instalace a data
+HTTP only reads the installed `assets/build/manifest.json`. It does not repair
+a missing or invalid build or fall back to source assets. Do not delete the
+manifest or compiled catalogs to turn on a development mode. After the build,
+and after changing module activation, verify that URLs under `/assets/build/`
+load. See the [shared rendering guide](partials.md) and
+[module deployment](../operations/module-deployment.md).
 
-Doména `.test` není souhlas k resetu. Stávající instalace má svou konfiguraci,
-účty a média. Bez zadání reinstalace neměň její DB připojení, nemaž tabulky
-a nespouštěj nad ní fresh-install, obnovu snapshotu ani rollback fixture.
+## Installation and data
 
-Požadavek na novou instalaci nebo update musí určit, zda jde o tuto sdílenou
-instalaci, nebo o prázdnou izolovanou sestavu. Zachovej odpovídající zálohu
-a ověř výsledek na cílové doméně. Používej společné instalační a aktualizační
-vstupy podle [module deployment](../operations/module-deployment.md) a
-[aktualizačního postupu](../operations/updates.md).
+A `.test` domain does not authorize a reset. The existing installation has
+its own configuration, accounts, and media. Unless a reinstall was requested,
+do not change its database connection, delete tables, or run fresh-install,
+snapshot recovery, or rollback fixtures against it.
+
+A new installation or update request must identify whether it targets this
+shared installation or an empty isolated environment. Keep the appropriate
+backup and verify the outcome on the target domain. Use the shared installation
+and update entry points described in
+[module deployment](../operations/module-deployment.md) and the
+[update procedure](../operations/updates.md).

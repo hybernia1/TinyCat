@@ -5,6 +5,8 @@ namespace TinyCat\Core\Updates;
 
 use InvalidArgumentException;
 use RuntimeException;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Migrations;
 
 class MigrationRegistry
 {
@@ -14,7 +16,7 @@ class MigrationRegistry
 
     public static function ensure(): void
     {
-        \TinyCat\Database\Migrations::prepare(\TinyCat\Database\Connection::get());
+        Migrations::prepare(Connection::get());
     }
 
     /**
@@ -22,7 +24,7 @@ class MigrationRegistry
      */
     public static function history(?string $prefix = null): array
     {
-        $rows = array_map(static fn (array $row): array => ['migration' => $row['migration'], 'version' => $row['release_version'], 'checksum' => $row['checksum'], 'applied_at' => $row['applied_at']], \TinyCat\Database\Migrations::history(\TinyCat\Database\Connection::get(), 'global', 'tinycat'));
+        $rows = array_map(static fn (array $row): array => ['migration' => $row['migration'], 'version' => $row['release_version'], 'checksum' => $row['checksum'], 'applied_at' => $row['applied_at']], Migrations::history(Connection::get(), 'global', 'tinycat'));
         usort($rows, static fn (array $left, array $right): int => [$right['applied_at'], $right['migration']] <=> [$left['applied_at'], $left['migration']]);
 
         if ($prefix === null || $prefix === '') {
@@ -37,14 +39,19 @@ class MigrationRegistry
 
     public static function checksum(string $path): string
     {
-        return \TinyCat\Database\Migrations::checksum($path);
+        return Migrations::checksum($path);
     }
 
     public static function applied(string $migration, string $checksum): bool
     {
         self::assertMigration($migration, $checksum);
         $existing = null;
-        foreach (\TinyCat\Database\Migrations::history(\TinyCat\Database\Connection::get(), 'global', 'tinycat') as $row) { if ($row['migration'] === $migration) { $existing = $row; break; } }
+        foreach (Migrations::history(Connection::get(), 'global', 'tinycat') as $row) {
+            if ($row['migration'] === $migration) {
+                $existing = $row;
+                break;
+            }
+        }
 
         if ($existing === null) {
             return false;
@@ -72,7 +79,7 @@ class MigrationRegistry
             self::assertMigration((string) $migration, (string) $checksum);
         }
 
-        $applied = array_column(\TinyCat\Database\Migrations::history(\TinyCat\Database\Connection::get(), 'global', 'tinycat'), 'checksum', 'migration');
+        $applied = array_column(Migrations::history(Connection::get(), 'global', 'tinycat'), 'checksum', 'migration');
 
         foreach ($migrations as $migration => $checksum) {
             if (!isset($applied[$migration]) || !hash_equals((string) $applied[$migration], (string) $checksum)) {
@@ -109,8 +116,8 @@ class MigrationRegistry
             throw new RuntimeException('Migration must return a callable: ' . $migration);
         }
 
-        $callback(\TinyCat\Database\Connection::get());
-        \TinyCat\Database\Migrations::record(\TinyCat\Database\Connection::get(), 'global', 'tinycat', $migration, null, $version, $checksum);
+        $callback(Connection::get());
+        Migrations::record(Connection::get(), 'global', 'tinycat', $migration, null, $version, $checksum);
 
         return true;
     }

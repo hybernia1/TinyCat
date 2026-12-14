@@ -1,15 +1,10 @@
-# Zápis komponentových katalogů
+# Writing component catalogs
 
-Komponenty vlastní příslušná funkce ve svém deklarovaném katalogu.
-Jeden katalog může obsahovat více pojmenovaných definic. ID má tvar `namespace/name`;
-počet komponent neurčuje počet souborů. Formát zůstává běžný JSON.
+Components are owned by the relevant feature in its declared catalog. One catalog can contain multiple named definitions. An ID has the form `namespace/name`; the number of components does not determine the number of files. The format remains standard JSON.
 
-PHP a JavaScript vykreslují stejné definice. PHP předem připraví data a oprávnění,
-controller prohlížeče doplní chování. Definice nesmějí získávat databázi ani služby.
-Vnořené DOM struktury patří do komponent; technický HTML dokument má společnou
-serverovou šablonu. Doménové API vrací kanonická data, nikoli definice UI.
+PHP and JavaScript render the same definitions. PHP prepares data and permissions in advance; the browser controller adds behavior. Definitions must not access the database or services. Nested DOM structures belong in components; the outer HTML document uses a shared server-side template. The domain API returns canonical data, not UI definitions.
 
-## Základní zápis
+## Basic syntax
 
 ```json
 {
@@ -29,68 +24,34 @@ serverovou šablonu. Doménové API vrací kanonická data, nikoli definice UI.
 }
 ```
 
-Strukturní instrukce jsou `tag`, `each`, `component`, `icon`, `csrf`, `rich`
-a `slot`. `extensions` označuje bod pro příspěvky vybraných vlastníků.
-Jeden uzel má jednu strukturní instrukci; `when` je podmínka běžného uzlu.
-Textový uzel může být literál nebo hodnotový výraz. `component` skládá jinou
-pojmenovanou definici s explicitním kontextem `data`. `each` vyžaduje `children`.
+The structural instructions are `tag`, `each`, `component`, `icon`, `csrf`, `rich`, and `slot`. `extensions` marks a point for contributions from selected owners. A node has one structural instruction; `when` is a condition on an ordinary node. A text node can be a literal or a value expression. `component` composes another named definition with an explicit `data` context. `each` requires `children`.
 
-`component.data` a `use.data` přijímají mapu jednotlivých vazeb nebo přesně
-`{"get": "field"}` pro předání celého vybraného objektu:
+`component.data` and `use.data` accept a map of individual bindings or exactly `{"get": "field"}` to pass the entire selected object:
 
 ```json
 {"component": "settings/field", "data": {"get": "field"}}
 ```
 
-Podkomponenta nedědí rodičovská data. Předaný objekt je zdroj dat, jeho hodnoty
-se znovu neinterpretují jako instrukce. Chybějící kontext, `null`, skalár a
-neprázdný seznam jsou chyby. Prázdný objekt i prázdný seznam znamenají prázdný
-kontext: PHP při asociativním dekódování JSON nerozlišuje `{}` a `[]`.
-Souvisle číslovaná objektová mapa od nuly je ze stejného důvodu seznam.
-Zakázané klíče `__proto__`, `constructor` a `prototype` platí i pro předaný objekt.
+A subcomponent does not inherit parent data. The passed object is the data source; its values are not reinterpreted as instructions. A missing context, `null`, a scalar, and a non-empty list are errors. Both an empty object and an empty list mean an empty context: PHP does not distinguish `{}` from `[]` when decoding JSON into associative arrays. For the same reason, an object map with consecutive numeric keys starting at zero is a list. The forbidden keys `__proto__`, `constructor`, and `prototype` also apply to the passed object.
 
-Samostatný řetězcový klíč `get` je v `data` rezervovaný pro tento odkaz.
-Pokud podkomponenta potřebuje parametr pojmenovaný `get`, použij pro jeho
-literál výraz, například `{"get": {"string": "literal"}}`. Mapy s více
-pojmenovanými vazbami si zachovávají dosavadní význam. Při přejmenování položek,
-kombinování zdrojů nebo záměrném omezení kontextu použij explicitní mapu.
+A `data` map containing only `get` with a string value is reserved for this reference. If a subcomponent needs a parameter named `get`, use an expression for its literal value, for example `{"get": {"string": "literal"}}`. Maps with multiple named bindings retain their existing meaning. Use an explicit map when renaming entries, combining sources, or deliberately limiting the context.
 
-Výrazy podporují `get`, `string`, `json`, `t`, `plural`, `count`, `use`,
-`lookup`, `options`, `date`, `concat`, `if`, `eq`, `not`, `and` a `or`.
-Zdrojový odkaz `admin_ref` s `field` načítá hodnotu z administrační definice.
-`get` používá tečkovanou datovou cestu. `if` má dva nebo tři operandy,
-`eq` dva. `plural` potřebuje `count`; překlady mohou mít pojmenovanou mapu `values`.
-Mapy `lookup` lze získat od vlastníka přes společně deklarované `catalog` a `field`.
+Expressions support `get`, `string`, `json`, `t`, `plural`, `count`, `use`, `lookup`, `options`, `date`, `concat`, `if`, `eq`, `not`, `and`, and `or`. A source reference `admin_ref` with `field` loads a value from the administration definition. `get` uses a dotted data path. `if` takes two or three operands, `eq` takes two. `plural` requires `count`; translations can have a named `values` map. `lookup` maps can be obtained from the owner through jointly declared `catalog` and `field`.
 
-Podrobné povolené vlastnosti popisuje [JSON schéma](component-catalog.schema.json).
-Build navíc ověřuje existenci referencí, bezpečnost statických elementů a atributů,
-duplicitní klíče a definice. Kontrola konkrétních dat a URL zůstává v rendereru.
-Obecné objektové hodnoty mohou být datové mapy: jejich neznámé datové klíče
-nejsou automaticky překlepem instrukce. Build rozlišuje uzly, vazby a výrazy.
+The [JSON schema](component-catalog.schema.json) describes the permitted properties in detail. The build also checks that references exist, static elements and attributes are safe, and keys and definitions are not duplicated. Validation of specific data and URLs remains in the renderer. General object values can be data maps: their unknown data keys are not automatically instruction typos. The build distinguishes nodes, bindings, and expressions.
 
-## Editor a diagnostika
+## Editor and diagnostics
 
-Jednotný formát zdrojových katalogů spravuje
-[component-format.php](../../tools/quality/component-format.php):
+[component-format.php](../../tools/quality/component-format.php) maintains a consistent format for source catalogs:
 
 ```sh
 php tools/quality/component-format.php --check
 php tools/quality/component-format.php --write
 ```
 
-Volitelně předej konkrétní JSON soubory za přepínačem. Krátké výrazy a mapy
-se vejdou na jeden řádek do šířky 120 znaků; delší struktury se rozepíšou.
-Dlouhé nedělitelné řetězce se nemění. Strukturální klíče mají pořadí dané
-gramatikou, pořadí potomků a obyčejných datových map se zachovává. Formatter
-odstraní prázdné `attrs` a `children` elementu a prázdné překladové `values`;
-nemění textové mezery ani typ prázdných datových objektů a seznamů.
-Režim kontroly toleruje LF i CRLF a nikdy nezapisuje. Duplicitní klíče odmítne
-před případným přepsáním souboru. Kontrola formátu je součástí UI kontraktů;
-produkce formatter ani vývojové závislosti nepotřebuje.
+Optionally pass specific JSON files after the switch. Short expressions and maps fit on one line up to 120 characters wide; longer structures are expanded. Long indivisible strings are left unchanged. Structural keys follow the order defined by the grammar; the order of children and ordinary data maps is preserved. The formatter removes an element's empty `attrs` and `children` and empty translation `values`; it does not change whitespace in text or the type of empty data objects and lists. Check mode accepts both LF and CRLF and never writes. Duplicate keys are rejected before any file is overwritten. Format checking is part of the UI contracts; production does not need the formatter or development dependencies.
 
-VS Code používá verzovanou asociaci v [nastavení workspace](../../.vscode/settings.json).
-V ostatních editorech připoj schéma pomocí asociace souborů; `$schema` nepřidávej
-jako komponentu do kořene katalogu. Odpovídající nastavení VS Code:
+VS Code uses the versioned association in the [workspace settings](../../.vscode/settings.json). In other editors, attach the schema using a file association; do not add `$schema` as a component at the root of the catalog. The corresponding VS Code setting:
 
 ```json
 {
@@ -101,40 +62,20 @@ jako komponentu do kořene katalogu. Odpovídající nastavení VS Code:
 }
 ```
 
-Gramatiku vlastní [component-syntax.php](../../tools/quality/component-syntax.php).
-Po její změně obnov schéma přes `php tools/quality/component-schema.php`.
-Kontrola UI odmítne neaktuální generované schéma. Chyba buildu identifikuje
-soubor, komponentu a cestu, například `$.children[0].attrs.onclick`.
+The grammar is owned by [component-syntax.php](../../tools/quality/component-syntax.php). After changing it, regenerate the schema using `php tools/quality/component-schema.php`. The UI check rejects an outdated generated schema. A build error identifies the file, component, and path, for example `$.children[0].attrs.onclick`.
 
-## Rozdělení odpovědností
+## Division of responsibilities
 
-- Handler autorizuje požadavek, získá data a zavolá komponentu.
-- Resource vlastní kanonická data, viditelnost a oprávnění; nevrací UI instrukce.
-- Komponenta vlastní HTML strukturu, jednoduché prezentační podmínky a překlady.
-- Controller vlastní události, požadavky a stav. Dialogy, fokus a koncepty
-  používají společný lifecycle a factory.
-- `Markup` a DOM sloty jsou hranicí důvěryhodné kompozice. Běžný řetězec
-  ani data API nejsou důvěryhodným HTML.
+- The handler authorizes the request, retrieves data, and calls the component.
+- The resource owns canonical data, visibility, and permissions; it does not return UI instructions.
+- The component owns the HTML structure, simple presentation conditions, and translations.
+- The controller owns events, requests, and state. Dialogs, focus, and drafts use a shared lifecycle and factory.
+- `Markup` and DOM slots define the boundary for trusted composition. Neither an ordinary string nor API data is trusted HTML.
 
-Nevytvářej PHP partial pouze jako další obálku nad komponentou. Složitější
-výpočty připrav před renderem; nerozšiřuj výrazový jazyk pro jediný případ.
-Při mazání staré renderovací cesty aktualizuj volající, fixture a update manifest.
-Technické mechanismy jako RSS převod textu, sanitizace a CSRF mohou vytvářet
-svůj vlastní formát; doménové obálky a stránky používají komponenty.
+Do not create a PHP partial solely as another wrapper around a component. Prepare more complex calculations before rendering; do not extend the expression language for a single case. When removing an old rendering path, update callers, fixtures, and the update manifest. Technical mechanisms such as RSS text conversion, sanitization, and CSRF may create their own formats; domain wrappers and pages use components.
 
-Hotový formulář z katalogu lze předat do `TinyCat.ui.form(url, method, view)`.
-Factory ověří kořen `FORM`, doplní společný transport, třídu `stack` a ochranu
-neuložených změn. Struktura polí a atributy konkrétního editoru patří katalogu.
-Statusové formuláře používají společný AJAX transport; Social vlastní přípravu
-svých akcí a zpracování doménové odpovědi.
+A completed form from the catalog can be passed to `TinyCat.ui.form(url, method, view)`. The factory validates the `FORM` root, adds the shared transport, the `stack` class, and protection against unsaved changes. Field structure and editor-specific attributes belong to the catalog. Status forms use the shared AJAX transport; Social owns preparation of its actions and handling of the domain response.
 
-GET formuláře seznamů sdílejí `ui/filter-attributes`: endpoint, cíl obnovy,
-historii a volitelnou CSS třídu. Platí také pro hledání a výběr počtu řádků.
-Konkrétní pole, uchované filtry a stránkování nadále vlastní příslušný seznam.
-Sociální komentáře mají jediný controller; katalog neudržuje alternativní
-obecnou diskusi ani přepínač jejího způsobu odesílání.
+List GET forms share `ui/filter-attributes`: the endpoint, refresh target, history, and optional CSS class. This also applies to search and row-count selection. The relevant list continues to own its specific fields, retained filters, and pagination. Social comments have a single controller; the catalog does not maintain an alternative generic discussion or a switch for its submission method.
 
-Controllery s označením `@component-owned` kontroluje modalový build guard proti
-návratu běžných ručních DOM builderů. Jde o cílenou kontrolu konvence, nikoli
-bezpečnostní sandbox. Serverové komponenty, například veřejná hlavička, nemusí
-být kořeny klientského manifestu; jejich struktura se klientovi neposílá.
+The modal build guard checks controllers marked `@component-owned` to prevent the return of ordinary manual DOM builders. This is a targeted convention check, not a security sandbox. Server components, such as the public header, do not have to be client manifest roots; their structure is not sent to the client.

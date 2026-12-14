@@ -148,6 +148,7 @@ foreach ($settingsSchema['sections'] as $section) {
     foreach ($section['fields'] as $field) { if ($field['key'] === 'email.smtp') { $smtpFields = $field['fields']; } }
 }
 $assert(array_column($smtpFields, 'key') === ['host', 'port', 'username', 'password', 'encryption', 'from_address', 'from_name'], 'Mail owns the complete nested SMTP editor schema.');
+$assert($smtpFields[4]['type'] === 'select' && array_column($smtpFields[4]['options'], 'value') === ['tls', 'ssl', 'none'], 'The SMTP editor offers only explicit transport modes.');
 $assert(is_int($smtpFields[1]['value']) && $smtpFields[1]['value'] >= 1 && $smtpFields[1]['value'] <= 65535 && $smtpFields[1]['max'] === 65535 && !$smtpFields[1]['optional'] && $smtpFields[3]['value'] === '', 'Nested fields retain canonical values, limits and write-only passwords.');
 foreach ($smtpFields as $field) {
     $assert(array_intersect(['label', 'default', 'span', 'normalize'], array_keys($field)) === [], 'Nested API fields contain data and constraints without presentation or callbacks.');

@@ -1,13 +1,18 @@
 <?php
 declare(strict_types=1);
 
-if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-if (!defined('TINYCAT')) { define('TINYCAT', true); }
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+if (!defined('TINYCAT')) {
+    define('TINYCAT', true);
+}
 require_once __DIR__ . '/../../App/Core/Runtime/autoload.php';
 
 use TinyCat\Database\Connection;
-use TinyCat\Social\Posts\LinkParser;
 use TinyCat\Social\Bots\FeedPublication;
+use TinyCat\Social\Posts\LinkParser;
 use TinyCat\Social\Posts\Tags;
 
 /** A saved plan is also the exact before/after backup. No metadata is rewritten. */
@@ -35,17 +40,17 @@ final class PostTextCleanup
                 $cursor = (int) $row['id'];
                 $plan['scanned']++;
                 $after = FeedPublication::cleanImportBoilerplate($row['body']);
-                if ($after === $row['body']) { continue; }
-                if (!self::safe($row['body'], $after)) { $plan['skipped'][] = $cursor; continue; }
+                if ($after === $row['body']) {
+                    continue;
+                }
+                if (!self::safe($row['body'], $after)) {
+                    $plan['skipped'][] = $cursor;
+                    continue;
+                }
                 $plan['changes'][] = $row + ['after' => $after];
             }
         } while (count($rows) === 500);
         return $plan;
-    }
-
-    private static function database(PDO $pdo): string
-    {
-        return (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
     }
 
     public static function apply(PDO $pdo, array $plan, bool $restore = false): int
@@ -53,18 +58,24 @@ final class PostTextCleanup
         if (($plan['version'] ?? null) !== 1 || ($plan['database'] ?? '') !== self::database($pdo) || !is_array($plan['changes'] ?? null)) {
             throw new RuntimeException('Invalid cleanup plan.');
         }
-        if ($pdo->inTransaction()) { throw new RuntimeException('Cleanup requires its own transaction.'); }
+        if ($pdo->inTransaction()) {
+            throw new RuntimeException('Cleanup requires its own transaction.');
+        }
         $pdo->beginTransaction();
         try {
             foreach (array_chunk($plan['changes'], 200) as $batch) {
                 $ids = array_map(static fn (array $row): int => (int) $row['id'], $batch);
-                if (count(array_unique($ids)) !== count($ids)) { throw new RuntimeException('Duplicate plan IDs.'); }
+                if (count(array_unique($ids)) !== count($ids)) {
+                    throw new RuntimeException('Duplicate plan IDs.');
+                }
                 $placeholders = implode(',', array_fill(0, count($ids), '?'));
                 $lock = $pdo->prepare('SELECT id, author_id, published_at, body FROM social_posts WHERE id IN (' . $placeholders . ') ORDER BY id'
                     . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''));
                 $lock->execute($ids);
                 $currentRows = [];
-                foreach ($lock->fetchAll(PDO::FETCH_ASSOC) as $current) { $currentRows[(int) $current['id']] = $current; }
+                foreach ($lock->fetchAll(PDO::FETCH_ASSOC) as $current) {
+                    $currentRows[(int) $current['id']] = $current;
+                }
                 $cases = [];
                 $parameters = [];
                 foreach ($batch as $row) {
@@ -85,10 +96,17 @@ final class PostTextCleanup
             }
             $pdo->commit();
         } catch (Throwable $error) {
-            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             throw $error;
         }
         return count($plan['changes']);
+    }
+
+    private static function database(PDO $pdo): string
+    {
+        return (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
     }
 }
 
@@ -101,12 +119,18 @@ function postTextCleanupMain(array $arguments): void
     if ($command === 'plan') {
         $plan = PostTextCleanup::plan(Connection::get());
         $handle = fopen($file, 'x');
-        if ($handle === false) { throw new RuntimeException('Backup must be a new writable file.'); }
+        if ($handle === false) {
+            throw new RuntimeException('Backup must be a new writable file.');
+        }
         chmod($file, 0600);
         try {
             $json = json_encode($plan, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
-            if (fwrite($handle, $json) !== strlen($json)) { throw new RuntimeException('Incomplete backup.'); }
-        } finally { fclose($handle); }
+            if (fwrite($handle, $json) !== strlen($json)) {
+                throw new RuntimeException('Incomplete backup.');
+            }
+        } finally {
+            fclose($handle);
+        }
         echo json_encode(['scanned' => $plan['scanned'], 'changes' => count($plan['changes']), 'skipped' => $plan['skipped']], JSON_THROW_ON_ERROR), "\n";
         return;
     }

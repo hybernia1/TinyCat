@@ -12,7 +12,6 @@ if (!defined('TINYCAT')) {
 
 final class Values
 {
-
     /**
      * @param array<mixed> $data
      */
@@ -49,6 +48,7 @@ final class Values
 
         return $json === false ? '' : $json;
     }
+
     /**
      * @param array<mixed> $data
      */
@@ -70,6 +70,7 @@ final class Values
 
         return true;
     }
+
     /**
      * @param array<mixed> $values
      * @return list<int>
@@ -88,5 +89,4 @@ final class Values
 
         return array_values($ids);
     }
-
 }

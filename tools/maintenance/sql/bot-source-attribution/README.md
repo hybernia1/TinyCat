@@ -1,126 +1,65 @@
-# Zpětné přiřazení RSS zdrojů
+# Retroactive RSS feed attribution
 
-Samostatné SQL skripty pro MySQL/Percona 8.0+. Dotazy používají aktuálně vybranou
-databázi; neobsahují přihlašovací údaje. Skripty 00–10 pouze čtou data.
+Standalone SQL scripts for MySQL/Percona 8.0+. The queries use the currently selected database and contain no credentials. Scripts 00–10 only read data.
 
-## Co je považováno za shodu
+## What counts as a match
 
-- Příspěvek patří uživateli s rolí `bot` a kandidátní feed patří stejnému botovi.
-- Používají se uložené odkazy Socialu `social_post_links` → `social_links.normalized_url`, nikoli
-  volná zmínka domény v textu.
-- Hostitel se převede na malá písmena a odstraní se úvodní `www.`, port a koncová
-  tečka. Ostatní subdomény zůstávají odlišné. `example.com.evil.test` není shoda.
-- Automatický návrh vyžaduje právě jednu doménu odkazů a právě jeden feed.
-  Více feedů stejného bota na stejné doméně se nepřiřadí podle nejnižšího ID.
-- Pro Steam existuje oddělené pravidlo: `/groups/<skupina>/rss/` musí odpovídat
-  `/groups/<stejná-skupina>/announcements/…`. Parametry URL ani částečné názvy
-  skupin se nepoužívají. Číselné adresy `/gid/…` zůstávají nevyřešené.
+- The post belongs to a user with the `bot` role, and the candidate feed belongs to the same bot.
+- Stored Social links `social_post_links` → `social_links.normalized_url` are used, not a free-text mention of a domain.
+- The host is converted to lowercase, and the leading `www.`, port, and trailing dot are removed. Other subdomains remain distinct. `example.com.evil.test` is not a match.
+- An automatic proposal requires exactly one link domain and exactly one feed. Multiple feeds belonging to the same bot on the same domain are not attributed by choosing the lowest ID.
+- A separate rule applies to Steam: `/groups/<group>/rss/` must match `/groups/<same-group>/announcements/…`. URL parameters and partial group names are not used. Numeric `/gid/…` URLs remain unresolved.
 
-Jednoznačný kandidát podle těchto pravidel není důkaz historického původu.
-Před zápisem je potřeba projít seznam feedů a vzorek návrhů, zejména pokud byly
-feedům v minulosti měněny adresy nebo byly některé zdroje odstraněny.
+An unambiguous candidate under these rules is not proof of historical origin. Before writing, review the feed list and a sample of proposals, especially if feed URLs have changed in the past or some sources have been removed.
 
-## Postup
+## Procedure
 
-1. `00_inventory.sql`: ověřit správnou databázi, počty a existenci cílové tabulky.
-2. `01_summary.sql`: počty podle jistoty shody.
-3. `02_unique_candidates.sql`: konkrétní dvojice `content_id` / `source_id`
-   s důkazní doménou, adresou feedu a ukázkou příspěvku. Před zápisem exportovat
-   tento seznam z HeidiSQL jako kontrolní podklad.
-4. `03_review_ambiguous.sql`, `04_unmatched_domains.sql`, `06_feed_collisions.sql`:
-   nejasné případy, chybějící domény a kolize feedů.
-5. `07_steam_group_candidates.sql`, `08_steam_group_summary.sql`: oddělené návrhy
-   a počty podle přesné Steam skupiny; exportovat i tyto konkrétní dvojice.
-6. `09_apokalypsa_aliases_to_review.sql`: návrhy několika konkrétních aliasů
-   RSS/webové domény pro databázi `apokalypsa`. **Nejsou zahrnuté v žádném zápisu.**
-   Ověřit jejich věcnou správnost jednotlivě. Skript navíc kontroluje ID feedu,
-   jeho očekávanou doménu a vlastníka, takže se pravidlo nerozšíří na jiné feedy.
-   `10_combined_summary.sql` pak změří všechny skupiny jediným SELECTem bez
-   překryvů a se společným okamžikem čtení. Je vhodný jako závěrečný přehled.
-7. Po instalaci TinyCat 5.6.0 spustit `05_verify_known.sql`. Předchozí SELECTy
-   mohou fungovat i bez nové tabulky `bot_source_posts`.
-8. Teprve po kontrole návrhů a záloze lze samostatně použít
-   `90_apply_unique_dry_run.sql` a `91_apply_steam_groups_dry_run.sql`.
-   Oba dočasně vkládají vazby a **výchozí poslední příkaz je `ROLLBACK`**.
-   Do produkce se v této úloze nespouštěly. Trvalý zápis vyžaduje vědomou změnu
-   posledního příkazu na `COMMIT`. Při chybě nejprve provést `ROLLBACK`.
+1. `00_inventory.sql`: verify the correct database, counts, and existence of the target table.
+2. `01_summary.sql`: counts by match confidence.
+3. `02_unique_candidates.sql`: specific `content_id` / `source_id` pairs with the supporting domain, feed URL, and a sample post. Before writing, export this list from HeidiSQL as a review reference.
+4. `03_review_ambiguous.sql`, `04_unmatched_domains.sql`, `06_feed_collisions.sql`: ambiguous cases, missing domains, and feed collisions.
+5. `07_steam_group_candidates.sql`, `08_steam_group_summary.sql`: separate proposals and counts by exact Steam group; export these specific pairs as well.
+6. `09_apokalypsa_aliases_to_review.sql`: proposals for several specific RSS/web domain aliases for the `apokalypsa` database. **They are not included in any write.** Verify each one individually for factual correctness. The script also checks the feed ID, its expected domain, and its owner, so the rule does not extend to other feeds. `10_combined_summary.sql` then measures all groups in a single SELECT, without overlaps and at a common read time. It is suitable as a final overview.
+7. After installing TinyCat 5.6.0, run `05_verify_known.sql`. The preceding SELECTs can also work without the new `bot_source_posts` table.
+8. Only after reviewing the proposals and making a backup can `90_apply_unique_dry_run.sql` and `91_apply_steam_groups_dry_run.sql` be used separately. Both temporarily insert associations, and **the default final command is `ROLLBACK`**. They were not run in production as part of this task. A permanent write requires deliberately changing the final command to `COMMIT`. If an error occurs, first execute `ROLLBACK`.
 
-Zápisové skripty zachovávají existující vazby a mění pouze `bot_source_posts`.
-Nemění text, autora, čas publikace, GUID historii ani definice feedů. Opakované
-spuštění již přiřazené příspěvky přeskočí; případný souběžný konflikt vyvolá chybu
-místo přepsání cizí vazby. Neprovádějí žádné přiřazení doménových aliasů.
+The write scripts preserve existing associations and modify only `bot_source_posts`. They do not change text, author, publication time, GUID history, or feed definitions. Repeated runs skip already attributed posts; any concurrent conflict raises an error instead of overwriting someone else's association. They do not perform any domain alias attribution.
 
-Po doplnění vazeb budou následné importy navazovat také na dříve naplánované
-příspěvky nově přiřazené ke konkrétnímu feedu. Jejich uložené časy se nepřepočítávají.
+After the associations are added, subsequent imports will also follow on from previously scheduled posts newly attributed to a specific feed. Their stored times are not recalculated.
 
-## Zjištění na produkci 2026-10-29
+## Production findings on 2026-10-29
 
-Kontrola proběhla přes HeidiSQL v databázi `apokalypsa`, Percona 8.0.46-37.
-Provedeny byly pouze SELECTy, žádná migrace ani doplnění vazeb.
+The check was performed through HeidiSQL on the `apokalypsa` database, Percona 8.0.46-37. Only SELECTs were executed; no migration or association backfill was performed.
 
-| Výsledek závěrečného souhrnného auditu | Příspěvky |
+| Final summary audit result | Posts |
 | --- | ---: |
-| Jedna doména, jeden feed stejného bota | 9 184 |
-| Přesná cesta Steam skupiny | 153 |
-| Návrhy doménových aliasů vyžadující ověření | 288 |
-| Doména neodpovídá feedu ani navrženému aliasu | 130 |
-| Více kandidátních feedů, cesta nerozlišila zdroj | 44 |
-| Více domén v odkazech | 9 |
-| Chybí použitelná doména odkazu | 1 |
-| Celkem příspěvky botů v jednom okamžiku čtení | 9 809 |
+| One domain, one feed belonging to the same bot | 9,184 |
+| Exact Steam group path | 153 |
+| Domain alias proposals requiring verification | 288 |
+| Domain matches neither a feed nor a proposed alias | 130 |
+| Multiple candidate feeds; the path did not distinguish the source | 44 |
+| Multiple domains in links | 9 |
+| No usable link domain | 1 |
+| Total bot posts at a single read time | 9,809 |
 
-Úvodní inventura ukázala 9 810 příspěvků celkem, 9 802 příspěvků botů a 50 feedů.
-Data se během kontroly změnila; závěrečný souhrn výše používá jeden SELECT,
-aby se nesčítaly počty z různých okamžiků. Cílová tabulka
-`bot_source_posts` při kontrole ještě neexistovala, takže před zápisem je nutná
-migrace z verze 5.6.0. Počty jsou okamžikový snímek; další importy je mohou změnit.
+The initial inventory showed 9,810 posts in total, 9,802 bot posts, and 50 feeds. The data changed during the check; the final summary above uses one SELECT to avoid adding counts from different points in time. The target table `bot_source_posts` did not yet exist during the check, so the 5.6.0 migration is required before writing. The counts are a snapshot; further imports may change them.
 
-Ze 197 původních kolizí se přesnou cestou Steam skupiny rozlišilo 153 příspěvků:
-feed 12: 51, feed 28: 34, feed 29: 68. Základní a Steam návrhy se nepřekrývají;
-jejich závěrečný součet je **9 337 příspěvků (95,19 %)**.
+Of the original 197 collisions, 153 posts were distinguished by the exact Steam group path: feed 12: 51, feed 28: 34, feed 29: 68. The basic and Steam proposals do not overlap; their final combined total is **9,337 posts (95.19%)**.
 
-Návrhy aliasů: feed 55 → `modrak.opinio.cz`: 100; feed 36 →
-`darknetdiaries.com`: 99; feed 49 → `novinky.cz`: 67; feed 59 → subdomény
-`mobilmania.zive.cz`, `vtm.zive.cz`, `doupe.zive.cz`, `avmania.zive.cz`: 22.
-Pokud se všechny tyto konkrétní vazby potvrdí, pokrytí by bylo 9 625 / 9 809
-(98,12 %). **Jsou to návrhy, nikoli ověřené historické přiřazení**, a nejsou
-součástí zápisových skriptů. Dalších 184 případů zůstává k ručnímu posouzení.
+Alias proposals: feed 55 → `modrak.opinio.cz`: 100; feed 36 → `darknetdiaries.com`: 99; feed 49 → `novinky.cz`: 67; feed 59 → subdomains `mobilmania.zive.cz`, `vtm.zive.cz`, `doupe.zive.cz`, `avmania.zive.cz`: 22. If all these specific associations are confirmed, coverage would be 9,625 / 9,809 (98.12%). **These are proposals, not verified historical attributions**, and they are not included in the write scripts. Another 184 cases remain for manual review.
 
-## Provedené doplnění na produkci 2026-10-29
+## Production backfill performed on 2026-10-29
 
-Po aktualizaci a ověření cílové tabulky bylo v databázi `apokalypsa`
-transakčně doplněno **9 330 vazeb**: 9 177 podle jednoznačné domény a 153
-podle přesné cesty Steam skupiny. Původních 12 vazeb zůstalo zachováno;
-po COMMIT bylo ověřeno celkem 9 342 vazeb a 472 nepřiřazených příspěvků botů.
-Doménové aliasy nebyly použity. Kontrola před COMMIT potvrdila nulový počet
-chybějících plánovaných vazeb, změněných původních vazeb i změn textů,
-autorů, zdrojových feedů nebo časů publikace sledovaných příspěvků.
+After the update and verification of the target table, **9,330 associations** were added transactionally in the `apokalypsa` database: 9,177 by unambiguous domain and 153 by exact Steam group path. The original 12 associations were preserved; after COMMIT, a total of 9,342 associations and 472 unattributed bot posts were verified. Domain aliases were not used. The check before COMMIT confirmed zero missing planned associations, changed original associations, or changes to the text, authors, source feeds, or publication times of the monitored posts.
 
-V produkci byly ponechány tabulky `tinycat_feed_backup_20261029_01`
-(12 původních vazeb) a `tinycat_feed_plan_20261029_01` (9 330 doplněných
-vazeb včetně pravidla přiřazení a kontrolních hodnot). Jde o auditní podklad;
-aplikace je nepoužívá. Názvy tabulek této dávky znovu nepoužívat.
+The tables `tinycat_feed_backup_20261029_01` (12 original associations) and `tinycat_feed_plan_20261029_01` (9,330 added associations, including the attribution rule and check values) were retained in production. They are audit records; the application does not use them. Do not reuse this batch's table names.
 
-## Lokální ověření skriptů
+## Local verification of the scripts
 
-### Druhá produkční dávka po potvrzení vlastníkem
+### Second production batch after owner confirmation
 
-Dne 2026-10-29 bylo doplněno dalších 337 vazeb: darknetdiaries (36) 104,
-modrak (55) 100, novinky krimi (49) 67, Živě (59) 22, indiegala steam (28)
-40 a Steam free / GrabFreeGames (12) 4. Vlastník výslovně potvrdil doménové
-aliasy; u Steamu byly načteny všechny tři RSS feedy a ověřeny názvy skupin.
-Rozšířené pravidlo přijímá přesný prefix `/groups/<slug>/`, včetně `/events/`,
-a vyžaduje jediný odpovídající zdroj stejného bota i při více odkazech.
+On 2026-10-29, another 337 associations were added: darknetdiaries (36) 104, modrak (55) 100, novinky krimi (49) 67, Živě (59) 22, indiegala steam (28) 40, and Steam free / GrabFreeGames (12) 4. The owner explicitly confirmed the domain aliases; for Steam, all three RSS feeds were loaded and the group names verified. The extended rule accepts the exact prefix `/groups/<slug>/`, including `/events/`, and requires a single matching source belonging to the same bot even when there are multiple links.
 
-Záloha `tinycat_feed_backup_20261029_02` obsahuje 9 343 původních vazeb,
-plán `tinycat_feed_plan_20261029_02` obsahuje 337 nových. Před COMMIT byly
-ověřeny všechny nové i původní vazby. U příspěvku 9287 se souběžně změnil čas
-publikace z 2026-10-30 04:50:35 na 2026-10-29 20:43:54; autor, text i feed
-zůstaly stejné. Vazba byla následně vložena s kontrolou nového času, bez
-úpravy příspěvku. Po COMMIT: 9 680 vazeb celkem, 135 nepřiřazených příspěvků
-botů. iDNES a odstraněné zdroje zůstaly bez zásahu.
+The backup `tinycat_feed_backup_20261029_02` contains 9,343 original associations; the plan `tinycat_feed_plan_20261029_02` contains 337 new ones. All new and original associations were verified before COMMIT. The publication time of post 9287 changed concurrently from 2026-10-30 04:50:35 to 2026-10-29 20:43:54; the author, text, and feed remained the same. The association was subsequently inserted with a check of the new time, without modifying the post. After COMMIT: 9,680 associations in total, 135 unattributed bot posts. iDNES and removed sources were left untouched.
 
-`php tests/tools/bot-source-attribution.php` používá izolovanou testovací MySQL
-databázi. Ověřuje normalizaci hostitelů, omezení na stejného bota, kolize feedů,
-více domén, Steam cesty, nezměněné časy publikace a skutečné vrácení obou
-zápisových skriptů přes `ROLLBACK`. Produkční připojení k testu nepoužívá.
+`php tests/tools/bot-source-attribution.php` uses an isolated test MySQL database. It verifies host normalization, restriction to the same bot, feed collisions, multiple domains, Steam paths, unchanged publication times, and the actual rollback of both write scripts using `ROLLBACK`. It does not use a production connection for the test.

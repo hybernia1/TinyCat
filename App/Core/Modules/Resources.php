@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Modules;
 
-use TinyCat\Core\Modules\Catalog;
+use TinyCat\Core\Runtime\Framework;
 use TinyCat\Support\Paths;
 
 /** The same explicit selection serves bootstrap, source readers and builds. */
@@ -21,8 +21,12 @@ final class Resources
     public static function catalog(?string $root = null): Catalog
     {
         $root = realpath($root ?? Paths::basePath()) ?: throw new \InvalidArgumentException('Missing application root.');
-        if (self::$selected !== null && $root === self::$selectedRoot) { return self::$selected; }
-        if ($root === realpath(Paths::basePath())) { return self::$default ??= Loader::load($root)->catalog; }
+        if (self::$selected !== null && $root === self::$selectedRoot) {
+            return self::$selected;
+        }
+        if ($root === realpath(Paths::basePath())) {
+            return self::$default ??= Loader::load($root)->catalog;
+        }
         return Loader::load($root)->catalog;
     }
 
@@ -32,18 +36,30 @@ final class Resources
         self::$revision++;
     }
 
-    public static function revision(): int { return self::$revision; }
-    public static function isScoped(): bool { return self::$selected !== null; }
+    public static function revision(): int
+    {
+        return self::$revision;
+    }
+
+    public static function isScoped(): bool
+    {
+        return self::$selected !== null;
+    }
 
     /** @param array<string, string>|null $selection Saved activation, or the current scoped catalog. */
     public static function fingerprint(?array $selection = null): string
     {
-        if ($selection === null && self::$fingerprintRevision === self::$revision) { return self::$fingerprint; }
-        $ids = $selection !== null ? [...\TinyCat\Core\Runtime\Framework::CAPABILITIES, ...array_keys($selection)]
+        if ($selection === null && self::$fingerprintRevision === self::$revision) {
+            return self::$fingerprint;
+        }
+        $ids = $selection !== null ? [...Framework::CAPABILITIES, ...array_keys($selection)]
             : array_map(static fn (Definition $definition): string => $definition->id, self::catalog()->definitions());
         sort($ids, SORT_STRING);
         $fingerprint = hash('sha256', json_encode($ids, JSON_THROW_ON_ERROR));
-        if ($selection === null) { self::$fingerprint = $fingerprint; self::$fingerprintRevision = self::$revision; }
+        if ($selection === null) {
+            self::$fingerprint = $fingerprint;
+            self::$fingerprintRevision = self::$revision;
+        }
         return $fingerprint;
     }
 
@@ -68,12 +84,18 @@ final class Resources
     public static function withCatalog(Catalog $catalog, callable $action, ?string $root = null): mixed
     {
         $resolvedRoot = realpath($root ?? Paths::basePath()) ?: throw new \InvalidArgumentException('Missing application root.');
-        $previous = self::$selected; $previousRoot = self::$selectedRoot;
+        $previous = self::$selected;
+        $previousRoot = self::$selectedRoot;
         self::$selected = $catalog;
         self::$selectedRoot = $resolvedRoot;
         self::$revision++;
-        try { return $action(); }
-        finally { self::$selected = $previous; self::$selectedRoot = $previousRoot; self::$revision++; }
+        try {
+            return $action();
+        } finally {
+            self::$selected = $previous;
+            self::$selectedRoot = $previousRoot;
+            self::$revision++;
+        }
     }
 
     /** Preserve 5.x source order: shared UI first, then lexical module paths.
@@ -107,7 +129,9 @@ final class Resources
         foreach (['assets', 'components'] as $kind) {
             foreach (self::files($kind) as $file) {
                 $prefix = dirname($file) . DIRECTORY_SEPARATOR;
-                if (PHP_OS_FAMILY === 'Windows' ? str_starts_with(strtolower($absolute), strtolower($prefix)) : str_starts_with($absolute, $prefix)) { return true; }
+                if (PHP_OS_FAMILY === 'Windows' ? str_starts_with(strtolower($absolute), strtolower($prefix)) : str_starts_with($absolute, $prefix)) {
+                    return true;
+                }
             }
         }
         return false;
@@ -117,9 +141,13 @@ final class Resources
     {
         [$id, $kind] = array_pad(explode('/', $owner, 2), 2, '');
         $catalog = self::catalog($root);
-        if (!in_array($kind, ['translations', 'emails'], true) || !$catalog->has($id)) { throw new \InvalidArgumentException('Unknown translation owner.'); }
+        if (!in_array($kind, ['translations', 'emails'], true) || !$catalog->has($id)) {
+            throw new \InvalidArgumentException('Unknown translation owner.');
+        }
         $definition = $catalog->get($id);
-        if (!isset($definition->resources[$kind])) { throw new \InvalidArgumentException('Unknown translation owner.'); }
+        if (!isset($definition->resources[$kind])) {
+            throw new \InvalidArgumentException('Unknown translation owner.');
+        }
         return $kind === 'emails' ? 'emails' : $definition->translationDomain;
     }
 
@@ -128,9 +156,13 @@ final class Resources
         $matches = [];
         foreach (self::catalog()->definitions() as $definition) {
             $segments = explode('\\', trim($definition->namespace, '\\'));
-            if (($definition->id === $owner || end($segments) === $owner) && isset($definition->resources['templates'])) { $matches[] = $definition->resources['templates']; }
+            if (($definition->id === $owner || end($segments) === $owner) && isset($definition->resources['templates'])) {
+                $matches[] = $definition->resources['templates'];
+            }
         }
-        if (count($matches) !== 1) { throw new \InvalidArgumentException('Partial must name exactly one selected template owner: ' . $owner); }
+        if (count($matches) !== 1) {
+            throw new \InvalidArgumentException('Partial must name exactly one selected template owner: ' . $owner);
+        }
         return $matches[0];
     }
 }

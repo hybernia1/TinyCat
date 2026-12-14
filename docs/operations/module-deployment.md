@@ -1,124 +1,56 @@
-# Instalace a správa modulové sestavy
+# Installing and managing module deployments
 
-TinyCat odděluje povinný framework od funkčních modulů. Social je jeden
-volitelný modul. Core není součástí aktivačního seznamu.
+TinyCat separates the required framework from functional modules. Social is one optional module. Core is not part of the activation list.
 
-Kanonické zdroje referenčních modulů jsou v repozitáři pod `modules/<Name>/`,
-Social tedy pod `modules/Social/`. Vývojový checkout je připraví příkazem
-`php tools/modules/prepare.php`; builder samostatného ZIPu přijímá
-`--module=modules/Social`. Instalátor a runtime nadále používají výhradně
-`App/Modules/<Name>/`. Core build zdroje modulů ani vývojovou přípravu nepotřebuje.
+The canonical sources of reference modules are in the repository under `modules/<Name>/`, so Social is under `modules/Social/`. In a development checkout, prepare them with `php tools/modules/prepare.php`; the standalone ZIP builder accepts `--module=modules/Social`. The installer and runtime continue to use only `App/Modules/<Name>/`. The Core build requires neither module sources nor development preparation.
 
-Aktualizace vyžadují dokončenou 9.0.5 nebo novější bez tabulky
-`module_installations`. Samotné číslo verze nestačí. Přesné podmínky dokončení,
-retirement původními zdroji 9.0.5 a historické bridge kroky určuje
-[podporovaný výchozí stav](updates.md#supported-update-baseline).
+Updates require a completed 9.0.5 or later installation without the `module_installations` table. The version number alone is not enough. The exact completion requirements, retirement using the original 9.0.5 sources, and historical bridge steps are defined by the [supported update baseline](updates.md#supported-update-baseline).
 
-## Správa v administraci
+## Managing modules in administration
 
-Dostupnost určuje přítomnost platného `App/Modules/<Name>/module.json`, nikoli
-seznam v distribučním descriptoru. Složku lze přidat ručně: správce ji nabídne
-vypnutou bez spuštění PHP. Výslovná aktivace ověří závislosti a zdroje, uloží
-snapshot vlastnictví a migrační metadata do existujícího registru balíčků a
-provede instalaci přes společný lifecycle, zámek a zálohu. Ručně přidané moduly
-bez verze balíčku dostávají interní verzi snapshotu `0.0.0`.
+Availability is determined by the presence of a valid `App/Modules/<Name>/module.json`, not by the list in the distribution descriptor. A folder can be added manually: the manager will offer it as disabled without executing PHP. Explicit activation validates dependencies and sources, saves an ownership snapshot and migration metadata in the existing package registry, and performs installation through the shared lifecycle, lock, and backup. Manually added modules without a package version receive the internal snapshot version `0.0.0`.
 
-Odstranění nikdy neaktivovaného modulu jej odebere z nabídky. Instalovaný modul
-s chybějícími zdroji zůstane v evidenci a správce zobrazí problém. Runtime jej
-ani jeho závislé moduly nespustí; jejich uložená aktivace ani data se automaticky
-nemění. Chybějící modul lze výslovně vypnout. Vrácení souborů není nová aktivace:
-respektuje uložený stav. Neplatný neaktivní manifest neblokuje správce.
+Removing a module that has never been activated removes it from the list. An installed module with missing sources remains registered, and the manager displays the problem. The runtime starts neither the module nor its dependent modules; their saved activation state and data are not changed automatically. A missing module can be explicitly disabled. Restoring its files is not a new activation: it respects the saved state. An invalid inactive manifest does not block the manager.
 
-Blog a jeho build preset jsou odstraněny. Historické instalace s evidovaným
-Blogem nejsou cílem nové sestavy; updater nadále odmítá odstranit instalovaného
-vlastníka dat. Neobcházej tuto kontrolu přepisem deploymentu nebo mazáním dat.
+Blog and its build preset have been removed. Historical installations with Blog registered are not a target for the new build; the updater continues to refuse to remove an installed data owner. Do not bypass this check by rewriting the deployment or deleting data.
 
-Přihlášený administrátor otevře **Moduly** v navigaci nebo `/admin/modules`.
-Stránka ukazuje dostupné moduly, jejich stav, povinné závislosti a aktivní
-moduly, které je potřebují. Zapnutí doplní potřebné závislosti; vypnutí
-zachová data a odmítne rozbití zbývající sestavy. Social má jediný přepínač pro celou svoji funkci. Core se v seznamu nenabízí. Změna vyžaduje potvrzení, CSRF a aktuální revizi výběru. Po úspěchu
-se načte celá stránka s novými routami, navigací, překlady a assety.
+A signed-in administrator opens **Modules** in the navigation or visits `/admin/modules`. The page shows available modules, their status, required dependencies, and active modules that depend on them. Enabling a module adds the required dependencies; disabling one preserves data and refuses changes that would break the remaining assembly. Social has a single switch for all of its functionality. Core is not offered in the list. A change requires confirmation, CSRF, and the current selection revision. After success, the full page reloads with the new routes, navigation, translations, and assets.
 
-Správce je součástí core UI, takže zůstává dostupný i bez Socialu; Settings a Updates jsou povinnou součástí frameworku. Používá stejný lifecycle, zámek, zálohu a kontroly jako
-CLI. Zpřístupňuje moduly distribuce i samostatné ZIPy. Tlačítko **Nahrát modul**
-přijímá důvěryhodný PHP balíček do 32 MiB; vyžaduje potvrzení, oprávnění
-administrátora a CSRF. První nahrání zachová modul vypnutý a neprovádí jeho SQL
-ani PHP inicializaci. Zapnutí je samostatná operace. Podrobnosti sestavení
-ZIPu jsou v [manuálu autora](../development/module-authoring.md#8-samostatný-instalační-zip). V surovém checkoutu bez descriptoru
-je přehled pouze pro čtení. CLI níže zůstává dostupné i pro obnovu.
+The manager is part of the core UI, so it remains available without Social; Settings and Updates are required parts of the framework. It uses the same lifecycle, lock, backup, and checks as the CLI. It provides access to distribution modules and standalone ZIPs. The **Upload module** button accepts a trusted PHP package up to 32 MiB; it requires confirmation, administrator privileges, and CSRF. The first upload leaves the module disabled and does not run its SQL or PHP initialization. Enabling it is a separate operation. For ZIP build details, see the [authoring manual](../development/module-authoring.md#8-standalone-installation-zip). In a raw checkout without a descriptor, the overview is read-only. The CLI below remains available for recovery.
 
-## Sestavení
+## Build
 
-Z kořene zdrojů s připraveným podpisovým klíčem:
+From the source root, with the signing key prepared:
 
 ```powershell
 php tools/release/build-update.php --assembly=core --version=X.Y.Z --both --key=C:/private/signing.key --output=.work/releases/core
 ```
 
-Výchozí `--assembly=core` vytvoří framework bez volitelných modulů. Pro běžnou
-instalaci použij core a samostatný modulový ZIP; kombinovaná sestava je výslovná volba.
-Výslovné `--assembly=source` používá výběr `App/modules.php`.
-`--assembly=platform` načte produkční manifesty `App/Modules/*/module.json`
-přes `SourceModules::production()`, bez modulů s `development: true`.
-`--assembly=development` zahrne i vývojové moduly. Nový modul nevyžaduje zápis do centrálního seznamu.
-`--product=vendor.product` určuje identitu vlastní sestavy a `--active=id1,id2`
-její výchozí aktivní moduly; bez této volby jsou aktivní všechny dostupné.
-Funkční moduly jsou volitelné; jejich funkční závislosti musí být aktivní. Core je vždy přítomný. Manifestový modul musí ležet
-pod `App/Modules/` s vlastními `src/`, zdroji a neměnnou historií migrací.
-Builder validuje poskytovatele a tabulky, přibalí dostupné vlastníky a sestaví
-assety a překlady pouze aktivního výběru. Produkční balíček nepotřebuje tools,
-Composer ani Node. Core artefakty mají prefix `tinycat.core`, sociální `tinycat`.
+The default `--assembly=core` creates the framework without optional modules. For a standard installation, use core and a standalone module ZIP; a combined assembly is an explicit choice. Explicit `--assembly=source` uses the selection in `App/modules.php`. `--assembly=platform` loads production manifests `App/Modules/*/module.json` through `SourceModules::production()`, excluding modules with `development: true`. `--assembly=development` also includes development modules. A new module does not require an entry in a central list. `--product=vendor.product` defines the identity of a custom assembly and `--active=id1,id2` its default active modules; without this option, all available modules are active. Functional modules are optional; their functional dependencies must be active. Core is always present. A manifest-based module must reside under `App/Modules/` with its own `src/`, sources, and immutable migration history. The builder validates providers and tables, includes available owners, and builds assets and translations only for the active selection. The production package does not need tools, Composer, or Node. Core artifacts have the prefix `tinycat.core`, Social artifacts `tinycat`.
 
-Podepsaný manifest obsahuje druh artefaktu (`install`/`update`), identitu
-produktu, dostupné a aktivní moduly, povinný framework, vlastnictví schémat, závislosti a migrační
-plány s checksumy. Stejný popis je uvnitř balíčku v `App/distribution.json`.
-Lokální aktivaci vlastní chráněný `storage/deployment.json`; nepřepisuj ji ručně.
+The signed manifest contains the artifact type (`install`/`update`), product identity, available and active modules, the required framework, schema ownership, dependencies, and migration plans with checksums. The same description is inside the package in `App/distribution.json`. Local activation is owned by the protected `storage/deployment.json`; do not edit it manually.
 
-Historický mazací seznam se při sestavení omezí na modulové adresáře vlastněné
-danou distribucí. Core balíček proto nemaže soubory samostatně instalovaných
-modulů; jejich úklid patří aktualizaci vlastníka. Toto pravidlo platí i pro
-vypnuté moduly a neexistující cesty. Staré cesty mimo `App/Modules/` zůstávají
-v plánu kvůli podporovaným přechodům. Runtime nadále odmítá balíček zasahující
-do nezávisle instalovaného modulu před změnou souborů nebo dat.
+During the build, the historical deletion list is restricted to module directories owned by the distribution. The Core package therefore does not delete files belonging to separately installed modules; their cleanup is the responsibility of the owner's update. This rule also applies to disabled modules and nonexistent paths. Old paths outside `App/Modules/` remain in the plan for supported transitions. The runtime continues to reject a package that affects an independently installed module before changing files or data.
 
-Veřejné discovery výstupy používají stejný registr aktivních vlastníků.
-Core přispívá homepage a stránkou soukromí do `SitemapSection`; moduly přidávají
-své vlastní sekce, `InformationSection`, `CrawlerHint` a feedové routy.
-Po vypnutí vlastníka jeho sekce zmizí a jeho feedové i sitemapové adresy vracejí
-404. Dynamické sitemap, robots, LLM a RSS dokumenty používají společný
-`Http/Document` s ETag a povinnou revalidací; trvalé cache bez revalidace jsou
-vyhrazené výslovně verzovaným výstupům.
+Public discovery outputs use the same registry of active owners. Core contributes the homepage and privacy page to `SitemapSection`; modules add their own sections, `InformationSection`, `CrawlerHint`, and feed routes. When an owner is disabled, its sections disappear and its feed and sitemap URLs return
+404. Dynamic sitemap, robots, LLM, and RSS documents use the shared `Http/Document` with ETag and mandatory revalidation; permanent caches without revalidation are reserved for explicitly versioned outputs.
 
-## Fresh instalace
+## Fresh installation
 
-Rozbal instalační artefakt do samostatné instalace a připrav její `config.php`
-s připojením k **prázdné** databázi. Příkazy spouštěj z kořene instalace:
+Extract the installation artifact into a separate installation and prepare its `config.php` with a connection to an **empty** database. Run the commands from the installation root:
 
 ```powershell
 php App/Console.php status
 php App/Console.php install
 ```
 
-`install` čte jeden JSON objekt ze standardního vstupu: `username`, `password`,
-`password_confirm`, `locale`. Předej jej správcem tajných údajů nebo chráněným
-vstupem; heslo nedávej do argumentů příkazu, shellové historie ani repozitáře.
-V interaktivním terminálu příkaz vyžádá přesměrovaný vstup. Validace i zápis
-hesla používají Core/Identity. Opakovaná instalace nebo neprázdná DB se odmítá.
+`install` reads one JSON object from standard input: `username`, `password`, `password_confirm`, `locale`. Supply it through a secret manager or protected input; do not put the password in command arguments, shell history, or the repository. In an interactive terminal, the command requires redirected input. Both validation and password writes use Core/Identity. A repeated installation or a non-empty DB is rejected.
 
-Core nemá povinný obsah, diskuse ani média. Aktuální tabulky vytvářejí deklarovaní
-vlastníci schémat; viz [inventář a datové vlastnictví](../development/domain-storage.md).
-Bootstrap nikdy neprovádí DDL.
-Webserver musí používat kořenový `.htaccess` nebo ekvivalentní pravidla:
-`App/`, konfigurace a soukromé `storage/` nejsou veřejné soubory. Nové assety
-se doručují z `/assets/build/`, nikoli ze soukromé cache.
+Core has no required content, discussions, or media. Declared schema owners create the current tables; see the [inventory and data ownership](../development/domain-storage.md). Bootstrap never performs DDL. The web server must use the root `.htaccess` or equivalent rules: `App/`, configuration, and private `storage/` are not public files. New assets are served from `/assets/build/`, not from the private cache.
 
-Statické WebP soubory musí vracet `Content-Type: image/webp`. Apache má explicitní
-mapování v kořenovém `.htaccess`. Pokud soubory obsluhuje přímo nginx, načti jeho
-tabulku `mime.types` a ověř mapování `image/webp webp;` v účinném kontextu.
-Nginx `.htaccess` nečte. Chybný MIME typ neopravuj vypnutím `nosniff` ani změnou
-cache parametru v URL; ověř GET i HEAD odpověď konkrétního souboru.
+Static WebP files must return `Content-Type: image/webp`. Apache has an explicit mapping in the root `.htaccess`. If nginx serves the files directly, load its `mime.types` table and verify the `image/webp webp;` mapping in the effective context. Nginx does not read `.htaccess`. Do not fix an incorrect MIME type by disabling `nosniff` or changing the cache parameter in the URL; verify both the GET and HEAD responses for the specific file.
 
-## Aktivace a provoz
+## Activation and operation
 
 ```powershell
 php App/Console.php activate vendor.notes vendor.reports
@@ -127,21 +59,13 @@ php App/Console.php upgrade
 php App/Console.php task vendor.notes.cleanup batch=500
 ```
 
-Aktivovat lze moduly dostupné v distribuci nebo registrované instalací ZIPu. Aktivace doplní jejich
-závislosti; při deaktivaci se celý zbývající graf znovu validuje. Povinný
-framework nemá aktivační přepínače. Operace validuje celý výběr a zdroje
-před změnami. Aktivace instaluje nebo doplní modulové migrace pod společným
-zámkem a se zálohou DB. Stav se zveřejní až po úspěchu.
+Modules available in the distribution or registered through ZIP installation can be activated. Activation adds their dependencies; on deactivation, the entire remaining graph is revalidated. The required framework has no activation switches. The operation validates the entire selection and sources before making changes. Activation installs or applies outstanding module migrations under a shared lock with a DB backup. The state is published only after success.
 
-Deaktivace odstraní routy, navigaci, úlohy, assety a překlady z aktivního
-výběru od dalšího requestu. Zachová tabulky, data a migrační historii.
-Nainstalovaní vlastníci zůstávají zapojení do úklidu při odstranění účtu;
-jejich běžné úlohy a statusové reakce se tím neaktivují. Destruktivní
-odinstalace není součástí tohoto rozhraní.
+Deactivation removes routes, navigation, jobs, assets, and translations from the active selection starting with the next request. It preserves tables, data, and migration history. Installed owners remain involved in cleanup when an account is deleted; this does not activate their normal jobs or status reactions. Destructive uninstallation is not part of this interface.
 
-### Volitelný Social
+### Optional Social
 
-Z kořene **nasazené instalace**, pro tinycat.test tedy `E:/laragon/www/tinycat`:
+From the root of the **deployed installation**, for tinycat.test that is `E:/laragon/www/tinycat`:
 
 ```powershell
 php App/Console.php status
@@ -149,20 +73,9 @@ php App/Console.php deactivate tinycat.social
 php App/Console.php activate tinycat.social
 ```
 
-`tinycat.social` je jeden modul s vlastní inicializací a vnitřními částmi
-pro profily, statusy, moderaci, hledání, automatizaci a veřejné stránky.
-Vypnutí zachová celý framework včetně identity, nastavení,
-scheduleru, diagnostiky, obecné schránky a doručování pošty.
-Nesmaže statusy ani vztahy.
+`tinycat.social` is one module with its own initialization and internal components for profiles, statuses, moderation, search, automation, and public pages. Disabling it preserves the entire framework, including identity, settings, the scheduler, diagnostics, the general mailbox, and mail delivery. It does not delete statuses or relationships.
 
-Social má `/social` a dosavadní `/status/{id}`.
-Kořen `/` vybírá core z příspěvků `homepages`: nastavení `site.homepage`
-volí například `tinycat.status.home`. Prázdná hodnota
-vybírá první aktivní nabídku; po vypnutí zvolené nabídky se použije aktivní
-fallback. `site.theme` vybírá [samostatné téma](../development/themes.md);
-moduly témata neregistrují. Bez vybraného tématu je společný core rám.
-Obě volby jsou v editoru nastavení webu. Nastavení, jeho klientské
-popisky a e-mailové šablony přispívají pouze aktivní vlastníci.
+Social has `/social` and the existing `/status/{id}`. At the root `/`, core selects from the `homepages` contributions: the `site.homepage` setting selects, for example, `tinycat.status.home`. An empty value selects the first active option; if the selected option is disabled, an active fallback is used. `site.theme` selects a [standalone theme](../development/themes.md); modules do not register themes. Without a selected theme, the shared core layout is used. Both options are in the site settings editor. Only active owners contribute settings, their client-side labels, and email templates.
 
 ### Asset, component and translation build
 
@@ -212,7 +125,7 @@ Historical asset reader transitions belong to their signed release lifecycle.
 Current fresh installations use owner-declared baselines and do not replay those
 transitions; see the [migration checkpoint](updates.md#migration-checkpoint-906).
 
-## Aktualizace a obnova
+## Updates and recovery
 
 ```powershell
 php App/Console.php rescue
@@ -220,117 +133,53 @@ php storage/updates/console.php update /private/tinycat.core-update.json /privat
 php storage/updates/console.php rollback BACKUP_ID
 ```
 
-`rescue` připraví soukromý CLI launcher mimo aktualizované soubory. Použij jej
-pro aktualizace a obnovu, zejména na Windows, kde běžící `App/Console.php`
-nelze nahradit. Launcher není další updater: volá tentýž společný engine.
-Před zveřejněním nové verze se ověří podpis, soubory, produkt, minimální
-runtime a historie všech nainstalovaných modulů včetně neaktivních.
-Jiný produkt, instalační artefakt nebo odstranění zdrojů nainstalovaného
-modulu se odmítá. Aktivace uživatele se zachová; nový povinný modul se přidá.
+`rescue` prepares a private CLI launcher outside the files being updated. Use it for updates and recovery, especially on Windows, where a running `App/Console.php` cannot be replaced. The launcher is not another updater: it calls the same shared engine. Before a new version is published, the signature, files, product, minimum runtime, and history of all installed modules, including inactive ones, are verified. A different product, an installation artifact, or the removal of an installed module's source files is rejected. User activation is preserved; a new required module is added.
 
-Updater zálohuje měněné spravované soubory, stav aktivace a při čekajících
-migracích konzistentní transakční snapshot MySQL/MariaDB
-a index hranic SQL příkazů. Migrace se berou z ověřeného
-podepsaného plánu, nikoli z již načtené staré PHP třídy poskytovatele.
-MySQL snapshot předpokládá transakční tabulky a žádné souběžné ruční DDL;
-externí zapisovače musí během údržby také stát.
+The updater backs up changed managed files and activation state, and, when migrations are pending, a consistent transactional MySQL/MariaDB snapshot and an index of SQL statement boundaries. Migrations come from the verified signed plan, not from an already loaded old PHP provider class. The MySQL snapshot assumes transactional tables and no concurrent manual DDL; external writers must also be stopped during maintenance.
 
-Po přerušení nebo chybě zůstane maintenance a journal
-`storage/updates/operation.json`. Další operace se odmítají, dokud se neobnoví
-zaznamenaná záloha. `rollback` obnovuje pouze poslední operaci: před zápisem
-kontroluje checksumy a identitu cílové DB, obnoví schéma/data, soubory i přesné
-bajty stavu aktivace a odstraní nově zavedené soubory a tabulky. Lokální
-konfiguraci, klíče, uploads ani média nepřepisuje. Po úspěchu vyčistí cache
-a maintenance. Po úspěšném nasazení rollback vrací také DB na čas snapshotu;
-pozdější zápisy proto vyžadují samostatné provozní rozhodnutí a zálohu.
+After an interruption or error, maintenance mode and the `storage/updates/operation.json` journal remain in place. Further operations are rejected until recovery finishes. If the journal is already `complete` and only maintenance cleanup was interrupted, use `php storage/updates/console.php finish-deployment BACKUP_ID`; otherwise restore the recorded backup. `rollback` restores only the last operation: before writing, it checks checksums and the identity of the target DB, restores the schema and data, files, and exact bytes of the activation state, and removes newly introduced files and tables. It does not overwrite local configuration, keys, uploads, or media. After success, it clears the cache and exits maintenance mode. After a successful deployment, rollback also returns the DB to the time of the snapshot; if there have been writes since that snapshot, decide separately how to preserve them and make a backup before rolling back.
 
-Staré zálohy bez formátu 2 obnovuj
-podle [ručního postupu](updates.md), ne novým CLI. Uchovávej celé záložní
-adresáře včetně metadata a indexu příkazů, nikoli jen SQL soubor.
+Restore old backups without format 2 using the [manual procedure](updates.md), not the new CLI. Keep complete backup directories, including metadata and the statement index, not just the SQL file.
 
-Ověření: `tests/release/module-lifecycle.php` staví skutečné podepsané sestavy
-a provozuje je v dočasné instalaci; `tests/release/database-snapshots.php`
-ověřuje MySQL/MariaDB v samostatné náhodné databázi.
+Verification: `tests/release/module-lifecycle.php` builds real signed releases and runs them in a temporary installation; `tests/release/database-snapshots.php` tests MySQL/MariaDB in a separate randomly named database.
 
-## Samostatné moduly a aktualizace
+## Standalone modules and updates
 
 ```powershell
 php App/Console.php module-install C:/packages/vendor-notes-1.0.0.zip
 php App/Console.php activate vendor.notes
 ```
 
-Stejným příkazem nebo tlačítkem nahraj novější verzi. Aktualizace zachová
-aktivaci a data, pro dříve aktivovaný modul provede nové migrace i při jeho
-současném vypnutí. ID, adresář, namespace a publikovaná migrační historie
-zůstávají stejné. Neúspěch využívá společnou obnovu updateru.
+Upload a newer version using the same command or button. The update preserves activation and data, and runs new migrations for a previously activated module even if it is currently disabled. The ID, directory, namespace, and published migration history remain unchanged. On failure, the updater's shared recovery mechanism is used.
 
-`App/module-packages.json` vlastní lokální registr. Podepsaný descriptor
-distribuce zůstává nedotčený. Aktualizace core zachová lokální moduly a odmítne
-kolizi jejich souborů. Modul dodávaný distribucí se aktualizuje spolu
-s distribucí, dokud neproběhne níže popsané oddělení core. Odstranění dat při
-odinstalaci není součástí tohoto rozhraní.
+`App/module-packages.json` owns the local registry. The signed distribution descriptor remains untouched. Core updates preserve local modules and reject file collisions with them. A module bundled with the distribution is updated with the distribution until core separation, described below, takes place. Removing data during uninstallation is outside the scope of this interface.
 
-ZIP není podpis autora: instaluj pouze důvěryhodný PHP kód. Kontrola ověřuje
-checksumy, verze, cesty, vlastnictví a závislosti; nenahrazuje kontrolu zdroje.
-Nižší limity `upload_max_filesize`, `post_max_size` nebo webserveru platí i zde.
+A ZIP is not an author signature: install only trusted PHP code. Validation checks checksums, versions, paths, ownership, and dependencies; it does not replace checking the source. Lower limits imposed by `upload_max_filesize`, `post_max_size`, or the web server also apply here.
 
-### Přechod existující distribuce na samostatný core
+### Transitioning an existing distribution to standalone core
 
-Nejprve vydej a nainstaluj podepsaný přechodový release v **původním**
-produktovém kanálu (pro Social `tinycat.social`, artefakty `tinycat`). Musí
-obsahovat příkaz `core-separate` a nové vyhledávání releasů. Pro Social tuto
-podporu přinesl podepsaný release 9.2.0; již publikované tagy se nemění.
-Samotné nahrání core ZIPu starému updateru přechod neprovede.
+First, publish and install a signed bridge release in the **original** product channel (for Social, `tinycat.social`, artifacts `tinycat`). It must include the `core-separate` command and the new release discovery mechanism. For Social, signed release 9.2.0 introduced this support; already published tags remain unchanged. Uploading the core ZIP to the old updater alone will not perform the transition.
 
-Po dokončení bridge aktualizace, v novém CLI procesu nasazené instalace:
+After the bridge update is complete, in a new CLI process of the deployed installation:
 
 ```sh
 php App/Console.php status
 php App/Console.php core-separate tinycat.social
 ```
 
-Argument je očekávané původní ID produktu. Operace vyžaduje dokončený deployment
-odpovídající běžícím zdrojům a připravená instalovaná schémata. Zachová všechny
-distribuční moduly jako samostatné balíčky, včetně vypnutých a dosud neaktivovaných.
-Existující samostatné balíčky, aktivační seznamy, data a migrační historie zůstávají.
-Počáteční balíčková verze převzatých modulů odpovídá verzi bridge; další modulový
-ZIP musí mít vyšší verzi. Minimální core převzatého balíčku je rovněž bridge verze.
+The argument is the expected original product ID. The operation requires a completed deployment matching the running source files and prepared installed schemas. It preserves all distribution modules as standalone packages, including disabled modules and those never activated. Existing standalone packages, activation lists, data, and migration history remain intact. The initial package version of the transferred modules matches the bridge version; the next module ZIP must have a higher version. The minimum core version for a transferred package is also the bridge version.
 
-Pod společným zámkem a údržbou se pořídí DB snapshot a záloha původního
-descriptoru, registru balíčků, deploymentu a manifestu assetů. Teprve potom se
-publikuje core descriptor a registr, sestaví společné assety a uloží deployment.
-Při chybě zůstane údržba a journal; obnov celou zaznamenanou operaci pomocí
-`rollback BACKUP_ID`. Stejný rollback je dostupný i po úspěšném převodu, dokud
-jej nenahradí další deployment operace. Metadata nepřepisuj ručně.
+Under the shared lock and maintenance mode, a DB snapshot and backups of the original descriptor, package registry, deployment, and asset manifest are created. Only then are the core descriptor and registry published, shared assets built, and the deployment saved. On error, maintenance mode and the journal remain in place; restore the entire recorded operation using `rollback BACKUP_ID`. The same rollback is available after a successful conversion until another deployment operation replaces it. Do not edit the metadata manually.
 
-Další core aktualizace už používají `tinycat.core` a nepřibalují Social.
-Moduly se nadále instalují a aktualizují do `App/Modules/<Name>/`.
-Kořenový [katalog](../../modules/README.md) obsahuje zdroje referenčních modulů
-a metadata stažení; není instalační adresář ani nový runtime inventář.
+Subsequent core updates use `tinycat.core` and no longer bundle Social. Modules continue to be installed and updated in `App/Modules/<Name>/`. The root [catalog](../../modules/README.md) contains reference module sources and download metadata; it is neither an installation directory nor a new runtime inventory.
 
-### Online katalog modulů
+### Online module catalog
 
-V `/admin/modules` otevři **Katalog modulů**. Teprve tato akce načte katalog;
-běžné otevření stránky žádný vzdálený katalog nestahuje. Core ověří Ed25519
-podpis nad `tinycat.module-catalog.v1` + LF a přesnými bajty JSON. Výchozí
-zdroj je `https://raw.githubusercontent.com/hybernia1/TinyCat/main/modules/catalog.json`
-a sousední `catalog.sig`. Vlastní zdroj a veřejný klíč lze nastavit přes
-`modules.catalog_url` a `modules.catalog_public_key`; platí stejná omezení
-HTTPS, veřejných adres a GitHub hostitelů jako při stahování aktualizací.
+In `/admin/modules`, open **Module catalog**. Only this action loads the catalog; simply opening the page does not download any remote catalog. Core verifies the Ed25519 signature over `tinycat.module-catalog.v1` + LF and the exact JSON bytes. The default source is `https://raw.githubusercontent.com/hybernia1/TinyCat/main/modules/catalog.json` and the adjacent `catalog.sig`. A custom source and public key can be configured through `modules.catalog_url` and `modules.catalog_public_key`; the same restrictions on HTTPS, public addresses, and GitHub hosts apply as for downloading updates.
 
-Server nabídne nejnovější kompatibilní verzi. Potvrzená instalace posílá jen
-ID, verzi a revizi, nikdy klientskou URL. Před instalací se katalog znovu
-ověří a porovná se revize katalogu i instalace; instalace se znovu kontroluje
-pod společným deployment zámkem. Změna vyžaduje nové otevření katalogu.
-Kontrola staženého ZIPu ověřuje podepsaný hash a délku, identitu, verzi
-a minimální core/PHP. Metadata mají limit 1 MiB a ZIP 32 MiB.
+The server offers the latest compatible version. A confirmed installation sends only the ID, version, and revision, never a client-provided URL. Before installation, the catalog is verified again and both the catalog revision and the installation revision are checked; the installation is checked again under the shared deployment lock. A change requires reopening the catalog. Validation of the downloaded ZIP checks the signed hash and length, identity, version, and minimum core and PHP versions. Metadata is limited to 1 MiB and the ZIP to 32 MiB.
 
-Modul se rozbalí výhradně do `App/Modules/<Name>/`. První instalace jej
-nezapíná; aktualizace zachová aktivaci a data. Modul vlastněný distribucí,
-neřízená lokální složka ani stejná či starší verze se online nepřepisují.
-Chyba podpisu nebo sítě se odmítne; ruční nahrání důvěryhodného ZIPu zůstává
-dostupné. Online katalog je funkce core od vydání 9.3.0;
-nemění již publikované instalační balíčky 9.2.0.
+The module is extracted exclusively to `App/Modules/<Name>/`. A first installation does not activate it; an update preserves activation and data. A distribution-owned module, an unmanaged local folder, or the same or an older version is not overwritten online. A signature or network error causes the operation to be rejected; manual upload of a trusted ZIP remains available. The online catalog has been a core feature since release 9.3.0; it does not change the already published 9.2.0 installation packages.
 
 ### Completing a fresh installation
 

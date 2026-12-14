@@ -1,10 +1,15 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Ui;
 
-use GdImage;
 use RuntimeException;
 use Throwable;
+use TinyCat\Core\Files\Images;
+use TinyCat\Core\Files\InvalidFile;
+use TinyCat\Core\Text\Text;
+use TinyCat\Support\Paths;
+use TinyCat\Support\Storage;
 
 /** Branding owns crop, names and favicon variants. */
 final class BrandingUpload
@@ -15,19 +20,19 @@ final class BrandingUpload
      */
     public static function upload(array $file, string $name, string $variant): array
     {
-        \TinyCat\Core\Files\Images::requireWebp();
+        Images::requireWebp();
 
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
+            throw new InvalidFile('Uploaded image is not valid.');
         }
 
         $tmpName = (string) ($file['tmp_name'] ?? '');
 
         if ($tmpName === '' || !is_uploaded_file($tmpName)) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded image is not valid.');
+            throw new InvalidFile('Uploaded image is not valid.');
         }
 
-        $source = \TinyCat\Core\Files\Images::image_read(
+        $source = Images::image_read(
             $tmpName,
             (int) ($file['size'] ?? 0),
             ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
@@ -37,7 +42,7 @@ final class BrandingUpload
         );
 
         if (is_string($source)) {
-            throw new \TinyCat\Core\Files\InvalidFile(match ($source) {
+            throw new InvalidFile(match ($source) {
                 'decode' => 'Only JPEG, PNG, GIF, and WebP images can be uploaded.',
                 'size' => 'Uploaded image is too large or has an invalid size.',
                 'empty' => 'Uploaded image is empty.',
@@ -48,7 +53,6 @@ final class BrandingUpload
 
         $sourceWidth = imagesx($source);
         $sourceHeight = imagesy($source);
-
 
         if ($variant === 'favicon') {
             $targetWidth = 64;
@@ -69,20 +73,20 @@ final class BrandingUpload
             $cropHeight = $sourceHeight;
         }
 
-        $canvas = \TinyCat\Core\Files\Images::image_resample($source, $targetWidth, $targetHeight, $sourceX, $sourceY, $cropWidth, $cropHeight);
+        $canvas = Images::image_resample($source, $targetWidth, $targetHeight, $sourceX, $sourceY, $cropWidth, $cropHeight);
 
-        $baseDirectory = \TinyCat\Support\Paths::basePath('uploads/site');
+        $baseDirectory = Paths::basePath('uploads/site');
         $baseUrl = '/uploads/site';
         $subfolder = date('Y/m');
         $directory = $baseDirectory . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $subfolder);
 
-        if (!\TinyCat\Support\Storage::ensureDirectory($directory)) {
+        if (!Storage::ensureDirectory($directory)) {
             imagedestroy($source);
             imagedestroy($canvas);
             throw new RuntimeException('Could not create image directory.');
         }
 
-        $base = \TinyCat\Core\Text\Text::slug($name);
+        $base = Text::slug($name);
         $base = $base !== '' ? $base : $variant;
         do {
             $token = bin2hex(random_bytes(16));
@@ -91,18 +95,26 @@ final class BrandingUpload
             $reservation = $directory . DIRECTORY_SEPARATOR . '.branding-' . $token;
             $reserved = @fopen($reservation, 'x');
         } while ($reserved === false && is_file($reservation));
-        if ($reserved === false) { imagedestroy($source); imagedestroy($canvas); throw new RuntimeException('Could not reserve site image.'); }
+        if ($reserved === false) {
+            imagedestroy($source);
+            imagedestroy($canvas);
+            throw new RuntimeException('Could not reserve site image.');
+        }
         fclose($reserved);
 
         $ownedTarget = !file_exists($target);
         try {
-            if (!$ownedTarget) { throw new RuntimeException('Site image identity already exists.'); }
-            \TinyCat\Core\Files\Images::image_write_webp($canvas, $target);
+            if (!$ownedTarget) {
+                throw new RuntimeException('Site image identity already exists.');
+            }
+            Images::image_write_webp($canvas, $target);
             if ($variant === 'favicon') {
-                \TinyCat\Core\Ui\Branding::writeVariants($source, $directory, pathinfo($filename, PATHINFO_FILENAME));
+                Branding::writeVariants($source, $directory, pathinfo($filename, PATHINFO_FILENAME));
             }
         } catch (Throwable $exception) {
-            if ($ownedTarget && is_file($target)) { @unlink($target); }
+            if ($ownedTarget && is_file($target)) {
+                @unlink($target);
+            }
             throw $exception;
         } finally {
             @unlink($reservation);
@@ -116,5 +128,4 @@ final class BrandingUpload
             'size' => (int) filesize($target),
         ];
     }
-
 }

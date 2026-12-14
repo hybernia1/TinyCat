@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Updates;
 
-use TinyCat\Http\Request;
-use TinyCat\Http\Session;
-use TinyCat\Core\Ui\Page as Layout;
-use TinyCat\Support\Localization;
-use TinyCat\Core\Ui\Components;
 use TinyCat\Core\Identity\Access;
-
+use TinyCat\Core\Ui\Components;
+use TinyCat\Core\Ui\Markup;
+use TinyCat\Core\Ui\Page as Layout;
+use TinyCat\Http\Session;
+use TinyCat\Support\Localization;
 
 /** HTTP authorization, actions and prepared page composition. */
 final class Pages
@@ -37,6 +37,6 @@ final class Pages
             'title' => Localization::t('updates.title'),
             'current' => '/admin/updates',
             'actions' => $actions,
-        ], \TinyCat\Core\Ui\Admin\Views::listCard(Localization::t('updates.release_title'), 'download', 'updates-overview', '', new \TinyCat\Core\Ui\Markup(Components::render('updates/page', $model)), primary: true));
+        ], \TinyCat\Core\Ui\Admin\Views::listCard(Localization::t('updates.release_title'), 'download', 'updates-overview', '', new Markup(Components::render('updates/page', $model)), primary: true));
     }
 }

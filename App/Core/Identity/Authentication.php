@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
 
-use \TinyCat\Http\Session;
-use \TinyCat\Http\Request;
-use \TinyCat\Database\Connection;
-use \TinyCat\Support\Values;
+use TinyCat\Database\Connection;
+use TinyCat\Http\Request;
+use TinyCat\Http\Session;
+use TinyCat\Support\Languages;
+use TinyCat\Support\Localization;
+use TinyCat\Support\Values;
 
 final class Authentication
 {
@@ -36,43 +38,6 @@ final class Authentication
         }
 
         return Session::scoped(static fn (): mixed => self::resolveAuth($key, $default));
-    }
-
-    private static function resolveAuth(?string $key, mixed $default): mixed
-    {
-        $id = $_SESSION['auth_user_id'] ?? null;
-
-        if ($id === null || $id === '') {
-            $remembered = self::authRememberUser();
-
-            if ($remembered !== null) {
-                self::$authResolved = true;
-                self::$authUser = $remembered;
-
-                return $key === null ? $remembered : Values::get($remembered, $key, $default);
-            }
-
-            self::$authResolved = true;
-            self::$authUser = null;
-
-            return $key === null ? null : $default;
-        }
-
-        $user = self::findUserById($id);
-
-        if ($user === null || !self::userIsActive($user) || !hash_equals(self::sessionCredential($user), (string) ($_SESSION['auth_credential'] ?? ''))) {
-            unset($_SESSION['auth_user_id'], $_SESSION['auth_credential']);
-            self::authForget();
-            self::$authResolved = true;
-            self::$authUser = null;
-
-            return $key === null ? null : $default;
-        }
-
-        self::$authResolved = true;
-        self::$authUser = $user;
-
-        return $key === null ? $user : Values::get($user, $key, $default);
     }
 
     public static function authCheck(): bool
@@ -117,7 +82,9 @@ final class Authentication
                 ['password' => $newHash],
                 ['id' => $user['id'], 'password' => $hash]
             );
-            if ($changed !== 1) { return false; }
+            if ($changed !== 1) {
+                return false;
+            }
             $hash = $newHash;
             $user['password'] = $hash;
         }
@@ -188,6 +155,58 @@ final class Authentication
     public static function authPassword(string $password): string
     {
         return password_hash($password, PASSWORD_DEFAULT);
+    }
+
+    public static function applyLocale(): void
+    {
+        $user = Authentication::auth();
+        $locale = Languages::language_code((string) ($user['locale'] ?? ''));
+        $packages = Languages::language_packages();
+        if ($locale !== '' && array_key_exists($locale, $packages)) {
+            Localization::locale($locale);
+            return;
+        }
+        $detected = Languages::language_detect((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), array_keys($packages));
+        if ($detected !== null) {
+            Localization::locale($detected);
+        }
+    }
+
+    private static function resolveAuth(?string $key, mixed $default): mixed
+    {
+        $id = $_SESSION['auth_user_id'] ?? null;
+
+        if ($id === null || $id === '') {
+            $remembered = self::authRememberUser();
+
+            if ($remembered !== null) {
+                self::$authResolved = true;
+                self::$authUser = $remembered;
+
+                return $key === null ? $remembered : Values::get($remembered, $key, $default);
+            }
+
+            self::$authResolved = true;
+            self::$authUser = null;
+
+            return $key === null ? null : $default;
+        }
+
+        $user = self::findUserById($id);
+
+        if ($user === null || !self::userIsActive($user) || !hash_equals(self::sessionCredential($user), (string) ($_SESSION['auth_credential'] ?? ''))) {
+            unset($_SESSION['auth_user_id'], $_SESSION['auth_credential']);
+            self::authForget();
+            self::$authResolved = true;
+            self::$authUser = null;
+
+            return $key === null ? null : $default;
+        }
+
+        self::$authResolved = true;
+        self::$authUser = $user;
+
+        return $key === null ? $user : Values::get($user, $key, $default);
     }
 
     /**
@@ -382,7 +401,7 @@ final class Authentication
      */
     private static function userIsActive(array $user): bool
     {
-        if (!\TinyCat\Core\Identity\Roles::allowsLogin((string) ($user['role'] ?? ''))) {
+        if (!Roles::allowsLogin((string) ($user['role'] ?? ''))) {
             return false;
         }
 
@@ -405,15 +424,5 @@ final class Authentication
         $roles = array_filter(array_map(static fn (mixed $item): string => trim((string) $item), (array) $roles));
 
         return in_array($role, $roles, true);
-    }
-
-    public static function applyLocale(): void
-    {
-        $user = Authentication::auth();
-        $locale = \TinyCat\Support\Languages::language_code((string) ($user['locale'] ?? ''));
-        $packages = \TinyCat\Support\Languages::language_packages();
-        if ($locale !== '' && array_key_exists($locale, $packages)) { \TinyCat\Support\Localization::locale($locale); return; }
-        $detected = \TinyCat\Support\Languages::language_detect((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), array_keys($packages));
-        if ($detected !== null) { \TinyCat\Support\Localization::locale($detected); }
     }
 }

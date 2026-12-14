@@ -1,11 +1,18 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
+
+use TinyCat\Database\Query;
+use TinyCat\Support\Dates;
 
 /** Social media predicates and publication visibility. */
 final class Archive
 {
-    public static function type(string $type): string { return in_array($type, ['images', 'video', 'audio', 'links', 'text'], true) ? $type : ''; }
+    public static function type(string $type): string
+    {
+        return in_array($type, ['images', 'video', 'audio', 'links', 'text'], true) ? $type : '';
+    }
 
     /** @return array{string, list<string>} */
     public static function predicate(string $type): array
@@ -19,8 +26,8 @@ final class Archive
         };
     }
 
-    public static function visible(\TinyCat\Database\Query $query): \TinyCat\Database\Query
+    public static function visible(Query $query): Query
     {
-        return $query->where('c.published_at <= ? AND c.status = \'published\'', \TinyCat\Support\Dates::dateDb());
+        return $query->where('c.published_at <= ? AND c.status = \'published\'', Dates::dateDb());
     }
 }

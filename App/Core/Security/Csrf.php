@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Security;
 
-use \TinyCat\Http\Request;
-use \TinyCat\Http\Response;
-use \TinyCat\Http\Session;
+use TinyCat\Http\HttpException;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Router;
+use TinyCat\Http\Session;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -19,11 +21,17 @@ final class Csrf
 
     public static function token(): string
     {
-        if (self::$token !== null && self::$session === session_id() && ($_SESSION['_csrf'] ?? null) === self::$token) { return self::$token; }
+        if (self::$token !== null && self::$session === session_id() && ($_SESSION['_csrf'] ?? null) === self::$token) {
+            return self::$token;
+        }
         return Session::scoped(static function (): string {
-            if (empty($_SESSION['_csrf'])) { $_SESSION['_csrf'] = bin2hex(random_bytes(32)); }
+            if (empty($_SESSION['_csrf'])) {
+                $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+            }
             $session = session_id();
-            if ($session === false || $session === '') { throw new \RuntimeException('Cannot resolve the CSRF session.'); }
+            if ($session === false || $session === '') {
+                throw new \RuntimeException('Cannot resolve the CSRF session.');
+            }
             self::$session = $session;
             return self::$token = (string) $_SESSION['_csrf'];
         });
@@ -54,8 +62,8 @@ final class Csrf
     public static function requireToken(?string $token = null): void
     {
         if (!self::verify($token)) {
-            if (!\TinyCat\Http\Router::isApiPath(\TinyCat\Http\Request::current()->path()) && !\TinyCat\Http\Request::current()->wantsJson()) {
-                throw new \TinyCat\Http\HttpException('Invalid CSRF token.', 403, 'forbidden');
+            if (!Router::isApiPath(Request::current()->path()) && !Request::current()->wantsJson()) {
+                throw new HttpException('Invalid CSRF token.', 403, 'forbidden');
             }
             Response::error('Invalid CSRF token.', 403, 'csrf_token_mismatch');
         }

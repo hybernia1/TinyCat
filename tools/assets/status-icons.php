@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Tools\Assets;
 
 /** Build decorative CSS masks from the canonical SVG sprite, without runtime tooling. */
@@ -8,16 +9,26 @@ final class StatusIcons
     public static function css(string $sprite): string
     {
         $document = new \DOMDocument();
-        if (!$document->loadXML($sprite, LIBXML_NONET)) { throw new \RuntimeException('Invalid icon sprite.'); }
+        if (!$document->loadXML($sprite, LIBXML_NONET)) {
+            throw new \RuntimeException('Invalid icon sprite.');
+        }
         $xpath = new \DOMXPath($document);
         $css = "/* BEGIN GENERATED STATUS ICONS: php tools/assets/status-icons.php --write */\n:root {\n";
         foreach (['info' => 'info', 'success' => 'check-circle', 'warning' => 'alert', 'danger' => 'x-circle'] as $tone => $id) {
             $symbol = $xpath->query('//*[local-name()="symbol" and @id="' . $id . '"]')->item(0);
-            if (!$symbol instanceof \DOMElement) { throw new \RuntimeException('Missing status icon: ' . $id); }
+            if (!$symbol instanceof \DOMElement) {
+                throw new \RuntimeException('Missing status icon: ' . $id);
+            }
             $image = new \DOMDocument();
             $svg = $image->createElementNS('http://www.w3.org/2000/svg', 'svg');
-            foreach ($symbol->attributes as $attribute) { if ($attribute->name !== 'id') { $svg->setAttribute($attribute->name, $attribute->value); } }
-            foreach ($symbol->childNodes as $child) { $svg->appendChild($image->importNode($child, true)); }
+            foreach ($symbol->attributes as $attribute) {
+                if ($attribute->name !== 'id') {
+                    $svg->setAttribute($attribute->name, $attribute->value);
+                }
+            }
+            foreach ($symbol->childNodes as $child) {
+                $svg->appendChild($image->importNode($child, true));
+            }
             $image->appendChild($svg);
             $markup = str_replace('currentColor', 'black', (string) $image->saveXML($svg));
             $markup = (string) preg_replace('/>\s+</', '><', $markup);
@@ -36,7 +47,8 @@ if (PHP_SAPI === 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''))
         $source = (string) preg_replace('~/\* BEGIN GENERATED STATUS ICONS:.*?/\* END GENERATED STATUS ICONS \*/\s*~s', '', $source);
         file_put_contents($path, rtrim($source) . "\n\n" . $css);
     } elseif (!str_contains(str_replace("\r\n", "\n", $source), $css)) {
-        fwrite(STDERR, "Regenerate status icons: php tools/assets/status-icons.php --write\n"); exit(1);
+        fwrite(STDERR, "Regenerate status icons: php tools/assets/status-icons.php --write\n");
+        exit(1);
     }
     echo "PASS canonical SVG status masks\n";
 }

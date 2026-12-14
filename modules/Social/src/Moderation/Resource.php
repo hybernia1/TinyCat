@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Moderation;
 
+use TinyCat\Social\Discussion\Comments;
+use TinyCat\Social\Posts\Repository;
+use TinyCat\Support\Dates;
+
 final class Resource
 {
     /**
@@ -20,8 +24,8 @@ final class Resource
             'excerpt' => trim((string) preg_replace('/\\s+/', ' ', (string) ($report['body'] ?? ''))),
             'reason' => (string) ($report['reason'] ?? 'other'),
             'status' => (int) ($report['open_count'] ?? 0) > 0 ? 'open' : (string) ($report['status'] ?? 'reviewed'),
-            'reported_at' => $at !== '' ? \TinyCat\Support\Dates::dateIso($at) : '',
-            'permalink_url' => (int) ($report['existing_content_id'] ?? 0) > 0 ? \TinyCat\Social\Posts\Repository::url((int) ($report['content_id'] ?? 0)) : '',
+            'reported_at' => $at !== '' ? Dates::dateIso($at) : '',
+            'permalink_url' => (int) ($report['existing_content_id'] ?? 0) > 0 ? Repository::url((int) ($report['content_id'] ?? 0)) : '',
             'context' => \TinyCat\Social\Posts\Resource::context($report),
             'note' => (string) ($report['note'] ?? ''),
         ];
@@ -42,7 +46,7 @@ final class Resource
             'reports' => array_map(self::entry(...), $reports),
             'preview' => $content === null ? null : [
                 'item' => \TinyCat\Social\Posts\Resource::posts([$content], null)[0],
-                'comments' => \TinyCat\Social\Posts\Resource::comments(\TinyCat\Social\Discussion\Comments::status_comments((int) $content['id']), null),
+                'comments' => \TinyCat\Social\Posts\Resource::comments(Comments::status_comments((int) $content['id']), null),
             ],
         ];
     }
@@ -60,8 +64,8 @@ final class Resource
             'reason' => (string) ($report['reason'] ?? 'other'),
             'note' => (string) ($report['note'] ?? ''),
             'status' => (string) ($report['status'] ?? 'open'),
-            'created_at' => !empty($report['created_at']) ? \TinyCat\Support\Dates::dateIso((string) $report['created_at']) : null,
-            'reviewed_at' => !empty($report['reviewed_at']) ? \TinyCat\Support\Dates::dateIso((string) $report['reviewed_at']) : null,
+            'created_at' => !empty($report['created_at']) ? Dates::dateIso((string) $report['created_at']) : null,
+            'reviewed_at' => !empty($report['reviewed_at']) ? Dates::dateIso((string) $report['reviewed_at']) : null,
         ];
     }
 }

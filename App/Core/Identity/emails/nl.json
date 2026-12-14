@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Welkom bij {site}",
-      "body": "Hallo {username},\n\nWelkom bij {site}. Uw account is klaar.\n\nInloggen: {login_url}\n\n{signature}"
+      "body": "Hallo {username},\n\nWelkom bij {site}. Uw account is klaar.\n\nInloggen: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Uw registratie bij {site} wacht op goedkeuring",
+          "body": "Hallo {username},\n\nWe hebben uw registratie bij {site} ontvangen. U kunt inloggen zodra een beheerder uw account heeft goedgekeurd.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Reset uw {site} wachtwoord",

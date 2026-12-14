@@ -3,12 +3,18 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Settings;
 
-use Throwable;
-use RuntimeException;
 use InvalidArgumentException;
-use \TinyCat\Support\Cache;
-use \TinyCat\Database\Connection;
-use \TinyCat\Support\Config;
+use RuntimeException;
+use Throwable;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Transactions;
+use TinyCat\Support\Cache;
+use TinyCat\Support\Config;
+use TinyCat\Support\Localization;
+use TinyCat\Support\Values;
 
 final class Store
 {
@@ -53,53 +59,6 @@ final class Store
         return isset(self::$individualKeys[$key]) ? self::individualSettingValue($key, $default) : $default;
     }
 
-    /**
-     * @return array<mixed>
-     */
-    private static function settings(): array
-    {
-        if (self::$settingsLoading) { return []; }
-        if (self::$settings !== null) { return self::$settings; }
-        if (!self::settingsTableReady()) { return []; }
-        // A transaction may see uncommitted values or an older repeatable-read snapshot.
-        // Neither belongs in shared cache or in the request cache after rollback.
-        if (Connection::inTransaction()) { return self::loadAutoloadSettings(); }
-        try {
-            $cached = Cache::synchronized(self::SETTINGS_CACHE_KEY, self::cachedAutoloadSettings(...), shared: true);
-            if ($cached !== null) { return self::$settings = $cached; }
-            return self::$settings = Cache::synchronized(self::SETTINGS_CACHE_KEY, static function (): array {
-                $cached = self::cachedAutoloadSettings();
-                if ($cached !== null) { return $cached; }
-                $settings = self::loadAutoloadSettings();
-                Cache::put(self::SETTINGS_CACHE_KEY, ['values' => $settings, 'individual' => self::$individualKeys], self::SETTINGS_CACHE_TTL);
-                return $settings;
-            });
-        } catch (\PDOException $failure) {
-            throw $failure;
-        } catch (Throwable $failure) {
-            \TinyCat\Core\Runtime\Failure::report($failure);
-            // Lock/cache failure falls back to DB without publishing an uncoordinated fill.
-            return self::loadAutoloadSettings();
-        }
-    }
-
-    /** @return array<mixed> */
-    private static function loadAutoloadSettings(): array
-    {
-        self::$settingsLoading = true;
-        try {
-            $settings = []; self::$individualKeys = [];
-            // Project private names only; their values never enter an autoload fill.
-            $rows = Connection::all('SELECT setting_key, CASE WHEN autoload = 1 THEN setting_value ELSE NULL END AS setting_value, setting_type, autoload FROM settings ORDER BY setting_key');
-            foreach ($rows as $row) {
-                $key = (string) ($row['setting_key'] ?? '');
-                if ((int) $row['autoload'] !== 1) { self::$individualKeys[$key] = true; continue; }
-                if ($key !== '') { $settings[$key] = self::castSettingValue($row['setting_value'] ?? null, (string) ($row['setting_type'] ?? 'string')); }
-            }
-            return $settings;
-        } finally { self::$settingsLoading = false; }
-    }
-
     public static function setSetting(string $key, mixed $value, string $type = 'string', string $group = 'general', bool $sensitive = false): void
     {
         self::assertSettingKey($key);
@@ -118,18 +77,85 @@ final class Store
             'autoload' => $sensitive ? 0 : 1,
         ];
 
-        \TinyCat\Database\Connection::upsert('settings', ['setting_key' => $key], $data);
+        Connection::upsert('settings', ['setting_key' => $key], $data);
 
-        \TinyCat\Database\Transactions::afterCommit(static function (): void {
+        Transactions::afterCommit(static function (): void {
             self::$settings = null;
             self::$individualSettings = [];
             self::$individualKeys = [];
             self::forgetCachedAutoloadSettings();
         }, 'core.settings.autoload');
         if ($key === 'i18n.locale') {
-            \TinyCat\Database\Transactions::afterCommit(static function (): void {
-                \TinyCat\Support\Localization::reset();
+            Transactions::afterCommit(static function (): void {
+                Localization::reset();
             }, 'core.settings.locale');
+        }
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function settings(): array
+    {
+        if (self::$settingsLoading) {
+            return [];
+        }
+        if (self::$settings !== null) {
+            return self::$settings;
+        }
+        if (!self::settingsTableReady()) {
+            return [];
+        }
+        // A transaction may see uncommitted values or an older repeatable-read snapshot.
+        // Neither belongs in shared cache or in the request cache after rollback.
+        if (Connection::inTransaction()) {
+            return self::loadAutoloadSettings();
+        }
+        try {
+            $cached = Cache::synchronized(self::SETTINGS_CACHE_KEY, self::cachedAutoloadSettings(...), shared: true);
+            if ($cached !== null) {
+                return self::$settings = $cached;
+            }
+            return self::$settings = Cache::synchronized(self::SETTINGS_CACHE_KEY, static function (): array {
+                $cached = self::cachedAutoloadSettings();
+                if ($cached !== null) {
+                    return $cached;
+                }
+                $settings = self::loadAutoloadSettings();
+                Cache::put(self::SETTINGS_CACHE_KEY, ['values' => $settings, 'individual' => self::$individualKeys], self::SETTINGS_CACHE_TTL);
+                return $settings;
+            });
+        } catch (\PDOException $failure) {
+            throw $failure;
+        } catch (Throwable $failure) {
+            Failure::report($failure);
+            // Lock/cache failure falls back to DB without publishing an uncoordinated fill.
+            return self::loadAutoloadSettings();
+        }
+    }
+
+    /** @return array<mixed> */
+    private static function loadAutoloadSettings(): array
+    {
+        self::$settingsLoading = true;
+        try {
+            $settings = [];
+            self::$individualKeys = [];
+            // Project private names only; their values never enter an autoload fill.
+            $rows = Connection::all('SELECT setting_key, CASE WHEN autoload = 1 THEN setting_value ELSE NULL END AS setting_value, setting_type, autoload FROM settings ORDER BY setting_key');
+            foreach ($rows as $row) {
+                $key = (string) ($row['setting_key'] ?? '');
+                if ((int) $row['autoload'] !== 1) {
+                    self::$individualKeys[$key] = true;
+                    continue;
+                }
+                if ($key !== '') {
+                    $settings[$key] = self::castSettingValue($row['setting_value'] ?? null, (string) ($row['setting_type'] ?? 'string'));
+                }
+            }
+            return $settings;
+        } finally {
+            self::$settingsLoading = false;
         }
     }
 
@@ -145,12 +171,16 @@ final class Store
 
     private static function individualSettingValue(string $key, mixed $default): mixed
     {
-        if (self::$settingsLoading) { return $default; }
+        if (self::$settingsLoading) {
+            return $default;
+        }
         if (array_key_exists($key, self::$individualSettings)) {
             $cached = self::$individualSettings[$key];
             return $cached['found'] ? $cached['value'] : $default;
         }
-        if (!self::settingsTableReady()) { return $default; }
+        if (!self::settingsTableReady()) {
+            return $default;
+        }
         $transaction = Connection::get()->inTransaction();
 
         $row = Connection::one('SELECT setting_value, setting_type FROM settings WHERE setting_key = ? LIMIT 1', [$key]);
@@ -162,7 +192,9 @@ final class Store
                 : self::castSettingValue($row['setting_value'] ?? null, (string) ($row['setting_type'] ?? 'string')),
         ];
 
-        if (!$transaction) { self::$individualSettings[$key] = $result; }
+        if (!$transaction) {
+            self::$individualSettings[$key] = $result;
+        }
         return $result['found'] ? $result['value'] : $default;
     }
 
@@ -171,9 +203,11 @@ final class Store
      */
     private static function cachedAutoloadSettings(): ?array
     {
-        $settings = \TinyCat\Support\Cache::get(self::SETTINGS_CACHE_KEY, self::SETTINGS_CACHE_TTL);
+        $settings = Cache::get(self::SETTINGS_CACHE_KEY, self::SETTINGS_CACHE_TTL);
 
-        if (!is_array($settings) || !is_array($settings['values'] ?? null) || !is_array($settings['individual'] ?? null)) { return null; }
+        if (!is_array($settings) || !is_array($settings['values'] ?? null) || !is_array($settings['individual'] ?? null)) {
+            return null;
+        }
         self::$individualKeys = $settings['individual'];
         return $settings['values'];
     }
@@ -181,7 +215,9 @@ final class Store
     private static function forgetCachedAutoloadSettings(): void
     {
         Cache::synchronized(self::SETTINGS_CACHE_KEY, static function (): void {
-            if (!Cache::forget(self::SETTINGS_CACHE_KEY)) { throw new RuntimeException('Cannot invalidate settings cache.'); }
+            if (!Cache::forget(self::SETTINGS_CACHE_KEY)) {
+                throw new RuntimeException('Cannot invalidate settings cache.');
+            }
         });
     }
 
@@ -220,7 +256,7 @@ final class Store
             'analytics.google_measurement_id' => true,
         ];
 
-        return isset($keys[$key]) || in_array($key, \TinyCat\Core\Modules\Resources::registries()->entries->configOverrides, true);
+        return isset($keys[$key]) || in_array($key, Resources::registries()->entries->configOverrides, true);
     }
 
     private static function settingsTableReady(): bool
@@ -235,7 +271,8 @@ final class Store
             Connection::query('SELECT setting_key FROM settings LIMIT 1');
             self::$tableReady = true;
             return true;
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return false;
         }
     }
@@ -252,7 +289,7 @@ final class Store
         $group = strtolower(trim($group));
         $group = preg_replace('/[^a-z0-9_-]+/', '_', $group) ?? 'general';
 
-        return \TinyCat\Core\Text\Text::limitString($group !== '' ? $group : 'general', 60);
+        return Text::limitString($group !== '' ? $group : 'general', 60);
     }
 
     private static function normalizeSettingType(string $type): string
@@ -284,7 +321,7 @@ final class Store
             'int' => (string) (int) $value,
             'float' => (string) (float) $value,
             'json' => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-            default => \TinyCat\Support\Values::string($value),
+            default => Values::string($value),
         };
     }
 }

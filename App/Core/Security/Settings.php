@@ -1,12 +1,18 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Security;
+
+use TinyCat\Core\Modules\SettingsSection;
 
 /** Settings owned by this capability; definitions are evaluated only for the editor. */
 final class Settings
 {
-    /** @return list<\TinyCat\Core\Modules\SettingsSection> */
-    public static function sections(): array { return [new \TinyCat\Core\Modules\SettingsSection('tinycat.security.settings.security', 'security', self::section_security(...), 401)]; }
+    /** @return list<SettingsSection> */
+    public static function sections(): array
+    {
+        return [new SettingsSection('tinycat.security.settings.security', 'security', self::section_security(...), 401)];
+    }
 
     /** @return array<mixed> */
     public static function section_security(): array

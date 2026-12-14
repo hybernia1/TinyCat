@@ -3,15 +3,22 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Core\Links\Audio;
-use TinyCat\Social\Posts\Providers;
-use TinyCat\Social\Posts\LinkParser;
-use TinyCat\Social\Bots\FeedPublication;
-
-use RuntimeException;
 use Throwable;
+use TinyCat\Core\Links\Audio;
 
-class Links extends \TinyCat\Core\Links\Urls
+use TinyCat\Core\Links\Urls;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Database\Transactions;
+use TinyCat\Http\Session;
+use TinyCat\Social\Bots\FeedPublication;
+use TinyCat\Support\Cache;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Values;
+
+class Links extends Urls
 {
     private const METADATA_FAILURE_TTL = 300;
 
@@ -44,7 +51,7 @@ class Links extends \TinyCat\Core\Links\Urls
         $cached = [];
 
         try {
-            foreach (\TinyCat\Database\Query::select('SELECT * FROM social_links')
+            foreach (Query::select('SELECT * FROM social_links')
                 ->whereIn('url_hash', array_values($hashes))
                 ->order('updated_at DESC, id DESC')
                 ->all() as $row) {
@@ -54,7 +61,8 @@ class Links extends \TinyCat\Core\Links\Urls
                     $cached[$hash] = $row;
                 }
             }
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return [];
         }
 
@@ -68,7 +76,9 @@ class Links extends \TinyCat\Core\Links\Urls
     public static function status_link_data(array $link): array
     {
         $canonical = LinkParser::fromRaw((string) ($link['normalized_url'] ?? ''));
-        if ($canonical === null) { return []; }
+        if ($canonical === null) {
+            return [];
+        }
         $normalizedUrl = $canonical['normalized_url'];
         $hash = $canonical['url_hash'];
         $link = array_replace($link, ['normalized_url' => $normalizedUrl, 'url_hash' => $hash]);
@@ -77,14 +87,14 @@ class Links extends \TinyCat\Core\Links\Urls
         return [
             'normalized_url' => $normalizedUrl,
             'url_hash' => $hash,
-            'provider' => \TinyCat\Core\Text\Text::plain_text_limit($taxonomy['provider'], 40),
+            'provider' => Text::plain_text_limit($taxonomy['provider'], 40),
             'link_type' => $taxonomy['link_type'],
-            'title' => \TinyCat\Core\Text\Text::plain_text_limit((string) ($link['title'] ?? ''), 255),
-            'description' => \TinyCat\Core\Text\Text::plain_text_limit(FeedPublication::cleanImportBoilerplate((string) ($link['description'] ?? '')), 500),
-            'image_url' => Providers::youtubeThumbnails($normalizedUrl) !== [] ? '' : \TinyCat\Core\Text\Text::plain_text_limit((string) ($link['image_url'] ?? ''), 2048),
-            'video_id' => \TinyCat\Core\Text\Text::plain_text_limit((string) ($link['video_id'] ?? ''), 80),
-            'audio_url' => \TinyCat\Core\Text\Text::plain_text_limit((string) ($link['audio_url'] ?? ''), 2048),
-            'updated_at' => (string) ($link['_metadata_updated_at'] ?? \TinyCat\Support\Dates::dateDb()),
+            'title' => Text::plain_text_limit((string) ($link['title'] ?? ''), 255),
+            'description' => Text::plain_text_limit(FeedPublication::cleanImportBoilerplate((string) ($link['description'] ?? '')), 500),
+            'image_url' => Providers::youtubeThumbnails($normalizedUrl) !== [] ? '' : Text::plain_text_limit((string) ($link['image_url'] ?? ''), 2048),
+            'video_id' => Text::plain_text_limit((string) ($link['video_id'] ?? ''), 80),
+            'audio_url' => Text::plain_text_limit((string) ($link['audio_url'] ?? ''), 2048),
+            'updated_at' => (string) ($link['_metadata_updated_at'] ?? Dates::dateDb()),
         ];
     }
 
@@ -93,13 +103,13 @@ class Links extends \TinyCat\Core\Links\Urls
      */
     public static function status_link_find_by_hash(string $hash): ?array
     {
-        $hash = \TinyCat\Core\Text\Text::plain_text_limit($hash, 64);
+        $hash = Text::plain_text_limit($hash, 64);
 
         if ($hash === '') {
             return null;
         }
 
-        return \TinyCat\Database\Connection::find('social_links', ['url_hash' => $hash]);
+        return Connection::find('social_links', ['url_hash' => $hash]);
     }
 
     /**
@@ -107,32 +117,32 @@ class Links extends \TinyCat\Core\Links\Urls
      */
     public static function status_link_upsert(array $link): int
     {
-        $data = \TinyCat\Social\Posts\Links::status_link_data($link);
+        $data = Links::status_link_data($link);
 
         if ($data === []) {
             return 0;
         }
 
-        $existing = \TinyCat\Social\Posts\Links::status_link_find_by_hash((string) $data['url_hash']);
+        $existing = Links::status_link_find_by_hash((string) $data['url_hash']);
 
         if ($existing === null) {
             try {
-                $id = \TinyCat\Database\Connection::insert('social_links', $data + ['created_at' => \TinyCat\Support\Dates::dateDb()]);
+                $id = Connection::insert('social_links', $data + ['created_at' => Dates::dateDb()]);
 
                 return max(0, (int) $id);
             } catch (Throwable $exception) {
-                if (!\TinyCat\Database\Connection::uniqueViolation($exception)) {
+                if (!Connection::uniqueViolation($exception)) {
                     throw $exception;
                 }
 
-                $existing = \TinyCat\Social\Posts\Links::status_link_find_by_hash((string) $data['url_hash']);
+                $existing = Links::status_link_find_by_hash((string) $data['url_hash']);
             }
         }
 
         $id = (int) ($existing['id'] ?? 0);
 
         if ($id > 0) {
-            \TinyCat\Database\Connection::update('social_links', $data, ['id' => $id]);
+            Connection::update('social_links', $data, ['id' => $id]);
         }
 
         return $id;
@@ -147,13 +157,13 @@ class Links extends \TinyCat\Core\Links\Urls
             return false;
         }
 
-        if (!\TinyCat\Social\Posts\Links::status_link_metadata_has_content($link)) {
+        if (!Links::status_link_metadata_has_content($link)) {
             return false;
         }
 
         $updatedAt = strtotime((string) ($link['updated_at'] ?? ''));
 
-        return $updatedAt > 0 && $updatedAt >= time() - \TinyCat\Social\Posts\Links::status_link_metadata_ttl();
+        return $updatedAt > 0 && $updatedAt >= time() - Links::status_link_metadata_ttl();
     }
 
     /**
@@ -164,15 +174,19 @@ class Links extends \TinyCat\Core\Links\Urls
         $type = (string) ($link['link_type'] ?? 'web');
         $title = trim((string) ($link['title'] ?? ''));
         $description = trim((string) ($link['description'] ?? ''));
-        if ($type === 'audio' && !empty($link['audio_url'])) { return true; }
+        if ($type === 'audio' && !empty($link['audio_url'])) {
+            return true;
+        }
 
-        if (Providers::googleMap((string) ($link['normalized_url'] ?? '')) !== null) { return $title !== ''; }
+        if (Providers::googleMap((string) ($link['normalized_url'] ?? '')) !== null) {
+            return $title !== '';
+        }
 
         if ($type === 'video') {
             return $title !== '' && !Providers::titleIsPlaceholder($title);
         }
 
-        $fallback = \TinyCat\Social\Posts\LinkParser::fromRaw((string) ($link['normalized_url'] ?? ''));
+        $fallback = LinkParser::fromRaw((string) ($link['normalized_url'] ?? ''));
         $fallbackTitle = trim((string) ($fallback['title'] ?? ''));
         $fallbackDescription = trim((string) ($fallback['description'] ?? ''));
         $hasTitle = $title !== '' && ($fallbackTitle === '' || strcasecmp($title, $fallbackTitle) !== 0);
@@ -197,14 +211,14 @@ class Links extends \TinyCat\Core\Links\Urls
         }
 
         $updatedAt = (string) ($cached['updated_at'] ?? '');
-        $link['_metadata_updated_at'] = $preserveTimestamp && $updatedAt !== '' ? $updatedAt : \TinyCat\Support\Dates::dateDb();
+        $link['_metadata_updated_at'] = $preserveTimestamp && $updatedAt !== '' ? $updatedAt : Dates::dateDb();
 
         return $link;
     }
 
     public static function status_link_image_cache(string $imageUrl, string $variant = 'card'): string
     {
-        return Policy::blockedHost($imageUrl) === '' ? \TinyCat\Social\Posts\LinkImages::store($imageUrl, $variant) : '';
+        return Policy::blockedHost($imageUrl) === '' ? LinkImages::store($imageUrl, $variant) : '';
     }
 
     /** @return array{changed: int, has_more: bool} */
@@ -220,30 +234,33 @@ class Links extends \TinyCat\Core\Links\Urls
         $failureKey = 'link-metadata-failure-v1-' . hash('sha256', (string) ($link['normalized_url'] ?? ''));
         $fromSource = $source !== null && $source['title'] !== '';
         if ($fromSource) {
-            $prepared = array_replace($link, ['title' => $source['title'], 'description' => $source['description'], '_metadata_updated_at' => \TinyCat\Support\Dates::dateDb()]);
+            $prepared = array_replace($link, ['title' => $source['title'], 'description' => $source['description'], '_metadata_updated_at' => Dates::dateDb()]);
         } elseif ($cached !== null && self::status_link_metadata_fresh($cached)) {
             $prepared = self::status_link_apply_cached_metadata($link, $cached, true);
-        } elseif (\TinyCat\Support\Cache::get($failureKey, self::METADATA_FAILURE_TTL) === true) {
+        } elseif (Cache::get($failureKey, self::METADATA_FAILURE_TTL) === true) {
             $prepared = $cached !== null ? self::status_link_apply_cached_metadata($link, $cached, true) : $link;
             // A failed attempt must not make old metadata fresh for another day.
             $prepared['_metadata_updated_at'] = (string) ($cached['updated_at'] ?? '1970-01-01 00:00:00');
         } else {
-            $prepared = \TinyCat\Social\Posts\LinkMetadata::enrich($link);
+            $prepared = LinkMetadata::enrich($link);
             if (empty($prepared['_metadata_fetched'])) {
-                \TinyCat\Support\Cache::put($failureKey, true, self::METADATA_FAILURE_TTL, 0);
+                Cache::put($failureKey, true, self::METADATA_FAILURE_TTL, 0);
                 if ($cached !== null) {
                     $prepared = self::status_link_apply_cached_metadata($prepared, $cached, true);
                 }
                 $prepared['_metadata_updated_at'] = (string) ($cached['updated_at'] ?? '1970-01-01 00:00:00');
             } else {
-                \TinyCat\Support\Cache::forget($failureKey);
-                $prepared['_metadata_updated_at'] = \TinyCat\Support\Dates::dateDb();
+                Cache::forget($failureKey);
+                $prepared['_metadata_updated_at'] = Dates::dateDb();
             }
         }
 
         if (!empty($source['audio_url'])) {
             $audio = Audio::remote((string) $source['audio_url']);
-            if ($audio !== '') { $prepared['audio_url'] = $audio; $prepared['link_type'] = 'audio'; }
+            if ($audio !== '') {
+                $prepared['audio_url'] = $audio;
+                $prepared['link_type'] = 'audio';
+            }
         }
         if (Providers::youtubeThumbnails((string) ($prepared['normalized_url'] ?? '')) !== []) {
             $prepared['image_url'] = '';
@@ -253,9 +270,13 @@ class Links extends \TinyCat\Core\Links\Urls
             $sources = array_values(array_unique(array_merge($source['image_urls'] ?? [], Providers::imageCandidates($prepared))));
             $prepared['image_url'] = '';
             foreach ($sources as $image) {
-                if ($image === '') { continue; }
+                if ($image === '') {
+                    continue;
+                }
                 $prepared['image_url'] = self::status_link_image_cache($image, $variant);
-                if ($prepared['image_url'] !== '') { break; }
+                if ($prepared['image_url'] !== '') {
+                    break;
+                }
             }
             if ($prepared['image_url'] === '' && $fromSource) {
                 // Only fetch the article when all images supplied by its feed failed.
@@ -264,7 +285,9 @@ class Links extends \TinyCat\Core\Links\Urls
             }
         }
 
-        if (!empty($prepared['audio_url'])) { $prepared['audio_url'] = Audio::remote((string) $prepared['audio_url']); }
+        if (!empty($prepared['audio_url'])) {
+            $prepared['audio_url'] = Audio::remote((string) $prepared['audio_url']);
+        }
         return $prepared;
     }
 
@@ -287,24 +310,28 @@ class Links extends \TinyCat\Core\Links\Urls
      */
     public static function prepareLinks(array $links, ?array $source = null): array
     {
-        if (\TinyCat\Database\Connection::get()->inTransaction()) {
+        if (Connection::get()->inTransaction()) {
             throw new \LogicException('Link metadata must be prepared before starting a transaction.');
         }
         $unique = [];
         foreach ($links as $link) {
             $link = (array) $link;
             $canonical = LinkParser::fromRaw((string) ($link['normalized_url'] ?? ''));
-            if ($canonical === null) { continue; }
+            if ($canonical === null) {
+                continue;
+            }
             $unique[$canonical['url_hash']] ??= array_replace($link, ['normalized_url' => $canonical['normalized_url'], 'url_hash' => $canonical['url_hash']]);
         }
         $links = array_values($unique);
         $metadataCache = self::status_link_metadata_cache($links);
-        return \TinyCat\Http\Session::withoutLock(static function () use ($links, $metadataCache, $source): array {
+        return Session::withoutLock(static function () use ($links, $metadataCache, $source): array {
             $prepared = [];
             foreach ($links as $link) {
                 $link = (array) $link;
                 $hash = (string) ($link['url_hash'] ?? '');
-                if (\TinyCat\Core\Text\Text::plain_text_limit((string) ($link['normalized_url'] ?? ''), 2048) === '' || $hash === '') { continue; }
+                if (Text::plain_text_limit((string) ($link['normalized_url'] ?? ''), 2048) === '' || $hash === '') {
+                    continue;
+                }
                 $cacheImage = $source !== null && $source['url_hash'] !== '' && hash_equals($source['url_hash'], $hash);
                 $prepared[] = self::status_link_prepare_metadata($link, $metadataCache[$hash] ?? null, true, $cacheImage ? $source : null);
             }
@@ -315,31 +342,31 @@ class Links extends \TinyCat\Core\Links\Urls
     /** @param list<array<mixed>> $links */
     public static function persistLinks(int $contentId, array $links): void
     {
-        \TinyCat\Database\Transactions::run(static function () use ($contentId, $links): void {
+        Transactions::run(static function () use ($contentId, $links): void {
             $previousLinkIds = self::status_link_ids_for_content($contentId);
-            \TinyCat\Database\Connection::delete('social_post_links', ['content_id' => $contentId]);
+            Connection::delete('social_post_links', ['content_id' => $contentId]);
             foreach ($links as $link) {
-                $linkId = \TinyCat\Social\Posts\Links::status_link_upsert($link);
+                $linkId = Links::status_link_upsert($link);
 
                 if ($linkId < 1) {
                     continue;
                 }
 
                 try {
-                    \TinyCat\Database\Connection::insert('social_post_links', [
+                    Connection::insert('social_post_links', [
                         'content_id' => $contentId,
                         'link_id' => $linkId,
-                        'created_at' => \TinyCat\Support\Dates::dateDb(),
+                        'created_at' => Dates::dateDb(),
                     ]);
                 } catch (Throwable $exception) {
-                    if (!\TinyCat\Database\Connection::uniqueViolation($exception)) {
+                    if (!Connection::uniqueViolation($exception)) {
                         throw $exception;
                     }
                     // A duplicate URL relation is harmless under a concurrent attach.
                 }
             }
 
-            \TinyCat\Social\Posts\Links::status_cleanup_unused_link_ids($previousLinkIds);
+            Links::status_cleanup_unused_link_ids($previousLinkIds);
         });
     }
 
@@ -352,8 +379,8 @@ class Links extends \TinyCat\Core\Links\Urls
             return [];
         }
 
-        return \TinyCat\Support\Values::positive_int_ids(array_column(
-            \TinyCat\Database\Connection::all('SELECT link_id FROM social_post_links WHERE content_id = ?', [$contentId]),
+        return Values::positive_int_ids(array_column(
+            Connection::all('SELECT link_id FROM social_post_links WHERE content_id = ?', [$contentId]),
             'link_id'
         ));
     }
@@ -363,7 +390,7 @@ class Links extends \TinyCat\Core\Links\Urls
      */
     public static function status_cleanup_unused_link_ids(array $linkIds): void
     {
-        $linkIds = \TinyCat\Support\Values::positive_int_ids($linkIds);
+        $linkIds = Values::positive_int_ids($linkIds);
 
         if ($linkIds === []) {
             return;
@@ -373,7 +400,7 @@ class Links extends \TinyCat\Core\Links\Urls
             $placeholders = implode(', ', array_fill(0, count($chunk), '?'));
 
             try {
-                \TinyCat\Database\Connection::exec(
+                Connection::exec(
                     'DELETE FROM social_links
                         WHERE id IN (' . $placeholders . ')
                             AND NOT EXISTS (
@@ -383,7 +410,8 @@ class Links extends \TinyCat\Core\Links\Urls
                             )',
                     $chunk
                 );
-            } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+            } catch (Throwable $failure) {
+                Failure::report($failure);
                 // Link cleanup is opportunistic and must not block saving a post.
             }
         }
@@ -397,7 +425,7 @@ class Links extends \TinyCat\Core\Links\Urls
     {
         static $cache = [];
 
-        $ids = \TinyCat\Support\Values::positive_int_ids($contentIds);
+        $ids = Values::positive_int_ids($contentIds);
 
         if ($ids === []) {
             return [];
@@ -410,7 +438,7 @@ class Links extends \TinyCat\Core\Links\Urls
         }
 
         if ($missing !== []) {
-            foreach (\TinyCat\Database\Query::select(
+            foreach (Query::select(
                 'SELECT cl.content_id,
                         l.id AS link_id,
                         l.normalized_url,
@@ -452,10 +480,11 @@ class Links extends \TinyCat\Core\Links\Urls
      */
     public static function status_links_for_content(int $contentId): array
     {
-        $links = \TinyCat\Social\Posts\Links::status_links_cache([$contentId]);
+        $links = Links::status_links_cache([$contentId]);
         $rows = $links[$contentId] ?? [];
         return is_array($rows) ? array_values(array_filter($rows, is_array(...))) : [];
     }
+
     public static function status_external_url_pattern(): string
     {
         return '~(?<![@\p{L}\p{N}_])(?:https?://|www\.)[^\s<>"\']+~iu';
@@ -468,7 +497,7 @@ class Links extends \TinyCat\Core\Links\Urls
         }
 
         $text = (string) preg_replace_callback(self::status_external_url_pattern(), static function (array $match): string {
-            [$url, $tail] = \TinyCat\Social\Posts\LinkParser::splitTail((string) ($match[0] ?? ''));
+            [$url, $tail] = LinkParser::splitTail((string) ($match[0] ?? ''));
 
             if (self::isInternal($url)) {
                 return $url . $tail;
@@ -492,7 +521,7 @@ class Links extends \TinyCat\Core\Links\Urls
     public static function status_links_from_text(string $text): array
     {
         return array_values(array_filter(
-            \TinyCat\Social\Posts\LinkParser::extract($text),
+            LinkParser::extract($text),
             static fn (array $link): bool => !self::status_link_is_internal($link)
         ));
     }
@@ -505,7 +534,7 @@ class Links extends \TinyCat\Core\Links\Urls
         return $url !== '' && self::isInternal($url);
     }
 
-/** @param array<mixed> $link */
+    /** @param array<mixed> $link */
     public static function status_link_display_url(array $link): string
     {
         $url = (string) ($link['normalized_url'] ?? '');
@@ -528,8 +557,10 @@ class Links extends \TinyCat\Core\Links\Urls
     public static function status_video_thumbnail_sources(array $link): array
     {
         $youtube = Providers::youtubeThumbnails((string) ($link['normalized_url'] ?? ''));
-        if ($youtube !== []) { return ['webp' => '', 'fallback' => $youtube['desktop'], 'mobile' => $youtube['mobile']]; }
+        if ($youtube !== []) {
+            return ['webp' => '', 'fallback' => $youtube['desktop'], 'mobile' => $youtube['mobile']];
+        }
         $image = (string) ($link['image_url'] ?? '');
-        return ['webp' => '', 'fallback' => \TinyCat\Social\Posts\LinkImages::exists($image) ? $image : '', 'mobile' => ''];
+        return ['webp' => '', 'fallback' => LinkImages::exists($image) ? $image : '', 'mobile' => ''];
     }
 }

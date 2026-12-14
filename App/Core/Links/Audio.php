@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Links;
 
+use TinyCat\Http\Client;
+
 /** Audio file discovery shared by feed imports and page metadata. */
 class Audio
 {
@@ -18,6 +20,6 @@ class Audio
 
     public static function remote(string $url): string
     {
-        return strlen($url) <= 2048 && \TinyCat\Http\Client::isSafeUrl($url) ? $url : '';
+        return strlen($url) <= 2048 && Client::isSafeUrl($url) ? $url : '';
     }
 }

@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Runtime;
+
+use TinyCat\Support\Config;
 
 /** Technical runtime inputs supplied by selected owners, never product-ID switches. */
 final class Startup
@@ -22,16 +25,24 @@ final class Startup
 
     public static function provideHttp(string $owner, HttpPolicy $policy): void
     {
-        if (preg_match('/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/D', $owner) !== 1) { throw new \InvalidArgumentException('Invalid provider owner.'); }
-        if (self::$httpOwner !== null && self::$httpOwner !== $owner) { throw new \LogicException('Conflicting HTTP policy providers.'); }
-        self::$httpOwner = $owner; self::$http = $policy;
+        if (preg_match('/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/D', $owner) !== 1) {
+            throw new \InvalidArgumentException('Invalid provider owner.');
+        }
+        if (self::$httpOwner !== null && self::$httpOwner !== $owner) {
+            throw new \LogicException('Conflicting HTTP policy providers.');
+        }
+        self::$httpOwner = $owner;
+        self::$http = $policy;
     }
 
-    public static function http(): HttpPolicy { return self::$http ?? new HttpPolicy(); }
+    public static function http(): HttpPolicy
+    {
+        return self::$http ?? new HttpPolicy();
+    }
 
     public static function option(string $key, mixed $default = null): mixed
     {
-        return self::$options !== null ? (self::$options)($key, $default) : \TinyCat\Support\Config::get($key, $default);
+        return self::$options !== null ? (self::$options)($key, $default) : Config::get($key, $default);
     }
 
     public static function context(Configuration $configuration): Context

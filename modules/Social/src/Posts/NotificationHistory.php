@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
+
+use TinyCat\Core\Identity\Deletion;
+use TinyCat\Core\Notifications\Delivery;
+use TinyCat\Database\Query;
 
 /** Social subject maintenance and legacy notification type metadata. */
 final class NotificationHistory
@@ -18,8 +23,10 @@ final class NotificationHistory
 
     public static function mergeContent(int $oldId, int $keeperId): void
     {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
-        \TinyCat\Core\Notifications\Delivery::remap(
+        if (!Delivery::available()) {
+            return;
+        }
+        Delivery::remap(
             "(subject_id=? AND type IN ('content_like','content_mention','report_resolved','report_dismissed')) OR (type IN ('content_comment','comment_mention') AND subject_id IN (SELECT id FROM social_comments WHERE content_id=?) AND (notification_key LIKE ? OR notification_key LIKE ?))", [$oldId, $keeperId, 'content_comment:' . $oldId . ':%', 'comment_mention:' . $oldId . ':%'],
             static function (array $row) use ($keeperId): array {
                 $key = (string) $row['notification_key'];
@@ -44,7 +51,9 @@ final class NotificationHistory
         string $reportStatus = '',
         bool $retainContentTarget = true
     ): void {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if ($contentId < 1) {
             return;
         }
@@ -55,7 +64,7 @@ final class NotificationHistory
             return;
         }
 
-        $query = \TinyCat\Database\Query::select('SELECT DISTINCT reporter_id FROM social_reports')
+        $query = Query::select('SELECT DISTINCT reporter_id FROM social_reports')
             ->where('content_id = ?', $contentId);
 
         if ($reportStatus !== '') {
@@ -80,41 +89,48 @@ final class NotificationHistory
 
     public static function removeForContent(int $contentId): void
     {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if ($contentId > 0) {
-            \TinyCat\Core\Notifications\Delivery::remove($contentId, ['content_like', 'content_mention', 'report_resolved', 'report_dismissed']);
-            \TinyCat\Core\Notifications\Delivery::removeSubjects('social_comments cc', 'cc.id', 'cc.content_id = ?', [$contentId], ['content_comment', 'comment_like', 'comment_mention']);
+            Delivery::remove($contentId, ['content_like', 'content_mention', 'report_resolved', 'report_dismissed']);
+            Delivery::removeSubjects('social_comments cc', 'cc.id', 'cc.content_id = ?', [$contentId], ['content_comment', 'comment_like', 'comment_mention']);
         }
     }
 
     public static function removeForComment(int $commentId): void
     {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if ($commentId > 0) {
-            \TinyCat\Core\Notifications\Delivery::remove($commentId, ['content_comment', 'comment_like', 'comment_mention']);
+            Delivery::remove($commentId, ['content_comment', 'comment_like', 'comment_mention']);
         }
     }
 
     /** Match the same parent plus direct replies removed by Discussion; IDs remain type-scoped. */
     public static function removeForCommentTree(int $commentId): void
     {
-        if ($commentId < 1 || !\TinyCat\Core\Notifications\Delivery::available()) { return; }
-        \TinyCat\Core\Notifications\Delivery::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id', 'cc.id',
+        if ($commentId < 1 || !Delivery::available()) {
+            return;
+        }
+        Delivery::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id', 'cc.id',
             "(cc.id = ? OR cc.parent_id = ?)", [$commentId, $commentId],
             ['content_comment', 'comment_like', 'comment_mention']);
     }
 
     /** @param array<mixed> $user */
-    public static function prepareAccountDelete(array $user): \TinyCat\Core\Identity\Deletion
+    public static function prepareAccountDelete(array $user): Deletion
     {
         $id = (int) $user['id'];
-        if ($id < 1 || !\TinyCat\Core\Notifications\Delivery::available()) { return new \TinyCat\Core\Identity\Deletion(); }
-        \TinyCat\Core\Notifications\Delivery::removeSubjects('social_posts c', 'c.id', "c.author_id = ?", [$id],
+        if ($id < 1 || !Delivery::available()) {
+            return new Deletion();
+        }
+        Delivery::removeSubjects('social_posts c', 'c.id', "c.author_id = ?", [$id],
             ['content_like', 'content_mention', 'report_resolved', 'report_dismissed']);
-        \TinyCat\Core\Notifications\Delivery::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id LEFT JOIN social_comments parent ON parent.id = cc.parent_id', 'cc.id',
+        Delivery::removeSubjects('social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id LEFT JOIN social_comments parent ON parent.id = cc.parent_id', 'cc.id',
             "(c.author_id = ? OR cc.user_id = ? OR parent.user_id = ?)", [$id, $id, $id],
             ['content_comment', 'comment_like', 'comment_mention']);
-        return new \TinyCat\Core\Identity\Deletion();
+        return new Deletion();
     }
-
 }

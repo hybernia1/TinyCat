@@ -1,91 +1,96 @@
-# Dokumentace TinyCat
+# TinyCat documentation
 
-Aktuální dokumentace je rozdělená podle účelu. Příkazy spouštěj z kořene
-repozitáře, pokud konkrétní návod neurčuje jinak.
+Current documentation is organized by purpose. Run commands from the repository
+root unless a guide says otherwise.
 
-## Kontrakty
+## Contracts
 
-Závazná pravidla pro implementaci a kontrolu změn.
-[Tematický rozcestník kontraktů](contracts/README.md) vymezuje jejich působnost
-a vztah k referencím, provozním návodům a historickým podkladům:
+Binding rules for implementation and review. The [contracts index](contracts/README.md)
+defines their scope and relationship to references, operational guides and historical material:
 
-- [Autorita core pro API, UI a validace](contracts/core-application-contract.md).
-- [Funkční moduly](contracts/module-contract.md).
-- [Zpracování chyb a diagnostika](contracts/error-handling.md).
-- [Veřejný web a výběr assetů](contracts/public-surface.md).
-- [UI komponenty a styly](contracts/ui-conventions.md).
-- [Administrační seznamy a editory](contracts/admin-ui-conventions.md).
-- [Modaly](contracts/modal-contract.md) a [popovery](contracts/popover-contract.md).
-- [Text příspěvků](contracts/post-text-contract.md).
-- [Výběr a stránkování dat](contracts/query-selection-standard.md).
-- [Překlady a katalogy](contracts/translations.md).
-- [Notifikace](contracts/notifications.md).
-- [Soubory, přílohy a reference](contracts/files.md).
-- [Strukturované exporty a životnost výstupů](contracts/exports.md).
+- [Core authority over API, UI and validation](contracts/core-application-contract.md).
+- [Functional modules](contracts/module-contract.md).
+- [Error handling and diagnostics](contracts/error-handling.md).
+- [Public surface and asset selection](contracts/public-surface.md).
+- [UI components and styles](contracts/ui-conventions.md).
+- [Admin lists and editors](contracts/admin-ui-conventions.md).
+- [Modals](contracts/modal-contract.md) and [popovers](contracts/popover-contract.md).
+- [Post text](contracts/post-text-contract.md).
+- [Data selection and pagination](contracts/query-selection-standard.md).
+- [Translations and catalogs](contracts/translations.md).
+- [Notifications](contracts/notifications.md).
+- [Files, attachments and references](contracts/files.md).
+- [Structured exports and output lifetime](contracts/exports.md).
 
 ## Reference
 
 - [HTTP API](reference/api.md).
-- [Zápis komponentových katalogů](reference/component-catalog.md) a [JSON schéma](reference/component-catalog.schema.json).
-- [Generovaný inventář UI](reference/ui-inventory.md) a [strojový výstup](reference/ui-inventory.json).
+- [Component catalog format](reference/component-catalog.md) and [JSON schema](reference/component-catalog.schema.json).
+- [Generated UI inventory](reference/ui-inventory.md) and [machine-readable output](reference/ui-inventory.json).
 
-## Vývoj
+## Development
 
-- [Tvorba modulu — standardní struktura, deklarativní administrace a vývojové příkazy](development/module-authoring.md). Includes Settings field normalization and private storage.
-- [Core, vlastnictví modulů a inicializace](development/core-and-modules.md).
-- [Moduly a HTTP transport](development/modules.md), v?etn? d?v?ryhodn?ch proxy a p?ipnut? odchoz?ch spojen?.
-- [Doménová data](development/domain-storage.md).
-- [Sdílené vykreslování a partialy](development/partials.md). Shared document preparation and UI lifecycle.
-- [Filesystem storage a pracovní výstupy](development/storage.md).
-- [Tvorba veřejných témat](development/themes.md).
-- [Lokální instalace a Laragon](development/local-environment.md).
-- [Vývojové a release nástroje](../tools/README.md).
-- [Testovací sada a prostředí](../tests/README.md).
-- [Kanonické zdroje modulů](../modules/README.md).
+- [PHP style in core and modules](development/php-style.md).
+- [Module authoring: standard structure, declarative administration and development commands](development/module-authoring.md). Includes Settings field normalization and private storage.
+- [Core, module ownership and initialization](development/core-and-modules.md).
+- [Modules and HTTP transport](development/modules.md), including trusted proxies and pinned outbound connections.
+- [Domain data](development/domain-storage.md).
+- [Shared rendering and partials](development/partials.md). Shared document preparation and UI lifecycle.
+- [Filesystem storage and development outputs](development/storage.md).
+- [Public theme authoring](development/themes.md).
+- [Local installation and Laragon](development/local-environment.md).
+- [Development and release tools](../tools/README.md).
+- [Test suite and environment](../tests/README.md).
+- [Canonical module sources](../modules/README.md).
 
-## Provoz
+## Operations
 
-- [Podepsané aktualizace, vydávání a obnova](operations/updates.md).
-- [Instalace a aktivace modulů](operations/module-deployment.md).
-- [Runtime diagnostika](operations/debugging.md).
-- [Plánování úloh, úklid a site health](operations/scheduled-tasks.md).
-- [Feedové importy Socialu](operations/feed-imports.md).
-- [Úklid duplicit botích příspěvků](operations/bot-duplicate-cleanup.md).
-- [Jednorázová optimalizace odkazů](operations/link-optimization.md).
-- [YouTube náhledy a úklid starých obrázků](operations/youtube-thumbnails.md).
+- [Signed updates, releases and recovery](operations/updates.md).
+- [Module installation and activation](operations/module-deployment.md).
+- [Runtime diagnostics](operations/debugging.md).
+- [Task scheduling, cleanup and site health](operations/scheduled-tasks.md).
+- [Social feed imports](operations/feed-imports.md).
+- [Bot duplicate-post cleanup](operations/bot-duplicate-cleanup.md).
+- [One-time link optimization](operations/link-optimization.md).
+- [YouTube thumbnails and old-image cleanup](operations/youtube-thumbnails.md).
 
-## Měření
+## Measurement
 
-- [Profilování](performance/profiling.md).
-- [Porovnávací benchmark](performance/benchmark.md).
+- [Profiling](performance/profiling.md).
+- [Comparative benchmark](performance/benchmark.md).
 
-## Historické podklady
+## Historical material
 
-- [Audity a výsledky ověření podle témat](audits/README.md).
-- [Průběh vydání 10.0.0 a poznatky k release procesu](audits/release-10.0.0-2026-11-30.md).
-- [Vydání 10.0.1 a ověřený produkční přechod](audits/release-10.0.1-2026-11-30.md).
-- [Původní plány a jejich stav](plans/README.md).
-- [Historie vydání](../CHANGELOG.md).
+- [Audits and verification results by topic](audits/README.md).
+- [Release 10.0.0 and lessons for the release process](audits/release-10.0.0-2026-11-30.en.md).
+- [Release 10.0.1 and verified production transition](audits/release-10.0.1-2026-11-30.en.md).
+- [Original plans and their status](plans/README.md).
+- [Release history](../CHANGELOG.md).
 
-Tyto podklady popisují stav k uvedenému datu. Mohou obsahovat odstraněné
-moduly, původní cesty a dřívější rozhodnutí; nejsou návodem pro současný runtime.
+These records describe the state at their stated dates. They may refer to removed
+modules, original paths and earlier decisions; they are not guides to the current runtime.
 
-## Kam ukládat nové dokumenty
+## Where to put new documentation
 
-Pravidla patří do `contracts/`, popisy rozhraní do `reference/`, vývojové
-postupy do `development/`, provozní návody do `operations/` a opakovatelné
-postupy měření do `performance/`. Před založením dokumentu nejprve zvaž
-doplnění existujícího návodu. Nový samostatný dokument přidej do rozcestníku.
+Put rules in `contracts/`, interface descriptions in `reference/`, development
+procedures in `development/`, operational guides in `operations/`, and repeatable
+measurement procedures in `performance/`. Before creating a document, consider
+extending an existing guide. Add a new standalone document to this index.
 
-Otevřený návrh patří do `plans/` a musí uvádět datum a stav. Po dokončení
-přenes platná pravidla do odpovídajícího návodu a návrh vyřaď z aktivní práce.
-Datované audity a uzavřené reporty v `audits/` se zpětně nepřepisují.
+An open proposal belongs in `plans/` and must state its date and status. Once
+complete, move valid rules into the appropriate guide and remove the proposal from
+active work. Dated audits and closed reports in `audits/` are not rewritten.
 
-Kontrakty aktualizuj spolu s implementací. Generované inventáře a schémata
-neupravuj ručně; UI inventář obnovuje `python tools/assets/ui-inventory.py`.
-Pracovní logy a reporty běhů patří do ignorovaného `.work/`, nikoli mezi návody.
-Pravidla pro jejich uložení popisuje [storage](development/storage.md#development-outputs).
+Update contracts alongside implementation. Do not edit generated inventories or
+schemas by hand; regenerate the UI inventory with `python tools/assets/ui-inventory.py`.
+Working logs and run reports belong in the ignored `.work/`, not among guides.
+See [storage](development/storage.md#development-outputs) for storage rules.
 
-Distribuční balíčky obsahují pouze `reference/api.md`, `operations/updates.md`
-a `operations/module-deployment.md`. Ostatní dokumentace slouží práci se
-zdrojovým repozitářem.
+Write new documentation in English. A contract should state the owner, the guarantee and
+how to verify it. A runbook should explain when to use it, what it changes and how to
+confirm success. Link to the authoritative rule instead of copying it into every guide.
+Keep quoted examples, protocol values and user-facing translations in their actual language.
+
+Release packages include the [API reference](reference/api.md), [update guide](operations/updates.md),
+[module deployment guide](operations/module-deployment.md), [diagnostics guide](operations/debugging.md)
+and [error-handling contract](contracts/error-handling.md). The other guides stay in the source repository.

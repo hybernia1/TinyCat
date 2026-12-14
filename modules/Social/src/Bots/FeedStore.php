@@ -1,8 +1,15 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Bots;
 
 use RuntimeException;
+use TinyCat\Core\Modules\MaintenanceTask;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Retention;
+use TinyCat\Database\Transactions;
+use TinyCat\Support\Dates;
 
 /** Social owns bot identities, bounded GUID history and publication timelines. */
 final class FeedStore
@@ -11,21 +18,27 @@ final class FeedStore
     public function claim(array $source, bool $force): bool
     {
         $id = (int) ($source['id'] ?? 0);
-        $now = \TinyCat\Support\Dates::dateDb();
+        $now = Dates::dateDb();
         $next = date('Y-m-d H:i:s', time() + max(5, min(43200, (int) ($source['interval_minutes'] ?? 60))) * 60);
         $where = $force ? '' : ' AND (next_run_at IS NULL OR next_run_at <= ?)';
-        return $id > 0 && \TinyCat\Database\Connection::exec('UPDATE bot_sources SET next_run_at = ?, last_checked_at = ?, last_error = NULL WHERE id = ? AND enabled = 1' . $where, $force ? [$next, $now, $id] : [$next, $now, $id, $now]) > 0;
+        return $id > 0 && Connection::exec('UPDATE bot_sources SET next_run_at = ?, last_checked_at = ?, last_error = NULL WHERE id = ? AND enabled = 1' . $where, $force ? [$next, $now, $id] : [$next, $now, $id, $now]) > 0;
     }
+
     /** @param array<string, mixed> $source
      * @param list<string> $hashes
      * @return array<string, bool> */
-    public function history(array $source, array $hashes): array { return self::feedHistoryHashes((int) $source['bot_user_id'], Importer::feedSourceHash((string) $source['feed_url']), $hashes); }
+    public function history(array $source, array $hashes): array
+    {
+        return self::feedHistoryHashes((int) $source['bot_user_id'], Importer::feedSourceHash((string) $source['feed_url']), $hashes);
+    }
+
     /** @param array<string, mixed> $source
      * @param array<string, mixed>|null $link */
     public function duplicate(array $source, ?array $link): bool
     {
-        return $link !== null && \TinyCat\Database\Connection::value("SELECT 1 FROM social_links l INNER JOIN social_post_links cl ON cl.link_id = l.id INNER JOIN social_posts c ON c.id = cl.content_id WHERE l.url_hash = ? AND c.author_id = ? LIMIT 1", [$link['url_hash'], (int) $source['bot_user_id']]) !== null;
+        return $link !== null && Connection::value("SELECT 1 FROM social_links l INNER JOIN social_post_links cl ON cl.link_id = l.id INNER JOIN social_posts c ON c.id = cl.content_id WHERE l.url_hash = ? AND c.author_id = ? LIMIT 1", [$link['url_hash'], (int) $source['bot_user_id']]) !== null;
     }
+
     /** Revalidate source identity and record the GUID, publication and mapping atomically.
      * The callback receives the source-owned publication time. Network work precedes this call.
      * @param array<string, mixed> $source
@@ -34,42 +47,80 @@ final class FeedStore
     {
         return $this->commitIdentity($source, Importer::feedSourceHash((string) $source['feed_url']), $hash, $write);
     }
+
     /** @param array<string, mixed> $source
      * @param callable(string): int $write */
     public function commitIdentity(array $source, string $feedHash, string $itemHash, callable $write): int
     {
-        $sourceId = (int) $source['id']; $botUserId = (int) $source['bot_user_id'];
+        $sourceId = (int) $source['id'];
+        $botUserId = (int) $source['bot_user_id'];
         $publicationInterval = Importer::publicationInterval($source);
-        $publishedAt = \TinyCat\Support\Dates::dateDb();
-        return \TinyCat\Database\Transactions::run(static function () use ($sourceId, $botUserId, $feedHash, $itemHash, $publishedAt, $publicationInterval, $write): int {
+        $publishedAt = Dates::dateDb();
+        return Transactions::run(static function () use ($sourceId, $botUserId, $feedHash, $itemHash, $publishedAt, $publicationInterval, $write): int {
             // Downloads happen outside the transaction. Recheck identity under the
             // same row lock that serializes edits/deletion before saving a mapping.
-            $current = \TinyCat\Database\Connection::one('SELECT bot_user_id, feed_hash, enabled FROM bot_sources WHERE id = ?'
+            $current = Connection::one('SELECT bot_user_id, feed_hash, enabled FROM bot_sources WHERE id = ?'
                 . (' FOR UPDATE'), [$sourceId]);
             if ($current === null || (int) $current['bot_user_id'] !== $botUserId || !hash_equals((string) $current['feed_hash'], $feedHash) || !(bool) $current['enabled']) {
                 throw new RuntimeException('Source changed or was disabled during import. Retry using its current settings.');
             }
             self::recordFeedHistory($botUserId, $feedHash, $itemHash, $publishedAt);
             // Feed executions share the scheduler lock; each source owns its timeline.
-            $lastPublication = (string) \TinyCat\Database\Connection::value(
+            $lastPublication = (string) Connection::value(
                 'SELECT MAX(c.published_at) FROM bot_source_posts bsp INNER JOIN social_posts c ON c.id = bsp.content_id WHERE bsp.source_id = ?',
                 [$sourceId]
             );
             $nextPublication = $lastPublication !== ''
-                ? \TinyCat\Support\Dates::dateDb((new \DateTimeImmutable($lastPublication, \TinyCat\Support\Dates::timezone()))->modify('+' . $publicationInterval . ' minutes'))
+                ? Dates::dateDb((new \DateTimeImmutable($lastPublication, Dates::timezone()))->modify('+' . $publicationInterval . ' minutes'))
                 : $publishedAt;
             $publicationTime = max($publishedAt, $nextPublication);
             $contentId = $write($publicationTime);
-            \TinyCat\Database\Connection::insert('bot_source_posts', ['source_id' => $sourceId, 'content_id' => $contentId]);
-            \TinyCat\Database\Connection::update('bot_sources', ['last_imported_at' => $publishedAt], ['id' => $sourceId]);
+            Connection::insert('bot_source_posts', ['source_id' => $sourceId, 'content_id' => $contentId]);
+            Connection::update('bot_sources', ['last_imported_at' => $publishedAt], ['id' => $sourceId]);
             return $contentId;
         });
     }
+
     /** @param array<string, mixed> $source */
     public function finish(array $source, int $runId, string $status, int $itemsSeen, string $error): void
     {
-        if ($error !== '') { \TinyCat\Database\Connection::update('bot_sources', ['last_error' => $error], ['id' => (int) $source['id']]); }
+        if ($error !== '') {
+            Connection::update('bot_sources', ['last_error' => $error], ['id' => (int) $source['id']]);
+        }
         self::finishSourceRun($runId, $status, $itemsSeen, $error);
+    }
+
+    public static function createSourceRun(int $sourceId, int $schedulerRunId): int
+    {
+        // Both scheduled and manual imports own the shared feeds lock here.
+        Connection::exec("UPDATE bot_source_runs SET status = 'interrupted' WHERE source_id = ? AND status = 'running'", [$sourceId]);
+        return (int) Connection::insert('bot_source_runs', [
+            'source_id' => $sourceId, 'scheduler_run_id' => $schedulerRunId > 0 ? $schedulerRunId : null,
+            'status' => 'running', 'started_at' => Dates::dateDb(),
+        ]);
+    }
+
+    public static function finishSourceRun(int $runId, string $status, int $itemsSeen = 0, string $error = ''): void
+    {
+        if ($runId < 1) {
+            return;
+        }
+        Connection::update('bot_source_runs', [
+            'status' => $status, 'items_seen' => max(0, $itemsSeen),
+            'error' => $error !== '' ? Text::htmlText($error, 500) : null,
+        ], ['id' => $runId]);
+    }
+
+    public static function retention(): MaintenanceTask
+    {
+        return Retention::group('bot_history', [
+            Retention::task('old_errors', 'bot_source_runs', 'status IN (?, ?) AND started_at < ?', static fn (): array => ['error', 'interrupted', date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
+            Retention::task('orphan_history', 'bot_feed_history', 'created_at < ? AND NOT EXISTS (SELECT 1 FROM bot_sources WHERE bot_sources.bot_user_id = bot_feed_history.bot_user_id AND bot_sources.feed_hash = bot_feed_history.feed_hash)', static fn (): array => [date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
+            new MaintenanceTask('successful_run_cap', static function (int $batch): array {
+                $changed = self::pruneSuccessfulRunsPerSource($batch);
+                return ['changed' => $changed, 'has_more' => $changed >= $batch];
+            }),
+        ], 130);
     }
 
     /** @param list<string> $itemHashes
@@ -82,7 +133,7 @@ final class FeedStore
         }
 
         $placeholders = implode(', ', array_fill(0, count($itemHashes), '?'));
-        $rows = \TinyCat\Database\Connection::all(
+        $rows = Connection::all(
             'SELECT item_hash
              FROM bot_feed_history
              WHERE bot_user_id = ? AND feed_hash = ? AND item_hash IN (' . $placeholders . ')',
@@ -97,8 +148,7 @@ final class FeedStore
         string $feedHash,
         string $itemHash,
         string $createdAt = ''
-    ): void
-    {
+    ): void {
         if ($botUserId < 1 || $feedHash === '' || $itemHash === '') {
             return;
         }
@@ -109,9 +159,9 @@ final class FeedStore
             'bot_user_id' => $botUserId,
             'feed_hash' => $feedHash,
             'item_hash' => $itemHash,
-            'created_at' => $createdAt !== '' ? $createdAt : \TinyCat\Support\Dates::dateDb(),
+            'created_at' => $createdAt !== '' ? $createdAt : Dates::dateDb(),
         ];
-        \TinyCat\Database\Connection::insert('bot_feed_history', $data);
+        Connection::insert('bot_feed_history', $data);
 
         self::pruneFeedHistory($botUserId, $feedHash);
     }
@@ -123,7 +173,7 @@ final class FeedStore
         }
 
         $keep = max(10, min(1000, $keep));
-        \TinyCat\Database\Connection::exec(
+        Connection::exec(
             'DELETE FROM bot_feed_history
                 WHERE bot_user_id = ? AND feed_hash = ?
                     AND item_hash NOT IN (
@@ -139,50 +189,19 @@ final class FeedStore
         );
     }
 
-    public static function createSourceRun(int $sourceId, int $schedulerRunId): int
-    {
-        // Both scheduled and manual imports own the shared feeds lock here.
-        \TinyCat\Database\Connection::exec("UPDATE bot_source_runs SET status = 'interrupted' WHERE source_id = ? AND status = 'running'", [$sourceId]);
-        return (int) \TinyCat\Database\Connection::insert('bot_source_runs', [
-            'source_id' => $sourceId, 'scheduler_run_id' => $schedulerRunId > 0 ? $schedulerRunId : null,
-            'status' => 'running', 'started_at' => \TinyCat\Support\Dates::dateDb(),
-        ]);
-    }
-
-    public static function finishSourceRun(int $runId, string $status, int $itemsSeen = 0, string $error = ''): void
-    {
-        if ($runId < 1) { return; }
-        \TinyCat\Database\Connection::update('bot_source_runs', [
-            'status' => $status, 'items_seen' => max(0, $itemsSeen),
-            'error' => $error !== '' ? \TinyCat\Core\Text\Text::htmlText($error, 500) : null,
-        ], ['id' => $runId]);
-    }
-
-    public static function retention(): \TinyCat\Core\Modules\MaintenanceTask
-    {
-        return \TinyCat\Database\Retention::group('bot_history', [
-            \TinyCat\Database\Retention::task('old_errors', 'bot_source_runs', 'status IN (?, ?) AND started_at < ?', static fn (): array => ['error', 'interrupted', date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
-            \TinyCat\Database\Retention::task('orphan_history', 'bot_feed_history', 'created_at < ? AND NOT EXISTS (SELECT 1 FROM bot_sources WHERE bot_sources.bot_user_id = bot_feed_history.bot_user_id AND bot_sources.feed_hash = bot_feed_history.feed_hash)', static fn (): array => [date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
-            new \TinyCat\Core\Modules\MaintenanceTask('successful_run_cap', static function (int $batch): array {
-                $changed = self::pruneSuccessfulRunsPerSource($batch);
-                return ['changed' => $changed, 'has_more' => $changed >= $batch];
-            }),
-        ], 130);
-    }
-
     private static function pruneSuccessfulRunsPerSource(int $batch): int
     {
         $changed = 0;
         $keep = 50;
 
-        foreach (\TinyCat\Database\Connection::all('SELECT source_id AS id FROM bot_source_runs WHERE status NOT IN (?, ?, ?) GROUP BY source_id HAVING COUNT(*) > ' . $keep . ' ORDER BY source_id ASC LIMIT ' . $batch, ['error', 'running', 'interrupted']) as $source) {
+        foreach (Connection::all('SELECT source_id AS id FROM bot_source_runs WHERE status NOT IN (?, ?, ?) GROUP BY source_id HAVING COUNT(*) > ' . $keep . ' ORDER BY source_id ASC LIMIT ' . $batch, ['error', 'running', 'interrupted']) as $source) {
             $sourceId = (int) ($source['id'] ?? 0);
             if ($sourceId < 1 || $changed >= $batch) {
                 break;
             }
 
             $remaining = max(1, $batch - $changed);
-            $changed += \TinyCat\Database\Connection::exec(
+            $changed += Connection::exec(
                 'DELETE FROM bot_source_runs
                  WHERE source_id = ? AND status NOT IN (?, ?, ?)
                     AND id NOT IN (
@@ -201,5 +220,4 @@ final class FeedStore
 
         return $changed;
     }
-
 }

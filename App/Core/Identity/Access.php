@@ -3,44 +3,31 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
 
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Router;
+use TinyCat\Http\Session;
+use TinyCat\Http\Web;
+use TinyCat\Support\Localization;
+
 final class Access
 {
-
     /**
      * @return array<mixed>
      */
     public static function requireAuth(?string $redirect = null): array
     {
-        $user = \TinyCat\Core\Identity\Authentication::auth();
+        $user = Authentication::auth();
 
         if ($user !== null) {
             return $user;
         }
 
-        if (\TinyCat\Http\Router::isApiPath(\TinyCat\Http\Request::current()->path()) || \TinyCat\Http\Request::current()->wantsJson()) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('auth.login_required'), 401, 'unauthenticated', ['redirect' => '/login']);
+        if (Router::isApiPath(Request::current()->path()) || Request::current()->wantsJson()) {
+            Response::error(Localization::t('auth.login_required'), 401, 'unauthenticated', ['redirect' => '/login']);
         }
 
-        \TinyCat\Http\Web::redirect(self::authRedirectUrl($redirect ?? '/login'));
-    }
-
-    private static function authRedirectUrl(string $target): string
-    {
-        $current = (string) ($_SERVER['REQUEST_URI'] ?? \TinyCat\Http\Request::current()->path());
-        $currentPath = \TinyCat\Http\Request::current()->path((string) (parse_url($current, PHP_URL_PATH) ?: $current));
-
-        if (
-            $current !== ''
-            && str_starts_with($current, '/')
-            && !str_starts_with($current, '//')
-            && !\TinyCat\Http\Router::isApiPath($currentPath)
-            && !str_contains($target, 'next=')
-            && $currentPath !== \TinyCat\Http\Request::current()->path((string) (parse_url($target, PHP_URL_PATH) ?: $target))
-        ) {
-            $target .= (str_contains($target, '?') ? '&' : '?') . 'next=' . rawurlencode($current);
-        }
-
-        return $target;
+        Web::redirect(self::authRedirectUrl($redirect ?? '/login'));
     }
 
     /**
@@ -49,18 +36,18 @@ final class Access
      */
     public static function require_role(array|string $roles, ?string $redirect = null): array
     {
-        $user = \TinyCat\Core\Identity\Access::requireAuth($redirect);
+        $user = Access::requireAuth($redirect);
 
-        if (\TinyCat\Core\Identity\Authentication::authIs($roles)) {
+        if (Authentication::authIs($roles)) {
             return $user;
         }
 
-        if (str_starts_with(\TinyCat\Http\Request::current()->path(), '/api') || \TinyCat\Http\Request::current()->wantsJson()) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('auth.forbidden'), 403, 'forbidden');
+        if (str_starts_with(Request::current()->path(), '/api') || Request::current()->wantsJson()) {
+            Response::error(Localization::t('auth.forbidden'), 403, 'forbidden');
         }
 
-        \TinyCat\Http\Session::flash('error', \TinyCat\Support\Localization::t('auth.forbidden'));
-        \TinyCat\Http\Web::redirect($redirect ?? '/login');
+        Session::flash('error', Localization::t('auth.forbidden'));
+        Web::redirect($redirect ?? '/login');
     }
 
     /**
@@ -68,6 +55,25 @@ final class Access
      */
     public static function require_admin(?string $redirect = null): array
     {
-        return \TinyCat\Core\Identity\Access::require_role('admin', $redirect);
+        return Access::require_role('admin', $redirect);
+    }
+
+    private static function authRedirectUrl(string $target): string
+    {
+        $current = (string) ($_SERVER['REQUEST_URI'] ?? Request::current()->path());
+        $currentPath = Request::current()->path((string) (parse_url($current, PHP_URL_PATH) ?: $current));
+
+        if (
+            $current !== ''
+            && str_starts_with($current, '/')
+            && !str_starts_with($current, '//')
+            && !Router::isApiPath($currentPath)
+            && !str_contains($target, 'next=')
+            && $currentPath !== Request::current()->path((string) (parse_url($target, PHP_URL_PATH) ?: $target))
+        ) {
+            $target .= (str_contains($target, '?') ? '&' : '?') . 'next=' . rawurlencode($current);
+        }
+
+        return $target;
     }
 }

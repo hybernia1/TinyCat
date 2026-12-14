@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Files;
 
 /** Owner-supplied limits, encoding and remote admission. No settings are read here. */
@@ -7,6 +8,7 @@ final readonly class ImagePolicy
 {
     /** @var \Closure(string): bool */
     public \Closure $allowedRemote;
+
     /** @param list<string> $allowedMimes
      * @param list<int> $qualities
      * @param callable(string): bool $allowedRemote */

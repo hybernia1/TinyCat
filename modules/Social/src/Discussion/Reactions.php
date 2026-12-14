@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Discussion;
 
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Support\Values;
+
 final class Reactions
 {
     public static function status_user_liked(int $contentId, int $userId): bool
@@ -11,12 +15,14 @@ final class Reactions
             return false;
         }
 
-        if (\TinyCat\Database\Connection::get()->inTransaction()) { return \TinyCat\Database\Connection::one('SELECT user_id FROM social_post_likes WHERE content_id = ? AND user_id = ?', [$contentId, $userId]) !== null; }
+        if (Connection::get()->inTransaction()) {
+            return Connection::one('SELECT user_id FROM social_post_likes WHERE content_id = ? AND user_id = ?', [$contentId, $userId]) !== null;
+        }
 
-        $cache =& \TinyCat\Social\Discussion\Reactions::status_user_liked_cache();
+        $cache =& Reactions::status_user_liked_cache();
 
         if (!array_key_exists($contentId, $cache[$userId] ?? [])) {
-            \TinyCat\Social\Discussion\Reactions::status_preload_user_likes([$contentId], $userId);
+            Reactions::status_preload_user_likes([$contentId], $userId);
         }
 
         return (bool) ($cache[$userId][$contentId] ?? false);
@@ -27,13 +33,15 @@ final class Reactions
      */
     public static function status_preload_user_likes(array $contentIds, int $userId): void
     {
-        if (\TinyCat\Database\Connection::get()->inTransaction()) { return; }
+        if (Connection::get()->inTransaction()) {
+            return;
+        }
         if ($userId < 1) {
             return;
         }
 
-        $contentIds = \TinyCat\Support\Values::positive_int_ids($contentIds);
-        $cache =& \TinyCat\Social\Discussion\Reactions::status_user_liked_cache();
+        $contentIds = Values::positive_int_ids($contentIds);
+        $cache =& Reactions::status_user_liked_cache();
         $cache[$userId] ??= [];
         $missing = array_values(array_filter($contentIds, static fn (int $id): bool => !array_key_exists($id, $cache[$userId])));
 
@@ -45,7 +53,7 @@ final class Reactions
             $cache[$userId][$contentId] = false;
         }
 
-        foreach (\TinyCat\Database\Query::select('SELECT content_id FROM social_post_likes')
+        foreach (Query::select('SELECT content_id FROM social_post_likes')
             ->where('user_id = ?', $userId)
             ->whereIn('content_id', $missing)
             ->all() as $row) {
@@ -63,7 +71,7 @@ final class Reactions
             return 0;
         }
 
-        return (int) \TinyCat\Database\Connection::value(
+        return (int) Connection::value(
             'SELECT COUNT(*) FROM social_post_likes WHERE content_id = ?',
             [$contentId]
         );

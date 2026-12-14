@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
 
+use TinyCat\Database\Connection;
+
+/** Validates optional account email addresses and checks uniqueness among users. */
 final class Email
 {
     public static function normalize(string $email): string
@@ -20,12 +23,16 @@ final class Email
         return strlen($email) <= self::maxLength() && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
-    /** Canonical domain reason; empty optional addresses never query storage. */
+    /** Returns a domain error code, or null if the address is acceptable. */
     public static function issue(string $email, ?int $ignoreId = null, bool $validate = true): ?string
     {
         $email = self::normalize($email);
-        if ($email === '') { return null; }
-        if ($validate && !self::valid($email)) { return 'email_invalid'; }
+        if ($email === '') {
+            return null;
+        }
+        if ($validate && !self::valid($email)) {
+            return 'email_invalid';
+        }
         return self::taken($email, $ignoreId) ? 'email_taken' : null;
     }
 
@@ -43,6 +50,6 @@ final class Email
             $params['id'] = $ignoreId;
         }
 
-        return (int) \TinyCat\Database\Connection::value($sql . ' LIMIT 1', $params) === 1;
+        return (int) Connection::value($sql . ' LIMIT 1', $params) === 1;
     }
 }

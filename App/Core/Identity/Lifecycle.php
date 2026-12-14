@@ -15,7 +15,9 @@ final class Lifecycle
     {
         Transactions::run(static function () use ($user, $active, $participants): void {
             Connection::update('users', ['status' => $active ? 'active' : 'ban'], ['id' => (int) $user['id']]);
-            foreach ($participants as $participant) { ($participant->statusChanged)($user, $active); }
+            foreach ($participants as $participant) {
+                ($participant->statusChanged)($user, $active);
+            }
         });
     }
 
@@ -23,14 +25,22 @@ final class Lifecycle
      * @return array<mixed>|null */
     public static function delete(int $userId, array $participants = []): ?array
     {
-        if ($userId < 1) { return null; }
+        if ($userId < 1) {
+            return null;
+        }
         // This operation owns the commit boundary for irreversible file cleanup.
-        if (Connection::get()->inTransaction()) { throw new \LogicException('Account deletion must own its transaction.'); }
+        if (Connection::get()->inTransaction()) {
+            throw new \LogicException('Account deletion must own its transaction.');
+        }
         return Transactions::run(static function () use ($userId, $participants): ?array {
             $user = Connection::one('SELECT * FROM users WHERE id = ? LIMIT 1 FOR UPDATE', [$userId]);
-            if ($user === null) { return null; }
+            if ($user === null) {
+                return null;
+            }
             $effects = [];
-            foreach ($participants as $participant) { $effects[] = ($participant->prepareDelete)($user); }
+            foreach ($participants as $participant) {
+                $effects[] = ($participant->prepareDelete)($user);
+            }
             Connection::delete('users', ['id' => $userId]);
             foreach ($effects as $effect) {
                 ($effect->afterDelete)();

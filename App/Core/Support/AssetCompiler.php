@@ -3,28 +3,22 @@ declare(strict_types=1);
 
 namespace TinyCat\Support;
 
-use TinyCat\Core\Ui\Components;
 use RuntimeException;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Ui\Admin\Definitions;
+use TinyCat\Core\Ui\Components;
+use TinyCat\Core\Ui\Theme;
+use TinyCat\Core\Updates\Cleanup;
+use TinyCat\Core\Updates\Manager;
 
 /** One compiler for signed releases and locally prepared module selections. */
 final class AssetCompiler
 {
-    private static function php(): string
-    {
-        if (!function_exists('proc_open')) { throw new \RuntimeException('Asset building requires proc_open.'); }
-        if (PHP_SAPI === 'cli') { return PHP_BINARY; }
-        $name = '/php' . (PHP_OS_FAMILY === 'Windows' ? '.exe' : '');
-        foreach ([dirname((string) php_ini_loaded_file()), PHP_BINDIR, dirname((string) ini_get('extension_dir'))] as $directory) {
-            if (is_file($directory . $name)) { return $directory . $name; }
-        }
-        throw new \RuntimeException('Asset building requires PHP CLI alongside web PHP.');
-    }
-
     /** Explicit administrator/CLI rebuild; restore the previous build if compilation fails.
      * @return array<string, mixed> */
     public static function regenerate(): array
     {
-        $result = \TinyCat\Core\Updates\Manager::runLifecycle(static function (): array {
+        $result = Manager::runLifecycle(static function (): array {
             self::rebuild();
             return ['assets' => 'built'];
         }, false, static function (): void { self::php(); }, rollbackOnFailure: true);
@@ -35,10 +29,12 @@ final class AssetCompiler
         // Confirm a full pass from the reset cursor, and settle any removals.
         $verifyFullPass = true;
         for ($pass = 0; $pass < 20 && $cleanup['has_more']; $pass++) {
-            $batch = \TinyCat\Core\Updates\Cleanup::run(5000);
+            $batch = Cleanup::run(5000);
             $cleanup['changed'] += $batch['changed'];
             $cleanup['has_more'] = $batch['has_more'] || $batch['changed'] > 0 || $verifyFullPass;
-            if (!$batch['has_more']) { $verifyFullPass = false; }
+            if (!$batch['has_more']) {
+                $verifyFullPass = false;
+            }
         }
         return $result + ['cleanup' => $cleanup];
     }
@@ -64,11 +60,17 @@ final class AssetCompiler
         catch (\Throwable $error) { fwrite(STDERR, $error->getMessage() . "\n"); exit(1); }
         PHP;
         $process = proc_open([$php, '-d', 'opcache.enable_cli=0', '-r', $code, $root], [0 => ['pipe', 'r'], 1 => ['file', 'php://stderr', 'a'], 2 => ['pipe', 'w']], $pipes, $root);
-        if (!is_resource($process)) { throw new \RuntimeException('Cannot start the asset build worker.'); }
+        if (!is_resource($process)) {
+            throw new RuntimeException('Cannot start the asset build worker.');
+        }
         $input = json_encode(['selection' => $selection, 'version' => $version], JSON_THROW_ON_ERROR);
-        $written = fwrite($pipes[0], $input); fclose($pipes[0]);
-        $error = stream_get_contents($pipes[2]); fclose($pipes[2]);
-        if (proc_close($process) !== 0 || $written !== strlen($input)) { throw new \RuntimeException('Asset build failed. ' . trim((string) $error)); }
+        $written = fwrite($pipes[0], $input);
+        fclose($pipes[0]);
+        $error = stream_get_contents($pipes[2]);
+        fclose($pipes[2]);
+        if (proc_close($process) !== 0 || $written !== strlen($input)) {
+            throw new RuntimeException('Asset build failed. ' . trim((string) $error));
+        }
     }
 
     /** Publish hashed files first and the manifest last; never mutate an old output.
@@ -77,20 +79,30 @@ final class AssetCompiler
     {
         $build = self::compile();
         $index = 'assets/build/manifest.json';
-        $files = $build['files']; $manifest = $files[$index]; unset($files[$index]);
+        $files = $build['files'];
+        $manifest = $files[$index];
+        unset($files[$index]);
         foreach (array_keys($build['files']) as $relative) {
             $target = Paths::basePath($relative);
             for ($parent = $target; $parent !== dirname($parent); $parent = dirname($parent)) {
-                if (is_link($parent)) { throw new \RuntimeException('Asset output contains a symbolic link.'); }
+                if (is_link($parent)) {
+                    throw new RuntimeException('Asset output contains a symbolic link.');
+                }
             }
         }
-        \TinyCat\Core\Updates\Manager::recordPackageBuildOutputs(array_keys($files));
+        Manager::recordPackageBuildOutputs(array_keys($files));
         foreach ($files as $relative => $content) {
             $target = Paths::basePath($relative);
-            if (is_file($target) && file_get_contents($target) === $content) { continue; }
-            if (!Storage::write($target, $content, 0644)) { throw new \RuntimeException('Cannot publish asset build: ' . $relative); }
+            if (is_file($target) && file_get_contents($target) === $content) {
+                continue;
+            }
+            if (!Storage::write($target, $content, 0644)) {
+                throw new RuntimeException('Cannot publish asset build: ' . $relative);
+            }
         }
-        if (is_link(Paths::basePath($index)) || !Storage::write(Paths::basePath($index), $manifest, 0644)) { throw new \RuntimeException('Cannot publish asset manifest.'); }
+        if (is_link(Paths::basePath($index)) || !Storage::write(Paths::basePath($index), $manifest, 0644)) {
+            throw new RuntimeException('Cannot publish asset manifest.');
+        }
     }
 
     /** @param array<string, array<string, array<string, string>>>|null $catalogs
@@ -101,12 +113,15 @@ final class AssetCompiler
             $languages = TranslationSources::packages();
             if ($catalogs === null) {
                 $catalogs = [];
-                foreach (array_keys($languages) as $locale) { $catalogs[$locale] = ['app' => TranslationSources::catalog($locale)]; }
+                foreach (array_keys($languages) as $locale) {
+                    $catalogs[$locale] = ['app' => TranslationSources::catalog($locale)];
+                }
             }
-            $files = []; $runtimeCatalogs = [];
+            $files = [];
+            $runtimeCatalogs = [];
             $packages = Paths::basePath('App/module-packages.json');
             $packageRevision = is_file($packages) ? hash_file('sha256', $packages) : null;
-            $server = ['server_components_packages' => $packageRevision, 'selection' => \TinyCat\Core\Modules\Resources::fingerprint(), 'packages' => $languages, 'catalogs' => []];
+            $server = ['server_components_packages' => $packageRevision, 'selection' => Resources::fingerprint(), 'packages' => $languages, 'catalogs' => []];
             foreach ($catalogs as $locale => $catalog) {
                 // Preserve template order as well as content; all sources were validated above.
                 $emails = TranslationSources::channel('emails', $locale);
@@ -116,7 +131,7 @@ final class AssetCompiler
                 $files['App/Core/Support/compiled/' . $name] = $source;
                 $server['catalogs'][$locale] = $name;
             }
-            $manifest = ['selection' => \TinyCat\Core\Modules\Resources::fingerprint(), 'assets' => [], 'clients' => []];
+            $manifest = ['selection' => Resources::fingerprint(), 'assets' => [], 'clients' => []];
             $templates = Components::templates();
             $components = "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($templates, true) . ";\n";
             $componentName = 'components.' . substr(hash('sha256', $components), 0, 24) . '.php';
@@ -138,23 +153,34 @@ final class AssetCompiler
             $runtime = $variants('runtime', AssetGraph::javascript($runtimeSources));
             $dependencies = [];
             $asset = static function (string $path) use (&$asset, &$manifest, $emit, $variants, &$dependencies): string {
-                if (isset($manifest['assets'][$path])) { $dependencies[$manifest['assets'][$path]['raw']] = true; return $manifest['assets'][$path]['raw']; }
+                if (isset($manifest['assets'][$path])) {
+                    $dependencies[$manifest['assets'][$path]['raw']] = true;
+                    return $manifest['assets'][$path]['raw'];
+                }
                 $type = pathinfo($path, PATHINFO_EXTENSION);
                 $source = match ($type) {
                     'css' => AssetGraph::stylesheet([$path], $asset),
                     'js' => AssetGraph::javascript(AssetGraph::order([$path])),
                     default => AssetGraph::read($path),
                 };
-                if (in_array($type, ['css', 'js'], true)) { $output = $variants('standalone-' . pathinfo($path, PATHINFO_FILENAME), $source, $type); }
-                else { $url = $emit('asset-' . pathinfo($path, PATHINFO_FILENAME), $source, $type); $output = ['raw' => $url, 'min' => $url]; }
+                if (in_array($type, ['css', 'js'], true)) {
+                    $output = $variants('standalone-' . pathinfo($path, PATHINFO_FILENAME), $source, $type);
+                } else {
+                    $url = $emit('asset-' . pathinfo($path, PATHINFO_FILENAME), $source, $type);
+                    $output = ['raw' => $url, 'min' => $url];
+                }
                 $manifest['assets'][$path] = $output;
                 $dependencies[$output['raw']] = true;
                 return $output['raw'];
             };
-            foreach (ClientAssets::standalone() as $path) { $asset($path); }
-            foreach (array_keys(\TinyCat\Core\Ui\Theme::choices()) as $id) {
-                $theme = \TinyCat\Core\Ui\Theme::load($id);
-                foreach ($theme?->assets() ?? [] as $path) { $asset($path); }
+            foreach (ClientAssets::standalone() as $path) {
+                $asset($path);
+            }
+            foreach (array_keys(Theme::choices()) as $id) {
+                $theme = Theme::load($id);
+                foreach ($theme?->assets() ?? [] as $path) {
+                    $asset($path);
+                }
             }
             foreach (ClientAssets::scopes() as $path) {
                 $dependencies = [];
@@ -205,14 +231,32 @@ final class AssetCompiler
         };
         $clients = static fn (): array => ClientAssets::withBuildCache($compile);
         $assets = static fn (): array => AssetGraph::withSnapshot($clients);
-        return \TinyCat\Core\Modules\Resources::withCatalog(\TinyCat\Core\Modules\Resources::catalog(), static fn (): array => TranslationSources::withSnapshot($assets, reuse: $catalogs !== null));
+        return Resources::withCatalog(Resources::catalog(), static fn (): array => TranslationSources::withSnapshot($assets, reuse: $catalogs !== null));
     }
+
     public static function componentScript(string $path): string
     {
-        $administration = \TinyCat\Core\Ui\Admin\Definitions::all($path);
+        $administration = Definitions::all($path);
         return 'window.TinyCat.components.register(' . self::encode((object) ClientAssets::definitions($path)) . ');'
             . ($administration !== [] ? 'window.TinyCat.adminDefinitions=' . self::encode((object) $administration) . ';' : '')
             . 'window.TinyCat.api.registerMessages(' . self::encode((object) ClientAssets::messages($path)) . ');';
+    }
+
+    private static function php(): string
+    {
+        if (!function_exists('proc_open')) {
+            throw new RuntimeException('Asset building requires proc_open.');
+        }
+        if (PHP_SAPI === 'cli') {
+            return PHP_BINARY;
+        }
+        $name = '/php' . (PHP_OS_FAMILY === 'Windows' ? '.exe' : '');
+        foreach ([dirname((string) php_ini_loaded_file()), PHP_BINDIR, dirname((string) ini_get('extension_dir'))] as $directory) {
+            if (is_file($directory . $name)) {
+                return $directory . $name;
+            }
+        }
+        throw new RuntimeException('Asset building requires PHP CLI alongside web PHP.');
     }
 
     /** Prepare the locale-independent part of the additive editor payload.
@@ -220,22 +264,35 @@ final class AssetCompiler
      */
     private static function deferred(string $path): ?array
     {
-        $resources = []; $selectors = [];
+        $resources = [];
+        $selectors = [];
         foreach (ClientAssets::features($path, true) as $feature) {
-            if (!isset($feature['defer'])) { continue; }
+            if (!isset($feature['defer'])) {
+                continue;
+            }
             foreach (['resources', 'selectors'] as $kind) {
                 $values = $feature['defer'][$kind] ?? [];
-                if (!is_array($values) || !array_is_list($values)) { throw new RuntimeException('Invalid deferred asset triggers.'); }
+                if (!is_array($values) || !array_is_list($values)) {
+                    throw new RuntimeException('Invalid deferred asset triggers.');
+                }
                 foreach ($values as $value) {
-                    if (!is_string($value) || $value === '') { throw new RuntimeException('Invalid deferred asset trigger.'); }
+                    if (!is_string($value) || $value === '') {
+                        throw new RuntimeException('Invalid deferred asset trigger.');
+                    }
                     if ($kind === 'resources') {
-                        if (!str_starts_with($value, '/api/') || str_contains($value, '?') || str_contains($value, '#')) { throw new RuntimeException('Deferred resources require API path prefixes.'); }
+                        if (!str_starts_with($value, '/api/') || str_contains($value, '?') || str_contains($value, '#')) {
+                            throw new RuntimeException('Deferred resources require API path prefixes.');
+                        }
                         $resources[] = $value;
-                    } else { $selectors[] = $value; }
+                    } else {
+                        $selectors[] = $value;
+                    }
                 }
             }
         }
-        if ($resources === [] && $selectors === []) { return null; }
+        if ($resources === [] && $selectors === []) {
+            return null;
+        }
         $definitions = array_diff_key(ClientAssets::definitions($path, true), ClientAssets::definitions($path));
         $messages = array_diff_key(ClientAssets::messages($path, true), ClientAssets::messages($path));
         return [
@@ -252,5 +309,4 @@ final class AssetCompiler
     {
         return json_encode($value, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     }
-
 }

@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 namespace TinyCat\Support;
 
-use Throwable;
 use InvalidArgumentException;
 use JsonException;
+use Throwable;
+use TinyCat\Core\Runtime\Failure;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -50,9 +51,14 @@ final class Cache
      */
     public static function rememberArray(string $key, int $ttl, callable $compute, bool $refresh = true): array
     {
+        if (!$refresh) {
+            $stale = self::read($key);
+            return is_array($stale) ? $stale : [];
+        }
         $cached = self::get($key, $ttl);
-        if (is_array($cached)) { return $cached; }
-        if (!$refresh) { $stale = self::read($key); return is_array($stale) ? $stale : []; }
+        if (is_array($cached)) {
+            return $cached;
+        }
 
         $directory = self::directory('locks');
         $lock = null;
@@ -68,7 +74,9 @@ final class Cache
                 $acquired = flock($lock, LOCK_EX | LOCK_NB);
                 if (!$acquired) {
                     $stale = self::read($key);
-                    if (is_array($stale)) { return $stale; }
+                    if (is_array($stale)) {
+                        return $stale;
+                    }
                     $deadline = hrtime(true) + 2_000_000_000;
                     do {
                         usleep(10000);
@@ -77,14 +85,18 @@ final class Cache
                 }
                 // A producer may have published while still holding the lock at our deadline.
                 $cached = self::get($key, $ttl);
-                if (is_array($cached)) { return $cached; }
+                if (is_array($cached)) {
+                    return $cached;
+                }
             }
             $value = $compute();
             self::put($key, $value, $ttl);
             return $value;
         } finally {
             if (is_resource($lock)) {
-                if ($acquired) { flock($lock, LOCK_UN); }
+                if ($acquired) {
+                    flock($lock, LOCK_UN);
+                }
                 fclose($lock);
             }
         }
@@ -98,13 +110,22 @@ final class Cache
     public static function synchronized(string $key, callable $operation, bool $shared = false, ?string $directory = null): mixed
     {
         $directory ??= self::directory('coordination');
-        if (!Storage::ensureDirectory($directory)) { throw new \RuntimeException('Cannot create cache coordination directory.'); }
+        if (!Storage::ensureDirectory($directory)) {
+            throw new \RuntimeException('Cannot create cache coordination directory.');
+        }
         $lock = @fopen($directory . DIRECTORY_SEPARATOR . hash('sha256', $key) . '.lock', 'c');
-        if ($lock === false) { throw new \RuntimeException('Cannot open cache coordination lock.'); }
+        if ($lock === false) {
+            throw new \RuntimeException('Cannot open cache coordination lock.');
+        }
         try {
-            if (!flock($lock, $shared ? LOCK_SH : LOCK_EX)) { throw new \RuntimeException('Cannot acquire cache coordination lock.'); }
+            if (!flock($lock, $shared ? LOCK_SH : LOCK_EX)) {
+                throw new \RuntimeException('Cannot acquire cache coordination lock.');
+            }
             return $operation();
-        } finally { flock($lock, LOCK_UN); fclose($lock); }
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     public static function read(string $key): mixed
@@ -116,19 +137,26 @@ final class Cache
 
     public static function put(string $key, mixed $value, int $ttl = 300, int $staleTtl = 3600): bool
     {
-        if (self::driver() !== 'memcached') {
-            return self::filesystemPut($key, $value, $ttl, $staleTtl);
-        }
-
-        return self::mutate($key, static function () use ($key, $value, $ttl, $staleTtl): bool {
-            if (!self::memcachedPut($key, $value, $ttl, $staleTtl)) {
+        $primary = self::driver() === 'memcached';
+        $write = static function () use ($primary, $key, $value, $ttl, $staleTtl): bool {
+            try {
+                $payload = self::encode($value, $ttl, $staleTtl);
+            } catch (JsonException) {
+                return false;
+            }
+            $name = self::jsonFileName($key);
+            if (!$primary) {
+                return self::writeFile($name, $payload);
+            }
+            if (!self::memcachedPut($key, $payload, $ttl, $staleTtl)) {
                 // Persist the primary bypass until a successful mutation reconciles both stores.
-                $marked = self::writeFile(self::jsonFileName($key), '', 'invalidations');
+                $marked = self::writeFile($name, '', 'invalidations');
                 self::memcachedForget($key);
-                return self::filesystemPut($key, $value, $ttl, $staleTtl) && $marked;
+                return self::writeFile($name, $payload) && $marked;
             }
             return self::filesystemForget($key) && self::clearInvalidation($key);
-        });
+        };
+        return $primary ? self::withMutationLock(hash('sha256', $key), $write) : $write();
     }
 
     public static function forget(string $key): bool
@@ -137,34 +165,12 @@ final class Cache
             return self::filesystemForget($key);
         }
 
-        return self::mutate($key, static function () use ($key): bool {
+        return self::withMutationLock(hash('sha256', $key), static function () use ($key): bool {
             $primary = self::memcachedForget($key);
             $marked = $primary || self::writeFile(self::jsonFileName($key), '', 'invalidations');
             $filesystem = self::filesystemForget($key);
             return $marked && $filesystem && (!$primary || self::clearInvalidation($key));
         });
-    }
-
-    /** Serialize mutations separately from rememberArray's computation lock. */
-    private static function mutate(string $key, callable $mutation): bool
-    {
-        $directory = self::directory('mutations');
-        if (!Storage::ensureDirectory($directory)) { return false; }
-        $lock = @fopen($directory . DIRECTORY_SEPARATOR . hash('sha256', $key) . '.lock', 'c');
-        if ($lock === false) { return false; }
-        try {
-            if (!flock($lock, LOCK_EX)) { return false; }
-            return $mutation();
-        } finally {
-            flock($lock, LOCK_UN);
-            fclose($lock);
-        }
-    }
-
-    private static function clearInvalidation(string $key): bool
-    {
-        $file = self::file(self::jsonFileName($key), 'invalidations');
-        return !is_file($file) || @unlink($file);
     }
 
     public static function file(string $fileName, string $namespace = ''): string
@@ -182,7 +188,7 @@ final class Cache
 
     public static function directory(string $namespace = ''): string
     {
-        $configured = \TinyCat\Support\Config::get('cache.directory', getenv('TINYCAT_CACHE_DIRECTORY') ?: null);
+        $configured = Config::get('cache.directory', getenv('TINYCAT_CACHE_DIRECTORY') ?: null);
         $directory = is_string($configured) && $configured !== ''
             ? $configured
             : Storage::path('cache');
@@ -204,7 +210,9 @@ final class Cache
 
     public static function writeFile(string $fileName, string $content, string $namespace = ''): bool
     {
-        return Storage::write(self::file($fileName, $namespace), $content, 0664, true);
+        $path = self::file($fileName, $namespace);
+        $write = static fn (): bool => Storage::write($path, $content, 0664, true);
+        return $namespace === '' && str_ends_with($fileName, '.json') ? self::withRootFileLock($fileName, $write) : $write();
     }
 
     /** Invalidate only computed root JSON entries; never unlink coordination
@@ -212,8 +220,12 @@ final class Cache
     public static function clearComputed(): void
     {
         $directory = self::directory();
-        if (is_link($directory)) { throw new \RuntimeException('Unsafe cache directory.'); }
-        if (!is_dir($directory)) { return; }
+        if (is_link($directory)) {
+            throw new \RuntimeException('Unsafe cache directory.');
+        }
+        if (!is_dir($directory)) {
+            return;
+        }
         foreach (new \FilesystemIterator($directory, \FilesystemIterator::SKIP_DOTS) as $file) {
             if ($file instanceof \SplFileInfo && !$file->isLink() && $file->isFile() && $file->getExtension() === 'json') {
                 FileSweep::remove($file->getPathname());
@@ -232,10 +244,17 @@ final class Cache
         return FileSweep::run($directory, $limit, static function (array $files): array {
             $changed = 0;
             foreach ($files as $file) {
-                if ($file->getExtension() !== 'json') { continue; }
+                if ($file->getExtension() !== 'json') {
+                    continue;
+                }
                 $path = $file->getPathname();
-                $contents = @file_get_contents($path);
-                if ((!is_string($contents) || !self::decode($contents)['found']) && FileSweep::remove($path)) { $changed++; }
+                if (!self::expiredFile($path)) {
+                    continue;
+                }
+                // Recheck under the writer's lock; the first read may predate a refresh.
+                if (self::withRootFileLock($file->getFilename(), static fn (): bool => !is_link($path) && self::expiredFile($path) && FileSweep::remove($path))) {
+                    $changed++;
+                }
             }
             return ['changed' => $changed, 'has_more' => false];
         }, 'expired-cache', false);
@@ -258,7 +277,8 @@ final class Cache
         $driver = self::driver();
         $memcachedConfigured = $driver === 'memcached';
         $memcachedExtension = class_exists('Memcached');
-        $memcachedAvailable = $memcachedConfigured && $memcachedExtension && self::memcachedAvailable();
+        $versions = $memcachedConfigured ? self::memcachedVersions() : [];
+        $memcachedAvailable = $versions !== [];
 
         return [
             'driver' => $driver,
@@ -267,15 +287,61 @@ final class Cache
                 'configured' => $memcachedConfigured,
                 'extension' => $memcachedExtension,
                 'available' => $memcachedAvailable,
-                'stats' => self::memcachedDiagnostics($memcachedConfigured && $memcachedExtension),
+                'stats' => self::memcachedDiagnostics($memcachedConfigured, $versions),
             ],
         ];
     }
 
+    public static function available(): bool
+    {
+        return self::driver() !== 'memcached' || self::memcachedVersions() !== [];
+    }
+
+    /** Serialize mutations separately from rememberArray's computation lock. */
+    private static function withMutationLock(string $name, callable $mutation): bool
+    {
+        $directory = self::directory('mutations');
+        if (!Storage::ensureDirectory($directory)) {
+            return false;
+        }
+        $lock = @fopen($directory . DIRECTORY_SEPARATOR . $name . '.lock', 'c');
+        if ($lock === false) {
+            return false;
+        }
+        try {
+            if (!flock($lock, LOCK_EX)) {
+                return false;
+            }
+            return $mutation();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private static function clearInvalidation(string $key): bool
+    {
+        $file = self::file(self::jsonFileName($key), 'invalidations');
+        return !is_file($file) || @unlink($file);
+    }
+
+    /** Bound the number of lock files independently of how many disposable records are written. */
+    private static function withRootFileLock(string $fileName, callable $operation): bool
+    {
+        return self::withMutationLock('file-' . substr(hash('sha256', $fileName), 0, 2), $operation);
+    }
+
+    private static function expiredFile(string $path): bool
+    {
+        $contents = @file_get_contents($path);
+        return !is_string($contents) || !self::decode($contents)['found'];
+    }
+
     /**
+     * @param array<string, string> $versions
      * @return array{servers: int, version: string, uptime: int, items: int, bytes: int, limit_bytes: int, hits: int, misses: int, evictions: int}
      */
-    private static function memcachedDiagnostics(bool $enabled): array
+    private static function memcachedDiagnostics(bool $enabled, array $versions): array
     {
         $metrics = [
             'servers' => 0,
@@ -299,9 +365,8 @@ final class Cache
             if ($client->getResultCode() !== \Memcached::RES_SUCCESS) {
                 return $metrics;
             }
-
-            $versions = $client->getVersion();
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return $metrics;
         }
 
@@ -344,7 +409,9 @@ final class Cache
 
         $marker = self::file(self::jsonFileName($key), 'invalidations');
         clearstatcache(true, $marker);
-        if (is_file($marker)) { return self::filesystemLookup($key); }
+        if (is_file($marker)) {
+            return self::filesystemLookup($key);
+        }
         $lookup = self::memcachedLookup($key);
 
         return $lookup['found'] ? $lookup : self::filesystemLookup($key);
@@ -374,29 +441,23 @@ final class Cache
     /** @return array{found: bool, value: mixed, written_at: int} */
     private static function decode(string $json): array
     {
-        try { $entry = json_decode($json, true, 512, JSON_THROW_ON_ERROR); }
-        catch (JsonException) { return self::cacheMiss(); }
+        try {
+            $entry = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return self::cacheMiss();
+        }
         if (!is_array($entry) || ($entry['_tinycat_cache'] ?? null) !== 3
             || !is_int($entry['written_at'] ?? null) || !is_int($entry['ttl'] ?? null)
             || !is_int($entry['stale_ttl'] ?? null) || !array_key_exists('value', $entry)
-            || $entry['written_at'] <= time() - (max(1, $entry['ttl']) + max(0, $entry['stale_ttl']))) { return self::cacheMiss(); }
+            || $entry['written_at'] <= time() - (max(1, $entry['ttl']) + max(0, $entry['stale_ttl']))) {
+            return self::cacheMiss();
+        }
         return ['found' => true, 'value' => $entry['value'], 'written_at' => $entry['written_at']];
     }
 
     private static function encode(mixed $value, int $ttl, int $staleTtl): string
     {
         return json_encode(['_tinycat_cache' => 3, 'written_at' => time(), 'ttl' => max(1, $ttl), 'stale_ttl' => max(0, $staleTtl), 'value' => $value], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    }
-
-    private static function filesystemPut(string $key, mixed $value, int $ttl, int $staleTtl): bool
-    {
-        try {
-            $json = self::encode($value, $ttl, $staleTtl);
-        } catch (JsonException) {
-            return false;
-        }
-
-        return self::writeFile(self::jsonFileName($key), $json);
     }
 
     private static function filesystemForget(string $key): bool
@@ -420,7 +481,8 @@ final class Cache
         try {
             $payload = $client->get(self::memcachedKey($key));
             $result = $client->getResultCode();
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return self::cacheMiss();
         }
 
@@ -435,17 +497,11 @@ final class Cache
         return self::decode($payload);
     }
 
-    private static function memcachedPut(string $key, mixed $value, int $ttl, int $staleTtl): bool
+    private static function memcachedPut(string $key, string $payload, int $ttl, int $staleTtl): bool
     {
         $client = self::memcachedClient();
 
         if ($client === null) {
-            return false;
-        }
-
-        try {
-            $payload = self::encode($value, $ttl, $staleTtl);
-        } catch (JsonException) {
             return false;
         }
 
@@ -458,7 +514,8 @@ final class Cache
             // Memcached interprets durations above 30 days as Unix timestamps.
             $retention = max(1, $ttl) + max(0, $staleTtl);
             return $client->set(self::memcachedKey($key), $payload, $retention <= 2_592_000 ? $retention : time() + $retention);
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return false;
         }
     }
@@ -477,36 +534,21 @@ final class Cache
             }
 
             return $client->getResultCode() === \Memcached::RES_NOTFOUND;
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return false;
         }
     }
 
-    private static function memcachedAvailable(): bool
+    /** @return array<string, string> */
+    private static function memcachedVersions(): array
     {
-        $client = self::memcachedClient();
-
-        if ($client === null) {
-            return false;
-        }
-
         try {
-            $versions = $client->getVersion() ?: [];
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
-            return false;
+            return array_filter(self::memcachedClient()?->getVersion() ?: [], static fn (mixed $version): bool => is_string($version) && $version !== '');
+        } catch (Throwable $failure) {
+            Failure::report($failure);
+            return [];
         }
-
-        if ($versions === []) {
-            return false;
-        }
-
-        foreach ($versions as $version) {
-            if (is_string($version) && $version !== '') {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static function memcachedClient(): ?\Memcached
@@ -538,7 +580,8 @@ final class Cache
             }
 
             return self::$memcachedClient = $client;
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return null;
         }
     }

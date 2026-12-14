@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Bem-vindo ao {site}",
-      "body": "Olá {username},\n\nBem-vindo ao {site}. Sua conta está pronta.\n\nEntrar: {login_url}\n\n{signature}"
+      "body": "Olá {username},\n\nBem-vindo ao {site}. Sua conta está pronta.\n\nEntrar: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Seu cadastro em {site} aguarda aprovação",
+          "body": "Olá {username},\n\nRecebemos seu cadastro em {site}. Você poderá entrar quando um administrador aprovar sua conta.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Redefina sua senha {site}",

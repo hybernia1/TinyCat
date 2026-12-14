@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace TinyCat\Http;
 
 use JsonException;
-use \TinyCat\Support\Values;
+use TinyCat\Support\Config;
+use TinyCat\Support\Values;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -100,58 +101,10 @@ final class Request
 
         return in_array($https, ['on', '1'], true)
             || (int) ($this->server()['SERVER_PORT'] ?? 0) === 443
-            || (in_array((string) ($this->server()['REMOTE_ADDR'] ?? ''), (array) \TinyCat\Support\Config::get('http.trusted_proxies', []), true)
+            || (in_array((string) ($this->server()['REMOTE_ADDR'] ?? ''), (array) Config::get('http.trusted_proxies', []), true)
                 && strtolower((string) ($this->server()['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
             ? 'https'
             : 'http';
-    }
-
-    private function isJson(): bool
-    {
-        $contentType = strtolower((string) ($this->server()['CONTENT_TYPE'] ?? $this->server()['HTTP_CONTENT_TYPE'] ?? ''));
-
-        return str_contains($contentType, 'application/json');
-    }
-
-    /**
-     * @return array<mixed>
-     */
-    private function parsePayload(): array
-    {
-        if ($this->post() !== []) {
-            return $this->post();
-        }
-
-        $raw = $this->rawBody ?? file_get_contents('php://input');
-        $raw = $raw === false ? '' : trim($raw);
-
-        if ($raw === '') {
-            return [];
-        }
-
-        if ($this->isJson()) {
-            try {
-                $data = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-            } catch (JsonException $exception) {
-                throw new \TinyCat\Http\HttpException('Invalid JSON request body.', 400, 'bad_request', previous: $exception);
-            }
-
-            if (!is_array($data)) {
-                throw new \TinyCat\Http\HttpException('JSON request body must be an object or array.', 400, 'bad_request');
-            }
-
-            return $data;
-        }
-
-        $contentType = strtolower((string) ($this->server()['CONTENT_TYPE'] ?? $this->server()['HTTP_CONTENT_TYPE'] ?? ''));
-
-        if (str_contains($contentType, 'application/x-www-form-urlencoded')) {
-            parse_str($raw, $data);
-
-            return $data;
-        }
-
-        return [];
     }
 
     public function method(): string
@@ -170,7 +123,7 @@ final class Request
             $this->payload('_method', null),
         ] as $candidate) {
             if ($candidate !== null && !is_string($candidate)) {
-                throw new \TinyCat\Http\HttpException('Invalid HTTP method override.', 400, 'bad_request');
+                throw new HttpException('Invalid HTTP method override.', 400, 'bad_request');
             }
 
             $candidate = strtoupper(trim((string) $candidate));
@@ -244,5 +197,53 @@ final class Request
     public function validated(array $rules, array $messages = []): array
     {
         return Validator::validated($rules, $this->input(), $messages);
+    }
+
+    private function isJson(): bool
+    {
+        $contentType = strtolower((string) ($this->server()['CONTENT_TYPE'] ?? $this->server()['HTTP_CONTENT_TYPE'] ?? ''));
+
+        return str_contains($contentType, 'application/json');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function parsePayload(): array
+    {
+        if ($this->post() !== []) {
+            return $this->post();
+        }
+
+        $raw = $this->rawBody ?? file_get_contents('php://input');
+        $raw = $raw === false ? '' : trim($raw);
+
+        if ($raw === '') {
+            return [];
+        }
+
+        if ($this->isJson()) {
+            try {
+                $data = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw new HttpException('Invalid JSON request body.', 400, 'bad_request', previous: $exception);
+            }
+
+            if (!is_array($data)) {
+                throw new HttpException('JSON request body must be an object or array.', 400, 'bad_request');
+            }
+
+            return $data;
+        }
+
+        $contentType = strtolower((string) ($this->server()['CONTENT_TYPE'] ?? $this->server()['HTTP_CONTENT_TYPE'] ?? ''));
+
+        if (str_contains($contentType, 'application/x-www-form-urlencoded')) {
+            parse_str($raw, $data);
+
+            return $data;
+        }
+
+        return [];
     }
 }

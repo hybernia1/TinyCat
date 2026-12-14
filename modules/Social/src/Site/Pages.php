@@ -1,17 +1,22 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Site;
 
-use TinyCat\Support\Localization;
+use TinyCat\Core\Discovery\Search;
 use TinyCat\Core\Ui\Components;
+use TinyCat\Core\Ui\Site;
+use TinyCat\Social\Moderation\ActionPolicy;
+use TinyCat\Support\Localization;
 
 /** HTTP authorization, actions and prepared page composition. */
 final class Pages
 {
     public static function privacySection(): string
     {
-        return Components::render('site/privacy-section', ['siteName' => \TinyCat\Core\Ui\Site::site_name(), 'privacyLimitRows' => self::privacyLimitRows()]);
+        return Components::render('site/privacy-section', ['siteName' => Site::site_name(), 'privacyLimitRows' => self::privacyLimitRows()]);
     }
+
     /** @return list<array<string, string>> */
     private static function privacyLimitRows(): array
     {
@@ -20,7 +25,7 @@ final class Pages
             'normal' => Localization::t('privacy.reputation_normal'),
             'trusted' => Localization::t('privacy.reputation_trusted'),
         ];
-        $rules = \TinyCat\Social\Moderation\ActionPolicy::moderationRules();
+        $rules = ActionPolicy::moderationRules();
         $rows = [];
 
         foreach ($labels as $key => $label) {
@@ -31,7 +36,7 @@ final class Pages
                 'comment' => self::privacyLimitLabel((array) ($rule['comment'] ?? [])),
                 'like' => self::privacyLimitLabel((array) ($rule['like'] ?? [])),
                 'report' => self::privacyLimitLabel((array) ($rule['report'] ?? [])),
-                'search' => self::privacyLimitLabel([\TinyCat\Core\Discovery\Search::ACCOUNT_WINDOW, \TinyCat\Core\Discovery\Search::ACCOUNT_MAX]),
+                'search' => self::privacyLimitLabel([Search::ACCOUNT_WINDOW, Search::ACCOUNT_MAX]),
             ];
         }
 
@@ -49,5 +54,4 @@ final class Pages
             ? Localization::t('privacy.limit_per_hour', ['count' => $limit])
             : Localization::t('privacy.limit_per_hours', ['count' => $limit, 'hours' => $hours]);
     }
-
 }

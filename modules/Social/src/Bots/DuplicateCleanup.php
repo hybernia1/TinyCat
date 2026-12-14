@@ -1,14 +1,48 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Bots;
 
+use TinyCat\Core\Runtime\Failure;
 use TinyCat\Database\Connection;
 use TinyCat\Database\Transactions;
+use TinyCat\Social\Posts\NotificationHistory;
+use TinyCat\Social\Posts\Repository;
 use TinyCat\Support\Dates;
 
 /** Bounded housekeeping for provably identical public posts of the same bot. */
 final class DuplicateCleanup
 {
+    /** Read-only preview; also used by the scheduled batch.
+     * @return array<mixed> */
+    public static function candidates(int $limit): array
+    {
+        return self::scan(max(1, min(501, $limit)), 0)['pairs'];
+    }
+
+    /** @param array<string, mixed> $checkpoint
+     * @return array{due: bool, changed: int, has_more: bool, inspected: int, checkpoint?: array{cursor: int}, error?: string} */
+    public static function run(int $batch, array $checkpoint = []): array
+    {
+        $batch = max(1, min(500, $batch));
+        $changed = 0;
+        $inspected = 0;
+        try {
+            $scan = self::scan($batch, max(0, (int) ($checkpoint['cursor'] ?? 0)));
+            $inspected = $scan['inspected'];
+            foreach ($scan['pairs'] as $row) {
+                if (self::merge((int) $row['id'], (int) $row['keeper_id'])) {
+                    $changed++;
+                }
+            }
+
+            return ['due' => true, 'changed' => $changed, 'has_more' => $scan['has_more'], 'inspected' => $inspected, 'checkpoint' => ['cursor' => $scan['has_more'] ? $scan['next'] : 0]];
+        } catch (\Throwable $exception) {
+            Failure::report($exception);
+            return ['due' => true, 'changed' => $changed, 'has_more' => false, 'inspected' => $inspected, 'error' => Failure::message($exception, 'Operation failed.')];
+        }
+    }
+
     /** Compare sets in both directions. Different attachments are deliberately not inferred equal. */
     private static function sameRelations(string $newer, string $older): string
     {
@@ -22,13 +56,6 @@ final class DuplicateCleanup
             }
         }
         return implode(' AND ', $conditions);
-    }
-
-    /** Read-only preview; also used by the scheduled batch.
-     * @return array<mixed> */
-    public static function candidates(int $limit): array
-    {
-        return self::scan(max(1, min(501, $limit)), 0)['pairs'];
     }
 
     /** Bounded input window; keepers can precede it, so cross-window duplicates remain visible.
@@ -56,14 +83,23 @@ final class DuplicateCleanup
             WHERE c.id IN (" . $marks . ") AND u.role='bot' AND u.status='active'
                 AND c.status='published' AND c.published_at<=? AND TRIM(c.body)<>''
             ORDER BY c.id", [$now, ...$possible, $now]) as $row) {
-                if ($row['keeper_id'] !== null) { $keepers[(int) $row['id']] = (int) $row['keeper_id']; }
+                if ($row['keeper_id'] !== null) {
+                    $keepers[(int) $row['id']] = (int) $row['keeper_id'];
+                }
             }
         }
-        $pairs = []; $next = $after; $processed = 0;
+        $pairs = [];
+        $next = $after;
+        $processed = 0;
         foreach ($selected as $row) {
-            $next = (int) $row['id']; $processed++;
-            if (isset($keepers[$next])) { $pairs[] = ['id' => $next, 'keeper_id' => $keepers[$next]]; }
-            if (count($pairs) >= $limit) { break; }
+            $next = (int) $row['id'];
+            $processed++;
+            if (isset($keepers[$next])) {
+                $pairs[] = ['id' => $next, 'keeper_id' => $keepers[$next]];
+            }
+            if (count($pairs) >= $limit) {
+                break;
+            }
         }
         return ['pairs' => $pairs, 'next' => $next, 'has_more' => count($rows) > $processed, 'inspected' => $processed];
     }
@@ -75,7 +111,9 @@ final class DuplicateCleanup
      * @return list<int> */
     private static function possibleDuplicates(array $rows, string $now): array
     {
-        if ($rows === []) { return []; }
+        if ($rows === []) {
+            return [];
+        }
         $texts = [];
         foreach ($rows as $row) {
             $key = $row['author_id'] . ':' . $row['body_crc'];
@@ -85,8 +123,12 @@ final class DuplicateCleanup
         $parameters = [(int) $rows[array_key_last($rows)]['id'], $now];
         $tuples = [];
         foreach ($texts as $text) {
-            if ($text['count'] > 1) { continue; }
-            $tuples[] = '(?,?)'; $parameters[] = $text['author']; $parameters[] = $text['crc'];
+            if ($text['count'] > 1) {
+                continue;
+            }
+            $tuples[] = '(?,?)';
+            $parameters[] = $text['author'];
+            $parameters[] = $text['crc'];
         }
         $first = [];
         if ($tuples !== []) {
@@ -101,7 +143,9 @@ final class DuplicateCleanup
         foreach ($rows as $row) {
             $key = $row['author_id'] . ':' . $row['body_crc'];
             $oldest = $first[$key] ?? null;
-            if ($texts[$key]['count'] > 1 || ($oldest !== null && $oldest < (int) $row['id'])) { $possible[] = (int) $row['id']; }
+            if ($texts[$key]['count'] > 1 || ($oldest !== null && $oldest < (int) $row['id'])) {
+                $possible[] = (int) $row['id'];
+            }
         }
         return $possible;
     }
@@ -111,14 +155,22 @@ final class DuplicateCleanup
         return Transactions::run(static function () use ($oldId, $keeperId): bool {
             $rows = Connection::all('SELECT c.*,u.role AS author_role,u.status AS author_status
                 FROM social_posts c INNER JOIN users u ON u.id=c.author_id WHERE c.id IN (?,?) ORDER BY c.id FOR UPDATE', [$keeperId, $oldId]);
-            if (count($rows) !== 2) { return false; }
+            if (count($rows) !== 2) {
+                return false;
+            }
             [$keeper, $old] = $rows;
             if ((int) $keeper['id'] !== $keeperId || (int) $old['id'] !== $oldId || $keeperId >= $oldId
-                || (int) $keeper['author_id'] !== (int) $old['author_id'] || $keeper['body'] !== $old['body'] || (string) $old['body'] === '') { return false; }
-            foreach ($rows as $row) {
-                if ($row['author_role'] !== 'bot' || $row['author_status'] !== 'active' || $row['status'] !== 'published' || $row['published_at'] > Dates::dateDb()) { return false; }
+                || (int) $keeper['author_id'] !== (int) $old['author_id'] || $keeper['body'] !== $old['body'] || (string) $old['body'] === '') {
+                return false;
             }
-            if (Connection::value('SELECT 1 FROM social_posts n INNER JOIN social_posts k ON k.id=? WHERE n.id=? AND ' . self::sameRelations('n', 'k'), [$keeperId, $oldId]) === null) { return false; }
+            foreach ($rows as $row) {
+                if ($row['author_role'] !== 'bot' || $row['author_status'] !== 'active' || $row['status'] !== 'published' || $row['published_at'] > Dates::dateDb()) {
+                    return false;
+                }
+            }
+            if (Connection::value('SELECT 1 FROM social_posts n INNER JOIN social_posts k ON k.id=? WHERE n.id=? AND ' . self::sameRelations('n', 'k'), [$keeperId, $oldId]) === null) {
+                return false;
+            }
             foreach (Connection::all('SELECT user_id FROM social_post_likes WHERE content_id=?', [$oldId]) as $like) {
                 if (Connection::value('SELECT 1 FROM social_post_likes WHERE content_id=? AND user_id=?', [$keeperId, $like['user_id']]) === null) {
                     Connection::insert('social_post_likes', ['content_id' => $keeperId, 'user_id' => $like['user_id']]);
@@ -126,34 +178,13 @@ final class DuplicateCleanup
             }
             Connection::update('social_comments', ['content_id' => $keeperId], ['content_id' => $oldId]);
             Connection::update('social_reports', ['content_id' => $keeperId], ['content_id' => $oldId]);
-            \TinyCat\Social\Posts\NotificationHistory::mergeContent($oldId, $keeperId);
+            NotificationHistory::mergeContent($oldId, $keeperId);
             // Flatten earlier aliases before deleting their previous target.
             Connection::update('social_post_redirects', ['content_id' => $keeperId], ['content_id' => $oldId]);
             Connection::upsert('social_post_redirects', ['old_id' => $oldId], ['content_id' => $keeperId]);
             // A shared attachment is still owned by the keeper. Orphan files use normal file cleanup.
-            \TinyCat\Social\Posts\Repository::delete($oldId, deleteReports: false, deleteNotifications: false, deleteImageFile: false);
+            Repository::delete($oldId, deleteReports: false, deleteNotifications: false, deleteImageFile: false);
             return true;
         });
-    }
-
-    /** @param array<string, mixed> $checkpoint
-     * @return array{due: bool, changed: int, has_more: bool, inspected: int, checkpoint?: array{cursor: int}, error?: string} */
-    public static function run(int $batch, array $checkpoint = []): array
-    {
-        $batch = max(1, min(500, $batch));
-        $changed = 0;
-        $inspected = 0;
-        try {
-            $scan = self::scan($batch, max(0, (int) ($checkpoint['cursor'] ?? 0)));
-            $inspected = $scan['inspected'];
-            foreach ($scan['pairs'] as $row) {
-                if (self::merge((int) $row['id'], (int) $row['keeper_id'])) { $changed++; }
-            }
-
-            return ['due' => true, 'changed' => $changed, 'has_more' => $scan['has_more'], 'inspected' => $inspected, 'checkpoint' => ['cursor' => $scan['has_more'] ? $scan['next'] : 0]];
-        } catch (\Throwable $exception) {
-            \TinyCat\Core\Runtime\Failure::report($exception);
-            return ['due' => true, 'changed' => $changed, 'has_more' => false, 'inspected' => $inspected, 'error' => \TinyCat\Core\Runtime\Failure::message($exception, 'Operation failed.')];
-        }
     }
 }

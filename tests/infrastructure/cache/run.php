@@ -8,6 +8,7 @@ require_once __DIR__ . '/../../support/cache-isolation.php';
 define('TINYCAT', true);
 require_once __DIR__ . '/../../../App/Core/Runtime/autoload.php'; \TinyCat\Core\Runtime\Application::start();
 
+\TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration(array_replace(\TinyCat\Support\Config::get(), ['cache' => ['driver' => 'filesystem']])));
 $passed = 0;
 $failed = 0;
 
@@ -32,7 +33,10 @@ $test('unavailable Memcached version response is handled without warnings', stat
     if (!class_exists('Memcached')) { return; }
     $client = new class extends Memcached {
         public array|false $versions = false;
-        public function getVersion(): array|false { return $this->versions; }
+        public int $versionCalls = 0;
+        public function getVersion(): array|false { $this->versionCalls++; return $this->versions; }
+        public function getStats(?string $type = null): array|false { return false; }
+        public function getResultCode(): int { return Memcached::RES_FAILURE; }
     };
     $clientProperty = new ReflectionProperty(\TinyCat\Support\Cache::class, 'memcachedClient');
     $initializedProperty = new ReflectionProperty(\TinyCat\Support\Cache::class, 'memcachedInitialized');
@@ -40,17 +44,23 @@ $test('unavailable Memcached version response is handled without warnings', stat
     $previousInitialized = $initializedProperty->getValue();
     $clientProperty->setValue(null, $client);
     $initializedProperty->setValue(null, true);
-    $available = new ReflectionMethod(\TinyCat\Support\Cache::class, 'memcachedAvailable');
+    $driver = new ReflectionProperty(\TinyCat\Support\Cache::class, 'driver');
+    $previousDriver = $driver->getValue();
+    $driver->setValue(null, 'memcached');
     set_error_handler(static function (int $severity, string $message): never { throw new ErrorException($message, 0, $severity); });
     try {
         foreach ([false, [], ['127.0.0.1:11211' => '']] as $versions) {
             $client->versions = $versions;
-            $expect($available->invoke(null) === false, 'Missing versions mean the cache is unavailable.');
+            $expect(\TinyCat\Support\Cache::available() === false, 'Missing versions mean the cache is unavailable.');
         }
         $client->versions = ['127.0.0.1:11211' => '1.6.0'];
-        $expect($available->invoke(null) === true, 'A server version confirms availability.');
+        $expect(\TinyCat\Support\Cache::available() === true, 'A server version confirms availability.');
+        $client->versionCalls = 0;
+        $diagnostics = \TinyCat\Support\Cache::diagnostics();
+        $expect($client->versionCalls === 1 && $diagnostics['available'] && $diagnostics['memcached']['stats']['servers'] === 0, 'Diagnostics probes versions once and failed stats do not imply an outage.');
     } finally {
         restore_error_handler();
+        $driver->setValue(null, $previousDriver);
         $clientProperty->setValue(null, $previousClient);
         $initializedProperty->setValue(null, $previousInitialized);
     }
@@ -83,39 +93,33 @@ $test('stale expiry is enforced without cleanup', static function () use ($expec
     $key = 'bounded-stale';
     \TinyCat\Support\Cache::put($key, ['old'], 60, 120);
     $file = \TinyCat\Support\Cache::file(hash('sha256', $key) . '.json');
-    // Exercise the filesystem backend independently of the local configuration.
-    $put = new ReflectionMethod(\TinyCat\Support\Cache::class, 'filesystemPut');
-    $lookup = new ReflectionMethod(\TinyCat\Support\Cache::class, 'filesystemLookup');
-    $put->invoke(null, $key, ['old'], 60, 120);
     // Move timestamps into each state instead of giving filesystem I/O a one-second window.
     // Age 90 is stale (fresh TTL 60), but remains within total retention 180.
     $entry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
     $entry['written_at'] = time() - 90;
     file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
-    $expect($lookup->invoke(null, $key)['found'], 'Allowed stale data remains readable.');
+    $expect(\TinyCat\Support\Cache::rememberArray($key, 60, static fn (): array => ['unexpected'], refresh: false) === ['old'], 'A read-only lookup returns the retained stale value.');
     $entry['written_at'] = time() - 181;
     file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
-    $expect(!$lookup->invoke(null, $key)['found'], 'Expired stale data must not be returned.');
+    $expect(\TinyCat\Support\Cache::read($key) === null, 'Expired stale data must not be returned.');
     \TinyCat\Support\Cache::forget($key);
 });
 
 $test('cache records own timestamps and reject legacy data', static function () use ($expect): void {
     $key = 'record-format-' . bin2hex(random_bytes(6));
     $file = \TinyCat\Support\Cache::file(hash('sha256', $key) . '.json');
-    $put = new ReflectionMethod(\TinyCat\Support\Cache::class, 'filesystemPut');
-    $lookup = new ReflectionMethod(\TinyCat\Support\Cache::class, 'filesystemLookup');
     try {
-        $put->invoke(null, $key, ['current'], 60, 120);
+        \TinyCat\Support\Cache::put($key, ['current'], 60, 120);
         touch($file, time() - 86400);
-        $expect($lookup->invoke(null, $key)['value'] === ['current'], 'File metadata cannot expire a current record.');
+        $expect(\TinyCat\Support\Cache::read($key) === ['current'], 'File metadata cannot expire a current record.');
         $entry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         $entry['written_at'] = time() - 181;
         file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
         touch($file);
-        $expect(!$lookup->invoke(null, $key)['found'], 'A new file timestamp cannot rejuvenate expired bytes.');
+        $expect(\TinyCat\Support\Cache::read($key) === null, 'A new file timestamp cannot rejuvenate expired bytes.');
         foreach ([['old'], ['_tinycat_cache' => 2, 'ttl' => 60, 'stale_ttl' => 120, 'value' => ['old']]] as $legacy) {
             file_put_contents($file, json_encode($legacy, JSON_THROW_ON_ERROR));
-            $expect(!$lookup->invoke(null, $key)['found'], 'Old formats require recomputation.');
+            $expect(\TinyCat\Support\Cache::read($key) === null, 'Old formats require recomputation.');
         }
         $expect(\TinyCat\Support\Cache::rememberArray($key . '-missing', 60, static function (): array { throw new RuntimeException('Unexpected refresh.'); }, refresh: false) === [], 'Read-only ranking requests never compute cold data.');
     } finally { @unlink($file); }

@@ -7,5 +7,8 @@ namespace TinyCat\Core\Identity;
 final class ValidationException extends \DomainException
 {
     /** @param array<string, list<string>> $issues Message keys, never user input or credentials. */
-    public function __construct(public readonly array $issues) { parent::__construct('Account validation failed.'); }
+    public function __construct(public readonly array $issues)
+    {
+        parent::__construct('Account validation failed.');
+    }
 }

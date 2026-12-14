@@ -2,10 +2,10 @@
 declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
-use TinyCat\Core\Identity\ReadModel;
-use TinyCat\Core\Identity\Integration;
 
 use TinyCat\Core\Ui\Components;
+use TinyCat\Core\Ui\Markup;
+use TinyCat\Support\Localization;
 
 /** Presentation helpers that adapt domain data to shared component inputs. */
 final class Views
@@ -24,7 +24,9 @@ final class Views
     public static function statusLabels(): array
     {
         $labels = [];
-        foreach (Administration::statuses() as $status) { $labels[$status] = \TinyCat\Support\Localization::t('users.statuses.' . $status); }
+        foreach (Administration::statuses() as $status) {
+            $labels[$status] = Localization::t('users.statuses.' . $status);
+        }
         return $labels;
     }
 
@@ -41,7 +43,7 @@ final class Views
             'displayName' => (string) ($data['displayName'] ?? trim((string) ($user['username'] ?? ''))),
             'editModalId' => (string) ($data['editModalId'] ?? self::accountEditorId($id)),
             'editModalUrl' => (string) ($data['editModalUrl'] ?? self::accountEditorUrl($id, $needsEmail ? 'email' : '')),
-            'avatar' => new \TinyCat\Core\Ui\Markup(self::avatar(['user' => $user])),
+            'avatar' => new Markup(self::avatar(['user' => $user])),
         ]);
     }
 
@@ -62,11 +64,11 @@ final class Views
     public static function avatar(array $data = []): string
     {
         $alt = $data['alt'] ?? null;
-        $fallback_icon = $data['fallback_icon'] ?? null;
+        $fallbackValue = $data['fallback_icon'] ?? null;
         $user = $data['user'] ?? null;
         $user = is_array($user ?? null) ? $user : null;
         $alt = (string) ($alt ?? '');
-        $fallbackIcon = (string) ($fallback_icon ?? 'user');
+        $fallbackIcon = (string) ($fallbackValue ?? 'user');
         $url = Avatars::user_avatar_url($user);
         $avatarUserId = (int) ($user['id'] ?? 0);
         return Components::render('ui/avatar-content', [

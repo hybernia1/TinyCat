@@ -2,11 +2,13 @@
 declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
-use TinyCat\Core\Identity\Passwords;
-use TinyCat\Core\Identity\Usernames;
-use TinyCat\Core\Identity\Roles;
-use TinyCat\Core\Identity\Administration;
-use TinyCat\Core\Identity\Profile;
+
+use TinyCat\Core\Runtime\Startup;
+use TinyCat\Core\Security\Captcha;
+use TinyCat\Core\Ui\Admin\Definitions;
+use TinyCat\Core\Ui\Admin\Views;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Languages;
 
 /** Safe account serialization; public URLs and product policy are explicit inputs. */
 final class Resource
@@ -24,8 +26,8 @@ final class Resource
         $next = Login::auth_safe_next_url($next);
         $other = $mode === 'login' ? 'register' : 'login';
         return self::authentication($mode, $next, Login::auth_url_with_next('/' . $other, $next), Login::auth_modal_url($other, $next),
-            (bool) \TinyCat\Core\Runtime\Startup::option('auth.registration.enabled', false),
-            \TinyCat\Core\Security\Captcha::configuration($mode === 'reset' ? 'recovery' : $mode, $mode !== 'login' || \TinyCat\Core\Security\Captcha::loginRequired()), $token);
+            (bool) Startup::option('auth.registration.enabled', false),
+            Captcha::configuration($mode === 'reset' ? 'recovery' : $mode, $mode !== 'login' || Captcha::loginRequired()), $token);
     }
 
     /** @param array<mixed> $captcha
@@ -34,7 +36,9 @@ final class Resource
     {
         $mode = Login::auth_modal_mode($mode);
         return ['mode' => $mode, 'register' => $mode === 'register', 'next' => $next,
-            'form_url' => match ($mode) { 'register' => '/api/users/registrations', 'recovery' => '/api/users/password-resets', 'reset' => '/api/users/password-resets/confirm', default => '/api/users/sessions' },
+            'form_url' => match ($mode) {
+                'register' => '/api/users/registrations', 'recovery' => '/api/users/password-resets', 'reset' => '/api/users/password-resets/confirm', default => '/api/users/sessions'
+            },
             'switch_url' => $switchUrl, 'switch_modal_url' => $switchModalUrl,
             'recovery_url' => Login::auth_url_with_next('/recovery', $next), 'recovery_modal_url' => Login::auth_modal_url('recovery', $next),
             'token' => $mode === 'reset' ? $token : '',
@@ -46,7 +50,9 @@ final class Resource
     public static function profile(array $user, ?string $publicUrl = null): array
     {
         $data = ['id' => (int) ($user['id'] ?? 0), 'username' => (string) ($user['username'] ?? $user['author_name'] ?? ''), 'bio' => (string) ($user['bio'] ?? '')];
-        if ($publicUrl !== null) { $data['url'] = $publicUrl; }
+        if ($publicUrl !== null) {
+            $data['url'] = $publicUrl;
+        }
         return $data + ['avatar_url' => Avatars::user_avatar_url($user), 'avatar_custom' => (int) ($user['avatar_exists'] ?? 0) === 1];
     }
 
@@ -61,7 +67,7 @@ final class Resource
     /** @return array<string, mixed> */
     public static function options(): array
     {
-        return ['languages' => \TinyCat\Support\Languages::language_packages(), 'themes' => ['system', 'light', 'dark'], 'username_pattern' => Usernames::pattern(), 'username_min_length' => Usernames::minLength(), 'username_max_length' => Usernames::maxLength(), 'email_max_bytes' => Email::maxLength(), 'bio_max_length' => Profile::BIO_MAX_LENGTH, 'password_min_bytes' => Passwords::minLength(), 'password_max_length' => Passwords::maxLength()];
+        return ['languages' => Languages::language_packages(), 'themes' => ['system', 'light', 'dark'], 'username_pattern' => Usernames::pattern(), 'username_min_length' => Usernames::minLength(), 'username_max_length' => Usernames::maxLength(), 'email_max_bytes' => Email::maxLength(), 'bio_max_length' => Profile::BIO_MAX_LENGTH, 'password_min_bytes' => Passwords::minLength(), 'password_max_length' => Passwords::maxLength()];
     }
 
     /** @param array<mixed>|null $user
@@ -94,11 +100,11 @@ final class Resource
         $items = (array) ($data['items'] ?? []);
         $filters = (array) ($data['filters'] ?? []);
         $params = $filters + ['per_page' => (int) ($pagination['per_page'] ?? 25)];
-        $definition = \TinyCat\Core\Ui\Admin\Definitions::get('core.users');
-        $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $params, 'page', 2, $definition['path']);
+        $definition = Definitions::get('core.users');
+        $navigation = Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $params, 'page', 2, $definition['path']);
         unset($navigation['target']);
         return array_replace($data, [
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(\TinyCat\Core\Identity\ReadModel::SORT, $params, \TinyCat\Core\Ui\Admin\Definitions::get('core.users')),
+            'sorting' => Views::sortHeadings(ReadModel::SORT, $params, Definitions::get('core.users')),
             'items' => $items, 'pagination' => $pagination,
             'options' => self::options(),
             'roles' => array_keys($roles),
@@ -106,6 +112,7 @@ final class Resource
             'navigation' => $navigation,
         ]);
     }
+
     /** @param array<mixed> $user
      * @return array<mixed> */
     public static function user(array $user, ?int $primaryId = null): array
@@ -123,9 +130,9 @@ final class Resource
             'role' => (string) ($user['role'] ?? ''),
             'status' => (string) ($user['status'] ?? ''),
             'bio' => (string) ($user['bio'] ?? ''),
-            'avatar_url' => \TinyCat\Core\Identity\Avatars::user_avatar_url($user),
-            'created_at' => !empty($user['created_at']) ? \TinyCat\Support\Dates::dateIso($user['created_at']) : '',
-            'updated_at' => !empty($user['updated_at']) ? \TinyCat\Support\Dates::dateIso($user['updated_at']) : '',
+            'avatar_url' => Avatars::user_avatar_url($user),
+            'created_at' => !empty($user['created_at']) ? Dates::dateIso($user['created_at']) : '',
+            'updated_at' => !empty($user['updated_at']) ? Dates::dateIso($user['updated_at']) : '',
             'protected' => $protected,
             'can_delete' => !$protected,
         ];

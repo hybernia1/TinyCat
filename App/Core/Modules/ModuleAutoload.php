@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Modules;
 
-use TinyCat\Core\Modules\Catalog;
-
 /** Catalog-owned namespace roots. Unselected directories never become autoload roots. */
 final class ModuleAutoload
 {
@@ -23,21 +21,34 @@ final class ModuleAutoload
         }
         $previous = self::$selected;
         self::$selected = $catalog;
-        try { return $action(); }
-        finally { self::$selected = $previous; }
+        try {
+            return $action();
+        } finally {
+            self::$selected = $previous;
+        }
     }
 
     public static function load(string $class): void
     {
-        foreach (['TinyCat\\Core\\', 'TinyCat\\Http\\', 'TinyCat\\Database\\', 'TinyCat\\Support\\'] as $prefix) { if (str_starts_with($class, $prefix)) { return; } }
+        foreach (['TinyCat\\Core\\', 'TinyCat\\Http\\', 'TinyCat\\Database\\', 'TinyCat\\Support\\'] as $prefix) {
+            if (str_starts_with($class, $prefix)) {
+                return;
+            }
+        }
         $catalog = self::$selected ?? Resources::catalog();
         foreach ($catalog->definitions() as $definition) {
-            if ($definition->manifest === null || !str_starts_with($class, $definition->namespace)) { continue; }
+            if ($definition->manifest === null || !str_starts_with($class, $definition->namespace)) {
+                continue;
+            }
             $relative = substr($class, strlen($definition->namespace));
-            if (preg_match('/^[A-Za-z][A-Za-z0-9]*(?:\\\\[A-Za-z][A-Za-z0-9]*)*$/D', $relative) !== 1) { return; }
+            if (preg_match('/^[A-Za-z][A-Za-z0-9]*(?:\\\\[A-Za-z][A-Za-z0-9]*)*$/D', $relative) !== 1) {
+                return;
+            }
             $root = realpath($definition->root . '/src');
             $file = realpath($definition->root . '/src/' . str_replace('\\', '/', $relative) . '.php');
-            if ($root === false || !self::inside($root, $definition->root) || $file === false || !is_file($file) || !self::inside($file, $root)) { return; }
+            if ($root === false || !self::inside($root, $definition->root) || $file === false || !is_file($file) || !self::inside($file, $root)) {
+                return;
+            }
             require_once $file;
             return;
         }

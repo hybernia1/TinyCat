@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Benvenuto in {site}",
-      "body": "Ciao {username},\n\nBenvenuto in {site}. Il tuo account è pronto.\n\nAccedi: {login_url}\n\n{signature}"
+      "body": "Ciao {username},\n\nBenvenuto in {site}. Il tuo account è pronto.\n\nAccedi: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "La tua registrazione su {site} è in attesa di approvazione",
+          "body": "Ciao {username},\n\nAbbiamo ricevuto la tua registrazione su {site}. Potrai accedere dopo che un amministratore avrà approvato il tuo account.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Reimposta la tua password {site}",

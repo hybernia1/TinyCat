@@ -5,7 +5,6 @@ namespace TinyCat\Support;
 
 final class Paths
 {
-
     public static function basePath(string $path = ''): string
     {
         $path = trim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);

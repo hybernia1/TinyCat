@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace TinyCat\Support;
 
 use RuntimeException;
+use TinyCat\Core\Runtime\Configuration;
+use TinyCat\Core\Runtime\Debug;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -12,12 +14,12 @@ if (!defined('TINYCAT')) {
 
 final class Config
 {
-    private static \TinyCat\Core\Runtime\Configuration $config;
+    private static Configuration $config;
 
-    public static function configure(\TinyCat\Core\Runtime\Configuration $configuration): void
+    public static function configure(Configuration $configuration): void
     {
         self::$config = $configuration;
-        \TinyCat\Core\Runtime\Debug::configure(self::$config->values()['app']['debug'] ?? 'off');
+        Debug::configure(self::$config->values()['app']['debug'] ?? 'off');
     }
 
     public static function load(): void
@@ -43,8 +45,8 @@ final class Config
             }
         }
 
-        self::$config = new \TinyCat\Core\Runtime\Configuration($loaded);
-        \TinyCat\Core\Runtime\Debug::configure(self::$config->values()['app']['debug'] ?? 'off');
+        self::$config = new Configuration($loaded);
+        Debug::configure(self::$config->values()['app']['debug'] ?? 'off');
     }
 
     public static function get(?string $key = null, mixed $default = null): mixed
@@ -52,7 +54,7 @@ final class Config
         return self::snapshot()->get($key, $default);
     }
 
-    public static function snapshot(): \TinyCat\Core\Runtime\Configuration
+    public static function snapshot(): Configuration
     {
         self::load();
         return self::$config;

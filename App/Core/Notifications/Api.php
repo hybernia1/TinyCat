@@ -1,14 +1,16 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Notifications;
-use TinyCat\Core\Notifications\Inbox;
 
-use \TinyCat\Http\Request;
-use \TinyCat\Http\Response;
-use \TinyCat\Http\Result;
-
-use TinyCat\Http\Api as Registrar;
 use TinyCat\Core\Identity\Authentication;
+use TinyCat\Database\Connection;
+use TinyCat\Http\Api as Registrar;
+
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Result;
+use TinyCat\Support\Localization;
 
 final class Api
 {
@@ -22,7 +24,7 @@ final class Api
         }, 'user');
         $api->patch('/notifications', static function (Request $request): array {
             if ($request->input('read') !== true && (string) $request->input('read', '') !== '1') {
-                Response::validation(['read' => [\TinyCat\Http\Response::issue('common_request_failed', \TinyCat\Support\Localization::t('common.request_failed'))]]);
+                Response::validation(['read' => [Response::issue('common_request_failed', Localization::t('common.request_failed'))]]);
             }
             $id = (int) Authentication::auth('id', 0);
             Inbox::applyAction($id, 'read_all');
@@ -32,13 +34,15 @@ final class Api
             $api->$method('/notifications/{id:[0-9]+}', static function (Request $request, array $params): array {
                 $userId = (int) Authentication::auth('id', 0);
                 $id = (int) $params['id'];
-                $item = \TinyCat\Database\Connection::find('notifications', ['id' => $id, 'user_id' => $userId]);
+                $item = Connection::find('notifications', ['id' => $id, 'user_id' => $userId]);
                 if ($item === null) {
-                    Response::error(\TinyCat\Support\Localization::t('common.not_found'), 404, 'notification_not_found');
+                    Response::error(Localization::t('common.not_found'), 404, 'notification_not_found');
                 }
                 Inbox::applyAction($userId, $request->method() === 'DELETE' ? 'delete' : 'read', $id);
                 $data = Resource::state($userId) + ['id' => $id, 'deleted' => $request->method() === 'DELETE'];
-                if ($request->method() === 'PATCH' && (string) $request->input('open', '') === '1') { $data['redirect'] = Inbox::targetUrl($item); }
+                if ($request->method() === 'PATCH' && (string) $request->input('open', '') === '1') {
+                    $data['redirect'] = Inbox::targetUrl($item);
+                }
                 return $data;
             });
         }

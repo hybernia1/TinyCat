@@ -2,8 +2,16 @@
 declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
-use TinyCat\Core\Identity\Authentication;
-use TinyCat\Core\Identity\Integration;
+
+use TinyCat\Core\Security\Captcha;
+use TinyCat\Core\Security\RequestLimits;
+use TinyCat\Core\Ui\PublicWeb;
+use TinyCat\Http\LocaleRouting;
+use TinyCat\Http\LocalUrls;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Router;
+use TinyCat\Support\Localization;
 
 final class Login
 {
@@ -14,14 +22,16 @@ final class Login
     {
         $user ??= Authentication::auth();
         $target = self::auth_safe_next_url(Integration::landing($user));
-        $path = \TinyCat\Http\LocaleRouting::split(self::auth_next_path($target))['path'];
-        if (($path === '/admin' || str_starts_with($path, '/admin/')) && !Roles::isAdmin($user)) { $target = ''; }
-        return $target !== '' ? $target : \TinyCat\Http\LocalUrls::resolve(\TinyCat\Core\Ui\PublicWeb::enabled() ? '/' : (Roles::isAdmin($user) ? '/admin' : '/account'));
+        $path = LocaleRouting::split(self::auth_next_path($target))['path'];
+        if (($path === '/admin' || str_starts_with($path, '/admin/')) && !Roles::isAdmin($user)) {
+            $target = '';
+        }
+        return $target !== '' ? $target : LocalUrls::resolve(PublicWeb::enabled() ? '/' : (Roles::isAdmin($user) ? '/admin' : '/account'));
     }
 
     public static function auth_next_path(string $next): string
     {
-        return \TinyCat\Http\Request::current()->path((string) (parse_url($next, PHP_URL_PATH) ?: '/'));
+        return Request::current()->path((string) (parse_url($next, PHP_URL_PATH) ?: '/'));
     }
 
     public static function auth_safe_next_url(string $next): string
@@ -38,8 +48,10 @@ final class Login
             return '';
         }
 
-        $path = \TinyCat\Http\LocaleRouting::split(self::auth_next_path($next))['path'];
-        if (!\TinyCat\Core\Ui\PublicWeb::enabled() && ($path === '/' || \TinyCat\Http\Router::isPublicWebPath($path))) { return ''; }
+        $path = LocaleRouting::split(self::auth_next_path($next))['path'];
+        if (!PublicWeb::enabled() && ($path === '/' || Router::isPublicWebPath($path))) {
+            return '';
+        }
 
         if (
             in_array($path, ['/login', '/register', '/install'], true)
@@ -71,25 +83,25 @@ final class Login
         $path = (string) (parse_url($referer, PHP_URL_PATH) ?: '/');
         $query = (string) (parse_url($referer, PHP_URL_QUERY) ?: '');
 
-        return \TinyCat\Core\Identity\Login::auth_safe_next_url($path . ($query !== '' ? '?' . $query : ''));
+        return Login::auth_safe_next_url($path . ($query !== '' ? '?' . $query : ''));
     }
 
     public static function auth_request_next_url(): string
     {
-        $next = \TinyCat\Core\Identity\Login::auth_safe_next_url((string) \TinyCat\Http\Request::current()->input('next', ''));
+        $next = Login::auth_safe_next_url((string) Request::current()->input('next', ''));
 
         if ($next !== '') {
             return $next;
         }
 
-        return \TinyCat\Core\Identity\Login::auth_referer_next_url();
+        return Login::auth_referer_next_url();
     }
 
     public static function auth_url_with_next(string $path, string $next = ''): string
     {
-        $next = \TinyCat\Core\Identity\Login::auth_safe_next_url($next);
+        $next = Login::auth_safe_next_url($next);
 
-        return \TinyCat\Http\LocalUrls::resolve($path) . ($next !== '' ? '?next=' . rawurlencode($next) : '');
+        return LocalUrls::resolve($path) . ($next !== '' ? '?next=' . rawurlencode($next) : '');
     }
 
     /**
@@ -97,14 +109,14 @@ final class Login
      */
     public static function auth_redirect_after_login(?array $user, string $next = ''): string
     {
-        $fallback = \TinyCat\Core\Identity\Login::auth_landing_url($user);
-        $next = \TinyCat\Core\Identity\Login::auth_safe_next_url($next);
+        $fallback = Login::auth_landing_url($user);
+        $next = Login::auth_safe_next_url($next);
 
         if ($next === '') {
             return $fallback;
         }
 
-        if (str_starts_with(\TinyCat\Http\Request::current()->path($next), '/admin') && !\TinyCat\Core\Identity\Roles::isAdmin($user)) {
+        if (str_starts_with(Request::current()->path($next), '/admin') && !Roles::isAdmin($user)) {
             return $fallback;
         }
 
@@ -117,9 +129,9 @@ final class Login
     public static function auth_login_credentials(): array
     {
         return [
-            'username' => trim((string) \TinyCat\Http\Request::current()->input('username', '')),
-            'password' => (string) \TinyCat\Http\Request::current()->input('password', ''),
-            'remember' => \TinyCat\Http\Request::current()->input('remember', ''),
+            'username' => trim((string) Request::current()->input('username', '')),
+            'password' => (string) Request::current()->input('password', ''),
+            'remember' => Request::current()->input('remember', ''),
         ];
     }
 
@@ -128,31 +140,30 @@ final class Login
      */
     public static function auth_login_request(): array
     {
-        \TinyCat\Core\Security\RequestLimits::requireAllowed('login');
-        if (\TinyCat\Core\Security\Captcha::loginRequired() && !\TinyCat\Core\Security\Captcha::check('login')) {
-
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('auth.invalid_captcha'), 422, 'captcha_invalid', [
-                'errors' => ['captcha' => [\TinyCat\Support\Localization::t('auth.invalid_captcha')]],
-                'captcha' => \TinyCat\Core\Security\Captcha::configuration('login'),
+        RequestLimits::requireAllowed('login');
+        if (Captcha::loginRequired() && !Captcha::check('login')) {
+            Response::error(Localization::t('auth.invalid_captcha'), 422, 'captcha_invalid', [
+                'errors' => ['captcha' => [Localization::t('auth.invalid_captcha')]],
+                'captcha' => Captcha::configuration('login'),
             ]);
         }
 
-        if (!\TinyCat\Core\Identity\Login::auth_attempt(\TinyCat\Core\Identity\Login::auth_login_credentials())) {
-            \TinyCat\Core\Security\Captcha::recordLoginFailure();
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('auth.invalid_login'), 422, 'invalid_login', [
-                'errors' => ['username' => [\TinyCat\Support\Localization::t('auth.invalid_login')]],
-                'captcha' => \TinyCat\Core\Security\Captcha::configuration('login', \TinyCat\Core\Security\Captcha::loginRequired()),
+        if (!Login::auth_attempt(Login::auth_login_credentials())) {
+            Captcha::recordLoginFailure();
+            Response::error(Localization::t('auth.invalid_login'), 422, 'invalid_login', [
+                'errors' => ['username' => [Localization::t('auth.invalid_login')]],
+                'captcha' => Captcha::configuration('login', Captcha::loginRequired()),
             ]);
         }
 
-        \TinyCat\Core\Security\Captcha::clearLoginFailures();
+        Captcha::clearLoginFailures();
 
-        $user = \TinyCat\Core\Identity\Authentication::auth();
-        $next = \TinyCat\Core\Identity\Login::auth_request_next_url();
+        $user = Authentication::auth();
+        $next = Login::auth_request_next_url();
 
         return [
             'user' => \TinyCat\Core\Identity\Resource::identity($user),
-            'redirect' => \TinyCat\Core\Identity\Login::auth_redirect_after_login($user, $next),
+            'redirect' => Login::auth_redirect_after_login($user, $next),
         ];
     }
 
@@ -168,7 +179,7 @@ final class Login
 
     public static function auth_modal_url(string $mode = 'login', string $next = ''): string
     {
-        return '/api/users/authentication?' . http_build_query(['mode' => self::auth_modal_mode($mode), 'next' => \TinyCat\Core\Identity\Login::auth_safe_next_url($next)]);
+        return '/api/users/authentication?' . http_build_query(['mode' => self::auth_modal_mode($mode), 'next' => Login::auth_safe_next_url($next)]);
     }
 
     /**
@@ -178,10 +189,10 @@ final class Login
     {
         $password = $credentials['password'] ?? null;
 
-        if (is_string($password) && \TinyCat\Core\Identity\Passwords::tooLong($password)) {
+        if (is_string($password) && Passwords::tooLong($password)) {
             return false;
         }
 
-        return \TinyCat\Core\Identity\Authentication::authAttempt($credentials);
+        return Authentication::authAttempt($credentials);
     }
 }

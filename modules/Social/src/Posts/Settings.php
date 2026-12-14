@@ -1,12 +1,19 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
+
+use TinyCat\Core\Modules\SettingsSection;
+use TinyCat\Core\Security\UrlRules;
 
 /** Settings owned by this capability; definitions are evaluated only for the editor. */
 final class Settings
 {
-    /** @return list<\TinyCat\Core\Modules\SettingsSection> */
-    public static function sections(): array { return [new \TinyCat\Core\Modules\SettingsSection('tinycat.publishing.settings.security', 'security', self::section_security(...), 400), new \TinyCat\Core\Modules\SettingsSection('tinycat.publishing.settings.content_images', 'content_images', self::section_content_images(...), 200), new \TinyCat\Core\Modules\SettingsSection('tinycat.publishing.settings.analytics', 'analytics', self::section_analytics(...), 600)]; }
+    /** @return list<SettingsSection> */
+    public static function sections(): array
+    {
+        return [new SettingsSection('tinycat.publishing.settings.security', 'security', self::section_security(...), 400), new SettingsSection('tinycat.publishing.settings.content_images', 'content_images', self::section_content_images(...), 200), new SettingsSection('tinycat.publishing.settings.analytics', 'analytics', self::section_analytics(...), 600)];
+    }
 
     /** @return array<mixed> */
     public static function section_content_images(): array
@@ -35,6 +42,7 @@ final class Settings
                 ],
         ];
     }
+
     /** @return array<mixed> */
     public static function section_security(): array
     {
@@ -50,7 +58,6 @@ final class Settings
     /** @return array{string, string} */
     private static function normalizeBlocked(string $value): array
     {
-
-        return [implode(', ', \TinyCat\Core\Security\UrlRules::rules($value)), 'string'];
+        return [implode(', ', UrlRules::rules($value)), 'string'];
     }
 }

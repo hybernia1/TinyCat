@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Modules;
 
 final readonly class EntryPage
@@ -8,6 +9,7 @@ final readonly class EntryPage
     public \Closure $render;
     /** @var \Closure(): string */
     public \Closure $label;
+
     /** @param callable(): void $render
      * @param (callable(): string)|null $label */
     public function __construct(public string $id, public string $path, callable $render, public int $order = 100, ?callable $label = null, public string $icon = 'file-text', public bool $navigation = true)

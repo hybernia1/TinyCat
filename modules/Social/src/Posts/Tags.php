@@ -4,20 +4,31 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use Throwable;
+use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Database\Transactions;
+use TinyCat\Http\LocalUrls;
+use TinyCat\Support\Cache;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Values;
 
 final class Tags
 {
     public const MAX_BYTES = 32;
 
+    private const TAG_PATTERN = '/(?<![\p{L}\p{N}\p{M}_.@#-])#([\p{L}\p{N}][\p{L}\p{N}\p{M}_-]*)/u';
+
     public static function status_term_id(string $tag): int
     {
-        $tag = \TinyCat\Social\Posts\Tags::normalizeTag($tag);
+        $tag = Tags::normalizeTag($tag);
 
         if ($tag === '') {
             return 0;
         }
 
-        $term = \TinyCat\Database\Query::select('SELECT id, name FROM social_terms')
+        $term = Query::select('SELECT id, name FROM social_terms')
             ->where('name = ?', $tag)
             ->limit(1)
             ->one();
@@ -25,27 +36,27 @@ final class Tags
 
         if ($id > 0) {
             if ((string) ($term['name'] ?? '') !== $tag) {
-                \TinyCat\Database\Connection::update('social_terms', ['name' => $tag], ['id' => $id]);
+                Connection::update('social_terms', ['name' => $tag], ['id' => $id]);
             }
 
             return $id;
         }
 
         try {
-            return (int) \TinyCat\Database\Connection::insert('social_terms', ['name' => $tag]);
+            return (int) Connection::insert('social_terms', ['name' => $tag]);
         } catch (Throwable $exception) {
-            if (!\TinyCat\Database\Connection::uniqueViolation($exception)) {
+            if (!Connection::uniqueViolation($exception)) {
                 throw $exception;
             }
 
-            $term = \TinyCat\Database\Query::select('SELECT id, name FROM social_terms')
+            $term = Query::select('SELECT id, name FROM social_terms')
                 ->where('name = ?', $tag)
                 ->limit(1)
                 ->one();
             $id = (int) ($term['id'] ?? 0);
 
             if ($id > 0 && (string) ($term['name'] ?? '') !== $tag) {
-                \TinyCat\Database\Connection::update('social_terms', ['name' => $tag], ['id' => $id]);
+                Connection::update('social_terms', ['name' => $tag], ['id' => $id]);
             }
 
             return $id;
@@ -54,13 +65,13 @@ final class Tags
 
     public static function status_term_id_exact(string $tag): int
     {
-        $tag = \TinyCat\Social\Posts\Tags::normalizeTag($tag);
+        $tag = Tags::normalizeTag($tag);
 
         if ($tag === '') {
             return 0;
         }
 
-        foreach (\TinyCat\Database\Query::select('SELECT id, name FROM social_terms')->where('name = ?', $tag)->all() as $term) {
+        foreach (Query::select('SELECT id, name FROM social_terms')->where('name = ?', $tag)->all() as $term) {
             if ((string) ($term['name'] ?? '') === $tag) {
                 return (int) ($term['id'] ?? 0);
             }
@@ -78,31 +89,31 @@ final class Tags
             return;
         }
 
-        \TinyCat\Database\Transactions::run(static function () use ($contentId, $tags): void {
-            $previousTermIds = \TinyCat\Social\Posts\Tags::status_term_ids_for_content($contentId);
-            \TinyCat\Database\Connection::delete('social_post_tags', ['content_id' => $contentId]);
+        Transactions::run(static function () use ($contentId, $tags): void {
+            $previousTermIds = Tags::status_term_ids_for_content($contentId);
+            Connection::delete('social_post_tags', ['content_id' => $contentId]);
 
             foreach ($tags as $tag) {
-                $termId = \TinyCat\Social\Posts\Tags::status_term_id((string) $tag);
+                $termId = Tags::status_term_id((string) $tag);
 
                 if ($termId < 1) {
                     continue;
                 }
 
                 try {
-                    \TinyCat\Database\Connection::insert('social_post_tags', [
+                    Connection::insert('social_post_tags', [
                         'content_id' => $contentId,
                         'term_id' => $termId,
                     ]);
                 } catch (Throwable $exception) {
-                    if (!\TinyCat\Database\Connection::uniqueViolation($exception)) {
+                    if (!Connection::uniqueViolation($exception)) {
                         throw $exception;
                     }
                     // A duplicate pair can happen under a concurrent attach.
                 }
             }
 
-            \TinyCat\Social\Posts\Tags::status_cleanup_unused_term_ids($previousTermIds);
+            Tags::status_cleanup_unused_term_ids($previousTermIds);
         });
     }
 
@@ -115,8 +126,8 @@ final class Tags
             return [];
         }
 
-        return \TinyCat\Support\Values::positive_int_ids(array_column(
-            \TinyCat\Database\Connection::all('SELECT term_id FROM social_post_tags WHERE content_id = ?', [$contentId]),
+        return Values::positive_int_ids(array_column(
+            Connection::all('SELECT term_id FROM social_post_tags WHERE content_id = ?', [$contentId]),
             'term_id'
         ));
     }
@@ -126,7 +137,7 @@ final class Tags
      */
     public static function status_cleanup_unused_term_ids(array $termIds): void
     {
-        $termIds = \TinyCat\Support\Values::positive_int_ids($termIds);
+        $termIds = Values::positive_int_ids($termIds);
 
         if ($termIds === []) {
             return;
@@ -134,7 +145,7 @@ final class Tags
 
         foreach (array_chunk($termIds, 100) as $chunk) {
             $placeholders = implode(', ', array_fill(0, count($chunk), '?'));
-            \TinyCat\Database\Connection::exec(
+            Connection::exec(
                 'DELETE FROM social_terms
                     WHERE id IN (' . $placeholders . ')
                         AND NOT EXISTS (
@@ -149,14 +160,14 @@ final class Tags
 
     public static function tag_url(string $tag): string
     {
-        $tag = \TinyCat\Social\Posts\Tags::normalizeTag($tag);
+        $tag = Tags::normalizeTag($tag);
 
-        return \TinyCat\Http\LocalUrls::resolve($tag !== '' ? '/tag/' . rawurlencode($tag) : '/');
+        return LocalUrls::resolve($tag !== '' ? '/tag/' . rawurlencode($tag) : '/');
     }
 
     public static function tag_feed_url(string $tag, string $media = ''): string
     {
-        $tag = \TinyCat\Social\Posts\Tags::normalizeTag($tag);
+        $tag = Tags::normalizeTag($tag);
 
         $media = Archive::type($media);
         return $tag !== '' ? '/tag/' . rawurlencode($tag) . '/feed' . ($media !== '' ? '?media=' . $media : '') : '/';
@@ -169,12 +180,12 @@ final class Tags
     {
         $limit = max(1, min(30, $limit));
         $days = max(1, min(365, $days));
-        $since = \TinyCat\Support\Dates::dateDb('-' . $days . ' days');
+        $since = Dates::dateDb('-' . $days . ' days');
         $cacheKey = 'public_trending_tags_v3_' . $limit . '_' . $days;
 
-        return \TinyCat\Support\Cache::rememberArray($cacheKey, 3600, static function () use ($limit, $since): array {
+        return Cache::rememberArray($cacheKey, 3600, static function () use ($limit, $since): array {
             $feedIndex = ' FORCE INDEX (content_sidebar_index)';
-            $rows = \TinyCat\Database\Query::select(
+            $rows = Query::select(
                 'SELECT t.id,
                         t.name,
                         COUNT(*) AS posts_count,
@@ -186,7 +197,7 @@ final class Tags
             )
 
                 ->where('c.published_at >= ?', $since)
-                ->where('c.published_at <= ? AND c.status = \'published\'', \TinyCat\Support\Dates::dateDb())
+                ->where('c.published_at <= ? AND c.status = \'published\'', Dates::dateDb())
                 ->where('u.status = ?', 'active')
                 ->group('t.id, t.name')
                 ->order('posts_count DESC, latest_at DESC, t.name ASC')
@@ -196,7 +207,7 @@ final class Tags
             $tags = [];
 
             foreach ($rows as $row) {
-                $name = \TinyCat\Social\Posts\Tags::normalizeTag((string) ($row['name'] ?? ''));
+                $name = Tags::normalizeTag((string) ($row['name'] ?? ''));
 
                 if ($name === '') {
                     continue;
@@ -214,18 +225,18 @@ final class Tags
         }, refresh: $compute);
     }
 
-    private const TAG_PATTERN = '/(?<![\p{L}\p{N}\p{M}_.@#-])#([\p{L}\p{N}][\p{L}\p{N}\p{M}_-]*)/u';
-
     public static function normalizeTag(string $tag): string
     {
-        $tag = \TinyCat\Core\Text\Text::slug(ltrim(trim($tag), "# \t\n\r\0\x0B"));
+        $tag = Text::slug(ltrim(trim($tag), "# \t\n\r\0\x0B"));
         return !ctype_digit($tag) && strlen($tag) <= self::MAX_BYTES ? $tag : '';
     }
 
     /** @return list<string> */
     public static function tagTokens(string $text): array
     {
-        if (!preg_match_all(self::TAG_PATTERN, \TinyCat\Core\Text\InlineText::withoutLinks($text), $matches)) { return []; }
+        if (!preg_match_all(self::TAG_PATTERN, InlineText::withoutLinks($text), $matches)) {
+            return [];
+        }
         return array_values(array_filter($matches[1], static fn (string $tag): bool => preg_match('/^\p{N}+$/u', $tag) !== 1));
     }
 
@@ -233,14 +244,20 @@ final class Tags
     public static function extractTags(string $text): array
     {
         $tags = [];
-        foreach (self::tagTokens($text) as $token) { $tag = self::normalizeTag($token); if ($tag !== '') { $tags[$tag] = $tag; } }
+        foreach (self::tagTokens($text) as $token) {
+            $tag = self::normalizeTag($token);
+            if ($tag !== '') {
+                $tags[$tag] = $tag;
+            }
+        }
         return array_values($tags);
     }
 
     public static function normalizeTagText(string $text): string
     {
-        return \TinyCat\Core\Text\InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback(self::TAG_PATTERN, static function (array $match): string {
-            $tag = self::normalizeTag($match[1]); return $tag !== '' ? '#' . $tag : $match[0];
+        return InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback(self::TAG_PATTERN, static function (array $match): string {
+            $tag = self::normalizeTag($match[1]);
+            return $tag !== '' ? '#' . $tag : $match[0];
         }, $part));
     }
 }

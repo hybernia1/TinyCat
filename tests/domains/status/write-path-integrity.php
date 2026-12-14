@@ -174,7 +174,9 @@ try {
     $stalePreview = \TinyCat\Social\Posts\Links::status_link_prepare_metadata($failedLink, $staleLink);
     $assert($stalePreview['title'] === 'Previously fetched title' && $stalePreview['_metadata_updated_at'] === $staleLink['updated_at'], 'Failure backoff preserves old metadata without renewing its daily TTL.');
     $failureFile = (new ReflectionMethod(\TinyCat\Support\Cache::class, 'jsonFile'))->invoke(null, $failureKey);
-    touch($failureFile, time() - 301);
+    $failureRecord = json_decode(file_get_contents($failureFile), true, flags: JSON_THROW_ON_ERROR);
+    $failureRecord['written_at'] = time() - 301;
+    file_put_contents($failureFile, json_encode($failureRecord, JSON_THROW_ON_ERROR));
     $retry = \TinyCat\Social\Posts\Links::status_link_prepare_metadata($failedLink, $staleLink);
     $assert(FailedLinkTransport::$attempts === 2 && $retry['_metadata_updated_at'] === $staleLink['updated_at'], 'Once failure backoff expires, retry preserves the old success timestamp on another failure.');
     $freshLink = $staleLink;

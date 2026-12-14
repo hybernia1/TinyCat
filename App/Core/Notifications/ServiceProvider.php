@@ -1,13 +1,23 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Notifications;
+
+use TinyCat\Core\Identity\Access;
+use TinyCat\Core\Modules\Contributions;
+use TinyCat\Core\Modules\Module;
 use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
-use TinyCat\Core\Notifications\Inbox;
+use TinyCat\Core\Modules\ProvidesContributions;
+use TinyCat\Core\Modules\ProvidesSchemas;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Retention;
+use TinyCat\Http\Request;
+use TinyCat\Http\Router;
+use TinyCat\Http\Web;
+use TinyCat\Support\Dates;
 
-final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Core\Modules\ProvidesContributions, \TinyCat\Core\Modules\ProvidesSchemas
+final class ServiceProvider implements Module, ProvidesContributions, ProvidesSchemas
 {
-
-
     public static function schemas(): array
     {
         return ['tinycat.notifications' => new ModuleSchema(3, ['notifications'], [
@@ -17,23 +27,23 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
         ], new SchemaMigration(3, 'tinycat.notifications.fresh-current', __DIR__ . '/migrations/fresh-current.php'), gateRoutes: false)];
     }
 
-    public static function contributions(): \TinyCat\Core\Modules\Contributions
+    public static function contributions(): Contributions
     {
-        return new \TinyCat\Core\Modules\Contributions(notificationInbox: true, maintenance: [
-            \TinyCat\Database\Retention::task('old_read_notifications', 'notifications', 'read_at IS NOT NULL AND read_at < ?', static fn (): array => [\TinyCat\Support\Dates::dateDb('-30 days')], 110),
+        return new Contributions(notificationInbox: true, maintenance: [
+            Retention::task('old_read_notifications', 'notifications', 'read_at IS NOT NULL AND read_at < ?', static fn (): array => [Dates::dateDb('-30 days')], 110),
         ]);
     }
 
     public static function register(\TinyCat\Http\Api $api): void
     {
         Api::register($api);
-        \TinyCat\Http\Router::route('GET', '/notifications/open', static function (): void {
-            $user = \TinyCat\Core\Identity\Access::requireAuth('/login');
-            $item = \TinyCat\Database\Connection::find('notifications', ['id' => (int) \TinyCat\Http\Request::current()->query('id', 0), 'user_id' => (int) $user['id']]);
-            \TinyCat\Http\Web::redirect($item === null ? '/notifications' : Inbox::targetUrl($item));
+        Router::route('GET', '/notifications/open', static function (): void {
+            $user = Access::requireAuth('/login');
+            $item = Connection::find('notifications', ['id' => (int) Request::current()->query('id', 0), 'user_id' => (int) $user['id']]);
+            Web::redirect($item === null ? '/notifications' : Inbox::targetUrl($item));
         });
 
-        \TinyCat\Http\Router::route('GET', '/notifications', static function (): void {
+        Router::route('GET', '/notifications', static function (): void {
             Pages::page();
         });
     }

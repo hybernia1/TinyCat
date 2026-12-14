@@ -117,29 +117,29 @@ def generate():
         php_templates=templates, php_renderers=renderers, additional_css=standalone,
         stylesheet_ownership=dict(sorted(ownership.items())), javascript=javascript)
     (ROOT / 'docs/reference/ui-inventory.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    lines = ['# Rejstřík UI', '', 'Generováno příkazem `python tools/assets/ui-inventory.py`. Pravidla viz [UI kontrakt](../contracts/ui-conventions.md).', '',
-        'Nejde o vizuální audit ani úplné ověření přístupnosti. CSS scanner je lexikální; opakované selektory jsou kandidáty ke kontrole, nikoli prokázané duplicity. Seznam JS metod zachycuje syntaxi `name: function`, ne všechny exporty.', '',
-        f"{len(components)} definic komponent, {len(classes)} CSS tříd, {len(imports)} CSS importů, {len(javascript)} JS souborů, {len(helpers)} UI služeb, {len(partials)} PHP partialů.", '',
-        '## Deklarativní komponenty', '', '| Název | Zdroj | Závislosti |', '| --- | --- | --- |']
+    lines = ['# UI inventory', '', 'Generated with `python tools/assets/ui-inventory.py`. See the [UI contract](../contracts/ui-conventions.md) for the rules.', '',
+        'This is not a visual audit or a complete accessibility assessment. The CSS scanner is lexical; repeated selectors are candidates for review, not proven duplicates. The JavaScript method list captures `name: function` syntax, not every export.', '',
+        f"{len(components)} component definitions, {len(classes)} CSS classes, {len(imports)} CSS imports, {len(javascript)} JavaScript files, {len(helpers)} UI services, {len(partials)} PHP partials.", '',
+        '## Declarative components', '', '| Name | Source | Dependencies |', '| --- | --- | --- |']
     for c in components:
         lines.append(f"| `{c['name']}` | [{c['source']}](../../{c['source']}) | {', '.join(c['dependencies']) or '—'} |")
-    lines += ['', '## UI služby a metody zapsané jako `name: function`', '', 'Jde o syntaktický seznam; nezahrnuje všechny exporty a nerozhoduje o veřejnosti metody.']
+    lines += ['', '## UI services and methods written as `name: function`', '', 'This syntactic list does not include every export or determine whether a method is public.']
     for h in helpers:
         lines.append(f"- [{h['source']}](../../{h['source']}): " + ', '.join('`' + m['name'] + '`' for m in h['methods']))
-    lines += ['', '## JavaScript — soubory, importy a vstupní body', '', 'Trasy označují přímé vstupní body manifestů. Další soubory se načítají přes importní graf; `bootstrap.js` připojuje společný builder automaticky.', '', '| Soubor | Přímé importy | Vstupní trasy |', '| --- | --- | --- |']
+    lines += ['', '## JavaScript — files, imports and entry points', '', 'Routes identify direct entry points declared by manifests. Other files are loaded through the import graph; `bootstrap.js` automatically includes the shared builder.', '', '| File | Direct imports | Entry routes |', '| --- | --- | --- |']
     for script in javascript:
         routes = sorted({route for entry in script['entries'] for route in entry['routes']})
-        usage = 'standalone' if script['standalone'] else ', '.join(routes) or 'přes importy / společný runtime'
+        usage = 'standalone' if script['standalone'] else ', '.join(routes) or 'via imports / shared runtime'
         lines.append(f"| [{script['source']}](../../{script['source']}) | " + ', '.join(f'[{p}](../../{p})' for p in script['imports']) + f' | {usage} |')
-    lines += ['', '## PHP partialy', ''] + [f'- [{p}](../../{p})' for p in partials]
-    lines += ['', '## PHP renderery', ''] + [f"- [{r['source']}](../../{r['source']}): " + ', '.join('`' + m + '`' for m in r['methods']) for r in renderers]
-    lines += ['', '## Všechny PHP šablony', ''] + [f'- [{p}](../../{p})' for p in templates]
-    lines += ['', '## CSS mimo hlavní importní graf', ''] + [f"- [{s['source']}](../../{s['source']}): " + ', '.join('`' + c + '`' for c in s['classes']) for s in standalone]
-    lines += ['', '## Vlastnictví a načítání CSS v pořadí kaskády', '', '| Soubor | Manifest | Trasy |', '| --- | --- | --- |']
+    lines += ['', '## PHP partials', ''] + [f'- [{p}](../../{p})' for p in partials]
+    lines += ['', '## PHP renderers', ''] + [f"- [{r['source']}](../../{r['source']}): " + ', '.join('`' + m + '`' for m in r['methods']) for r in renderers]
+    lines += ['', '## All PHP templates', ''] + [f'- [{p}](../../{p})' for p in templates]
+    lines += ['', '## CSS outside the main import graph', ''] + [f"- [{s['source']}](../../{s['source']}): " + ', '.join('`' + c + '`' for c in s['classes']) for s in standalone]
+    lines += ['', '## CSS ownership and loading in cascade order', '', '| File | Manifest | Routes |', '| --- | --- | --- |']
     for path in imports:
         for owner in ownership.get(rel(path), []):
             lines.append(f"| [{rel(path)}](../../{rel(path)}) | [{owner['manifest']}](../../{owner['manifest']}) | {', '.join(owner['routes'])} |")
-    lines += ['', '## CSS třídy', '', 'Všechny třídy ze stylů deklarovaných manifesty vlastníků. Počet souborů není počet duplicit; zahrnuje stavy a breakpointy.', '', '| Třída | Soubory |', '| --- | --- |']
+    lines += ['', '## CSS classes', '', 'All classes from stylesheets declared by owner manifests. The file count is not a duplicate count; it includes states and breakpoints.', '', '| Class | Files |', '| --- | --- |']
     for name, rows in sorted(classes.items()):
         files = sorted({r['source'] for r in rows})
         lines.append(f"| `{name}` | " + ', '.join(f'[{p}](../../{p})' for p in files) + ' |')

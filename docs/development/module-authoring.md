@@ -1,126 +1,143 @@
-# Jak vytvořit modul TinyCat
+# How to build a TinyCat module
 
-V tomto repozitáři vytvářej zdroje do `modules/<Name>/` (například
-`modules/Social/`). Příklady `App/Modules/<Name>/` níže označují instalační a
-runtime podobu modulu. `php tools/modules/prepare.php` ji připraví jako
-ignorovanou vývojovou kopii pro stávající nástroje; upravuj zdroje v `modules/`.
-Builder přijímá přímo `--module=modules/<Name>`. Instalační ZIP a runtime se
-nadále řídí cestami `App/Modules/<Name>/`, včetně assetových cest manifestů.
+In this repository, create sources under `modules/<Name>/` (for example,
+`modules/Social/`). The `App/Modules/<Name>/` examples below show the installed
+runtime layout. `php tools/modules/prepare.php` prepares an ignored development
+copy for existing tools; edit the sources in `modules/`. The builder accepts
+`--module=modules/<Name>` directly. Installation ZIPs and runtime paths still
+use `App/Modules/<Name>/`, including asset paths in manifests.
 
-Vstupní manuál pro autora funkčního modulu. Začni hranicí jeho odpovědnosti,
-pak manifestem, registrací a stránkou. Další schopnosti přidávej podle potřeby.
-Závazná pravidla shrnuje [kontrakt modulu](../contracts/module-contract.md).
-Podrobnosti doplňují [architektura](core-and-modules.md),
-[transport](modules.md) a [instalace a aktivace](../operations/module-deployment.md).
-Audity a otevřené plány nejsou referencí aktuálního API.
+This guide is for authors of functional modules. Start by deciding what your
+module owns, then define the manifest, registration, and a page. Add other
+capabilities as needed. The [module contract](../contracts/module-contract.md)
+summarizes the binding rules. Use the same [PHP style](php-style.md) as core
+and the Social reference module. See also the
+[architecture](core-and-modules.md), [HTTP transport](modules.md), and
+[installation and activation](../operations/module-deployment.md) guides.
+Audits and open plans do not describe the current API.
 
-Debug automaticky zajišťuje core podle konfigurace instalace. Modul neregistruje
-vlastní handlery ani lokální debug přepínač. Nečekané výjimky nech projít na
-společnou hranici; pokud po výjimce pokračuješ fallbackem, ohlas ji přes
-`TinyCat\Core\Runtime\Failure::report($error)`. Očekávaná odmítnutí používají
-společnou validaci nebo explicitní veřejnou HTTP chybu podle
-[kontraktu chyb](../contracts/error-handling.md).
+Core handles debugging according to the installation configuration. A
+module does not register its own handlers or a local debug switch. Let
+unexpected exceptions reach the shared error boundary. If you handle an
+exception and continue with a fallback, report it through
+`TinyCat\Core\Runtime\Failure::report($error)`. For expected rejections,
+use shared validation or an explicit public HTTP error according to the
+[error contract](../contracts/error-handling.md).
 
-## Co poskytuje core a co vlastní modul
+## What core provides and what a module owns
 
-Společné chování a veřejné vstupy určuje [kontrakt core pro API, UI a validace](../contracts/core-application-contract.md).
+The [core API, UI, and validation contract](../contracts/core-application-contract.md)
+defines shared behavior and public entry points.
 
-Limity a povolené hodnoty pole deklaruj jednou v pravidlech vlastníka. Pro metadata
-editoru použij `Validator::constraints($rules)` a pro server stejná pravidla;
-výchozí hodnoty a přípravu vstupu vlastní modul. Připravený vstup validuj také
-při ukládání mimo HTTP. Komponenty čerpají z `constraints`, nikoli z další kopie
-čísel. Znakové limity mapuj na `data-max-length`/`data-min-length`, UTF-8 bajty
-na `data-max-bytes`; společné formuláře zajišťují kontrolu a zachování konceptu.
-Editor v asset manifestu deklaruje `uses: ["ui.form-constraints"]`.
+Declare field limits and allowed values once in the owner's rules. Use
+`Validator::constraints($rules)` for editor metadata and the same rules on
+the server. The module owns defaults and input preparation. Validate
+prepared input even when saving outside HTTP. Components read
+`constraints` rather than a duplicate set of values. Map character limits
+to `data-max-length` and `data-min-length` and UTF-8 byte limits to
+`data-max-bytes`; shared forms handle checks and preserve drafts. Declare
+`uses: ["ui.form-constraints"]` in the editor's asset manifest.
 
-Pro přechody mezi celými stránkami použij
+For full-page transitions, use
 `TinyCat.navigation.registerPage({ accepts, target, load, apply })`.
-Ve svém klientském vstupu importuj `App/Core/Ui/assets/runtime/page-navigation.js`.
-`load(url, signal)` načte vlastní data přes společný API klient a vrátí i
-kanonické `url`; `apply(target, data)` vykreslí obsah. Historii, scroll,
-rušení čtení a guard konceptů řeší core. Běžné seznamy dál používají společnou
-navigaci seznamů. Podrobnosti jsou v kontraktu core uvedeném výše.
+Import `App/Core/Ui/assets/runtime/page-navigation.js` in your client entry
+point. `load(url, signal)` fetches your data through the shared API client
+and also returns the canonical `url`. `apply(target, data)` renders the
+content. Core handles history, scroll, cancellation of reads, and draft
+guards. Ordinary lists still use shared list navigation. The core contract
+linked above has more details.
 
-Formulář připoj ke společnému AJAX submitu; vlastní callback aktualizuje doménové
-výsledky. Potvrzení náhledu nebo jinou podmínku připoj přes
-`TinyCat.forms.setSubmitGuard(form, callback)`, nikoli dalším submit listenerem.
-Veřejnou stránku s AJAX resource registruj přes `Router::page()` a klientovi
-předej `Router::pageDefinitions()`; neduplikuj seznam cest v PHP a JavaScriptu.
-Core je povinný framework. Modul vlastní konkrétní funkci od registrace přes
-data a pravidla až po UI. Vypnutí odstraní runtime příspěvky, zachová data.
+Use the shared AJAX submission mechanism for forms; update domain results
+through your callback. Set preview confirmation or another condition with
+`TinyCat.forms.setSubmitGuard(form, callback)`, not another submit listener.
+For public pages with an AJAX resource, register through `Router::page()`
+and provide `Router::pageDefinitions()` to the client. Do not duplicate the
+route list in PHP and JavaScript. Core is the mandatory framework. A module
+owns a feature from registration through data, rules, and UI. Disabling it
+removes runtime contributions and preserves data.
 
-| Potřeba | Core poskytuje | Modul dodá |
+| Need | Core provides | The module supplies |
 | --- | --- | --- |
-| Účty | Identity, přihlášení, správu a oprávnění | Doménové vazby a pravidla. |
-| Doménová data | DB, transakce, parsery textu/odkazů a soubory | Vlastní entity, tabulky, FK, pravidla a repository. |
-| Diskuse a reakce | Obecné formuláře, dialogy a komponenty | Vlastní editor, renderer, revize, tabulky, autorizovaný cíl, transakce a události. |
-| Importy | FeedParser pro RSS, Atom a JSON Feed | Vlastní importní průchod, zdroje, historie a publikace. |
-| Úlohy | Tasks, zámky, historii a rozhraní | ScheduledTask a pracovní callback. |
-| Nastavení | Settings a společný editor | Vlastní klíče, sekce, validaci a překlady. |
-| Oznámení a pošta | Notifications a Mail | Událost, příjemce, odkazy a vlastní šablony. |
-| Hledání a sitemap | Discovery a skládání zdrojů | SQL, viditelnost a kanonické URL. |
-| Prezentace | Rám, komponenty, AJAX, formuláře a dialogy | Stránky, pole, data a akce vlastní funkce. |
+| Accounts | Identity, sign-in, administration, and permissions | Domain relationships and rules. |
+| Domain data | Database access, transactions, text/link parsers, and file mechanisms | Its own entities, tables, foreign keys, rules, and repositories. |
+| Discussion and reactions | Generic forms, dialogs, and components | Its own editor, renderer, revisions, tables, authorized target, transactions, and events. |
+| Imports | FeedParser for RSS, Atom, and JSON Feed | Its own import workflow, sources, history, and publication. |
+| Tasks | Tasks, locks, history, and interfaces | ScheduledTask and a work callback. |
+| Settings | Settings and the shared editor | Its own keys, sections, validation, and translations. |
+| Notifications and mail | Notifications and Mail | Events, recipients, links, and its own templates. |
+| Search and sitemap | Discovery and source composition | SQL, visibility, and canonical URLs. |
+| Presentation | The shell, components, AJAX, forms, and dialogs | Pages, fields, data, and actions for its feature. |
 
-Modul nemusí používat všechny schopnosti. Veřejná stránka funguje bez Socialu.
-Nevytvářej druhý HTTP klient, DB vrstvu, scheduler, překladač nebo modalový systém.
-Závislost na jiném funkčním modulu musí být výslovná a skutečně potřebná.
+A module need not use every capability. A public page works without Social.
+Do not create a second HTTP client, database layer, scheduler, translator,
+or modal system. Dependencies on other functional modules must be explicit
+and necessary.
 
-Pro ASCII segment URL použij `TinyCat\Core\Text\Text::slug($text)`.
-Převod používá ICU, případně iconv, a podporuje vlastní oddělovač.
-Stabilní identitu, skládání URL a pravidla přesměrování vlastní modul.
-Uložené identifikátory se při změnách konzumentů nepřepočítávají.
+For an ASCII URL segment, use `TinyCat\Core\Text\Text::slug($text)`.
+Conversion uses ICU, with iconv as a fallback, and supports a custom
+separator. The module owns stable identity, URL construction, and redirect
+rules. Do not recalculate stored identifiers when consumers change.
 
-## Udržování migrační historie
+<a id="udržování-migrační-historie"></a>
 
-Vlastník drží jedno aktuální samostatné fresh schéma a pouze delty od svého
-nejstaršího podporovaného schématu. `ModuleSchema::migrations` zůstává jediným
-zdrojem ID, pořadí a checksumů pro runtime i podepsaný descriptor. Krátké historie
-zapisuj přehledně po záznamech; další metadata loader není potřeba.
+## Maintaining migration history
 
-Při nové změně přidej nový souvislý `SchemaMigration` s novým ID a executable
-souborem a vytvoř odpovídající nové fresh schéma s aktuální verzí. Publikované
-PHP soubory včetně fresh baseline ani jejich checksumy neupravuj. Nová baseline
-nesmí vyžadovat historickou deltu; případné společné DDL zahrň do nového zdroje.
-Starou baseline potřebnou pro regresi přesuň beze změny bajtů do
-[`tests/fixtures/migrations`](../../tests/fixtures/migrations/README.md), aktualizuj
-volající i explicitní kopírování do disposable source roots.
+Each owner maintains one standalone current fresh schema and only the
+deltas from its oldest supported schema. `ModuleSchema::migrations` remains
+the single source of IDs, ordering, and checksums for both runtime and the
+signed descriptor. Write short histories as readable lists of entries
+without a separate metadata loader.
 
-Při posunu podporovaného checkpointu pravidelně archivuj dokončený souvislý
-prefix: zachovej ID, sequence a původní LF checksum, nastav pouze `file: null`.
-`minimumVersion` se odvozuje z prefixu každého vlastníka; verze core ani existence
-tabulek nenahrazuje dokončené schéma externího či vypnutého modulu. Ověř fresh,
-upgrade z checkpointu, odmítnutí starší/neúplné/poškozené historie a snapshot
-rollback. Journal se nemaže ani nepřepisuje. Archivace vyžaduje již vydaný
-checkpoint-aware updater; aktuální distribuční format 4 a module format 2 jej
-podporují.
+For a new change, add the next contiguous `SchemaMigration` with a new ID
+and executable file, and create the corresponding fresh schema at the
+current version. Do not change published PHP files, including fresh
+baselines, or their checksums. The new baseline must not depend on a
+historical delta. Include any shared DDL in the new source. If an old
+baseline is needed for a regression, move it without changing its bytes to
+[`tests/fixtures/migrations`](../../tests/fixtures/migrations/README.md).
+Update callers and explicit copies into disposable source roots.
 
-Produktový builder i `PackageRegistry::capture` používají
-`Distribution::migrationSources` nad týmž katalogem vlastníků. Z deklarované
-`resources.migrations` složky distribuují pouze executable/fresh zdroje
-odkazované descriptorem. Neodkazované historické PHP do balíčku nepatří.
-Závislosti spustitelného schématu musí být samostatné runtime služby mimo tuto
-resource složku, nebo součást jeho samostatného zdroje. Při release doplň skutečně
-odstraněné runtime cesty do nové deletion položky; staré položky neměň.
+When advancing the supported checkpoint, regularly archive the completed
+contiguous prefix. Keep the ID, sequence, and original LF checksum; set only
+`file: null`. Each owner's prefix determines `minimumVersion`. The core
+version and presence of tables cannot replace proof of a completed schema
+for an external or disabled module. Verify fresh install, upgrade from the
+checkpoint, rejection of older, incomplete, or damaged history, and
+snapshot rollback. Do not delete or rewrite the journal. Archiving requires
+an already published, checkpoint-aware updater. Current distribution format
+4 and module format 2 support it.
 
-## 1. Adresář a manifest
+The product builder and `PackageRegistry::capture` use
+`Distribution::migrationSources` with the same owner catalog. They include
+only the executable and fresh sources referenced by the descriptor from the
+declared `resources.migrations` directory. Do not package unreferenced
+historical PHP. An executable schema's dependencies must be standalone
+runtime services outside that resource directory or part of the schema's
+self-contained source. At release, add runtime paths actually removed to
+a new deletion entry; do not change older entries.
 
-Začni `php tools/modules/module.php create Notes`. Vytvoří pouze manifest
-a `src/Module.php`, bez aktivace a bez prázdných složek. ID `example.notes`
-nahraď vlastním stabilním ID. `php tools/modules/module.php check Notes` nad
-kanonickými zdroji připraví ignorovanou runtime kopii a ověří metadata,
-providery, registry, routy a vazby assetů;
-nespouští inicializaci, datové callbacky ani migrace. Načítá důvěryhodné PHP
-deklarace modulu. Přípravu vývojové runtime kopie dál provádí `prepare.php`.
+## 1. Directory and manifest
 
-Následující `Notes` je minimální informační modul bez databáze. Je to ukázka,
-nikoli předinstalovaný modul. ID, namespace, URL a komponenty mají vlastní prefix.
+Start with `php tools/modules/module.php create Notes`. It creates only the
+manifest and `src/Module.php`, without activating the module or creating
+empty directories. Replace `example.notes` with your own stable ID.
+`php tools/modules/module.php check Notes` uses the canonical sources to
+prepare the ignored runtime copy and verify metadata, providers, registries,
+routes, and asset relationships. It does not initialize modules, call data
+callbacks, or run migrations. It loads the module's trusted PHP declarations.
+`prepare.php` still prepares the development runtime copy.
 
-Provider rout musí v manifestu deklarovat stabilní `httpNamespace` (v příkladu
-`notes`). Není odvozený z poslední části ID ani PHP namespace. Použij
-`/admin/notes/...` a `/api/notes/...`; cizí nebo rezervované prefixy se odmítnou.
-Před aktivací inventář ověří také kolizi s neaktivními zdroji. Podrobný
-[HTTP kontrakt vlastníka](../contracts/module-contract.md#http-namespace-vlastníka)
-popisuje úzké kompatibilní výjimky.
+The following `Notes` example is a minimal information module without a
+database, not a preinstalled module. Its ID, namespace, URLs, and components
+have their own prefixes.
+
+A route provider must declare a stable `httpNamespace` in the manifest
+(`notes` in the example). It is not derived from the last segment of the ID
+or the PHP namespace. Use `/admin/notes/...` and `/api/notes/...`; other
+owners' prefixes and reserved prefixes are rejected. The inventory also
+checks for collisions with inactive sources before activation. See the
+[owner HTTP contract](../contracts/module-contract.md#owner-http-namespace)
+for the narrow compatibility exceptions.
 
 ```text
 App/Modules/Notes/
@@ -131,11 +148,11 @@ App/Modules/Notes/
   assets/components.json
   lang/cs.json
   lang/en.json
-  … další podporované jazyky
+  … other supported languages
 ```
 
-Podle potřeby přidej `templates/`, `migrations/`, `emails/`, JS a CSS.
-Prázdné zdroje nemusíš deklarovat. `module.json`:
+Add `templates/`, `migrations/`, `emails/`, JavaScript, and CSS as needed.
+You do not have to declare empty resource directories. `module.json`:
 
 ```json
 {
@@ -149,18 +166,21 @@ Prázdné zdroje nemusíš deklarovat. `module.json`:
 }
 ```
 
-Cesty `resources` jsou relativní ke kořeni modulu, PHP třídy patří do `src/`.
-Ve formátu 2 nemusíš `resources` uvádět: core vybere existující standardní zdroje
-`lang/`, `emails/`, `templates/`, `migrations/` a tři katalogy v `assets/`:
-`module.json`, `components.json`, `component-extensions.json`. Explicitní mapa
-výchozí výběr nahrazuje; `{}` vybere žádné zdroje. Seznam providerů používá
-jediný vstup `src/Module.php`. Staré manifesty a mapy providerových tříd
-core odmítá; modul nemá druhý kompatibilní registrační zápis.
-Deklaruj pouze skutečně používané frameworkové schopnosti a funkční moduly.
-`tinycat.publishing` již není core schopnost ani nový modul. Celou entitu a její
-vazby definuj ve vlastním schématu; viz [doménová data](domain-storage.md).
+`resources` paths are relative to the module root, and PHP classes live in
+`src/`. With format 2, `resources` may be omitted. Core selects existing
+conventional resources: `lang/`, `emails/`, `templates/`, `migrations/`, and
+three catalogs under `assets/`: `module.json`, `components.json`, and
+`component-extensions.json`. An explicit map replaces that selection; `{}`
+selects no resources. The provider list uses one entry point,
+`src/Module.php`. Core rejects old manifests and provider class maps; a
+module does not need a second compatibility registration.
 
-Do výběru zdrojové pracovní kopie v `App/modules.php` přidej:
+Declare only framework capabilities and functional modules that you actually
+use. `tinycat.publishing` is no longer a core capability or a new module.
+Define the whole entity and its relationships in your own schema; see
+[domain data](domain-storage.md).
+
+Add the manifest to the source checkout's selection in `App/modules.php`:
 
 ```php
 return [
@@ -168,33 +188,37 @@ return [
 ];
 ```
 
-Pokud zachováváš Social, ponech i jeho manifest. Samotný adresář
-modul neaktivuje. Dostupnost určuje manifest ve složce modulu, aktivaci spravuje
-explicitní stav a lifecycle. Vlastní distribuční profil je potřeba jen pro
-samostatnou instalační sestavu, ne pro každý modul.
+If you are keeping Social, keep its manifest in the selection. A directory
+alone does not activate a module. Availability comes from the manifest in its
+directory; explicit activation state and lifecycle control activation. A
+custom distribution profile is needed only for a standalone installation
+build, not every module.
 
-## 2. Registrace stránek a menu
+## 2. Register pages and navigation
 
-Registrace drž pohromadě: manifest deklaruje standardní administrační stránky,
-jejich menu a vazby na assety; existující `src/Module.php` vlastní `register()`
-pro API a ostatní HTML routy, `contributions()` pro další typované příspěvky
-a `initialize()` pro provozní politiky. U většího modulu může API delegovat do
-existujících doménových obsluh; nepřidávej pomocné registrační třídy ani metody,
-které pouze přeposílají volání. Doménové zpracování zůstává u svého vlastníka.
+Keep registration together. The manifest declares standard admin pages, their
+menus, and asset relationships. The existing `src/Module.php` owns
+`register()` for API and other HTML routes, `contributions()` for other
+typed contributions, and `initialize()` for runtime policies. Larger
+modules may delegate API work to existing domain handlers. Do not add
+registration classes or methods that only forward calls. Domain processing
+stays with its owner.
 
-Assety, komponenty a jejich klientské závislosti deklaruj v existujících JSON
-zdrojích odkazovaných manifestem, aby je build mohl číst bez spuštění PHP.
-U administrativních seznamů zapiš `admin` přímo do manifestu modulu. Název,
-ikonu, URL ani menu neopakuj v PHP či asset manifestu. Core vytvoří existující
-lazy `NavigationItem` pouze pro výslovně vybrané stránky. Vlastní informační
-stránky lze dál registrovat přímo, jako v následující ukázce. Pro seznamy
-použij deklaraci níže v části 5; její menu ani routu v PHP neopakuj.
+Declare assets, components, and their client dependencies in the existing
+JSON resources referenced by the manifest so the build can read them
+without executing PHP. For admin lists, put `admin` directly in the module
+manifest. Do not repeat the title, icon, URL, or menu in PHP or in the asset
+manifest. Core creates the existing lazy `NavigationItem` only for
+explicitly selected pages. You can still register custom information pages
+directly, as shown below. For lists, use the definition in section 5 and do
+not repeat its menu or route in PHP.
 
 `src/Module.php`:
 
 ```php
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Notes;
 
 use TinyCat\Core\Modules\{Contributions, Module as ModuleContract, NavigationItem, ProvidesContributions};
@@ -222,17 +246,19 @@ final class Module implements ModuleContract, ProvidesContributions
 }
 ```
 
-Registrace sestavuje definice. Neprovádí SQL, session, DDL, poštu ani provozní
-zápisy. Překlad menu se proto vyhodnotí až v render callbacku. Nižší pořadí
-řadí položku výše, podmenu tvoří pole `children`. Ikona musí existovat jako
-symbol ve společném [`App/Core/Ui/assets/icons.svg`](../../App/Core/Ui/assets/icons.svg).
-Menu nezakládá routu ani nenahrazuje autorizaci její obsluhy.
+Registration assembles definitions. It does not run SQL, start a session,
+run DDL, send mail, or perform runtime writes. Menu translations therefore
+resolve only in the render callback. Lower order values place items higher;
+a submenu is a `children` array. The icon must be a symbol in the shared
+[`App/Core/Ui/assets/icons.svg`](../../App/Core/Ui/assets/icons.svg). A menu
+does not create a route or replace authorization in the route handler.
 
 `src/Pages.php`:
 
 ```php
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Notes;
 
 use TinyCat\Core\Identity\Access;
@@ -264,28 +290,33 @@ final class Pages
 }
 ```
 
-Core sestaví dokument, metadata, jazyky a rám. Veřejná ukázka má vlastní nadpis;
-v administraci jej poskytuje horní lišta. Složitější stránka může použít vlastní
-PHP šablonu přes `View::render()` a výsledek předat stejnému `Page::render()`.
-Šablona pouze vykresluje připravená data, obsluha autorizuje a provádí dotazy.
+Core assembles the document, metadata, languages, and shell. The public
+example has a heading of its own; in administration the top bar provides it.
+A more complex page can render its own PHP template through `View::render()`
+and pass the result to the same `Page::render()`. The template only renders
+prepared data; the handler authorizes the request and runs queries.
 
-Homepage a dashboard se nabízejí přes `Contributions.homepages` a `dashboards`
-pomocí `EntryPage`; obsluhu `/` a `/admin` vybírá core podle nastavení.
-Core Identity nabízí také `tinycat.accounts.login`: hostovi vykreslí přihlášení
-přímo na `/`, přihlášeného pošle na bezpečný cíl vlastníka účtu. Pokud cílem
-zůstává `/`, zobrazí přehled účtu bez dalšího přesměrování. Tato volba má
-nejnižší prioritu, takže automatický výběr dál preferuje funkční modul.
-`EntryPage` může přes `navigation: false` nabídnout homepage bez přidání
-další položky do veřejné navigace. Vlastní přihlašovací cíle nesměřuj na
-`/login`, `/register` ani externí URL; Identity takový cíl nahradí bezpečnou
-homepage. Platné explicitní `next` má nadále přednost.
-Vlastní routa modulu zůstává samostatná. Jazykové prefixy veřejných URL deklaruj
-přes `LocalizedRoute`, včetně povolených query parametrů. Veřejné rozložení
-vybírá core z [témat](themes.md); funkční modul žádné téma neregistruje.
+Offer homepages and dashboards through `Contributions.homepages` and
+`dashboards` using `EntryPage`. Core selects the handlers for `/` and
+`/admin` according to settings. Core Identity also offers
+`tinycat.accounts.login`: it renders sign-in at `/` for guests and sends
+authenticated users to a safe destination from the account owner. If the
+destination remains `/`, it shows the account overview without another
+redirect. The option has the lowest priority, so automatic selection still
+prefers a functional module. `EntryPage` can offer a homepage with
+`navigation: false` without adding another public navigation entry. Do not
+use `/login`, `/register`, or an external URL as a custom sign-in
+destination; Identity substitutes a safe homepage. A valid explicit `next`
+still takes precedence.
 
-## 3. Komponenty, assety a překlady
+The module's own route remains separate. Declare language prefixes for its
+public URLs through `LocalizedRoute`, including allowed query parameters.
+Core selects the public layout from [themes](themes.md); functional modules
+do not register themes.
 
-`assets/components.json` definuje stejné UI pro PHP i JavaScript:
+## 3. Components, assets, and translations
+
+`assets/components.json` defines the same UI for PHP and JavaScript:
 
 ```json
 {
@@ -300,12 +331,13 @@ vybírá core z [témat](themes.md); funkční modul žádné téma neregistruje
 }
 ```
 
-Server volá `Components::render('notes/intro', $data)`, klient
-`TinyCat.components.render('notes/intro', data)`. Hodnoty jsou bezpečně
-vykreslené jako text. Pro stejný seznam či editor nevytvářej druhé ruční HTML
-v JavaScriptu. Společné prvky vybírej z `ui/*`; `publishing/*` patří Socialu.
+The server calls `Components::render('notes/intro', $data)`; the client calls
+`TinyCat.components.render('notes/intro', data)`. Values are rendered safely
+as text. Do not hand-build a second HTML implementation for the same list or
+editor in JavaScript. Use `ui/*` for common elements; `publishing/*` belongs
+to Social.
 
-`assets/module.json` určí doručení zdrojů:
+`assets/module.json` defines asset delivery:
 
 ```json
 [
@@ -319,14 +351,14 @@ v JavaScriptu. Společné prvky vybírej z `ui/*`; `publishing/*` patří Social
 ]
 ```
 
-JS a CSS cesty zde jsou relativní ke kořeni repozitáře, například
-`App/Modules/Notes/assets/index.js`. `routes` vybírá konkrétní URL prefix
-nebo skupinu `public` či `admin`. Přes `uses` vybírej pojmenované schopnosti
-deklarované jejich vlastníky. `publishing.*` vlastní Social a samostatný modul
-na ně nesmí spoléhat bez explicitní závislosti na Socialu; nejde o služby core.
-Nekopíruj seznamy interních souborů těchto schopností.
+JavaScript and CSS paths here are relative to the repository root, for
+example `App/Modules/Notes/assets/index.js`. `routes` selects a specific URL
+prefix or the `public` or `admin` group. Use `uses` to select named
+capabilities declared by their owners. Social owns `publishing.*`; a separate
+module must not rely on it without an explicit Social dependency. These are
+not core services. Do not copy their internal file lists.
 
-Ukázka `lang/cs.json`:
+Example `lang/cs.json`:
 
 ```json
 {
@@ -337,90 +369,101 @@ Ukázka `lang/cs.json`:
 }
 ```
 
-Stejné klíče doplň ve všech 12 podporovaných jazycích, včetně shody parametrů
-a plurálů. Klíče volané JavaScriptem deklaruj v `translations` příslušného scope;
-komponentové překlady mají deklarativní závislosti. Tato ukázka předává serverem
-přeložené texty a vlastní JS nepotřebuje. Generované katalogy ani `assets/build/`
-neupravuj ručně. Podrobnosti: [překlady](../contracts/translations.md).
+Add the same keys to all 12 supported languages, with matching parameters
+and plurals. Declare keys called by JavaScript in the appropriate scope's
+`translations`. Component translations have declarative dependencies.
+This example passes translated text from the server and needs no custom
+JavaScript. Do not edit generated catalogs or `assets/build/` by hand. See
+the [translation contract](../contracts/translations.md) for details.
 
-## 4. Data, migrace a API
+## 4. Data, migrations, and API
 
-Modul bez vlastních tabulek nepotřebuje schema provider. Pro vlastní data
-implementuj `ProvidesSchemas`, deklaruj provider `schema` v manifestu a z metody
-`schemas()` vrať mapu stabilní ID streamu => `ModuleSchema`: aktuální verzi,
-vlastněné tabulky, fresh instalaci a úplnou
-posloupnost `SchemaMigration` od verze 1. Soubory patří do vlastního
-`migrations/`, deklarovaného v `resources`. [Testovací Notes](../../tests/fixtures/modules/notes/src/Module.php)
-ověřuje lifecycle modulu; není vzorem úplného CRUD editoru.
+A module without tables does not need a schema provider. If you own data,
+implement `ProvidesSchemas`, declare the `schema` provider in the manifest,
+and return a map from stable stream ID to `ModuleSchema` in `schemas()`.
+Specify the current version, owned tables, fresh installation, and complete
+`SchemaMigration` sequence from version 1. Put files in the module's own
+`migrations/` directory, declared in `resources`. The
+[Notes test fixture](../../tests/fixtures/modules/notes/src/Module.php)
+verifies module lifecycle; it is not a full CRUD editor example.
 
-Čerstvé schéma má jediný způsob provedení. Přímá `ModuleSchemas::install` i
-podepsaný deployment přes `ModuleSchemas::synchronize` spustí samostatnou
-executable `baseline`, je-li deklarována, jinak postupně všechny migrační soubory.
-Instalační callback se nedeklaruje a hotová instalace DDL neopakuje. Podepsaný
-deployment nepotřebuje načíst nový provider. Archivovaný prefix lze zapisovat
-jako uspořádanou mapu `ID => checksum`; ve výsledném descriptoru zůstává původní
-číselná verze i `file: null`. Archivovaný prefix vyžaduje executable baseline;
-neřetěz ji s historickými datovými převody. Publikované migrace neměň.
+A fresh schema has one execution path. Direct `ModuleSchemas::install` and
+signed deployment through `ModuleSchemas::synchronize` both run the
+standalone executable `baseline` if declared, otherwise they run all
+migration files in order. Do not declare an installation callback; a
+completed installation does not repeat DDL. Signed deployment does not
+need to load the new provider. An archived prefix can be an ordered
+`ID => checksum` map; the resulting descriptor retains the original numeric
+version and `file: null`. An archived prefix requires an executable
+baseline. Do not chain it to historical data conversions or modify
+published migrations.
 
-Používej vlastní prefix, například `notes_entries`. Modul vlastní celý záznam
-a jeho vztahy; neodkazuje na univerzální `content` ani nerozlišuje cizí entity
-přes `kind`. Komentáře a přílohy podle potřeby odkazují skutečným FK na vlastní
-entitu. Tabulky core nepřihlašuj jako vlastnictví modulu.
+Use your own prefix, for example `notes_entries`. The module owns the
+complete record and its relationships. It does not reference universal
+`content` or distinguish other owners' entities through `kind`. Where
+needed, comments and attachments use real foreign keys to the module's own
+entity. Do not claim ownership of core tables.
 
-Publikované migrační soubory, ID a checksumy jsou neměnné. Změna znamená novou
-migraci a aktualizaci současného instalačního schématu; fresh a upgrade musí
-dosáhnout stejného stavu. Jediný kontrakt `ProvidesSchemas` zachovává i více
-historických streamů. `ModuleSchema::tables` je jediný zdroj vlastnictví tabulek;
-bezdatový provider žádný prázdný seznam neimplementuje. `gateRoutes` určuje
-automatickou readiness JSON rout a má výchozí hodnotu `true`. Deklarace patří
-přímo do registračního vstupu vlastníka; přeposílací třídy pro jednotlivé streamy
-nejsou potřeba. Na MySQL má účet `INT UNSIGNED`;
-vazby na účet musí mít odpovídající typ. Vlastní entity a jejich vztahy
-zapisuj atomicky. Média a metadata připrav před transakcí, staré soubory
-maž po commitu.
+Published migration files, IDs, and checksums are immutable. Changes require
+a new migration and an updated current installation schema. Fresh installs
+and upgrades must reach the same state. The single `ProvidesSchemas`
+contract also preserves multiple historical streams. `ModuleSchema::tables`
+is the sole source of table ownership; a provider without data does not
+implement an empty list. `gateRoutes` controls automatic readiness checks for
+JSON routes and defaults to `true`. Declare it directly at the owner's
+registration entry point; no forwarding class is needed for each stream.
+MySQL accounts use `INT UNSIGNED`; account references must use a matching
+type. Write your own entities and their relationships atomically. Prepare
+media and metadata before the transaction and delete old files after
+commit.
 
-Povinný framework se vždy inicializuje před funkčními manifesty. `coreApi`
-deklaruje jeho kontrakt, aktuálně verzi `2`; starší API se odmítá před načtením PHP.
-`requires` potřebuje uvádět funkční modulové závislosti,
-nikoli aktivaci povinných služeb core.
+The mandatory framework always initializes before functional manifests.
+`coreApi` declares the module's PHP contract version, currently `3`;
+older API versions are rejected before PHP loads. Use `requires` for
+functional module dependencies, not to activate mandatory core services.
 
-API registruj přes předaný `TinyCat\Http\Api`. Databázové API
-obal kontrolou připravenosti schématu přes `whenReady`. Server ověřuje oprávnění
-při každém čtení i zápisu; zápisy respektují CSRF a společnou JSON obálku.
-Resources vracejí data, oprávnění a omezení, nikoli HTML, komponentové definice
-nebo překladové identifikátory. Viz [HTTP API](../reference/api.md).
+Register the API through the supplied `TinyCat\Http\Api`. Wrap
+database-backed API handlers in a schema-readiness check through
+`whenReady`. The server checks authorization on every read and write.
+Writes honor CSRF and the shared JSON envelope. Resources return data,
+permissions, and constraints, not HTML, component definitions, or translation
+IDs. See the [HTTP API](../reference/api.md).
 
-## 5. Administrativní seznamy a modaly
+## 5. Admin lists and modals
 
-Navazuj na [administrační kontrakt](../contracts/admin-ui-conventions.md).
-Selekci a pravidla
-vlastní modul, společné chování poskytuje core:
+Follow the [administration contract](../contracts/admin-ui-conventions.md).
+The module owns data selection and rules; core provides shared behavior:
 
-- PHP a AJAX vykreslují stejnou komponentu seznamu.
-- Rám tvoří `Core\Ui\Admin\Views::listCard`, `ui/list-toolbar`, tabulka a `ui/pagination`.
-- Hledání, filtry, řazení a stránkování sdílejí URL stav a `TinyCat.lists`.
-- Nový záznam i editace načtou autorizovaný JSON resource až při otevření.
-- Klientský `modal(url, response, id)` sestaví formulář přes `TinyCat.ui`
-  a společnou dialogovou factory; hydratace nevytváří skryté editory.
-- Obnova seznamu zachová koncept. Historii, fokus, validaci a zavírání řídí
-  core; filtry používají společné popovery.
+- PHP and AJAX render the same list component.
+- `Core\Ui\Admin\Views::listCard`, `ui/list-toolbar`, the table, and
+  `ui/pagination` make up the shell.
+- Search, filters, sorting, and pagination share URL state and `TinyCat.lists`.
+- Creation and editing load an authorized JSON resource only when opened.
+- The client's `modal(url, response, id)` builds the form through `TinyCat.ui`
+  and the shared dialog factory. Hydration does not create hidden editors.
+- Refreshing the list preserves drafts. Core manages history, focus,
+  validation, and closing; filters use shared popovers.
 
-Závazné podrobnosti: [administrace](../contracts/admin-ui-conventions.md),
-[modaly](../contracts/modal-contract.md), [popovery](../contracts/popover-contract.md)
-a [výběr dat](../contracts/query-selection-standard.md).
+See the binding contracts for
+[administration](../contracts/admin-ui-conventions.md),
+[modals](../contracts/modal-contract.md),
+[popovers](../contracts/popover-contract.md), and
+[data selection](../contracts/query-selection-standard.md).
 
-Pro běžný CRUD není nutný Social controller. Modul v manifestu deklaruje
-`admin` definici s `path`, `endpoint`, `api`, `target`, `component`, `filter`,
-`filterId`, `title` a `icon`. Její `editor` může obsahovat `creation` (URL
-creation resource), `management` (URL s jedním `{id}`), `fields` (vlastní
-komponenta polí), `title`, případně `method` a `submit`. Core `admin-resources`
-načte resource při otevření, sestaví společný formulář, pro vytvoření použije
-POST na `api` a pro úpravu `method` na `api/{id}`; `item.id` v resource
-rozlišuje editaci. Vlastník dodá autorizované endpointy, validaci, data seznamu,
-komponenty a jejich assetové a překladové závislosti. Mazání a doménově zvláštní
-chování vyžaduje vlastní autorizovaný endpoint a odpovídající deklarovanou akci.
+Basic CRUD does not require a Social controller. In its manifest, the
+module declares an `admin` definition with `path`, `endpoint`, `api`,
+`target`, `component`, `filter`, `filterId`, `title`, and `icon`. Its
+`editor` may include `creation` (the creation resource URL), `management`
+(a URL with one `{id}`), `fields` (the owner's field component), `title`,
+and optionally `method` and `submit`. Core's `admin-resources` loads the
+resource when the editor opens and assembles the shared form. It submits
+creation with POST to `api` and edits with `method` to `api/{id}`; `item.id`
+in the resource identifies edits. The owner supplies authorized endpoints,
+validation, list data, components, and their asset and translation
+dependencies. Deletion or other domain-specific behavior needs an authorized
+endpoint and corresponding declared action.
 
-Například fragment manifestu modulu s `httpNamespace: "notes"`:
+Example fragment for a module with `httpNamespace: "notes"`:
 
 ```json
 {
@@ -441,181 +484,202 @@ Například fragment manifestu modulu s `httpNamespace: "notes"`:
 }
 ```
 
-`Records::listing()` je vlastní callback vracející data seznamu. Core přidá
-GET `/admin/notes/records`, před načtením dat vyžaduje administrátora a zavolá
-společný `Definitions::page()`. Pro zvláštní akce stránky doplň
-vlastní komponentu `actions`, která dostane data seznamu a vykreslí pouze
-spouštěče přes `ui/modal-trigger`. Ikonu standardního vytvářecího tlačítka
-upraví `editor.icon`. `handler` používej až pro skutečně odlišný HTTP tok,
-nikoli pro sestavení tlačítka a společného seznamového rámu.
-Modul registruje API endpointy a dodá seznamový resource i oba editovací
-resources. Pro jejich URL lze dál použít `Definitions::route()`.
-Komponenta
-polí dostane data resource a `dialog_id`. `endpoint` řídí čtení a navigaci
-seznamu, `api` základní URL zápisu; parametr `target` určuje obnovovaný seznam.
+`Records::listing()` is the owner's callback returning list data. Core adds
+GET `/admin/notes/records`, requires an administrator before loading data,
+and calls the shared `Definitions::page()`. For special page actions,
+provide an `actions` component that takes list data and renders only
+triggers through `ui/modal-trigger`. Set `editor.icon` to change the icon of
+the standard create button. Use `handler` only if you really need a
+different HTTP flow, not to assemble a button and the shared list shell.
 
-V existujícím `assets/module.json` pojmenuj odpovídající balík `id: "notes.admin"`.
-S `routes: []` vybere core balík na všech stránkách, které na něj odkazují;
-explicitní `routes` může pokrýt i další stránky. Komponenty a překlady zůstanou
-v tomto balíku, definici `admin` v něm neopakuj. `menu` položky je celočíselné
-pořadí odkazu ve skupině; bez něj stránka zůstává dostupná bez položky menu.
-PHP callbacky ani pořadí menu se neposílají klientovi. Ručně napsaný příspěvek
-`NavigationItem` ani druhou registraci stejné GET routy nepřidávej.
+The module registers API endpoints and supplies the list resource and both
+editor resources. Their URLs can still use `Definitions::route()`. The
+fields component receives the resource data and `dialog_id`. `endpoint`
+controls list reads and navigation; `api` is the write URL base, and
+`target` identifies the list to refresh.
 
-## 6. Další příspěvky a inicializace
+In the existing `assets/module.json`, name the matching bundle
+`id: "notes.admin"`. With `routes: []`, core selects the bundle on all pages
+that reference it. Explicit `routes` can also cover other pages. Keep
+components and translations in that bundle without repeating the `admin`
+definition there. The item-level `menu` is the integer order of the link
+in its group. Without it, the page is available but has no menu entry.
+PHP callbacks and menu ordering are not sent to the client. Do not write a
+second `NavigationItem` contribution or register the same GET route again.
 
-`contributions()` vrací `Contributions`. Přidávej pouze používané části;
-callbacky se při registraci neprovádějí.
+## 6. Other contributions and initialization
 
-| Pole | Kontrakt / význam |
+`contributions()` returns `Contributions`. Add only the entries you use.
+Callbacks do not run during registration.
+
+| Field | Contract and purpose |
 | --- | --- |
-| `navigation` | `NavigationItem`: administrativní menu. |
-| `homepages`, `dashboards` | `EntryPage`: kandidáti pro `/` a `/admin`. |
-| `widgets`, `localizedRoutes` | `DashboardWidget`, `LocalizedRoute`: dashboard a jazyky URL. |
-| `tasks`, `maintenance` | `ScheduledTask`, `MaintenanceTask`: úlohy a údržba. |
-| `componentLookups` | `ComponentLookup`: lazy prezentační metadata pro sdílené komponenty. |
-| `settings`, `configOverrides` | `SettingsSection` a provozní nastavení vlastníka; prezentace editoru se odvozuje ze stejné deklarace (viz níže). |
-| `notificationTypes` | `NotificationType`: typy oznámení, hydratace a odkazy. |
-| `search`, `sitemaps`, `embeds` | `SearchSource`, `SitemapSection`, `EmbedSource`: hledání, sitemap a oEmbed. |
-| `health`, `temporaryDirectories` | `HealthProbe`, `TemporaryDirectory`: diagnostika a dočasné soubory. |
+| `navigation` | `NavigationItem`: administration menu. |
+| `homepages`, `dashboards` | `EntryPage`: candidates for `/` and `/admin`. |
+| `widgets`, `localizedRoutes` | `DashboardWidget`, `LocalizedRoute`: dashboard and URL languages. |
+| `tasks`, `maintenance` | `ScheduledTask`, `MaintenanceTask`: tasks and maintenance. |
+| `componentLookups` | `ComponentLookup`: lazy presentation metadata for shared components. |
+| `settings`, `configOverrides` | `SettingsSection` and owner runtime settings; the editor derives its presentation from the same declaration (see below). |
+| `notificationTypes` | `NotificationType`: notification types, hydration, and links. |
+| `search`, `sitemaps`, `embeds` | `SearchSource`, `SitemapSection`, `EmbedSource`: search, sitemap, and oEmbed. |
+| `health`, `temporaryDirectories` | `HealthProbe`, `TemporaryDirectory`: diagnostics and temporary files. |
 
-Úlohy včetně ručního tlačítka a CLI používej přes Core/Tasks, nikoli voláním
-pracovního callbacku mimo runner. Core poskytuje `FeedParser` bez publikačních
-pravidel. Importní průchod a mapování do domény vlastní modul;
-viz [importy Socialu](../operations/feed-imports.md).
-`ScheduledTask` používá ID `[a-z][a-z0-9_.-]{0,39}`; `all` je rezervované
-pro výběr všech úloh. Výchozí parametry jsou celá čísla, další povolené
-parametry jednotlivých transportů deklaruje `modeOptions`. Volitelné
-`batchOption` odkazuje na výchozí parametr, který HTTP trigger přijímá také
-jako `batch`; core nezná doménové názvy parametrů. Normalizace proběhne jednou
-před spuštěním vybraných úloh a stejné hodnoty dostane historie i callback.
-Neplatný konkrétní cíl odmítni; nepřeváděj ho na spuštění celé dávky.
-`healthAge` a `detail` jsou lazy callbacky vlastníka; registrace nečte DB.
-`detail` dostane kanonický resource běhu. Pro společný detail může doplnit
-`details`: seznam položek s `title`, volitelným `status` (`name`, `code`) a
-`rows` (`name`, `value`). Tasks je zobrazí ve společném modalu a tabulce.
-Specifické doménové UI může vlastník připojit přes `componentExtensions`
-sdíleného `scheduler/run-detail`. API nevrací HTML ani názvy komponent.
-Bez aktivního vlastníka zůstane dostupný základní detail.
-Definici úlohy předávej jako `ScheduledTask` v `Contributions::tasks`;
-nepřidávej souběžnou registraci přes pole získané z `definition()`.
-Tasks vlastní registraci, parametry, spouštění, plánování, souběh, zámky,
-historii a společnou administraci. Scheduler je jeho vnitřní mechanismus;
-`ScheduledTask` je zachovaný název kontraktu také pro ručně spustitelnou práci.
-Nová úloha potřebuje definici a handler, nikoli vlastní aplikaci nebo historii.
-Health vlastní sondy, vyhodnocení a upozornění; `site-health` přispívá do Tasks
-stejně jako `cleanup` a modulové importy. `Tasks/Health/Checks::scheduler` sleduje stáří a
-chyby běhů podle lazy `healthAge`, nespouští diagnostiku.
-Nedávné běhy poskytuje `Tasks/History::recent`, s vyřazením zvolených stavů
-před omezením počtu. Administrační adaptéry používají `Tasks/Actions::execute`;
-nové klienty připojuj na `POST /api/scheduler/tasks/{task}/runs`.
-Podrobné návaznosti rozebírá [transport](modules.md).
+Run tasks through Core/Tasks, including manual buttons and the CLI. Do not
+call the work callback outside the runner. Core provides `FeedParser`
+without publication rules. The module owns the import workflow and mapping
+to its domain; see [Social imports](../operations/feed-imports.md).
 
-Pro runtime rozšíření implementuj `InitializesModule`, deklaruj provider
-`services` a v `initialize()` připoj vlastní politiky či callbacky.
-Inicializace nenahrazuje instalaci nebo migrace. Životní cyklus účtu rozšiřuje
-`ProvidesLifecycle`; cleanup musí fungovat i pro nainstalovaného neaktivního
-vlastníka. Jednoduché vazby mohou uklízet databázové kaskády.
+`ScheduledTask` IDs match `[a-z][a-z0-9_.-]{0,39}`; `all` is reserved for
+selecting all tasks. Default parameters are integers, and `modeOptions`
+declares additional allowed parameters for individual transports. The
+optional `batchOption` names a default parameter the HTTP trigger also
+accepts as `batch`. Core does not know domain parameter names. Normalize
+once before running selected tasks and pass the same values to history and
+the callback. Reject an invalid specific target instead of running the
+whole batch.
 
-Souborový orphan cleanup může výslovně deklarovat
+`healthAge` and `details` are lazy owner callbacks. Registration does not
+read the database. `details` receives the canonical run resource. For the
+shared detail view, it can add `details`: a list of entries with `title`,
+optional `status` (`name`, `code`), and `rows` (`name`, `value`). Tasks
+renders them in the shared modal and table. The owner can attach
+domain-specific UI through `componentExtensions` on the shared
+`scheduler/run-detail`. The API returns no HTML or component names. The
+basic detail remains available without an active owner.
+
+Pass task definitions as `ScheduledTask` in `Contributions::tasks`. Do not
+also register the array from `definition()`. Tasks owns registration,
+parameters, execution, scheduling, concurrency, locks, history, and shared
+administration. Scheduler is its internal mechanism. `ScheduledTask`
+remains the contract name for manually runnable work as well. A new task
+needs a definition and a handler, not a separate application or history.
+
+Health owns probes, evaluation, and alerts. `site-health` contributes to
+Tasks just like `cleanup` and module imports. `Tasks/Health/Checks::scheduler`
+monitors run age and errors according to lazy `healthAge`; it does not run
+diagnostics. `Tasks/History::recent` supplies recent runs and excludes
+selected statuses before applying the limit. Administration adapters use
+`Tasks/Actions::execute`. Connect new clients to
+`POST /api/scheduler/tasks/{task}/runs`. See [HTTP transport](modules.md)
+for how these pieces fit together.
+
+For runtime extensions, implement `InitializesModule`, declare the
+`services` provider, and attach your policies or callbacks in
+`initialize()`. Initialization does not replace installation or
+migrations. Extend the account lifecycle through `ProvidesLifecycle`.
+Cleanup must also work for installed but inactive owners. Simple
+relationships can be cleaned up by database cascades.
+
+An orphan-file cleanup can explicitly declare
 `new MaintenanceTask('owner_file_orphans', $cleanup, whenInactive: true)`.
-Výchozí hodnota je `false`; opt-in není zapnutí běžných úloh vypnutého modulu.
-Callback musí být opakovatelný, omezený, chránit čerstvé přípravy a před mazáním
-vyhodnotit reference všech nainstalovaných vlastníků. Podrobnosti určuje
-[kontrakt modulu](../contracts/module-contract.md#zdroje-a-životní-cyklus).
+The default is `false`; opting in does not enable the disabled module's
+normal tasks. The callback must be repeatable, bounded, and protect files
+in recent preparations. Check references from all installed owners before
+deleting. See the [module contract](../contracts/module-contract.md#resources-and-lifecycle)
+for the requirements.
 
-## 7. Ověření a nasazení
+## 7. Verification and deployment
 
-Dokonči ucelenou funkci včetně API, UI, překladů a lifecycle. Během práce
-používej cílené existující runnery podle dotčených konzumentů. Úplný
-`composer preflight` vyžaduje pouze plošný dopad, který nelze pokrýt vymezenou
-sadou; řiď se [rozsahem ověření](../../AGENTS.md#rozsah-ověření-podle-dopadu).
-Nepřidávej kopii úplné integrační sady pro každý modul.
+Complete the feature, including its API, UI, translations, and lifecycle.
+During development, use existing targeted runners based on affected
+consumers. Run the full `composer preflight` only for broad impact that
+targeted checks cannot cover. Follow the
+[verification scope rules](../../AGENTS.md#verification-scope-by-impact).
+Do not duplicate the whole integration suite for every module.
 
-| Oblast | Co ověřit |
+| Area | Verify |
 | --- | --- |
-| Registrace | Závislosti, unikátní ID, čisté registry a konflikty rout. |
-| Data | Fresh, upgrade, rollback, atomické zápisy a odstranění dat. |
-| API | Oprávnění, CSRF, cizí ID a druh, skrytý či budoucí obsah. |
-| UI | PHP/JS paritu, lazy modaly, koncepty, mobil a existující ikony. |
-| Zdroje | Překlady, asset závislosti a per-scope rozpočty. |
-| Kombinace | Modul samostatně, s dalšími moduly a po vypnutí bez ztráty dat. |
+| Registration | Dependencies, unique IDs, side-effect-free registries, and route conflicts. |
+| Data | Fresh installation, upgrade, rollback, atomic writes, and data removal. |
+| API | Permissions, CSRF, other owners' IDs and kinds, and hidden or future content. |
+| UI | PHP/JavaScript parity, lazy modals, drafts, mobile behavior, and existing icons. |
+| Resources | Translations, asset dependencies, and per-scope budgets. |
+| Combinations | The module on its own, with other modules, and after disabling without losing data. |
 
-Příkazy jsou v [AGENTS.md](../../AGENTS.md#ověření) a [testovací sadě](../../tests/README.md).
-Hranice hlídají `tests/quality/module-boundaries.php` a `dependencies.php`,
-metadata a zdroje `module-catalog.php`, `module-resources.php` a `runtime-registries.php`.
-Inventář obnovuj přes `python tools/assets/ui-inventory.py`.
+See [AGENTS.md](../../AGENTS.md#verification) and the
+[test suite](../../tests/README.md) for commands.
+`tests/quality/module-boundaries.php` and `dependencies.php` enforce
+boundaries; `module-catalog.php`, `module-resources.php`, and
+`runtime-registries.php` check metadata and resources. Refresh inventory
+with `python tools/assets/ui-inventory.py`.
 
-Modul může být součástí distribuce, samostatným ZIPem nebo ručně přidanou složkou.
-Zkopírování adresáře jej zpřístupní ve správci jako vypnutý, bez spuštění PHP;
-instalaci schématu a aktivaci provádí až výslovná operace správce modulů.
-CLI a podepsané balíčky popisuje [provozní návod](../operations/module-deployment.md).
-Místní živé ověření používá [Laragon prostředí](local-environment.md);
-destruktivní scénáře patří do izolovaných fixtures.
+A module can ship in a distribution, as a standalone ZIP, or as a manually
+added directory. Copying the directory makes it visible as disabled in the
+module manager without executing PHP. Only an explicit operation in the
+module manager installs its schema and activates it. The
+[operations guide](../operations/module-deployment.md) covers CLI commands
+and signed packages. Use the [Laragon environment](local-environment.md)
+for live local verification; destructive scenarios belong in isolated
+fixtures.
 
-## 8. Samostatný instalační ZIP
+<a id="8-samostatný-instalační-zip"></a>
+
+## 8. Standalone installation ZIP
 
 ```powershell
 php tools/release/build-module.php --module=modules/Notes --version=1.0.0 --output=.work/releases/modules
 ```
 
-Builder ověří manifest, poskytovatele, zdroje a migrace. ZIP obsahuje kořenový
-`package.json`, `module.json` a vlastní soubory modulu. Popis zaznamenává ID,
-verzi balíčku, minimální PHP/core, checksumy všech souborů a neměnnou historii
-migrací. Verze balíčku je nezávislá na verzi core. Výchozí minimum core je
-aktuální verze builderu; `--minimum-core=X.Y.Z` sniž pouze při ověřené
-kompatibilitě se všemi použitými kontrakty.
+The builder verifies the manifest, providers, resources, and migrations.
+The ZIP contains root `package.json`, `module.json`, and the module files.
+The package descriptor records the ID, package version, minimum PHP and core
+versions, checksums of all files, and immutable migration history. Package
+version is independent of core version. The default minimum core version is
+the builder's current version. Lower it with `--minimum-core=X.Y.Z` only
+after verifying compatibility with all contracts the module uses.
 
-Administrátor otevře `/admin/modules`, zvolí **Nahrát modul** a potvrdí přístup
-PHP kódu k aplikaci. Nahrávej jen důvěryhodné balíčky: checksumy ověřují
-integritu, nikoli autora. Maximální ZIP má 32 MiB; PHP a webserver mohou mít
-nižší limit. První nahrání modul pouze zaregistruje jako vypnutý. Teprve
-zapnutí instaluje jeho schéma a připojí runtime příspěvky.
+An administrator opens `/admin/modules`, selects **Upload module**, and
+confirms PHP code access to the application. Upload only trusted packages:
+checksums verify integrity, not authorship. The maximum ZIP size is 32 MiB;
+PHP and the web server may impose lower limits. The first upload only
+registers the module as disabled. Enabling it installs its schema and
+attaches runtime contributions.
 
-CLI ekvivalent, spouštěný z cílové instalace:
+For the equivalent installation and activation commands, see
+[Standalone modules and updates](../operations/module-deployment.md#standalone-modules-and-updates).
 
-```powershell
-php App/Console.php module-install C:/packages/vendor-notes-1.0.0.zip
-php App/Console.php activate vendor.notes
-```
+A newer ZIP with the same ID, directory, and namespace updates the standalone
+module, preserves its activation state and data, and runs new migrations
+for its installed schema. It must not change historical migrations. The
+update uses the same lock, maintenance mode, journal, and recoverable backup
+as the updater. Disabling preserves data; the manager does not offer a
+destructive uninstall. The online catalog uses the same installation and
+recovery mechanisms. See the
+[operations guide](../operations/module-deployment.md#online-module-catalog)
+for the procedure and signature rules.
 
-Novější ZIP se stejným ID, adresářem a namespace aktualizuje samostatný modul,
-zachová jeho aktivaci a data a provede nové migrace již instalovaného schématu.
-Historické migrace nesmí změnit. Aktualizace používá společný zámek, údržbu,
-journal a obnovitelnou zálohu jako updater. Vypnutí zachová data; destruktivní
-odinstalace není součástí správce. Online katalog používá stejnou instalaci
-a obnovu; postup a podpisová pravidla popisuje
-[provozní návod](../operations/module-deployment.md#online-katalog-modulů).
+The local registry `App/module-packages.json` supplements the signed
+distribution. Do not edit it by hand. A core update preserves standalone
+modules and rejects file collisions. A module shipped directly in a
+distribution is updated through the distribution updater, not a standalone
+ZIP. Build standalone core with `build-update.php --assembly=core`;
+`--active=` leaves all available optional modules disabled.
 
-Lokální registr `App/module-packages.json` doplňuje podepsanou distribuci;
-neupravuj ho ručně. Aktualizace core samostatné moduly zachovává a odmítne
-kolizi jejich souborů. Modul dodávaný přímo distribucí se
-aktualizuje distribučním updaterem, nikoli samostatným ZIPem. Pro čisté core
-lze sestavit `build-update.php --assembly=core`; `--active=` ponechá všechny
-dostupné volitelné moduly vypnuté.
+## Shared inventory of available modules
 
-## Společný inventář dostupných modulů
+Full platform builds and development checks read manifests directly from
+`App/Modules/*/module.json`; there is no second central list to edit. A
+standalone module build selects its manifest and transitive dependencies.
+The inventory reads only JSON and does not execute module PHP. It also
+determines availability in the module manager. Discovering a module does
+not activate it. Activation remains explicit in `App/modules.php`, the
+distribution plan, and the installed package registry.
 
-Build celé platformy a vývojové kontroly načítají manifesty přímo z
-`App/Modules/*/module.json`; další centrální seznam se neupravuje. Samostatný
-build modulu vybere jeho manifest a tranzitivní závislosti. Inventář pouze čte
-JSON a nespouští PHP modulů. Stejný inventář určuje dostupnost ve správci;
-samotné nalezení modulu jej neaktivuje. Aktivace zůstává explicitní
-v `App/modules.php`, distribučním plánu a registru instalovaných balíčků.
+## Settings without client registration
 
-## Nastavení bez klientské registrace
+For typical admin lists and editors, use an `admin` declaration; see the
+[administration contract](../contracts/admin-ui-conventions.md#declared-list-and-editor-wiring).
+The owner still implements HTTP handlers, queries, permissions, and
+specialized UI.
 
-Pro běžné administrační seznamy a editory lze podobně využít deklaraci `admin`
-ve vlastním asset manifestu; viz [kontrakt administrace](../contracts/admin-ui-conventions.md#declared-list-and-editor-wiring).
-HTTP obsluhy, dotazy, oprávnění a zvláštní UI dál implementuje vlastník.
-
-Modul přispívá lazy `SettingsSection` přes `Contributions.settings`. Callback vrací
-sekci s `label`, `icon` a `fields`; každé pole obsahuje `key`, `type`,
-`label` a podle potřeby `default`, omezení, `help`, `placeholder` či `span`.
-Překládané `label`, `help` a `placeholder` deklaruj jako `['t' => 'owner.key']`.
-Core je přeloží pro serverové konzumenty a zachová jako překladové výrazy pro
-klientské komponenty. Podporované jsou také doslovné texty. Sekce stejné skupiny
-se slučují; klíč pole má jediného vlastníka.
+The module contributes a lazy `SettingsSection` through
+`Contributions.settings`. Its callback returns a section with `label`,
+`icon`, and `fields`. Each field has `key`, `type`, `label`, and if
+needed, `default`, constraints, `help`, `placeholder`, or `span`. Declare
+translatable `label`, `help`, and `placeholder` values as
+`['t' => 'owner.key']`. Core translates them for server consumers and
+preserves the expressions for client components. Literal text is also
+supported. Sections in the same group merge; each field key has one owner.
 
 Core Settings derives one `ComponentLookup` named `settings.metadata` for section
 labels, field presentation and format examples. Owners are evaluated once per
@@ -623,13 +687,13 @@ lookup operation. PHP and browser components share the result, including inferre
 translation dependencies; values, defaults, options and callbacks stay outside
 this presentation catalog. Forms and dialogs are created only when opened.
 
-`GET /api/settings/editor` nadále vrací autorizovaná data a omezení bez HTML,
-překladových klíčů a komponentových definic. Aktuální hodnoty se načítají až při
-otevření společným resource loaderem. Modul nepotřebuje `settings-presentation.js`
-ani opakování překladových závislostí těchto popisků v asset manifestu; katalogy
-a samotné definice dál vlastní modul. Core nezná jeho název ani klíče nastavení.
-Vypnutý nebo chybějící vlastník nepřispívá sekcí ani prezentačními metadaty.
-
+`GET /api/settings/editor` still returns authorized data and constraints
+without HTML, translation keys, or component definitions. The shared
+resource loader fetches current values only when the editor opens. The
+module does not need `settings-presentation.js` or to repeat translation
+dependencies for these labels in the asset manifest. It still owns the
+catalogs and definitions. Core does not know its name or settings keys. A
+disabled or missing owner contributes no section or presentation metadata.
 
 ### Settings values and private storage
 

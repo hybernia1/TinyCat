@@ -1,14 +1,14 @@
-# Pravidla UI komponent a stylů
+# UI component and style conventions
 
-## Obsah
+## Contents
 
-- [Jeden zdroj struktury](#jeden-zdroj-struktury)
-- [Registrovaná prezentační metadata](#registrovaná-prezentační-metadata)
-- [Vlastnictví CSS](#vlastnictví-css)
-- [Pořadí a varianty](#pořadí-a-varianty)
-- [JavaScript — názvy a odpovědnosti](#javascript--názvy-a-odpovědnosti)
-- [Formulářové helpery](#formulářové-helpery)
-- [Kontroly](#kontroly)
+- [One source of structure](#one-source-of-structure)
+- [Registered presentation metadata](#registered-presentation-metadata)
+- [CSS ownership](#css-ownership)
+- [Order and variants](#order-and-variants)
+- [JavaScript names and responsibilities](#javascript-names-and-responsibilities)
+- [Form helpers](#form-helpers)
+- [Checks](#checks)
 - [UI scale](#ui-scale)
 - [Shared theme surfaces](#shared-theme-surfaces)
 - [Form help](#form-help)
@@ -25,249 +25,245 @@
 - [Account avatar fallback](#account-avatar-fallback)
 - [Component sizes and global scale](#component-sizes-and-global-scale)
 
-Pro všechny modaly je závazný [jednotný kontrakt modalů](modal-contract.md),
-včetně vytváření záznamů, lokálních pomocných dialogů a vymezení filtrů.
-Je vynucovaný také při buildu a společným lifecycle/factory API.
+The [shared modal contract](modal-contract.md) applies to all modals, including
+record creation, local helper dialogs, and the distinction between filters and
+modals. The build and the shared lifecycle/factory API enforce it.
 
-Pro interaktivní ukotvené panely platí [jednotný kontrakt popoverů](popover-contract.md).
-Notifikace, filtry i kontextové akce používají společný controller a povrch.
+The [shared popover contract](popover-contract.md) applies to interactive anchored
+panels. Notifications, filters, and contextual actions share a controller and surface.
 
-Aktuální [rejstřík](../reference/ui-inventory.md) se obnovuje příkazem
-`python tools/assets/ui-inventory.py`. Obsahuje definice, závislosti, PHP šablony,
-UI služby, CSS třídy i manifesty a trasy jednotlivých stylů.
+Regenerate the current [inventory](../reference/ui-inventory.md) with
+`python tools/assets/ui-inventory.py`. It includes definitions, dependencies, PHP
+templates, UI services, CSS classes, manifests, and routes for individual styles.
 
-## Jeden zdroj struktury
+## One source of structure
 
-Zápis katalogů, editorové schéma a hranice mezi handlerem, resource a komponentou
-popisuje [reference komponent](../reference/component-catalog.md). Build odmítá
-neznámé instrukce uzlů, neplatné kombinace a chybné operandy s přesnou cestou
-ke zdroji. Jedna komponenta nevyžaduje jeden soubor.
+The [component reference](../reference/component-catalog.md) describes catalog
+syntax, editor schema, and boundaries between handlers, resources, and components.
+The build rejects unknown node instructions, invalid combinations, and incorrect
+operands and reports the exact source path. A component does not require its own file.
 
-Opakované odkazy na konkrétní obsah mají přístupný název složený z účelu
-a kontextu cíle. Pro akce používat `ui/action-label` a společný kontext
-příspěvku; ten obsahuje také ID, aby odlišil shodné autory a úryvky.
-Samotné „Komentáře“, „Vložit“ nebo číselná hodnota mezi opakovanými odkazy
-nestačí. Veřejný profil a správa účtu jsou odlišné účely.
+Repeated links to specific content have accessible names that combine their
+purpose with the target context. For actions, use `ui/action-label` and the shared
+post context, which also includes an ID to distinguish identical authors and
+excerpts. “Comments,” “Embed,” or a number alone is not enough for repeated links.
+A public profile and account management are distinct purposes.
 
-Viditelný text zůstává součástí přístupného názvu. U číselných odkazů přidat
-účel a kontext přes `.sr-only` vedle skutečného počítadla, nikoli přepsat
-počet statickým `aria-label`. Název se tak aktualizuje i po AJAXové změně.
-Ikonové a obrázkové odkazy mohou používat `aria-label`; datumový odkaz
-zahrnuje viditelné datum i kontext příspěvku. Odkaz na komentáře má stejnou
-kanonickou URL na stránce i v modalu; posun uvnitř modalu řídí společný loader.
+Visible text remains part of the accessible name. For numeric links, add purpose
+and context with `.sr-only` next to the actual count instead of replacing it with
+a static `aria-label`. The name then updates after AJAX changes. Icon and image
+links may use `aria-label`; date links include the visible date and post context.
+The comments link has the same canonical URL on a page and in a modal; the shared
+loader manages scrolling within the modal.
 
-`node tests/frontend/link-labels.cjs` kontroluje PHP i klientské vykreslení,
-shodné úryvky, chybějící kontext, změnu počtu a pravidla axe-core pro názvy
-odkazů. Běží ve WebKitu na mobilní i desktopové šířce ve třech jazycích.
+`node tests/frontend/link-labels.cjs` checks PHP and client rendering, identical
+excerpts, missing context, count changes, and axe-core rules for link names.
+It runs in WebKit at mobile and desktop widths in three languages.
 
-Prázdné seznamy používají `ui/empty-state`. Pro sidebar a našeptávání se
-nastavuje `compact: true`; nevytvářet další vlastní prázdné hlášky.
-Prázdný výsledek, nápověda a selhání požadavku jsou odlišné stavy:
-`ui/empty-state`, `ui/notice` s tónem `info` a `ui/notice` s tónem `danger`.
-`ui/notice` přijímá jednoduchý `label` nebo strukturovaný `title`,
-`description` a `detail`. Zachovat oba způsoby použití: zdraví webu a
-aktualizace používají strukturovanou variantu. Tóny `critical` a `ok`
-jsou ekvivalenty `danger` a `success`.
+Empty lists use `ui/empty-state`. Set `compact: true` for sidebars and
+autocomplete; do not make separate empty-state messages. Empty results, help,
+and request failures are distinct states: `ui/empty-state`, `ui/notice` with
+tone `info`, and `ui/notice` with tone `danger`. `ui/notice` takes a simple
+`label` or structured `title`, `description`, and `detail`. Preserve both uses:
+site health and updates use the structured variant. Tones `critical` and `ok`
+are equivalent to `danger` and `success`.
 
-Zobrazení uloženého avataru používá `ui/avatar`; klikací ovladače mohou použít
-`ui/avatar-content` uvnitř vlastního tlačítka. Tvar určuje společný token
-`--avatar-radius`, včetně profilu a náhledu uploadu; lokální kruhové varianty
-se nepřidávají. Editor uploadu vlastní rozpracovaný obrázek, oba vstupy do
-úpravy avataru používají tentýž resource editor.
+Display stored avatars with `ui/avatar`; clickable controls can use
+`ui/avatar-content` inside a custom button. The shared `--avatar-radius` token
+determines shape, including on profiles and upload previews; do not add local
+circular variants. The upload editor owns the draft image and both avatar editing
+entry points use the same resource editor.
 
-Záhlaví tabulky skládá `ui/table-head` z `columns`: každý sloupec má `label`,
-řaditelný také `order`; běžný může předat `attributes.class`. Všechny buňky
-používají `scope="col"`; bez pořadí se zobrazí obyčejný text místo řadicího odkazu.
-Core vlastní buňky `th`, `aria-sort` a skládání `ui/sort-heading`;
-vlastník dodává pořadí a URL.
-Statické sloupce a vazby zůstávají v katalogu vlastníka, data řazení připravuje
-stávající `sortHeadings()`. Nepřidávej druhou definici sloupců do API ani JS.
-Skrytý vyhledávací a stránkovací stav filtrovacího formuláře vykresluje
-`ui/filter-state` z `q` a `per_page`; atributy formuláře poskytuje
-`ui/filter-attributes`. Konkrétní pole, názvy parametrů a oprávnění vlastní funkce.
+`ui/table-head` builds table headers from `columns`: every column has a
+`label`, sortable columns also have `order`, and regular columns may supply
+`attributes.class`. All header cells use `scope="col"`; without an order, plain
+text replaces the sort link. Core owns the `th` cells, `aria-sort`, and composition
+of `ui/sort-heading`; the owner provides order and URL.
+Static columns and bindings stay in the owner's catalog. The existing
+`sortHeadings()` prepares sorting data. Do not duplicate column definitions in
+the API or JS. `ui/filter-state` renders hidden search and paging state for filter
+forms from `q` and `per_page`; `ui/filter-attributes` supplies form attributes.
+The feature owns specific fields, parameter names, and permissions.
 
-Řádky s avatarem používají `.identity-row` a `.identity-copy` ze společného
-`identity-rows.css`. Varianta `identity-row-compact` odvozuje avatar z
-`--control-height-compact` (2.25rem), běžná z `--identity-symbol-size`
-podle řádků identity; `identity-copy-truncate` slouží pro jednořádkové náhledy.
-`identity-row-inset` odstraňuje vnitřní odsazení při vložení do většího řádku.
-Hover, typografii a rozložení neurčuje znovu každý modul.
+Avatar rows use `.identity-row` and `.identity-copy` from shared
+`identity-rows.css`. The `identity-row-compact` variant sizes the avatar from
+`--control-height-compact` (2.25rem), and the regular variant uses
+`--identity-symbol-size` according to the identity rows. `identity-copy-truncate`
+serves single-line previews. `identity-row-inset` removes padding when nested in a
+larger row. Modules do not define hover, typography, and layout independently.
 
-Položky jednoduchých nabídek používají `ui/menu-item`: `label`, volitelnou
-`icon` a `attributes` s třídou `context-menu-action`. Panel má třídy
-`popover-panel menu-panel`; core určuje jeho vnitřní odsazení a jednotný vzhled položek.
-`href` volí odkaz,
-jinak jde o tlačítko s explicitním `type`. Stejný core styl obsluhuje akce
-i filtrovací odkazy; `aria-current="page"` označuje výběr a `is-danger`
-destruktivní akci. Vlastník dodává URL, oprávnění a akční atributy,
-společný popover zajišťuje rám a ovládání.
+Simple menu items use `ui/menu-item`: `label`, optional `icon`, and `attributes`
+with the `context-menu-action` class. The panel uses `popover-panel menu-panel`;
+core controls padding and consistent item appearance. `href` selects a link;
+otherwise the item is a button with an explicit `type`. Actions and filter links
+share the same core style; `aria-current="page"` marks selection and `is-danger`
+marks destructive actions. Owners supply URLs, permissions, and action attributes;
+the shared popover provides the frame and interaction.
 
-Přepínače voleb používají core komponentu `ui/switcher` a capability `ui.switcher`.
-Vlastník předává `label`, `role`, volitelnou `class` a `items` s `label`,
-volitelnou `icon` a `attributes`. Položka s `href` je odkaz, jinak tlačítko
-s explicitním `type="button"`. Navigace používá `aria-current="page"`,
-tlačítka `aria-pressed`. Doménové URL, akce a ukládání zůstávají vlastníkovi.
-Povrch nemá vnější padding; rozměry voleb používají společné control tokeny.
+Option switchers use the core component `ui/switcher` and capability `ui.switcher`.
+The owner supplies `label`, `role`, an optional `class`, and `items` with `label`,
+optional `icon`, and `attributes`. An item with `href` is a link; otherwise it is
+a button with explicit `type="button"`. Navigation uses `aria-current="page"`;
+buttons use `aria-pressed`. Domain URLs, actions, and persistence stay with the
+owner. The surface has no outer padding; item dimensions use shared control tokens.
 
-Ovladače načítání další stránky používají `ui/load-more` a `load-more.css`.
-Modul dodává atributy pro svůj loader a přeložené popisky. Rám obsahuje
-tlačítko i stav načítání; po vyčerpání stránek se odstraní celý rám.
-Informační upozornění používají `alert-info` a společnou stavovou dekoraci.
-Cookie lišta používá sdílené tokeny zaoblení a stínu.
+Controls for loading the next page use `ui/load-more` and `load-more.css`.
+The module provides attributes for its loader and translated labels. The frame
+contains both the button and loading state; remove the entire frame once there
+are no more pages. Informational notices use `alert-info` and shared status
+decoration. The cookie bar uses shared radius and shadow tokens.
 
-Komponenty sdílené serverem a prohlížečem mají definici v
-`App/Core/Ui/assets/components.json` nebo `App/Modules/<Name>/assets/components.json`.
-PHP i JS vykreslují stejný katalog. Specifický obsah se skládá z těchto
-komponent; nepřidává se druhá nezávislá implementace stejné struktury.
+Components shared by the server and browser are defined in
+`App/Core/Ui/assets/components.json` or `App/Modules/<Name>/assets/components.json`.
+PHP and JS render the same catalog. Compose specific content from these components
+rather than independently reimplementing the same structure.
 
-`tools/quality/ui-contracts.php` se spouští při každém buildu assetů. Odmítne opakovaný
-JSON klíč včetně vnořených objektů, opakovaný název komponenty mezi katalogy,
-přesnou kopii definice pod jiným názvem a chybějící statický odkaz `component`
-nebo `use`. U shodné struktury použít existující komponentu nebo wrapper,
-který ji skládá s vlastními vstupy. Rekurzivní struktury jako strom komentářů
-jsou přípustné; jejich ukončení závisí na vstupních datech.
+`tools/quality/ui-contracts.php` runs for every asset build. It rejects duplicate
+JSON keys including in nested objects, duplicate component names across catalogs,
+exact copies of definitions under other names, and missing static `component`
+or `use` references. For identical structure, use an existing component or a
+wrapper that composes it with its own inputs. Recursive structures such as
+comment trees are allowed; their termination depends on the input data.
 
-## Registrovaná prezentační metadata
+## Registered presentation metadata
 
-Pojmenovaný `ComponentLookup` v `Contributions.componentLookups` dodává lazy
-mapu z identifikátorů na prezentační pole. Definice komponenty použije
-`catalog` a `field` spolu s `lookup` nebo `options`; společný loader tyto
-odkazy rozvine do běžných `cases` před PHP vykreslením i doručením klientovi.
-Překladové uzly z katalogu tím vstupují také do klientských překladových závislostí.
-Katalog vzniká jen z aktuálně vybraných registrací. Neznámé historické ID
-používá deklarovaný `default`.
+A named `ComponentLookup` in `Contributions.componentLookups` supplies a lazy map
+from identifiers to presentation fields. A component definition uses `catalog`
+and `field` with `lookup` or `options`; the shared loader expands references into
+ordinary `cases` before PHP rendering and client delivery. Translation nodes from
+the catalog thus become client translation dependencies. The catalog is built
+only from currently selected registrations. Unknown historical IDs use the
+declared `default`.
 
-Plánovač odvozuje ikonu, název a plán ze `ScheduledTask.admin`; volitelný
-`cadence` je krátký popis plánu a `optionLabels` vlastní překladové klíče
-parametrů. V core komponentách nesmí být seznam konkrétních modulových úloh
-ani jejich parametrů. Přidání nebo odebrání modulu mění registrace, nikoli
-šablonu plánovače. Sestavení metadat nesmí spouštět SQL, runner, normalizaci,
-health callback ani hydrataci detailu úlohy. Doménové API nadále vrací pouze
-kanonická data bez ikon, komponent a překladových identifikátorů.
+The scheduler derives icon, name, and schedule from `ScheduledTask.admin`.
+Optional `cadence` gives a short schedule description and `optionLabels` owns the
+parameter translation keys. Core components must not list specific module tasks
+or their parameters. Adding or removing a module changes registrations, not the
+scheduler template. Building metadata must not run SQL, the runner, normalization,
+health callbacks, or task-detail hydration. Domain APIs still return only canonical
+data without icons, components, or translation identifiers.
 
-## Vlastnictví CSS
+## CSS ownership
 
-| Vlastník | Obsah |
+| Owner | Content |
 | --- | --- |
-| `App/Core/Ui/assets/styles` | Obecné prvky, layout utility, pole, tlačítka, karty, tabulky, stránkování, modaly, menu, tooltipy a toasty |
-| `App/Modules/Social/assets/status/styles` | Feed, composer, statusy, komentáře a metadata autora |
-| `App/Modules/Social/assets/users/styles` | Veřejné profily a vztahy |
-| `App/Modules/Social/assets/site/styles` | Sociální layout a sidebar |
-| `App/Core/Identity/assets/styles` | Vlastní účet, avatar a uživatelské menu |
-| `App/Core/Notifications/assets/styles` | Stránka notifikací a notifikační menu |
+| `App/Core/Ui/assets/styles` | Generic elements, layout utilities, fields, buttons, cards, tables, pagination, modals, menus, tooltips, and toasts |
+| `App/Modules/Social/assets/status/styles` | Feed, composer, statuses, comments, and author metadata |
+| `App/Modules/Social/assets/users/styles` | Public profiles and relationships |
+| `App/Modules/Social/assets/site/styles` | Social layout and sidebar |
+| `App/Core/Identity/assets/styles` | Own account, avatar, and user menu |
+| `App/Core/Notifications/assets/styles` | Notifications page and menu |
 
-Zbývající moduly vlastní své dosavadní styly stejným způsobem.
-Každý styl deklaruje manifest ve svém adresáři. Kontrola
-`php tests/quality/ui-contracts.php` tuto hranici vynucuje.
+Other modules keep ownership of their existing styles in the same way. Each style
+is declared by a manifest in its directory. `php tests/quality/ui-contracts.php`
+enforces this boundary.
 
-Sdílený `result-list.css` používá instalace, diagnostika i aktualizace;
-proto zůstává v UI. Metadata autora statusu potřebuje veřejný feed i náhled
-v moderaci. Editor účtu a avatar jsou dosažitelné z veřejné části i administrace;
-jejich styly se nesmějí omezit pouze podle adresy veřejného profilu.
+The installer, diagnostics, and updates all use shared `result-list.css`, so it
+stays in UI. Both the public feed and moderation previews need status author
+metadata. The account editor and avatar are accessible from the public site and
+administration; do not scope their styles only to public profile URLs.
 
-Instalační průvodce používá společné `result-list`, `result-item`, `badge`,
-`check-card` a layout utility. Aktuální krok označuje `aria-current="step"`;
-volby jazyků zachovávají nativní radio tlačítka. Instalace nemá vlastní CSS.
+The installer uses shared `result-list`, `result-item`, `badge`, `check-card`,
+and layout utilities. `aria-current="step"` marks the active step; language options
+retain native radio buttons. The installer has no CSS of its own.
 
-Veřejné moduly deklarují cesty, na kterých se používají jejich komponenty.
-Sdílené dialogy účtu a navigace mají vlastní společný rozsah; jejich použití
-není důvodem přibalovat všechny doménové assety do každé veřejné stránky.
+Public modules declare paths that use their components. Shared account and
+navigation dialogs have their own common scope; their use does not warrant bundling
+all domain assets into every public page.
 
-## Pořadí a varianty
+## Order and variants
 
-Manifest vlastníka vybírá soubory i jejich pořadí pro příslušné trasy.
-Společné UI předchází vlastníkům funkcí; další závislosti deklaruje `uses`.
-Centrální CSS index ani paralelní seznam pořadí neexistuje.
-Kořenová `assets/` obsahuje pouze generovaný veřejný výstup buildu.
-Zdrojové obrázky, ikony, CSS a JS zůstávají u vlastníka; společné doručování
-publikuje jen povolené assety s hashem obsahu. Relativní URL v CSS přepisuje
-společný compiler při explicitním sestavení i releasu, aby byl adresář tématu
-přenositelný. HTTP používá pouze nainstalovaný build.
+The owner's manifest selects files and order for the relevant routes. Shared UI
+loads before feature-owner assets; `uses` declares additional dependencies.
+There is no central CSS index or parallel ordering list. Root `assets/` contains
+only generated public build output. Source images, icons, CSS, and JS stay with
+their owners; shared delivery publishes only allowed assets with a content hash.
+The shared compiler rewrites relative CSS URLs in explicit builds and releases
+so theme directories are portable. HTTP uses only the installed build.
 
-Soubory pojmenovávat podle rodiny komponent a případně varianty:
-`fields.css`, `table-identity.css`, `pagination-desktop.css`,
-`modal-workspace-desktop.css`. Číselné prefixy se nepoužívají: pořadí určuje
-importní index, nikoli název souboru. Přípona `-mobile` nebo `-desktop`
-popisuje skutečný breakpoint v souboru. Název nemá kopírovat první selektor,
-pokud soubor obsahuje širší rodinu souvisejících pravidel.
+Name files after component families and, where appropriate, variants:
+`fields.css`, `table-identity.css`, `pagination-desktop.css`, and
+`modal-workspace-desktop.css`. Do not use numeric prefixes: the import index,
+not the filename, determines order. A `-mobile` or `-desktop` suffix describes an
+actual breakpoint in the file. Do not name a file after its first selector
+when it contains a broader group of related rules.
 
-Například `notification-items.css` styluje neprázdný seznam notifikací,
-`notification-badge-mobile.css` mobilní odznak a
-`profile-layout-desktop.css` desktopové rozložení profilu. `status-content.css`
-obsahuje média, reakce a komentáře; `status-editing.css` jejich formuláře,
-editor a historii změn. `home-feed-switch-mobile.css` obsahuje mobilní
-variantu přepínače feedu.
+For example, `notification-items.css` styles a nonempty notification list,
+`notification-badge-mobile.css` the mobile badge, and
+`profile-layout-desktop.css` the desktop profile layout. `status-content.css`
+contains media, reactions, and comments; `status-editing.css` contains their forms,
+editor, and change history. `home-feed-switch-mobile.css` contains the mobile
+feed switcher variant.
 
-Jedna komponenta smí mít více bloků pro základ, stav a breakpoint.
-Oddělené soubory některých variant zachovávají původní polohu v kaskádě.
-Neslučovat je pouze kvůli shodě názvu selektoru. Přesuny musí projít testem
-`node tests/frontend/styles.cjs`, který porovnává obsah a pořadí pravidel.
-Při pouhém přesunu se baseline nemění. Při záměrné změně vzhledu se upraví
-až po kontrole změněných pravidel a ověření jejich vykreslení v prohlížeči.
+A component may have separate blocks for base styles, states, and breakpoints.
+Separate files for some variants preserve their original cascade position.
+Do not merge them just because they share a selector name. File moves must pass
+`node tests/frontend/styles.cjs`, which compares rule content and order. A pure
+move does not change the baseline. For an intentional visual change, adjust it
+only after reviewing affected rules and verifying browser rendering.
 
-Barvy a obecné rozměry definovat pomocí `tokens.css`.
-Mezery sdílejí stupnici `--space-*` v `rem`; číselná část odpovídá násobku
-čtvrtiny `rem` (například `--space-2` je `0.5rem`, `--space-3-5` je `0.875rem`).
-Používají ji core utility, karty i modulové layouty. Ovladače používají existující
-`--control-height*` a `--control-padding-*` podle svého účelu. Specifické šířky,
-výšky a odsazení obsahu zapisovat v `rem` nebo `em`, aby sledovaly `--ui-scale`,
-hustotu i uživatelskou velikost textu. Pevné pixely ponechat pro jemné okraje,
-dekorace a záměrné viewport breakpointy, nikoli pro běžné mezery nebo velikosti UI.
+Define colors and general dimensions through `tokens.css`. Spacing shares the
+`--space-*` scale in `rem`: the numeric part represents a multiple of a quarter
+`rem` (for example, `--space-2` is `0.5rem` and `--space-3-5` is `0.875rem`).
+Core utilities, cards, and module layouts use it. Controls use the existing
+`--control-height*` and `--control-padding-*` tokens for their purpose.
+Use `rem` or `em` for specific widths, heights, and content padding so they track
+`--ui-scale`, density, and user text size. Reserve fixed pixels for fine borders,
+decorations, and deliberate viewport breakpoints, not ordinary spacing or UI sizes.
 
-Rám modalu řídí
-společná komponenta a její pojmenované varianty; modul vlastní jeho obsah.
-Samostatný embed dokument si zachovává svou stávající vizuální variantu
-a samostatný stylesheet. Nenačítá CSS celé aplikace.
+The shared component and its named variants control the modal frame; the module
+owns its content. A standalone embed document keeps its existing visual variant
+and separate stylesheet. It does not load the entire application's CSS.
 
-## JavaScript — názvy a odpovědnosti
+## JavaScript names and responsibilities
 
-JS používá stejné pojmenování podle skutečné odpovědnosti. Umístění rozlišuje
-obecné služby v `App/Core/Ui/assets/runtime/`, sdílené ovládání UI
-v `App/Core/Ui/assets/` a doménové chování v assetech vlastníka. Importy
-a manifesty určují načítání i pořadí inicializace. Cesty společných služeb
-v tabulce jsou relativní k `App/Core/Ui/assets/`.
+JavaScript uses the same convention of naming by actual responsibility. Location
+distinguishes general services in `App/Core/Ui/assets/runtime/`, shared UI behavior
+in `App/Core/Ui/assets/`, and domain behavior in the owner's assets. Imports and
+manifests determine loading and initialization order. Shared service paths in the
+table are relative to `App/Core/Ui/assets/`.
 
-| Soubor / role | Odpovědnost |
+| File / role | Responsibility |
 | --- | --- |
-| `runtime/api-client.js` | JSON transport, CSRF a API odpovědi (`TinyCat.api`) |
-| `runtime/request-lifecycle.js` | Vlastnictví požadavků, rušení a odmítání zastaralých odpovědí |
-| `runtime/component-renderer.js` | Vykreslení deklarativního katalogu do DOM |
-| `component-builders.js` | Skládání polí, tlačítek, záložek a editorových dialogů |
-| `form-requests.js` | Odeslání a navázání formulářových požadavků |
-| `ajax-bindings.js` | Delegované AJAX formuláře a odkazy, autosubmit a předání výsledků modulům |
-| `form-state.js` | Validace, dirty state a ochrana rozepsaných formulářů |
-| `confirm-actions.js` | Potvrzování akcí |
-| `list-navigation.js` | Navigace, filtry a obnova seznamů |
-| `content-updates.js` | Výměna obsahu se správným dispose/hydrate cyklem |
-| `image-uploads.js` | Příprava obrázků pro upload |
-| `avatar-rendering.js` | Vykreslení avatarů a jejich fallbacků |
-| Modulový `controller.js` | Zpracování dat, obnova DOM, dialogy a životní cyklus modulu |
-| `site/views.js` | Samotné skládání DOM sidebaru a rich textu |
-| Modulový `index.js` | Vstupní bod, importy a registrace modulu |
+| `runtime/api-client.js` | JSON transport, CSRF, and API responses (`TinyCat.api`) |
+| `runtime/request-lifecycle.js` | Request ownership, cancellation, and rejection of stale responses |
+| `runtime/component-renderer.js` | Rendering the declarative catalog to DOM |
+| `component-builders.js` | Building fields, buttons, tabs, and editor dialogs |
+| `form-requests.js` | Submitting and binding form requests |
+| `ajax-bindings.js` | Delegated AJAX forms and links, autosubmit, and passing results to modules |
+| `form-state.js` | Validation, dirty state, and draft protection |
+| `confirm-actions.js` | Action confirmation |
+| `list-navigation.js` | Navigation, filters, and list refresh |
+| `content-updates.js` | Content replacement with the proper dispose/hydrate cycle |
+| `image-uploads.js` | Preparing images for upload |
+| `avatar-rendering.js` | Avatar rendering and fallbacks |
+| Module `controller.js` | Data handling, DOM updates, dialogs, and module lifecycle |
+| `site/views.js` | Building sidebar and rich-text DOM only |
+| Module `index.js` | Entry point, imports, and module registration |
 
-Konkrétní dílčí chování pojmenovat konkrétně: `bots/workspace.js`,
-`site/sidebar-data.js`, `site/sticky-sidebars.js`, `site/page-navigation.js`,
+Name specific behaviors precisely: `bots/workspace.js`, `site/sidebar-data.js`,
+`site/sticky-sidebars.js`, `site/page-navigation.js`,
 `Core/Ui/assets/global-search.js`, `Core/Identity/assets/avatar-editor.js`,
-`status/feed-loader.js`, `status/form-context.js` nebo `status/form-actions.js`.
-Core cesty jsou relativní k `App/`, sociální cesty k `modules/Social/assets/`.
-Název `views.js` nepoužívat pro soubor řídící požadavky, polling a změny dat.
+`status/feed-loader.js`, `status/form-context.js`, or `status/form-actions.js`.
+Core paths are relative to `App/`; Social paths to `modules/Social/assets/`.
+Do not name a file `views.js` if it manages requests, polling, or data changes.
 
-Přejmenování souboru samo nemění jméno služby, `TinyCat.*` API, registrace,
-DOM atributy ani endpointy. Veřejně vkládané skripty `embed.js` a
-`embed-frame.js` si zachovávají své cesty. Historické audity a updater seznamy
-odstraněných cest zůstávají záznamem tehdejšího stavu.
+Renaming a file does not itself change service names, `TinyCat.*` APIs,
+registrations, DOM attributes, or endpoints. Public embed scripts `embed.js`
+and `embed-frame.js` retain their paths. Historical audits and updater lists of
+removed paths remain records of their time.
 
-Úplný seznam JS souborů, přímých importů a vstupních bodů je v
-[generovaném rejstříku](../reference/ui-inventory.md).
+The [generated inventory](../reference/ui-inventory.md) lists all JS files,
+direct imports, and entry points.
 
-## Formulářové helpery
+## Form helpers
 
-Helpery v `ui/component-builders.js`, `field(label, name, value, type, attributes)` a
-`select(label, name, value, choices, attributes)` podporují dodatečné HTML
-atributy, například `required`, `disabled`, `aria-describedby` a `data-*`.
-Dodatečné atributy přepisují výchozí hodnoty; `class` se přidává k základní
-třídě `input`, `textarea` nebo `select` a opakované třídy se odstraní.
-Vstupní objekt se nemění. Dosavadní volání bez atributů zůstávají platná.
+The `ui/component-builders.js` helpers `field(label, name, value, type, attributes)`
+and `select(label, name, value, choices, attributes)` support additional HTML
+attributes such as `required`, `disabled`, `aria-describedby`, and `data-*`.
+Additional attributes override defaults; `class` is added to the base `input`,
+`textarea`, or `select` class, with duplicates removed. The input object is not
+mutated. Existing calls without attributes remain valid.
 
 ```js
 U.select("common.status", "status", "active", choices, {
@@ -277,29 +273,28 @@ U.select("common.status", "status", "active", choices, {
 });
 ```
 
-Validace, přepínání chybných záložek a ochrana neuložených změn zůstávají
-ve společných službách. Neimplementovat stejná pravidla znovu v modulu.
+Validation, switching to tabs containing errors, and unsaved change protection
+remain in shared services. Do not reimplement those rules in modules.
 
-## Kontroly
+## Checks
 
-Editory existujících resources načítat přes `data-modal-url` /
-`dialog.openResource` a modulový `modal(url, response, id)`. Formulář ani jeho
-hodnoty nepřidávat předem do shellu, skrytého DOM nebo `<template>`, ani jej
-nevytvářet při hydrataci stránky. Potvrzení a lokální pomocné dialogy používají
-společnou factory; nesestavují si vlastní rám ani historii. Settings dodržují
-resource kontrakt přes `/api/settings/editor`; jejich původní serverová
-renderovací cesta je odstraněná.
+Load existing-resource editors through `data-modal-url` / `dialog.openResource`
+and the module's `modal(url, response, id)`. Do not add a form or its values to
+the shell, hidden DOM, or a `<template>` ahead of time, or create it during page
+hydration. Confirmations and local helper dialogs use the shared factory; they
+do not build their own frame or history. Settings follow the resource contract
+via `/api/settings/editor`; the old server rendering path has been removed.
 
-Settings controller a jeho překlady vybírá manifest pro administraci; veřejné
-stránky a instalace jej nenačítají. Rozpočty ověřuje asset report.
+The administration manifest selects the Settings controller and its translations.
+Public pages and the installer do not load it. The asset report verifies budgets.
 
-- `php tests/quality/ui-contracts.php` — katalogy, závislosti, vlastnictví a výběr CSS.
-- `node tests/frontend/styles.cjs` — parita obsahu a pořadí pravidel.
-- `node tests/frontend/infrastructure.cjs` — společné služby včetně atributů polí.
-- `php tests/frontend/run.php` — frontendová regrese včetně nativních viewport testů.
-- `php tools/assets/asset-report.php --check` — dosažitelnost assetů a rozpočty distribuce.
+- `php tests/quality/ui-contracts.php` — catalogs, dependencies, ownership, and CSS selection.
+- `node tests/frontend/styles.cjs` — parity of rule content and order.
+- `node tests/frontend/infrastructure.cjs` — shared services, including field attributes.
+- `php tests/frontend/run.php` — frontend regression, including native viewport tests.
+- `php tools/assets/asset-report.php --check` — asset reachability and distribution budgets.
 
-Kontrola UI kontraktů je také součástí `php tests/run.php`.
+UI contract checks also run as part of `php tests/run.php`.
 
 ## UI scale
 

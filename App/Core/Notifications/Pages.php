@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
-namespace TinyCat\Core\Notifications;
-use TinyCat\Core\Notifications\Inbox;
 
-use TinyCat\Http\Request;
-use TinyCat\Core\Ui\Page as Layout;
-use TinyCat\Support\Localization;
-use TinyCat\Core\Ui\Components;
+namespace TinyCat\Core\Notifications;
+
 use TinyCat\Core\Identity\Access;
+use TinyCat\Core\Ui\Components;
+use TinyCat\Core\Ui\Page as Layout;
+use TinyCat\Core\Ui\PublicWeb;
+use TinyCat\Support\Localization;
 
 /** HTTP page actions and prepared presentation composition. */
 final class Pages
@@ -18,7 +18,7 @@ final class Pages
         $userId = (int) ($user['id'] ?? 0);
 
         $batch = Inbox::page($userId);
-        $public = \TinyCat\Core\Ui\PublicWeb::enabled();
+        $public = PublicWeb::enabled();
         $state = $public ? Inbox::state($userId) : ['unread' => Inbox::unreadCount($userId)];
         $items = array_map(Resource::item(...), (array) $batch['items']);
 

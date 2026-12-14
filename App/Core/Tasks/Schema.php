@@ -1,20 +1,26 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Tasks;
 
 use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
+use TinyCat\Core\Modules\ProvidesSchemas;
+use TinyCat\Support\Paths;
 
 /** Current execution storage and immutable signed migration history. */
-final class Schema implements \TinyCat\Core\Modules\ProvidesSchemas
+final class Schema implements ProvidesSchemas
 {
     public const OWNER = 'tinycat.support';
 
     /** Provider entry prepared by the bridge; registration switches in its successor. */
-    public static function schemas(): array { return [self::OWNER => self::schema()]; }
+    public static function schemas(): array
+    {
+        return [self::OWNER => self::schema()];
+    }
 
     public static function schema(?string $root = null): ModuleSchema
     {
-        $directory = ($root ?? \TinyCat\Support\Paths::basePath()) . '/App/Core/Tasks/migrations';
+        $directory = ($root ?? Paths::basePath()) . '/App/Core/Tasks/migrations';
         $fresh = $directory . '/fresh-v6.php';
         return new ModuleSchema(6, ['scheduler_runs'], [
             'tinycat.core.tasks.history' => '87d1d10675413587d26c514e05772b16e376135ead8f92ddfb5a0f73b0527515',
@@ -25,5 +31,4 @@ final class Schema implements \TinyCat\Core\Modules\ProvidesSchemas
             'tinycat.core.assets.build' => '1111ce3ac91f13262c572bbbb1cea259695cb29cc7667955036a380c54710fef',
         ], new SchemaMigration(6, 'tinycat.core.tasks.fresh-v6', $fresh));
     }
-
 }

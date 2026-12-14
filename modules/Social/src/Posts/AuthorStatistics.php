@@ -1,13 +1,18 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
+
 use Throwable;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Database\Connection;
+use TinyCat\Support\Dates;
 
 final class AuthorStatistics
 {
-/**
-     * @return array<mixed>
-     */
+    /**
+         * @return array<mixed>
+         */
     public static function author_activity_stats(int $authorId): array
     {
         $empty = [
@@ -26,7 +31,7 @@ final class AuthorStatistics
             // the global likes tables can make MySQL scan every like before it
             // filters by the post or comment owner.
             $receivedLikesJoin = 'STRAIGHT_JOIN';
-            $stats = \TinyCat\Database\Connection::one(
+            $stats = Connection::one(
                 'SELECT
                         (
                             SELECT COUNT(*)
@@ -57,7 +62,7 @@ final class AuthorStatistics
                             FROM social_comments cc INNER JOIN social_posts c ON c.id = cc.content_id
                             WHERE cc.user_id = ?
                         ) AS comments',
-                [$authorId, \TinyCat\Support\Dates::dateDb(), $authorId, $authorId, $authorId, $authorId, $authorId]
+                [$authorId, Dates::dateDb(), $authorId, $authorId, $authorId, $authorId, $authorId]
             ) ?? [];
 
             return [
@@ -66,7 +71,8 @@ final class AuthorStatistics
                 'likes_received' => (int) ($stats['likes_received'] ?? 0),
                 'comments' => (int) ($stats['comments'] ?? 0),
             ];
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return $empty;
         }
     }

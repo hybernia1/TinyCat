@@ -5,72 +5,64 @@ namespace TinyCat\Core\Updates;
 
 use FilesystemIterator;
 use JsonException;
-use PDO;
-use PharData;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
 use Throwable;
-use ZipArchive;
-use \TinyCat\Support\Cache;
+use TinyCat\Core\Installation\Installer;
+use TinyCat\Core\Modules\Deployment;
+use TinyCat\Core\Modules\Distribution;
+use TinyCat\Core\Modules\Lifecycle;
+use TinyCat\Core\Modules\Loader;
+use TinyCat\Core\Modules\ModuleAutoload;
+use TinyCat\Core\Modules\PackageRegistry;
+use TinyCat\Core\Modules\SchemaMigration;
+use TinyCat\Core\Runtime\Debug;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Core\Security\SignedMetadata;
+use TinyCat\Database\Connection;
+use TinyCat\Database\ModuleSchemas;
+use TinyCat\Database\Snapshots;
+use TinyCat\Http\Document;
+use TinyCat\Http\Session;
+use TinyCat\Support\Cache;
+use TinyCat\Support\Config;
+use TinyCat\Support\Paths;
+use TinyCat\Support\Storage;
+use TinyCat\Support\Version;
 
 class Manager extends Package
 {
-    /** @var \Closure(string, mixed): mixed|null */
-    private static ?\Closure $configuration = null;
-    /** @var \Closure(int): void|null */
-    private static ?\Closure $unavailable = null;
-
-    /** @param \Closure(string, mixed): mixed $configuration
-     * @param \Closure(int): void|null $unavailable */
-    public static function configure(\Closure $configuration, ?\Closure $unavailable = null): void
-    {
-        self::$configuration = $configuration; self::$unavailable = $unavailable;
-    }
     private const string DEFAULT_REPOSITORY = 'hybernia1/TinyCat';
     private const string CACHE_KEY = 'updater_latest_release';
     private const int CACHE_TTL = 900;
     private const int MAX_MANIFEST_BYTES = 1048576;
     private const int MAX_PACKAGE_BYTES = 104857600;
     private const int MAX_PACKAGE_FILES = 5000;
-
+    /** @var \Closure(string, mixed): mixed|null */
+    private static ?\Closure $configuration = null;
+    /** @var \Closure(int): void|null */
+    private static ?\Closure $unavailable = null;
 
     private function __construct()
     {
     }
 
-    private static function option(string $key, mixed $default = null): mixed
+    /** @param \Closure(string, mixed): mixed $configuration
+     * @param \Closure(int): void|null $unavailable */
+    public static function configure(\Closure $configuration, ?\Closure $unavailable = null): void
     {
-        return self::$configuration !== null ? (self::$configuration)($key, $default) : \TinyCat\Support\Config::get($key, $default);
-    }
-
-    /** @return resource */
-    private static function operationLock(bool $shared = false)
-    {
-        self::ensureDirectory(self::updateRoot());
-        $lock = fopen(self::updateRoot() . '/update.lock', 'c+');
-        if (!is_resource($lock) || !flock($lock, ($shared ? LOCK_SH : LOCK_EX) | LOCK_NB)) { if (is_resource($lock)) { fclose($lock); } throw new RuntimeException('Another deployment operation is already running.'); }
-        return $lock;
-    }
-
-    private static function assertIdle(): void
-    {
-        $file = self::updateRoot() . '/operation.json';
-        $state = is_file($file) ? self::decodeJson((string) file_get_contents($file), 'deployment operation') : [];
-        if (self::maintenanceActive() || in_array($state['phase'] ?? '', ['applying', 'failed', 'restoring'], true) || self::unfinishedInstallation($state)) { throw new RuntimeException('Restore the interrupted deployment backup before continuing.'); }
-    }
-
-    /** @param array<mixed> $state */
-    private static function unfinishedInstallation(array $state): bool
-    {
-        return ($state['kind'] ?? null) === 'installation' && !in_array($state['phase'] ?? null, ['complete', 'rolled_back', 'aborted'], true);
+        self::$configuration = $configuration;
+        self::$unavailable = $unavailable;
     }
 
     /** Read-only boot admission; it does not acquire or alter deployment state. */
     public static function installationPending(): bool
     {
         $file = self::updateRoot() . '/operation.json';
-        if (!is_file($file)) { return false; }
+        if (!is_file($file)) {
+            return false;
+        }
         return self::unfinishedInstallation(self::decodeJson((string) file_get_contents($file), 'deployment operation'));
     }
 
@@ -78,10 +70,14 @@ class Manager extends Package
     public static function installationRecoveryAllowed(): bool
     {
         $file = self::updateRoot() . '/operation.json';
-        if (!is_file($file)) { return false; }
+        if (!is_file($file)) {
+            return false;
+        }
         $state = self::decodeJson((string) file_get_contents($file), 'deployment operation');
-        if (!self::unfinishedInstallation($state) || !is_string($state['recovery_hash'] ?? null)) { return false; }
-        \TinyCat\Http\Session::start();
+        if (!self::unfinishedInstallation($state) || !is_string($state['recovery_hash'] ?? null)) {
+            return false;
+        }
+        Session::start();
         $token = $_SESSION['tc_install']['recovery_token'] ?? null;
         return is_string($token) && hash_equals($state['recovery_hash'], hash('sha256', $token));
     }
@@ -89,7 +85,9 @@ class Manager extends Package
     /** @return array<string, mixed> */
     public static function installationRecoveryState(): array
     {
-        if (!self::installationRecoveryAllowed()) { throw new RuntimeException('Installation recovery authorization failed.'); }
+        if (!self::installationRecoveryAllowed()) {
+            throw new RuntimeException('Installation recovery authorization failed.');
+        }
         $state = self::decodeJson((string) file_get_contents(self::updateRoot() . '/operation.json'), 'deployment operation');
         return array_intersect_key($state, array_flip(['id', 'phase', 'step', 'backup']));
     }
@@ -103,8 +101,13 @@ class Manager extends Package
     public static function runTask(callable $run): array
     {
         $lock = self::operationLock(true);
-        try { self::assertIdle(); return $run(); }
-        finally { flock($lock, LOCK_UN); fclose($lock); }
+        try {
+            self::assertIdle();
+            return $run();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     /** @param callable(): array<string, mixed> $apply
@@ -114,28 +117,39 @@ class Manager extends Package
      * @return array<string, mixed> */
     public static function runLifecycle(callable $apply, bool $databaseBackup, ?callable $preflight = null, ?array $changes = null, ?array $installation = null, bool $rollbackOnFailure = false): array
     {
-        $lock = self::operationLock(); $started = false; $ownedMaintenance = false; $committed = false;
+        $lock = self::operationLock();
+        $started = false;
+        $ownedMaintenance = false;
+        $committed = false;
         $operation = ['kind' => 'modules'];
         $failedBackup = '';
         $result = [];
         $backup = '';
         try {
             self::assertIdle();
-            if ($preflight !== null) { $preflight(); }
-            if ($changes !== null) { self::preflightManagedTargets($changes); }
+            if ($preflight !== null) {
+                $preflight();
+            }
+            if ($changes !== null) {
+                self::preflightManagedTargets($changes);
+            }
             if ($installation !== null) {
-                if (!in_array($installation['step'], ['tables', 'admin'], true) || preg_match('/^[a-f0-9]{64}$/D', $installation['recovery_hash']) !== 1) { throw new RuntimeException('Invalid installation operation.'); }
+                if (!in_array($installation['step'], ['tables', 'admin'], true) || preg_match('/^[a-f0-9]{64}$/D', $installation['recovery_hash']) !== 1) {
+                    throw new RuntimeException('Invalid installation operation.');
+                }
                 $operation = ['kind' => 'installation', 'id' => bin2hex(random_bytes(16)), 'step' => $installation['step'], 'recovery_hash' => $installation['recovery_hash']];
                 self::writeOperationPhase($operation, 'preparing');
             }
-            self::enableMaintenance(\TinyCat\Support\Version::CURRENT);
+            self::enableMaintenance(Version::CURRENT);
             $ownedMaintenance = true;
-            $backup = self::createBackup($changes ?? ['files' => [], 'delete' => []], \TinyCat\Support\Version::CURRENT, $databaseBackup);
+            $backup = self::createBackup($changes ?? ['files' => [], 'delete' => []], Version::CURRENT, $databaseBackup);
             if ($installation !== null) {
-                \TinyCat\Core\Installation\Installer::snapshotConfiguration($backup);
+                Installer::snapshotConfiguration($backup);
                 self::writeJsonFile($backup . '/installation.json', $operation);
             }
-            if ($databaseBackup) { self::backupDatabase($backup); }
+            if ($databaseBackup) {
+                self::backupDatabase($backup);
+            }
             $operation['backup'] = basename($backup);
             self::writeOperationPhase($operation, 'applying');
             $started = true;
@@ -145,27 +159,33 @@ class Manager extends Package
                 self::deleteLegacyFiles($changes);
             }
             $result = $apply();
-            self::completeOperation($backup, \TinyCat\Support\Version::CURRENT, $committed);
+            self::completeOperation($backup, Version::CURRENT, $committed);
             return $result + ['backup' => basename($backup)];
         } catch (Throwable $error) {
             if (!$committed) {
                 if ($started) {
                     self::writeOperationPhase($operation, 'failed');
-                    if ($rollbackOnFailure) { $failedBackup = basename($backup); }
-                }
-                elseif ($ownedMaintenance) {
+                    if ($rollbackOnFailure) {
+                        $failedBackup = basename($backup);
+                    }
+                } elseif ($ownedMaintenance) {
                     self::disableMaintenance();
-                    if ($installation !== null) { self::writeOperationPhase($operation, 'aborted'); }
+                    if ($installation !== null) {
+                        self::writeOperationPhase($operation, 'aborted');
+                    }
                 }
             }
             if ($committed && $installation !== null) {
-                \TinyCat\Core\Runtime\Failure::report($error);
+                Failure::report($error);
                 return $result + ['backup' => basename($backup), 'cleanup_pending' => true];
             }
             throw $error;
         } finally {
-            flock($lock, LOCK_UN); fclose($lock);
-            if ($failedBackup !== '') { self::rollback($failedBackup); }
+            flock($lock, LOCK_UN);
+            fclose($lock);
+            if ($failedBackup !== '') {
+                self::rollback($failedBackup);
+            }
         }
     }
 
@@ -176,56 +196,17 @@ class Manager extends Package
         $lock = self::operationLock();
         $stage = self::updateRoot() . '/staging/local-' . bin2hex(random_bytes(8));
         try {
-            self::assertIdle(); self::assertCompatibility($manifest); self::assertFreeSpace((int) $manifest['size']);
+            self::assertIdle();
+            self::assertCompatibility($manifest);
+            self::assertFreeSpace((int) $manifest['size']);
             self::verifyFileHash($packagePath, (string) $manifest['sha256']);
             self::extractPackage($packagePath, $stage, $manifest);
             return self::applyStaged($stage, $manifest);
-        } finally { self::removeDirectory($stage); flock($lock, LOCK_UN); fclose($lock); }
-    }
-
-    /** Apply after checking deployment state and compatibility under the operation lock.
-     * @param array<mixed> $manifest
-     * @return array<mixed> */
-    private static function applyStaged(string $stage, array $manifest): array
-    {
-        $plan = $manifest['distribution'] ?? null;
-        if (is_array($plan)) {
-            \TinyCat\Core\Modules\Distribution::verifyArtifact($stage, $plan);
+        } finally {
+            self::removeDirectory($stage);
+            flock($lock, LOCK_UN);
+            fclose($lock);
         }
-        \TinyCat\Core\Modules\PackageRegistry::protect(\TinyCat\Support\Paths::basePath(), array_values(array_filter([...array_keys($manifest['files']), ...$manifest['delete']], is_string(...))));
-        self::preflightManagedTargets($manifest);
-        $pending = self::hasPendingMigrations($manifest, $stage);
-        $changed = false; $committed = false;
-        try {
-            self::enableMaintenance((string) $manifest['version']);
-            $backup = self::createBackup($manifest, (string) $manifest['version'], $pending);
-            if ($pending) { self::backupDatabase($backup); }
-            self::writeJsonFile(self::updateRoot() . '/operation.json', ['phase' => 'applying', 'backup' => basename($backup), 'kind' => 'package']);
-            $changed = true;
-            self::applyFiles($stage, $manifest);
-            $migrations = self::applyMigrations($stage, $manifest);
-            if (is_array($plan)) { \TinyCat\Core\Modules\Lifecycle::applyPackage($plan, $stage, (string) $manifest['version']); }
-            self::deleteLegacyFiles($manifest);
-            self::completeOperation($backup, (string) $manifest['version'], $committed);
-            return ['updated' => true, 'version' => $manifest['version'], 'backup' => self::relativeStoragePath($backup), 'migrations' => $migrations, 'message' => 'TinyCat was updated successfully.'];
-        } catch (Throwable $error) {
-            if (!$committed) {
-                if ($changed) { self::writeJsonFile(self::updateRoot() . '/operation.json', ['phase' => 'failed', 'backup' => basename($backup ?? ''), 'kind' => 'package']); }
-                else { self::disableMaintenance(); }
-            }
-            throw new RuntimeException($committed ? 'Deployment committed; finish cleanup before continuing. ' . $error->getMessage() : ($changed ? 'Deployment stopped after changes. Restore the recorded backup. ' . $error->getMessage() : $error->getMessage()), 0, $error);
-        }
-    }
-
-    private static function completeOperation(string $backup, string $version, bool &$committed): void
-    {
-        self::clearRuntimeCache(); \TinyCat\Core\Runtime\Debug::resetOpcache();
-        self::writeJsonFile($backup . '/completed.json', ['version' => $version, 'completed_at' => date(DATE_ATOM)]);
-        $operation = self::decodeJson((string) file_get_contents(self::updateRoot() . '/operation.json'), 'deployment operation');
-        if (($operation['backup'] ?? null) !== basename($backup)) { throw new RuntimeException('Deployment operation changed before commit.'); }
-        self::writeOperationPhase($operation, 'complete');
-        $committed = true;
-        self::disableMaintenance(); \TinyCat\Support\Cache::forget(self::CACHE_KEY);
     }
 
     /** Retry cleanup only for the latest committed operation, under its deployment lock. */
@@ -234,82 +215,135 @@ class Manager extends Package
         $lock = self::operationLock();
         try {
             $operation = self::decodeJson((string) @file_get_contents(self::updateRoot() . '/operation.json'), 'deployment operation');
-            if (($operation['phase'] ?? null) !== 'complete' || ($operation['backup'] ?? null) !== $id) { throw new RuntimeException('Only the latest committed operation can finish cleanup.'); }
-            self::disableMaintenance(); \TinyCat\Support\Cache::forget(self::CACHE_KEY);
-        } finally { flock($lock, LOCK_UN); fclose($lock); }
-    }
-
-    /** @param array<mixed> $operation */
-    private static function writeOperationPhase(array $operation, string $phase): void
-    {
-        $operation['phase'] = $phase;
-        self::writeJsonFile(self::updateRoot() . '/operation.json', $operation);
+            if (($operation['phase'] ?? null) !== 'complete' || ($operation['backup'] ?? null) !== $id) {
+                throw new RuntimeException('Only the latest committed operation can finish cleanup.');
+            }
+            self::disableMaintenance();
+            Cache::forget(self::CACHE_KEY);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     /** Restore exactly the managed changes, database and activation state recorded by this runtime.
      * @return array<string, mixed> */
     public static function rollback(string $id, ?string $installationToken = null, bool $installationCli = false, ?string $operationId = null): array
     {
-        if ($id !== '' && preg_match('/^[A-Za-z0-9._-]+$/D', $id) !== 1) { throw new RuntimeException('Invalid backup ID.'); }
+        if ($id !== '' && preg_match('/^[A-Za-z0-9._-]+$/D', $id) !== 1) {
+            throw new RuntimeException('Invalid backup ID.');
+        }
         $lock = self::operationLock();
         try {
             $operation = self::decodeJson((string) @file_get_contents(self::updateRoot() . '/operation.json'), 'deployment operation');
             $installing = ($operation['kind'] ?? null) === 'installation';
             if ($installing) {
-                if (!(PHP_SAPI === 'cli' && $installationCli) && ($installationToken === null || $operationId !== ($operation['id'] ?? null) || !hash_equals((string) ($operation['recovery_hash'] ?? ''), hash('sha256', $installationToken)))) { throw new RuntimeException('Installation recovery authorization failed.'); }
+                if (!(PHP_SAPI === 'cli' && $installationCli) && ($installationToken === null || $operationId !== ($operation['id'] ?? null) || !hash_equals((string) ($operation['recovery_hash'] ?? ''), hash('sha256', $installationToken)))) {
+                    throw new RuntimeException('Installation recovery authorization failed.');
+                }
                 if (($operation['phase'] ?? '') === 'preparing') {
-                    self::disableMaintenance(); self::writeOperationPhase($operation, 'aborted');
+                    self::disableMaintenance();
+                    self::writeOperationPhase($operation, 'aborted');
                     return ['restored' => true, 'step' => $operation['step'] ?? 'tables', 'backup' => ''];
                 }
             }
-            if (($operation['backup'] ?? null) !== $id || !in_array($operation['phase'] ?? '', ['applying', 'failed', 'complete', 'restoring', 'rolled_back'], true)) { throw new RuntimeException('Only the latest deployment operation can be restored.'); }
-            if ($operation['phase'] === 'rolled_back') { self::disableMaintenance(); return ['restored' => true, 'backup' => $id, 'step' => $operation['step'] ?? '']; }
-            if ($installing && $operation['phase'] === 'complete') { throw new RuntimeException('The installation committed; finish deployment cleanup instead.'); }
-            $base = realpath(self::updateRoot() . '/backups'); $backup = realpath(self::updateRoot() . '/backups/' . $id);
-            if ($base === false || $backup === false || !\TinyCat\Core\Modules\ModuleAutoload::inside($backup, $base)) { throw new RuntimeException('Unknown deployment backup.'); }
+            if (($operation['backup'] ?? null) !== $id || !in_array($operation['phase'] ?? '', ['applying', 'failed', 'complete', 'restoring', 'rolled_back'], true)) {
+                throw new RuntimeException('Only the latest deployment operation can be restored.');
+            }
+            if ($operation['phase'] === 'rolled_back') {
+                self::disableMaintenance();
+                return ['restored' => true, 'backup' => $id, 'step' => $operation['step'] ?? ''];
+            }
+            if ($installing && $operation['phase'] === 'complete') {
+                throw new RuntimeException('The installation committed; finish deployment cleanup instead.');
+            }
+            $base = realpath(self::updateRoot() . '/backups');
+            $backup = realpath(self::updateRoot() . '/backups/' . $id);
+            if ($base === false || $backup === false || !ModuleAutoload::inside($backup, $base)) {
+                throw new RuntimeException('Unknown deployment backup.');
+            }
             $metadata = self::decodeJson((string) file_get_contents($backup . '/backup.json'), 'backup');
             if ($installing) {
                 $identity = self::decodeJson((string) @file_get_contents($backup . '/installation.json'), 'installation backup');
-                foreach (['id', 'kind', 'step', 'recovery_hash'] as $field) { if (!isset($identity[$field]) || $identity[$field] !== ($operation[$field] ?? null)) { throw new RuntimeException('Installation backup identity mismatch.'); } }
-                \TinyCat\Core\Installation\Installer::validateConfigurationSnapshot($backup);
+                foreach (['id', 'kind', 'step', 'recovery_hash'] as $field) {
+                    if (!isset($identity[$field]) || $identity[$field] !== ($operation[$field] ?? null)) {
+                        throw new RuntimeException('Installation backup identity mismatch.');
+                    }
+                }
+                Installer::validateConfigurationSnapshot($backup);
             }
-            if (($metadata['format'] ?? null) !== 2 || !is_array($metadata['files'] ?? null) || !is_array($metadata['new_files'] ?? null) || !array_key_exists('deployment', $metadata)) { throw new RuntimeException('This backup requires the documented manual restoration procedure.'); }
-            if ($installing && (($metadata['database_backup_required'] ?? null) !== true || array_diff(array_keys($metadata['files']), ['assets/build/manifest.json']) !== [] || array_diff($metadata['new_files'], ['assets/build/manifest.json']) !== [] || $metadata['deployment'] !== null)) { throw new RuntimeException('Invalid fresh installation backup metadata.'); }
+            if (($metadata['format'] ?? null) !== 2 || !is_array($metadata['files'] ?? null) || !is_array($metadata['new_files'] ?? null) || !array_key_exists('deployment', $metadata)) {
+                throw new RuntimeException('This backup requires the documented manual restoration procedure.');
+            }
+            if ($installing && (($metadata['database_backup_required'] ?? null) !== true || array_diff(array_keys($metadata['files']), ['assets/build/manifest.json']) !== [] || array_diff($metadata['new_files'], ['assets/build/manifest.json']) !== [] || $metadata['deployment'] !== null)) {
+                throw new RuntimeException('Invalid fresh installation backup metadata.');
+            }
             foreach ($metadata['files'] as $path => $hash) {
                 $source = self::pathBelow($backup . '/files', (string) $path);
                 self::assertNoManagedSymlink($source, (string) $path);
                 self::verifyFileHash($source, (string) $hash);
-                self::assertNoManagedSymlink(self::pathBelow(\TinyCat\Support\Paths::basePath(), (string) $path), (string) $path);
-                self::assertEntryPointReplaceable(self::pathBelow(\TinyCat\Support\Paths::basePath(), (string) $path), (string) $hash);
+                self::assertNoManagedSymlink(self::pathBelow(Paths::basePath(), (string) $path), (string) $path);
+                self::assertEntryPointReplaceable(self::pathBelow(Paths::basePath(), (string) $path), (string) $hash);
             }
-            foreach ($metadata['new_files'] as $path) { $target = self::pathBelow(\TinyCat\Support\Paths::basePath(), (string) $path); self::assertNoManagedSymlink($target, (string) $path); self::assertEntryPointReplaceable($target, ''); }
+            foreach ($metadata['new_files'] as $path) {
+                $target = self::pathBelow(Paths::basePath(), (string) $path);
+                self::assertNoManagedSymlink($target, (string) $path);
+                self::assertEntryPointReplaceable($target, '');
+            }
             $database = $metadata['database'] ?? [];
-            if (!empty($metadata['database_backup_required']) && (!is_array($database) || $database === [])) { throw new RuntimeException('Required database snapshot is incomplete.'); }
+            if (!empty($metadata['database_backup_required']) && (!is_array($database) || $database === [])) {
+                throw new RuntimeException('Required database snapshot is incomplete.');
+            }
             foreach ($database as $name => $hash) {
-                if (!in_array($name, ['database.sql', 'database.index.jsonl'], true)) { throw new RuntimeException('Invalid database snapshot path.'); }
+                if (!in_array($name, ['database.sql', 'database.index.jsonl'], true)) {
+                    throw new RuntimeException('Invalid database snapshot path.');
+                }
                 self::verifyFileHash($backup . '/' . $name, (string) $hash);
             }
-            if (!empty($metadata['database_backup_required']) && ($metadata['database_identity'] ?? null) !== \TinyCat\Database\Snapshots::identity(\TinyCat\Database\Connection::get())) { throw new RuntimeException('Database configuration no longer points to the snapshot destination.'); }
+            if (!empty($metadata['database_backup_required']) && ($metadata['database_identity'] ?? null) !== Snapshots::identity(Connection::get())) {
+                throw new RuntimeException('Database configuration no longer points to the snapshot destination.');
+            }
             // Keep this updater's cache implementation loaded while restoring older PHP files.
-            class_exists(\TinyCat\Support\Cache::class);
+            class_exists(Cache::class);
             self::enableMaintenance((string) $metadata['from_version']);
             self::writeOperationPhase($operation, 'restoring');
-            if (!empty($metadata['database_backup_required'])) { \TinyCat\Database\Snapshots::restore(\TinyCat\Database\Connection::get(), $backup); }
-            foreach ($metadata['files'] as $path => $hash) {
-                $source = self::pathBelow($backup . '/files', (string) $path); $target = self::pathBelow(\TinyCat\Support\Paths::basePath(), (string) $path);
-                $content = file_get_contents($source);
-                if (!is_string($content) || !\TinyCat\Support\Storage::write($target, $content, 0644)) { throw new RuntimeException('Cannot restore managed file: ' . $path); }
+            if (!empty($metadata['database_backup_required'])) {
+                Snapshots::restore(Connection::get(), $backup);
             }
-            foreach ($metadata['new_files'] as $path) { $target = self::pathBelow(\TinyCat\Support\Paths::basePath(), (string) $path); if (is_file($target) && !unlink($target)) { throw new RuntimeException('Cannot remove a newly introduced managed file.'); } }
-            $stateFile = \TinyCat\Support\Storage::path('deployment.json');
-            if ($metadata['deployment'] === null) { if (is_file($stateFile) && !unlink($stateFile)) { throw new RuntimeException('Cannot restore absent activation state.'); } }
-            elseif (!is_array($metadata['deployment']) || !\TinyCat\Support\Storage::write($stateFile, is_string($metadata['deployment_source'] ?? null) ? $metadata['deployment_source'] : json_encode($metadata['deployment'], JSON_THROW_ON_ERROR) . "\n")) { throw new RuntimeException('Cannot restore activation state.'); }
-            if ($installing) { \TinyCat\Core\Installation\Installer::restoreConfiguration($backup); }
-            self::clearRuntimeCache(); \TinyCat\Core\Runtime\Debug::resetOpcache();
+            foreach ($metadata['files'] as $path => $hash) {
+                $source = self::pathBelow($backup . '/files', (string) $path);
+                $target = self::pathBelow(Paths::basePath(), (string) $path);
+                $content = file_get_contents($source);
+                if (!is_string($content) || !Storage::write($target, $content, 0644)) {
+                    throw new RuntimeException('Cannot restore managed file: ' . $path);
+                }
+            }
+            foreach ($metadata['new_files'] as $path) {
+                $target = self::pathBelow(Paths::basePath(), (string) $path);
+                if (is_file($target) && !unlink($target)) {
+                    throw new RuntimeException('Cannot remove a newly introduced managed file.');
+                }
+            }
+            $stateFile = Storage::path('deployment.json');
+            if ($metadata['deployment'] === null) {
+                if (is_file($stateFile) && !unlink($stateFile)) {
+                    throw new RuntimeException('Cannot restore absent activation state.');
+                }
+            } elseif (!is_array($metadata['deployment']) || !Storage::write($stateFile, is_string($metadata['deployment_source'] ?? null) ? $metadata['deployment_source'] : json_encode($metadata['deployment'], JSON_THROW_ON_ERROR) . "\n")) {
+                throw new RuntimeException('Cannot restore activation state.');
+            }
+            if ($installing) {
+                Installer::restoreConfiguration($backup);
+            }
+            self::clearRuntimeCache();
+            Debug::resetOpcache();
             self::writeOperationPhase($operation, 'rolled_back');
             self::disableMaintenance();
             return ['restored' => true, 'version' => $metadata['from_version'], 'backup' => $id] + ($installing ? ['step' => $operation['step']] : []);
-        } finally { flock($lock, LOCK_UN); fclose($lock); }
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 
     public static function repository(): string
@@ -326,7 +360,7 @@ class Manager extends Package
      */
     public static function cachedRelease(): ?array
     {
-        $release = \TinyCat\Support\Cache::get(self::CACHE_KEY, self::CACHE_TTL);
+        $release = Cache::get(self::CACHE_KEY, self::CACHE_TTL);
 
         return is_array($release) ? $release : null;
     }
@@ -342,23 +376,28 @@ class Manager extends Package
 
         self::requireRuntimeExtensions(false);
 
-        $plan = \TinyCat\Core\Modules\Distribution::read(\TinyCat\Support\Paths::basePath());
-        $product = $plan['product'] ?? array_key_first(\TinyCat\Core\Modules\Distribution::profiles(\TinyCat\Core\Modules\Loader::load(\TinyCat\Support\Paths::basePath())));
-        if (!is_string($product)) { throw new RuntimeException('No distribution profile is configured.'); }
-        $stem = \TinyCat\Core\Modules\Distribution::stem($product, $plan);
+        $plan = Distribution::read(Paths::basePath());
+        $product = $plan['product'] ?? array_key_first(Distribution::profiles(Loader::load(Paths::basePath())));
+        if (!is_string($product)) {
+            throw new RuntimeException('No distribution profile is configured.');
+        }
+        $stem = Distribution::stem($product, $plan);
         [$release, $manifest, $packageUrl] = self::findProductRelease($stem);
 
         $version = (string) $manifest['version'];
-        $compatible = version_compare(\TinyCat\Support\Version::CURRENT, (string) $manifest['minimum_version'], '>=')
+        $compatible = version_compare(Version::CURRENT, (string) $manifest['minimum_version'], '>=')
             && version_compare(PHP_VERSION, (string) $manifest['minimum_php'], '>=');
         if (is_array($manifest['distribution'] ?? null)) {
-            try { \TinyCat\Core\Modules\Deployment::transition(\TinyCat\Support\Paths::basePath(), $manifest['distribution']); }
-            catch (RuntimeException) { $compatible = false; }
+            try {
+                Deployment::transition(Paths::basePath(), $manifest['distribution']);
+            } catch (RuntimeException) {
+                $compatible = false;
+            }
         }
         $result = [
-            'current_version' => \TinyCat\Support\Version::CURRENT,
+            'current_version' => Version::CURRENT,
             'version' => $version,
-            'available' => version_compare($version, \TinyCat\Support\Version::CURRENT, '>'),
+            'available' => version_compare($version, Version::CURRENT, '>'),
             'compatible' => $compatible,
             'published_at' => trim((string) ($release['published_at'] ?? '')),
             'release_url' => self::httpsUrl((string) ($release['html_url'] ?? '')),
@@ -367,7 +406,7 @@ class Manager extends Package
             'package_url' => $packageUrl,
         ];
 
-        \TinyCat\Support\Cache::put(self::CACHE_KEY, $result, self::CACHE_TTL);
+        Cache::put(self::CACHE_KEY, $result, self::CACHE_TTL);
 
         return $result;
     }
@@ -385,7 +424,7 @@ class Manager extends Package
         if (empty($release['available'])) {
             return [
                 'updated' => false,
-                'version' => \TinyCat\Support\Version::CURRENT,
+                'version' => Version::CURRENT,
                 'message' => 'TinyCat is already up to date.',
             ];
         }
@@ -465,7 +504,8 @@ class Manager extends Package
     {
         try {
             return MigrationRegistry::history();
-        } catch (Throwable $failure) { \TinyCat\Core\Runtime\Failure::report($failure);
+        } catch (Throwable $failure) {
+            Failure::report($failure);
             return [];
         }
     }
@@ -501,8 +541,11 @@ class Manager extends Package
         }
 
         header('Retry-After: 300');
-        if (self::$unavailable !== null) { (self::$unavailable)(503); }
-        else { \TinyCat\Http\Document::error('Maintenance in progress.', 503); }
+        if (self::$unavailable !== null) {
+            (self::$unavailable)(503);
+        } else {
+            Document::error('Maintenance in progress.', 503);
+        }
         exit;
     }
 
@@ -513,6 +556,144 @@ class Manager extends Package
         if (is_file($file) && !@unlink($file)) {
             throw new RuntimeException('Unable to disable maintenance mode.');
         }
+    }
+
+    /** The fresh compiler runs under the parent updater's deployment lock. Record
+     * absent build outputs before publishing any, including on an older updater.
+     * @param list<string> $paths */
+    public static function recordPackageBuildOutputs(array $paths): void
+    {
+        $journal = self::updateRoot() . '/operation.json';
+        if ($paths === [] || !is_file($journal)) {
+            return;
+        }
+        $operation = self::decodeJson((string) file_get_contents($journal), 'deployment operation');
+        if (($operation['kind'] ?? null) !== 'package' || ($operation['phase'] ?? null) !== 'applying') {
+            return;
+        }
+
+        $root = realpath(self::updateRoot() . '/backups');
+        $backup = $root === false ? false : realpath($root . '/' . ($operation['backup'] ?? ''));
+        if ($backup === false || dirname($backup) !== $root) {
+            throw new RuntimeException('Invalid package backup directory.');
+        }
+        $file = $backup . '/backup.json';
+        $metadata = self::decodeJson((string) file_get_contents($file), 'backup');
+        if (($metadata['format'] ?? null) !== 2 || !is_array($metadata['files'] ?? null) || !is_array($metadata['new_files'] ?? null)) {
+            throw new RuntimeException('Invalid package backup inventory.');
+        }
+        $known = $metadata['files'] + array_fill_keys($metadata['new_files'], true);
+        $new = [];
+        foreach ($paths as $path) {
+            if (!in_array(dirname(self::managedPath($path)), ['assets/build', 'App/Core/Support/compiled'], true)) {
+                throw new RuntimeException('Unexpected build output directory.');
+            }
+            if (!isset($known[$path]) && !file_exists(Paths::basePath($path))) {
+                $new[] = $path;
+            }
+        }
+        if ($new === []) {
+            return;
+        }
+        array_push($metadata['new_files'], ...$new);
+        self::writeJsonFile($file, $metadata);
+    }
+
+    private static function option(string $key, mixed $default = null): mixed
+    {
+        return self::$configuration !== null ? (self::$configuration)($key, $default) : Config::get($key, $default);
+    }
+
+    /** @return resource */
+    private static function operationLock(bool $shared = false)
+    {
+        self::ensureDirectory(self::updateRoot());
+        $lock = fopen(self::updateRoot() . '/update.lock', 'c+');
+        if (!is_resource($lock) || !flock($lock, ($shared ? LOCK_SH : LOCK_EX) | LOCK_NB)) {
+            if (is_resource($lock)) {
+                fclose($lock);
+            } throw new RuntimeException('Another deployment operation is already running.');
+        }
+        return $lock;
+    }
+
+    private static function assertIdle(): void
+    {
+        $file = self::updateRoot() . '/operation.json';
+        $state = is_file($file) ? self::decodeJson((string) file_get_contents($file), 'deployment operation') : [];
+        if (self::maintenanceActive() || in_array($state['phase'] ?? '', ['applying', 'failed', 'restoring'], true) || self::unfinishedInstallation($state)) {
+            throw new RuntimeException('Restore the interrupted deployment backup before continuing.');
+        }
+    }
+
+    /** @param array<mixed> $state */
+    private static function unfinishedInstallation(array $state): bool
+    {
+        return ($state['kind'] ?? null) === 'installation' && !in_array($state['phase'] ?? null, ['complete', 'rolled_back', 'aborted'], true);
+    }
+
+    /** Apply after checking deployment state and compatibility under the operation lock.
+     * @param array<mixed> $manifest
+     * @return array<mixed> */
+    private static function applyStaged(string $stage, array $manifest): array
+    {
+        $plan = $manifest['distribution'] ?? null;
+        if (is_array($plan)) {
+            Distribution::verifyArtifact($stage, $plan);
+        }
+        PackageRegistry::protect(Paths::basePath(), array_values(array_filter([...array_keys($manifest['files']), ...$manifest['delete']], is_string(...))));
+        self::preflightManagedTargets($manifest);
+        $pending = self::hasPendingMigrations($manifest, $stage);
+        $changed = false;
+        $committed = false;
+        try {
+            self::enableMaintenance((string) $manifest['version']);
+            $backup = self::createBackup($manifest, (string) $manifest['version'], $pending);
+            if ($pending) {
+                self::backupDatabase($backup);
+            }
+            self::writeJsonFile(self::updateRoot() . '/operation.json', ['phase' => 'applying', 'backup' => basename($backup), 'kind' => 'package']);
+            $changed = true;
+            self::applyFiles($stage, $manifest);
+            $migrations = self::applyMigrations($stage, $manifest);
+            if (is_array($plan)) {
+                Lifecycle::applyPackage($plan, $stage, (string) $manifest['version']);
+            }
+            self::deleteLegacyFiles($manifest);
+            self::completeOperation($backup, (string) $manifest['version'], $committed);
+            return ['updated' => true, 'version' => $manifest['version'], 'backup' => self::relativeStoragePath($backup), 'migrations' => $migrations, 'message' => 'TinyCat was updated successfully.'];
+        } catch (Throwable $error) {
+            if (!$committed) {
+                if ($changed) {
+                    self::writeJsonFile(self::updateRoot() . '/operation.json', ['phase' => 'failed', 'backup' => basename($backup ?? ''), 'kind' => 'package']);
+                } else {
+                    self::disableMaintenance();
+                }
+            }
+            throw new RuntimeException($committed ? 'Deployment committed; finish cleanup before continuing. ' . $error->getMessage() : ($changed ? 'Deployment stopped after changes. Restore the recorded backup. ' . $error->getMessage() : $error->getMessage()), 0, $error);
+        }
+    }
+
+    private static function completeOperation(string $backup, string $version, bool &$committed): void
+    {
+        self::clearRuntimeCache();
+        Debug::resetOpcache();
+        self::writeJsonFile($backup . '/completed.json', ['version' => $version, 'completed_at' => date(DATE_ATOM)]);
+        $operation = self::decodeJson((string) file_get_contents(self::updateRoot() . '/operation.json'), 'deployment operation');
+        if (($operation['backup'] ?? null) !== basename($backup)) {
+            throw new RuntimeException('Deployment operation changed before commit.');
+        }
+        self::writeOperationPhase($operation, 'complete');
+        $committed = true;
+        self::disableMaintenance();
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /** @param array<mixed> $operation */
+    private static function writeOperationPhase(array $operation, string $phase): void
+    {
+        $operation['phase'] = $phase;
+        self::writeJsonFile(self::updateRoot() . '/operation.json', $operation);
     }
 
     /**
@@ -527,20 +708,30 @@ class Manager extends Package
         $base = 'https://api.github.com/repos/' . self::repository() . '/releases';
         $latest = self::decodeJson(self::requestText($base . '/latest', self::MAX_MANIFEST_BYTES, 'application/vnd.github+json'), 'GitHub release response');
         $selected = self::productRelease($latest, $stem);
-        if ($selected !== null) { return $selected; }
+        if ($selected !== null) {
+            return $selected;
+        }
 
         // At most 90 releases and three bounded metadata responses. Never
         // follow an untrusted pagination link from a remote response.
         for ($page = 1; $page <= 3; $page++) {
             $url = $base . '?per_page=30&page=' . $page;
             $releases = self::decodeJson(self::requestText($url, self::MAX_MANIFEST_BYTES, 'application/vnd.github+json'), 'GitHub releases response');
-            if (!array_is_list($releases) || count($releases) > 30) { throw new RuntimeException('Invalid GitHub releases response.'); }
-            foreach ($releases as $release) {
-                if (!is_array($release)) { throw new RuntimeException('Invalid GitHub release response.'); }
-                $selected = self::productRelease($release, $stem);
-                if ($selected !== null) { return $selected; }
+            if (!array_is_list($releases) || count($releases) > 30) {
+                throw new RuntimeException('Invalid GitHub releases response.');
             }
-            if (count($releases) < 30) { break; }
+            foreach ($releases as $release) {
+                if (!is_array($release)) {
+                    throw new RuntimeException('Invalid GitHub release response.');
+                }
+                $selected = self::productRelease($release, $stem);
+                if ($selected !== null) {
+                    return $selected;
+                }
+            }
+            if (count($releases) < 30) {
+                break;
+            }
         }
         throw new RuntimeException('No complete signed update for the installed product was found in the recent releases.');
     }
@@ -549,11 +740,15 @@ class Manager extends Package
      * @return array{array<mixed>, array<mixed>, string}|null */
     private static function productRelease(array $release, string $stem): ?array
     {
-        if (!empty($release['draft']) || !empty($release['prerelease'])) { return null; }
+        if (!empty($release['draft']) || !empty($release['prerelease'])) {
+            return null;
+        }
         $assets = self::releaseAssets($release);
         $manifestUrl = $assets[$stem . '-update.json'] ?? '';
         $signatureUrl = $assets[$stem . '-update.sig'] ?? '';
-        if ($manifestUrl === '' || $signatureUrl === '') { return null; }
+        if ($manifestUrl === '' || $signatureUrl === '') {
+            return null;
+        }
 
         $manifestJson = self::requestText($manifestUrl, self::MAX_MANIFEST_BYTES, 'application/octet-stream');
         $signature = self::requestText($signatureUrl, 4096, 'application/octet-stream');
@@ -688,20 +883,38 @@ class Manager extends Package
         $manifest['delete'] = array_values(array_unique($normalizedDelete));
         $manifest['migrations'] = array_values(array_unique($normalizedMigrations));
 
-        if (isset($manifest['kind']) && !in_array($manifest['kind'], ['install', 'update'], true)) { throw new RuntimeException('Invalid artifact kind.'); }
+        if (isset($manifest['kind']) && !in_array($manifest['kind'], ['install', 'update'], true)) {
+            throw new RuntimeException('Invalid artifact kind.');
+        }
         if (array_key_exists('distribution', $manifest)) {
-            if (!isset($manifest['kind'])) { throw new RuntimeException('Product packages must declare their artifact kind.'); }
-            if (!is_array($manifest['distribution'])) { throw new RuntimeException('Invalid signed product descriptor.'); }
-            $plan = \TinyCat\Core\Modules\Distribution::validate($manifest['distribution']);
-            if (!isset($normalizedFiles['App/distribution.json'])) { throw new RuntimeException('A product package must contain its descriptor.'); }
+            if (!isset($manifest['kind'])) {
+                throw new RuntimeException('Product packages must declare their artifact kind.');
+            }
+            if (!is_array($manifest['distribution'])) {
+                throw new RuntimeException('Invalid signed product descriptor.');
+            }
+            $plan = Distribution::validate($manifest['distribution']);
+            if (!isset($normalizedFiles['App/distribution.json'])) {
+                throw new RuntimeException('A product package must contain its descriptor.');
+            }
             // A newer installation may still inspect the last published signed release.
-            if (version_compare($version, \TinyCat\Support\Version::CURRENT, '>') && version_compare($minimumVersion, \TinyCat\Support\Version::MINIMUM_UPDATE, '<')) { throw new RuntimeException('Product packages must require the supported runtime baseline.'); }
-            if ($plan['format'] === 4 && version_compare($minimumVersion, \TinyCat\Core\Modules\SchemaMigration::ARCHIVE_RUNTIME, '<')) { throw new RuntimeException('Archived migration packages require the checkpoint-aware updater.'); }
+            if (version_compare($version, Version::CURRENT, '>') && version_compare($minimumVersion, Version::MINIMUM_UPDATE, '<')) {
+                throw new RuntimeException('Product packages must require the supported runtime baseline.');
+            }
+            if ($plan['format'] === 4 && version_compare($minimumVersion, SchemaMigration::ARCHIVE_RUNTIME, '<')) {
+                throw new RuntimeException('Archived migration packages require the checkpoint-aware updater.');
+            }
             foreach ($plan['schemas'] as $schema) {
-                foreach ($schema['migrations'] as $migration) { if ($migration['file'] !== null && ($normalizedFiles[$migration['file']] ?? '') !== $migration['checksum']) { throw new RuntimeException('Signed module migration is missing or inconsistent.'); } }
+                foreach ($schema['migrations'] as $migration) {
+                    if ($migration['file'] !== null && ($normalizedFiles[$migration['file']] ?? '') !== $migration['checksum']) {
+                        throw new RuntimeException('Signed module migration is missing or inconsistent.');
+                    }
+                }
             }
             $manifest['distribution'] = $plan;
-        } elseif (isset($normalizedFiles['App/distribution.json'])) { throw new RuntimeException('Unsigned product identity is not allowed.'); }
+        } elseif (isset($normalizedFiles['App/distribution.json'])) {
+            throw new RuntimeException('Unsigned product identity is not allowed.');
+        }
 
         return $manifest;
     }
@@ -712,12 +925,15 @@ class Manager extends Package
             throw new RuntimeException('The Sodium extension is required to verify TinyCat updates.');
         }
 
-        $key = trim((string) self::option('updates.public_key', \TinyCat\Core\Security\SignedMetadata::TINYCAT_PUBLIC_KEY));
-        try { $valid = \TinyCat\Core\Security\SignedMetadata::verify($manifest, $signature, $key); }
-        catch (\InvalidArgumentException $error) {
+        $key = trim((string) self::option('updates.public_key', SignedMetadata::TINYCAT_PUBLIC_KEY));
+        try {
+            $valid = SignedMetadata::verify($manifest, $signature, $key);
+        } catch (\InvalidArgumentException $error) {
             throw new RuntimeException($error->getMessage() === 'Invalid signing key.' ? 'The TinyCat update signing key is not configured.' : 'The update manifest signature is invalid.', 0, $error);
         }
-        if (!$valid) { throw new RuntimeException('The update manifest signature could not be verified.'); }
+        if (!$valid) {
+            throw new RuntimeException('The update manifest signature could not be verified.');
+        }
     }
 
     /**
@@ -725,22 +941,27 @@ class Manager extends Package
      */
     private static function assertCompatibility(array $manifest): void
     {
-        if (($manifest['kind'] ?? 'update') !== 'update') { throw new RuntimeException('An installation artifact cannot be applied as an update.'); }
+        if (($manifest['kind'] ?? 'update') !== 'update') {
+            throw new RuntimeException('An installation artifact cannot be applied as an update.');
+        }
         $plan = $manifest['distribution'] ?? null;
-        if (is_array($plan)) { \TinyCat\Core\Modules\Deployment::transition(\TinyCat\Support\Paths::basePath(), $plan); }
-        else {
-            $current = \TinyCat\Core\Modules\Distribution::read(\TinyCat\Support\Paths::basePath());
-            if ($current !== null) { throw new RuntimeException('This product requires a module-aware update package.'); }
+        if (is_array($plan)) {
+            Deployment::transition(Paths::basePath(), $plan);
+        } else {
+            $current = Distribution::read(Paths::basePath());
+            if ($current !== null) {
+                throw new RuntimeException('This product requires a module-aware update package.');
+            }
         }
         $version = (string) ($manifest['version'] ?? '');
         $minimumVersion = (string) ($manifest['minimum_version'] ?? '');
         $minimumPhp = (string) ($manifest['minimum_php'] ?? '');
 
-        if (!version_compare($version, \TinyCat\Support\Version::CURRENT, '>')) {
+        if (!version_compare($version, Version::CURRENT, '>')) {
             throw new RuntimeException('The selected release is not newer than the installed version.');
         }
 
-        if (version_compare(\TinyCat\Support\Version::CURRENT, $minimumVersion, '<')) {
+        if (version_compare(Version::CURRENT, $minimumVersion, '<')) {
             throw new RuntimeException('This release requires TinyCat ' . $minimumVersion . ' or newer.');
         }
 
@@ -823,7 +1044,7 @@ class Manager extends Package
      */
     private static function preflightManagedTargets(array $manifest): void
     {
-        $base = \TinyCat\Support\Paths::basePath();
+        $base = Paths::basePath();
 
         if (!is_dir($base) || !is_writable($base)) {
             throw new RuntimeException('The TinyCat application directory is not writable.');
@@ -853,15 +1074,19 @@ class Manager extends Package
 
     private static function assertEntryPointReplaceable(string $target, string $expectedHash): void
     {
-        if (PHP_OS_FAMILY !== 'Windows') { return; }
+        if (PHP_OS_FAMILY !== 'Windows') {
+            return;
+        }
         $entry = realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
         $resolved = realpath($target);
-        if ($entry !== false && $resolved !== false && strcasecmp($entry, $resolved) === 0 && ($expectedHash === '' || hash_file('sha256', $target) !== $expectedHash)) { throw new RuntimeException('Use the private rescue CLI to replace the running entry point: php App/Console.php rescue.'); }
+        if ($entry !== false && $resolved !== false && strcasecmp($entry, $resolved) === 0 && ($expectedHash === '' || hash_file('sha256', $target) !== $expectedHash)) {
+            throw new RuntimeException('Use the private rescue CLI to replace the running entry point: php App/Console.php rescue.');
+        }
     }
 
     private static function assertNoManagedSymlink(string $target, string $relative): void
     {
-        $base = rtrim(\TinyCat\Support\Paths::basePath(), DIRECTORY_SEPARATOR);
+        $base = rtrim(Paths::basePath(), DIRECTORY_SEPARATOR);
         $current = $base;
 
         foreach (explode(DIRECTORY_SEPARATOR, substr($target, strlen($base) + 1)) as $segment) {
@@ -882,7 +1107,7 @@ class Manager extends Package
      */
     private static function createBackup(array $manifest, string $targetVersion, bool $databaseBackupRequired = false): string
     {
-        $name = \TinyCat\Support\Version::CURRENT . '-to-' . $targetVersion . '-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4));
+        $name = Version::CURRENT . '-to-' . $targetVersion . '-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4));
         $backup = self::updateRoot() . DIRECTORY_SEPARATOR . 'backups' . DIRECTORY_SEPARATOR . $name;
         $filesDirectory = $backup . DIRECTORY_SEPARATOR . 'files';
         self::ensureDirectory($filesDirectory);
@@ -891,11 +1116,12 @@ class Manager extends Package
             (array) ($manifest['delete'] ?? []),
             ['assets/build/manifest.json']
         )));
-        $backedUp = []; $newFiles = [];
+        $backedUp = [];
+        $newFiles = [];
 
         foreach ($paths as $path) {
             $path = self::managedPath((string) $path);
-            $source = self::pathBelow(\TinyCat\Support\Paths::basePath(), $path);
+            $source = self::pathBelow(Paths::basePath(), $path);
 
             if (!is_file($source)) {
                 $newFiles[] = $path;
@@ -930,12 +1156,12 @@ class Manager extends Package
         $metadata = [
             'format' => 2,
             'created_at' => date(DATE_ATOM),
-            'from_version' => \TinyCat\Support\Version::CURRENT,
+            'from_version' => Version::CURRENT,
             'to_version' => $targetVersion,
             'files' => $backedUp,
             'new_files' => $newFiles,
-            'deployment' => \TinyCat\Core\Modules\Deployment::read(\TinyCat\Support\Paths::basePath()),
-            'deployment_source' => is_file(\TinyCat\Support\Storage::path('deployment.json')) ? file_get_contents(\TinyCat\Support\Storage::path('deployment.json')) : null,
+            'deployment' => Deployment::read(Paths::basePath()),
+            'deployment_source' => is_file(Storage::path('deployment.json')) ? file_get_contents(Storage::path('deployment.json')) : null,
             'database_backup_required' => $databaseBackupRequired,
         ];
         self::writeJsonFile($backup . DIRECTORY_SEPARATOR . 'backup.json', $metadata);
@@ -943,47 +1169,18 @@ class Manager extends Package
         return $backup;
     }
 
-    /** The fresh compiler runs under the parent updater's deployment lock. Record
-     * absent build outputs before publishing any, including on an older updater.
-     * @param list<string> $paths */
-    public static function recordPackageBuildOutputs(array $paths): void
-    {
-        $journal = self::updateRoot() . '/operation.json';
-        if ($paths === [] || !is_file($journal)) { return; }
-        $operation = self::decodeJson((string) file_get_contents($journal), 'deployment operation');
-        if (($operation['kind'] ?? null) !== 'package' || ($operation['phase'] ?? null) !== 'applying') { return; }
-
-        $root = realpath(self::updateRoot() . '/backups');
-        $backup = $root === false ? false : realpath($root . '/' . ($operation['backup'] ?? ''));
-        if ($backup === false || dirname($backup) !== $root) { throw new RuntimeException('Invalid package backup directory.'); }
-        $file = $backup . '/backup.json';
-        $metadata = self::decodeJson((string) file_get_contents($file), 'backup');
-        if (($metadata['format'] ?? null) !== 2 || !is_array($metadata['files'] ?? null) || !is_array($metadata['new_files'] ?? null)) {
-            throw new RuntimeException('Invalid package backup inventory.');
-        }
-        $known = $metadata['files'] + array_fill_keys($metadata['new_files'], true);
-        $new = [];
-        foreach ($paths as $path) {
-            if (!in_array(dirname(self::managedPath($path)), ['assets/build', 'App/Core/Support/compiled'], true)) {
-                throw new RuntimeException('Unexpected build output directory.');
-            }
-            if (!isset($known[$path]) && !file_exists(\TinyCat\Support\Paths::basePath($path))) { $new[] = $path; }
-        }
-        if ($new === []) { return; }
-        array_push($metadata['new_files'], ...$new);
-        self::writeJsonFile($file, $metadata);
-    }
-
     private static function backupDatabase(string $backupDirectory): void
     {
-        \TinyCat\Database\Snapshots::write(\TinyCat\Database\Connection::get(), $backupDirectory);
+        Snapshots::write(Connection::get(), $backupDirectory);
         $metadataFile = $backupDirectory . '/backup.json';
         if (is_file($metadataFile)) {
             $metadata = self::decodeJson((string) file_get_contents($metadataFile), 'backup');
-            $metadata['database_identity'] = \TinyCat\Database\Snapshots::identity(\TinyCat\Database\Connection::get());
+            $metadata['database_identity'] = Snapshots::identity(Connection::get());
             $metadata['database'] = [];
             foreach (['database.sql', 'database.index.jsonl'] as $name) {
-                if (is_file($backupDirectory . '/' . $name)) { $metadata['database'][$name] = hash_file('sha256', $backupDirectory . '/' . $name); }
+                if (is_file($backupDirectory . '/' . $name)) {
+                    $metadata['database'][$name] = hash_file('sha256', $backupDirectory . '/' . $name);
+                }
             }
             self::writeJsonFile($metadataFile, $metadata);
         }
@@ -997,8 +1194,10 @@ class Manager extends Package
         foreach (array_keys((array) ($manifest['files'] ?? [])) as $path) {
             $path = self::managedPath((string) $path);
             $source = self::pathBelow($stageDirectory, $path);
-            $target = self::pathBelow(\TinyCat\Support\Paths::basePath(), $path);
-            if (is_file($target) && hash_file('sha256', $target) === ($manifest['files'][$path] ?? '')) { continue; }
+            $target = self::pathBelow(Paths::basePath(), $path);
+            if (is_file($target) && hash_file('sha256', $target) === ($manifest['files'][$path] ?? '')) {
+                continue;
+            }
             self::ensureDirectory(dirname($target));
             $temporary = $target . '.tinycat-update-' . bin2hex(random_bytes(4));
 
@@ -1057,11 +1256,13 @@ class Manager extends Package
     {
         $modulePending = false;
         if (is_array($manifest['distribution'] ?? null)) {
-            if ($stageRoot === null) { throw new RuntimeException('Verified staged module sources are required.'); }
-            $transition = \TinyCat\Core\Modules\Deployment::transition(\TinyCat\Support\Paths::basePath(), $manifest['distribution']);
-            $effective = \TinyCat\Core\Modules\PackageRegistry::extend(\TinyCat\Support\Paths::basePath(), $manifest['distribution']);
-            $schemas = \TinyCat\Core\Modules\Distribution::schemas($effective, $stageRoot, $transition['installed'], \TinyCat\Support\Paths::basePath());
-            $modulePending = \TinyCat\Database\ModuleSchemas::pending(\TinyCat\Database\Connection::get(), $schemas);
+            if ($stageRoot === null) {
+                throw new RuntimeException('Verified staged module sources are required.');
+            }
+            $transition = Deployment::transition(Paths::basePath(), $manifest['distribution']);
+            $effective = PackageRegistry::extend(Paths::basePath(), $manifest['distribution']);
+            $schemas = Distribution::schemas($effective, $stageRoot, $transition['installed'], Paths::basePath());
+            $modulePending = ModuleSchemas::pending(Connection::get(), $schemas);
         }
         $pending = [];
         $files = (array) ($manifest['files'] ?? []);
@@ -1081,7 +1282,7 @@ class Manager extends Package
     {
         foreach ((array) ($manifest['delete'] ?? []) as $path) {
             $path = self::managedPath((string) $path);
-            $target = self::pathBelow(\TinyCat\Support\Paths::basePath(), $path);
+            $target = self::pathBelow(Paths::basePath(), $path);
 
             if (is_file($target) && !@unlink($target)) {
                 throw new RuntimeException('Unable to remove legacy application file: ' . $path);
@@ -1093,7 +1294,7 @@ class Manager extends Package
 
     private static function clearRuntimeCache(): void
     {
-        \TinyCat\Support\Cache::clearComputed();
+        Cache::clearComputed();
     }
 
     private static function enableMaintenance(string $version): void
@@ -1101,7 +1302,7 @@ class Manager extends Package
         self::ensureDirectory(dirname(self::maintenanceFile()));
         self::writeJsonFile(self::maintenanceFile(), [
             'started_at' => date(DATE_ATOM),
-            'from_version' => \TinyCat\Support\Version::CURRENT,
+            'from_version' => Version::CURRENT,
             'to_version' => $version,
         ]);
     }
@@ -1122,12 +1323,12 @@ class Manager extends Package
 
     private static function maintenanceFile(): string
     {
-        return \TinyCat\Support\Storage::path('maintenance.json');
+        return Storage::path('maintenance.json');
     }
 
     private static function updateRoot(): string
     {
-        return \TinyCat\Support\Storage::path('updates');
+        return Storage::path('updates');
     }
 
     private static function managedPath(string $path): string
@@ -1190,7 +1391,7 @@ class Manager extends Package
     private static function writeJsonFile(string $path, array $data): void
     {
         $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        if (!\TinyCat\Support\Storage::write($path, $json . "\n")) {
+        if (!Storage::write($path, $json . "\n")) {
             throw new RuntimeException('Unable to write update state.');
         }
     }
@@ -1222,7 +1423,7 @@ class Manager extends Package
 
     private static function removeEmptyManagedDirectories(string $directory): void
     {
-        $base = rtrim(\TinyCat\Support\Paths::basePath(), DIRECTORY_SEPARATOR);
+        $base = rtrim(Paths::basePath(), DIRECTORY_SEPARATOR);
         $current = $directory;
 
         while ($current !== $base && str_starts_with($current, $base . DIRECTORY_SEPARATOR)) {
@@ -1236,7 +1437,7 @@ class Manager extends Package
 
     private static function relativeStoragePath(string $path): string
     {
-        $base = rtrim(\TinyCat\Support\Paths::basePath(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $base = rtrim(Paths::basePath(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
 
         return str_starts_with($path, $base)
             ? str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen($base)))

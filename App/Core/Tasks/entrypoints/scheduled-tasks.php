@@ -5,8 +5,6 @@ if (PHP_SAPI !== 'cli') { require \TinyCat\Support\Paths::basePath('index.php');
 if (!defined('TINYCAT')) { define('TINYCAT', true); }
 \TinyCat\Core\Runtime\Application::start();
 
-$taskDefinitions = \TinyCat\Core\Tasks\Tasks::definitions();
-$availableTasks = array_keys($taskDefinitions);
 $cliOptions = [
     'health' => false,
     'task' => 'all',
@@ -33,7 +31,8 @@ for ($index = 0, $count = count($arguments); $index < $count; $index++) {
     ) {
         $cliOptions['options'][str_replace('-', '_', (string) $match[1])] = (int) $arguments[++$index];
     } elseif (in_array($argument, ['--help', '-h'], true)) {
-        $taskUsage = implode('|', ['all', ...$availableTasks]);
+        $taskDefinitions = \TinyCat\Core\Tasks\Tasks::definitions();
+        $taskUsage = implode('|', ['all', ...array_keys($taskDefinitions)]);
         $optionUsage = [];
         foreach ($taskDefinitions as $definition) {
             foreach ((array) $definition['options'] as $name => $default) {
@@ -51,9 +50,8 @@ for ($index = 0, $count = count($arguments); $index < $count; $index++) {
 }
 
 try {
-    \TinyCat\Core\Tasks\Execution::contexts($cliOptions['task'], $cliOptions['options'], 'cli');
     if ($cliOptions['health']) {
-        \TinyCat\Http\Response::cli(\TinyCat\Core\Tasks\Execution::health($cliOptions['task'], 'cli'), 'scheduler_healthy');
+        \TinyCat\Http\Response::cli(\TinyCat\Core\Tasks\Execution::health($cliOptions['task'], 'cli', $cliOptions['options']), 'scheduler_healthy');
     }
     $result = \TinyCat\Core\Tasks\Execution::run($cliOptions['task'], $cliOptions['options'], 'cli');
     if (!$result['ok']) { \TinyCat\Http\Response::cli(['execution' => $result], 'scheduler_run_failed', 500, 1); }

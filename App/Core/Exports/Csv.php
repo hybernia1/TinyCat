@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Exports;
 
 final class Csv
@@ -7,12 +8,20 @@ final class Csv
     public static function write(Table $table, string $target, Policy $policy): void
     {
         $stream = @fopen($target, 'wb');
-        if ($stream === false) { throw new \RuntimeException('Could not open CSV output.'); }
+        if ($stream === false) {
+            throw new \RuntimeException('Could not open CSV output.');
+        }
         try {
-            if ($policy->csvBom && fwrite($stream, "\xEF\xBB\xBF") !== 3) { throw new \RuntimeException('Could not write CSV encoding marker.'); }
+            if ($policy->csvBom && fwrite($stream, "\xEF\xBB\xBF") !== 3) {
+                throw new \RuntimeException('Could not write CSV encoding marker.');
+            }
             self::row($stream, $table->columns, $policy);
-            foreach ($table->values($policy->maxRows) as $row) { self::row($stream, $row, $policy); }
-        } finally { fclose($stream); }
+            foreach ($table->values($policy->maxRows) as $row) {
+                self::row($stream, $row, $policy);
+            }
+        } finally {
+            fclose($stream);
+        }
     }
 
     /** @param resource $stream
@@ -24,8 +33,12 @@ final class Csv
             // Spreadsheet formula admission is blocked for strings, including leading whitespace.
             return is_string($cell) && preg_match('/^(?:[\x00-\x20]*[=+@-]|[\t\r\n])/', $text) === 1 ? "'" . $text : $text;
         }, $row);
-        if (fputcsv($stream, $safe, $policy->csvDelimiter, '"', '', "\r\n") === false) { throw new \RuntimeException('Could not write CSV row.'); }
+        if (fputcsv($stream, $safe, $policy->csvDelimiter, '"', '', "\r\n") === false) {
+            throw new \RuntimeException('Could not write CSV row.');
+        }
         $position = ftell($stream);
-        if ($position === false || $position > $policy->maxBytes) { throw new \LengthException('Export byte limit exceeded.'); }
+        if ($position === false || $position > $policy->maxBytes) {
+            throw new \LengthException('Export byte limit exceeded.');
+        }
     }
 }

@@ -22,7 +22,9 @@ class InlineText
     public static function withoutLinks(string $text): string
     {
         $result = '';
-        foreach (self::parts($text) as [$type, $part]) { $result .= $type === 'url' ? str_repeat(' ', strlen($part)) : $part; }
+        foreach (self::parts($text) as [$type, $part]) {
+            $result .= $type === 'url' ? str_repeat(' ', strlen($part)) : $part;
+        }
         return $result;
     }
 
@@ -30,7 +32,9 @@ class InlineText
     public static function map(string $text, callable $transform): string
     {
         $result = '';
-        foreach (self::parts($text) as [$type, $part]) { $result .= $type === 'url' ? $part : $transform($part); }
+        foreach (self::parts($text) as [$type, $part]) {
+            $result .= $type === 'url' ? $part : $transform($part);
+        }
         return $result;
     }
 }

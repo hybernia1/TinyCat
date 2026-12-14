@@ -5,6 +5,8 @@ namespace TinyCat\Core\Files;
 
 use GdImage;
 use RuntimeException;
+use TinyCat\Http\Client;
+use TinyCat\Support\Paths;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -15,7 +17,9 @@ final class RasterStorage
 {
     public function __construct(public readonly FileStorage $files, public readonly ImagePolicy $policy)
     {
-        if ($files->extension !== 'webp') { throw new \InvalidArgumentException('Raster output requires WebP storage.'); }
+        if ($files->extension !== 'webp') {
+            throw new \InvalidArgumentException('Raster output requires WebP storage.');
+        }
     }
 
     /**
@@ -24,8 +28,10 @@ final class RasterStorage
      */
     public function upload(array $file): array
     {
-        if (!$this->policy->enabled) { throw new RuntimeException('Image uploads are disabled.'); }
-        \TinyCat\Core\Files\Images::requireWebp();
+        if (!$this->policy->enabled) {
+            throw new RuntimeException('Image uploads are disabled.');
+        }
+        Images::requireWebp();
 
         if (in_array($file['error'] ?? UPLOAD_ERR_NO_FILE, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) {
             throw new RuntimeException('The server could not receive the uploaded image.');
@@ -45,27 +51,37 @@ final class RasterStorage
      * @return array<mixed> */
     public function fromRemote(string $url): array
     {
-        if (!$this->policy->enabled) { throw new RuntimeException('Image uploads are disabled.'); }
+        if (!$this->policy->enabled) {
+            throw new RuntimeException('Image uploads are disabled.');
+        }
         $temporary = tempnam(sys_get_temp_dir(), 'tinycat-image-');
-        if ($temporary === false) { throw new RuntimeException('Could not create image file.'); }
+        if ($temporary === false) {
+            throw new RuntimeException('Could not create image file.');
+        }
         try {
-            \TinyCat\Http\Client::download($url, $temporary, $this->policy->maxSourceBytes, [
+            Client::download($url, $temporary, $this->policy->maxSourceBytes, [
                 'accept' => implode(',', $this->policy->allowedMimes),
                 'policy' => fn (string $candidate): bool => ($this->policy->allowedRemote)($candidate),
             ]);
             clearstatcache(true, $temporary);
             $size = filesize($temporary);
-            if ($size === false) { throw new RuntimeException('Could not read image file size.'); }
+            if ($size === false) {
+                throw new RuntimeException('Could not read image file size.');
+            }
             Images::requireWebp();
             return $this->storeFile($temporary, $size);
-        } finally { if (is_file($temporary)) { unlink($temporary); } }
+        } finally {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
     }
 
     /** @return array<mixed> */
     private function storeFile(string $tmpName, int $size): array
     {
         $maxSize = $this->policy->maxBytes;
-        $source = \TinyCat\Core\Files\Images::image_read(
+        $source = Images::image_read(
             $tmpName,
             $size,
             $this->policy->allowedMimes,
@@ -83,13 +99,18 @@ final class RasterStorage
             });
         }
 
-        try { $canvas = $this->resize($source); }
-        finally { imagedestroy($source); }
+        try {
+            $canvas = $this->resize($source);
+        } finally {
+            imagedestroy($source);
+        }
 
         try {
             $relativePath = $this->files->publish(fn (string $target) => Images::image_write_webp($canvas, $target, $this->policy->qualities, $maxSize));
-        } finally { imagedestroy($canvas); }
-        $target = \TinyCat\Support\Paths::basePath($this->files->directory . '/' . $relativePath);
+        } finally {
+            imagedestroy($canvas);
+        }
+        $target = Paths::basePath($this->files->directory . '/' . $relativePath);
         $dimensions = @getimagesize($target) ?: [0, 0];
 
         return [
@@ -108,7 +129,6 @@ final class RasterStorage
         $scale = min(1, $this->policy->maxDimension / max($sourceWidth, $sourceHeight));
         $width = max(1, (int) round($sourceWidth * $scale));
         $height = max(1, (int) round($sourceHeight * $scale));
-        return \TinyCat\Core\Files\Images::image_resample($source, $width, $height);
+        return Images::image_resample($source, $width, $height);
     }
-
 }

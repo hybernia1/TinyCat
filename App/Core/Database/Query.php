@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Database;
 
 use InvalidArgumentException;
+use TinyCat\Core\Database\Statements;
 
 final class Query
 {
@@ -16,6 +17,19 @@ final class Query
     private string $orderSql = '';
     private ?int $limitValue = null;
     private int $offsetValue = 0;
+
+    /** @param array<string|int, mixed> $params */
+    public function __construct(string $sql, array $params = [])
+    {
+        $sql = rtrim(trim($sql), ';');
+
+        if ($sql === '') {
+            throw new InvalidArgumentException('Query SQL cannot be empty.');
+        }
+
+        $this->baseSql = $sql;
+        $this->params = $params;
+    }
 
     /** @param array{columns: array<string, string>, default: string, tie: string} $config
      * @param array<string, mixed> $state */
@@ -46,12 +60,20 @@ final class Query
     public static function seek(array $order, array $values): array
     {
         foreach ($order as $column => $direction) {
-            \TinyCat\Core\Database\Statements::identifier($column, true);
-            if (!in_array($direction, ['ASC', 'DESC'], true)) { throw new InvalidArgumentException('Invalid cursor ordering.'); }
+            Statements::identifier($column, true);
+            if (!in_array($direction, ['ASC', 'DESC'], true)) {
+                throw new InvalidArgumentException('Invalid cursor ordering.');
+            }
         }
-        if ($values === []) { return ['', []]; }
-        if ($order === [] || count($order) !== count($values)) { throw new InvalidArgumentException('Cursor must match its ordering.'); }
-        $values = array_values($values); $condition = ''; $params = [];
+        if ($values === []) {
+            return ['', []];
+        }
+        if ($order === [] || count($order) !== count($values)) {
+            throw new InvalidArgumentException('Cursor must match its ordering.');
+        }
+        $values = array_values($values);
+        $condition = '';
+        $params = [];
         foreach (array_reverse(array_keys($order), true) as $index => $column) {
             $value = $values[$index];
             // Also used with raw PDO callers: derived ranks must retain exact integer comparison.
@@ -61,19 +83,6 @@ final class Query
             $params = $params === [] ? [$value] : [$value, $value, ...$params];
         }
         return [$condition, $params];
-    }
-
-    /** @param array<string|int, mixed> $params */
-    public function __construct(string $sql, array $params = [])
-    {
-        $sql = rtrim(trim($sql), ';');
-
-        if ($sql === '') {
-            throw new InvalidArgumentException('Query SQL cannot be empty.');
-        }
-
-        $this->baseSql = $sql;
-        $this->params = $params;
     }
 
     public function where(string $condition, mixed ...$params): self
@@ -93,7 +102,7 @@ final class Query
      */
     public function whereIn(string $column, array $values): self
     {
-        $column = \TinyCat\Core\Database\Statements::identifier(trim($column), true);
+        $column = Statements::identifier(trim($column), true);
 
         $values = array_values($values);
 
@@ -154,7 +163,9 @@ final class Query
         $query = clone $this;
         if ($baseSql !== null) {
             $baseSql = rtrim(trim($baseSql), ';');
-            if ($baseSql === '') { throw new InvalidArgumentException('Count SQL cannot be empty.'); }
+            if ($baseSql === '') {
+                throw new InvalidArgumentException('Count SQL cannot be empty.');
+            }
             $query->baseSql = $baseSql;
         }
         return (int) Connection::value('SELECT COUNT(*) FROM (' . $query->buildSql(false) . ') counted_rows', $query->params);

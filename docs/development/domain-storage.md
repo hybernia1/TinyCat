@@ -1,19 +1,20 @@
-# Doménová data a čisté core
+# Domain data and standalone core
 
-Core poskytuje identity, bezpečnost a technické mechanismy. Nezakládá univerzální
-publikace, komentáře, tagy ani média. CRM nemusí instalovat žádnou z těchto funkcí.
-Funkční moduly vlastní celé agregáty včetně tabulek, pravidel a HTTP rozhraní.
+Core provides identity, security, and technical mechanisms. It does not create
+generic publications, comments, tags, or media. A CRM does not need to install
+any of these features. Functional modules own entire aggregates, including
+their tables, rules, and HTTP interfaces.
 
-## Čerstvé schéma
+## Fresh schema
 
-Samotné core má sedm tabulek:
+Core alone has seven tables:
 
 ```text
 users, password_reset_tokens, ip_action_limits, settings,
 notifications, scheduler_runs, migrations
 ```
 
-Social přidává šestnáct tabulek:
+Social adds sixteen tables:
 
 ```text
 social_posts, social_post_redirects, social_post_images,
@@ -23,100 +24,111 @@ user_followers, social_reports,
 bot_sources, bot_feed_history, bot_source_runs, bot_source_posts
 ```
 
-Core se Socialem má 23 tabulek. Zdrojem vlastnictví jsou deklarace `ModuleSchema`
-a příslušná `Schema`, nikoli tento přehled.
-Společný journal `migrations` rozlišuje `kind = global` a `kind = schema`;
-`stream` zachovává původní ID migračního streamu. Globální verze vydání je
-v `release_version`, číselné pořadí schématu v `sequence`. Převzaté historické
-záznamy mohou mít neznámý `applied_at`;
-nové zápisy obsahují skutečný čas. Verze schématu se odvozuje z úplné souvislé
-historie `kind = schema`;
-nezapisuje se podruhé do `module_installations`. Průběh, selhání a obnova
-instalace či aktualizace patří společnému updater journalu a jeho záloze.
-HTTP pouze čte historii a ověřuje připravenost tabulek; nic nemigruje.
+Core with Social has 23 tables. The authoritative ownership declarations are
+`ModuleSchema` and the corresponding `Schema`, not this overview.
+The shared `migrations` journal distinguishes `kind = global` from
+`kind = schema`. The `stream` field retains the original migration stream ID.
+The global release version is in `release_version`; the numerical schema
+sequence is in `sequence`. Imported historical records may have an unknown
+`applied_at`; new records contain the actual time. The schema version is
+derived from the complete, contiguous history for `kind = schema`. It is not
+written a second time to `module_installations`. Installation and update
+progress, failures, and recovery belong to the shared updater journal and
+its backup. HTTP only reads history and checks table readiness; it never
+runs migrations.
 
-Před změnou schématu nesmí existovat tabulka `module_installations`. Samotná
-verze 9.0.5 nestačí: její updater mohl držet starší PHP třídy v paměti. Přechod
-nejprve dokonči explicitním lifecycle původních zdrojů 9.0.5 s databázovým
-snapshotem; nekonzistentní stav nejprve obnov. Současné zdroje zbylou tabulku
-odmítnou bez změny dat. Publikovaná retirement migrace i journal zůstávají
-neměnné; čerstvá databáze její záznam nepotřebuje. Historická ID streamů
-nadále vlastní framework a Social, nejsou to aktivační moduly.
-Jiné historické tabulky nejsou automaticky určené k odstranění.
+The `module_installations` table must not exist before a schema change.
+Version 9.0.5 alone is not enough: its updater may have kept older PHP classes
+in memory. First complete the transition through the explicit lifecycle of
+the original 9.0.5 sources with a database snapshot. Restore an inconsistent
+state before proceeding. The current sources reject the leftover table
+without changing data. The published retirement migration and journal remain
+unchanged; a fresh database does not need its record. Historical stream IDs
+still belong to the framework and Social; they are not module activation IDs.
+Other historical tables are not automatically candidates for deletion.
 
-Social zachovává místní sloupec
-`content_id` a historické `kind = post`, ale jeho FK odkazují na `social_posts`.
-Entity různých vlastníků mohou mít totožná číselná ID.
-Identitu určuje vlastník a konkrétní endpoint, nikoli globální číselný prostor.
+Social retains its local `content_id` column and the historical
+`kind = post` value, but its foreign keys point to `social_posts`. Entities
+with different owners may have the same numeric ID. Identity is determined by
+the owner and endpoint, not a global ID space.
 
-## Sdílené mechanismy
+## Shared mechanisms
 
-| Core | Co vlastní modul |
+| Core | What the module owns |
 | --- | --- |
-| `Core/Text`: URL parser a lexikální transformace textu | Publikační politiky, segmenty, limity, zmínky, tagy a historie komentářů |
-| `Core/Links`: obecná metadata, klasifikace lokálních URL a aplikace UTM | Poskytovatelé, prezentace, autorizované odchozí odkazy a pravidla URL |
-| `Core/Files`: validace a konverze rastru, reference souborů | Cache náhledů, varianty, cesty, přílohy, oprávnění, kvóty a databázové reference |
-| `Core/Feeds`: parser vstupních formátů | Průchod importem, zdroj, claim, GUID historie, příprava příloh a vlastní zápis |
-| `Core/Ui`: formuláře, dialogy, komponentový renderer, AJAX a prezentace RSS | Editor příspěvku, diskuse, resource, oprávnění, výběr feedu, akce a transportní URL |
-| `Core/Database`: transakce a stabilní kurzor | Dotazy, řádkové zámky a cizí klíče vlastní funkce |
-| `Core/Discovery`: hledání, sitemap a oEmbed | Viditelnost a kanonická URL svého výsledku |
+| `Core/Text`: URL parser and lexical text transformations | Publication policies, segments, limits, mentions, tags, and comment history |
+| `Core/Links`: generic metadata, local URL classification, and applying UTM rules | Providers, presentation, authorized outbound links, and URL rules |
+| `Core/Files`: raster validation and conversion, file references | Preview cache, variants, paths, attachments, permissions, quotas, and database references |
+| `Core/Feeds`: parser for incoming formats | Import workflow, source, claim, GUID history, attachment preparation, and the write itself |
+| `Core/Ui`: forms, dialogs, component renderer, AJAX, and RSS presentation | Post editor, discussion, resource, permissions, feed selection, actions, and transport URLs |
+| `Core/Database`: transactions and stable cursors | Queries, row locks, and foreign keys for the feature |
+| `Core/Discovery`: search, sitemap, and oEmbed | Visibility and canonical URL of the result |
 
-Publikační soubory v `App/Modules/Social/assets/content/` a komponenty
-`publishing.*` vlastní Social, včetně překladů, stylů a explicitních klientských
-závislostí. Neznamenají core službu ani modul Publishing. Nový modul nepotřebuje
-Social kvůli formulářům či dialogům a nedeklaruje závislost `tinycat.publishing`.
+Social owns the publication files in `App/Modules/Social/assets/content/`
+and the `publishing.*` components, including translations, styles, and
+explicit client dependencies. These do not imply a core service or a
+Publishing module. A new module does not need Social to use forms or dialogs
+and does not declare a `tinycat.publishing` dependency.
 
-Zápis agregátu a jeho vztahů je atomický. Přílohy se připraví před transakcí,
-starý soubor se maže až po commitu. `ProvidesFileReferences` chrání soubor
-používaný jiným nainstalovaným vlastníkem, včetně vypnutého modulu. Zachované
-cesty `/uploads/status-images/...` jsou kompatibilita existujících médií;
-nevytvářej kvůli přejmenování URL jejich zbytečné kopie.
+The aggregate and its relationships are written atomically. Prepare
+attachments before the transaction and delete old files only after commit.
+`ProvidesFileReferences` protects a file used by another installed owner,
+including a disabled module. The retained `/uploads/status-images/...` paths
+keep existing media working; do not make redundant copies just to rename URLs.
 
-Core Notifications nečte žádnou publikační tabulku. `subject_id` a `payload_json`
-nesou neprůhledný předmět a data producenta bez doménového FK na publikaci.
-Vlastník dodává typ, význam, hydrataci a úklid; viz
-[kontrakt notifikací](../contracts/notifications.md). Smazání účtu zapojuje
-i nainstalované vypnuté vlastníky.
+Core Notifications does not read any publication table. `subject_id` and
+`payload_json` carry the producer's opaque subject and data without a domain
+foreign key to a publication. The owner provides the type, meaning,
+hydration, and cleanup; see the [notification contract](../contracts/notifications.md).
+Account deletion includes installed but disabled owners.
 
-## Archivace migrační historie
+<a id="archivace-migrační-historie"></a>
 
-Současný runtime přijímá dokončenou 9.0.5 a novější bez `module_installations`.
-Starší instalace vyžadují podepsané mezikroky podle
-[provozního návodu](../operations/updates.md#supported-update-baseline).
-Postup nové změny schématu popisuje [manuál autora](module-authoring.md#udržování-migrační-historie).
+## Archiving migration history
 
-`SchemaMigration` rozlišuje spustitelný soubor a archivní záznam s původním
-checksumem. Archiv tvoří souvislý prefix od verze 1; za ním zůstávají pouze
-spustitelné změny. Prefix určuje minimální podporované **schéma vlastníka**,
-nezávisle na verzi core nebo zapnutí modulu. Schéma s archivním prefixem musí
-mít samostatnou spustitelnou aktuální `fresh` baseline a nesmí používat staré
-přebírání nepřiřazených tabulek. Nová instalace nadále zaznamená pokrytí
-původní historie fresh schématem; nepředstírá spuštění chybějících souborů.
+The current runtime accepts completed 9.0.5 and newer installations without
+`module_installations`. Older installations require the signed intermediate
+releases listed in the [operations guide](../operations/updates.md#supported-update-baseline).
+See the [authoring guide](module-authoring.md#maintaining-migration-history)
+for making a new schema change.
 
-Podepsaný descriptor formátu 4 používá pro archivní položku explicitní
-`file: null` spolu s původním `version`, `id` a `checksum`. Archivní soubor
-není ve file inventory a nikdy se nespouští. Instalovaná historie se porovná
-s těmito metadaty; původní záznamy a časy se nepřepisují. Formát 3 archivní
-položky odmítá. Zbývající PHP a fresh baseline stále podléhají kontrolám
-checksumů a vlastnictví. ZIP nezávislého modulu používá pro stejný kontrakt
-formát 2 a vyžaduje minimálně checkpoint-aware runtime 6.0.8.
+`SchemaMigration` distinguishes an executable file from an archived record
+with the original checksum. The archive is a contiguous prefix from version
+1; only executable changes follow it. The prefix establishes the minimum
+supported **owner schema**, independently of the core version or whether the
+module is enabled. A schema with an archived prefix must have a separate,
+executable current `fresh` baseline and must not use legacy adoption of
+unassigned tables. A new installation still records the original history
+covered by the fresh schema; it does not pretend to run missing files.
 
-V prvním vydání se publikuje nový čtenář s původními soubory ve formátu 3.
-Následující vydání smí odstranit PHP pouze pro ověřený prefix, zvýší minimum
-na checkpoint-aware runtime a použije formát 4. Původní podepsané releasy
-zůstávají neměnné. Podporované mezikroky jsou výslovné; chybějící převod se
-nepřeskočí ani nepřevezme pouze podle existence tabulek. Stejné pravidlo
-platí pro nainstalované vypnuté vlastníky a nezávislé modulové ZIPy.
+A signed format 4 descriptor uses explicit `file: null` for an archived entry,
+alongside the original `version`, `id`, and `checksum`. The archived file
+is not in the file inventory and is never executed. The installed history is
+checked against this metadata; original records and timestamps are not
+rewritten. Format 3 rejects archived entries. The remaining PHP and the fresh
+baseline still undergo checksum and ownership checks. Independent module ZIPs
+use format 2 for the same contract and require at least the checkpoint-aware
+6.0.8 runtime.
 
-Rollback nadále obnovuje standardní snapshot databáze, zdrojů a aktivace,
-včetně PHP souborů odstraněných při archivaci. Nevyžaduje jejich opětovné
-spuštění ani změnu původních checksumů.
+The first release publishes the new reader with the original files in format
+3. The next release may remove PHP only for a verified prefix, raises the
+minimum to a checkpoint-aware runtime, and uses format 4. Original signed
+releases remain unchanged. Supported intermediate releases are explicit; the
+updater neither skips a missing transition nor assumes it happened because
+tables exist. The same rule applies to installed but disabled owners and
+independent module ZIPs.
 
-## Podporované aktualizace
+Rollback still restores the standard snapshot of the database, sources, and
+activation state, including PHP files removed by archiving. It does not
+require rerunning those files or changing the original checksums.
 
-Aktuální runtime neprovádí historické rozdělení společných tabulek ani převody
-odstraněných modulů. Nevytvářej kvůli nim nové adaptéry. Původní migrační ID,
-checksumy a journal zachovej; převod starší instalace patří původním podepsaným
-vydáním. Podmínky baseline a obnovy zbylého `module_installations` výše platí
-i pro instalaci se správným číslem verze. Úplnou cestu určuje
-[aktualizační postup](../operations/updates.md#supported-update-baseline).
+## Supported updates
+
+The current runtime does not split historical shared tables or convert data
+for removed modules. Do not write new adapters for those cases. Preserve
+original migration IDs, checksums, and journal entries; the original signed
+releases are responsible for converting older installations. The baseline and
+recovery requirements for a leftover `module_installations` table apply even
+when the installation reports the correct version. The
+[update procedure](../operations/updates.md#supported-update-baseline)
+specifies the complete path.

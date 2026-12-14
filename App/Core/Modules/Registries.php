@@ -14,19 +14,32 @@ final readonly class Registries
     /** @param array<string, Contributions> $modules */
     public function __construct(array $modules = [])
     {
-        $configOverrides = []; $notificationInbox = false; $mailDelivery = false; $owners = [];
+        $configOverrides = [];
+        $notificationInbox = false;
+        $mailDelivery = false;
+        $owners = [];
         foreach ($modules as $owner => $bundle) {
             if ($bundle->mailDelivery) {
-                if ($mailDelivery) { throw new InvalidArgumentException('Duplicate mail delivery provider.'); }
-                $mailDelivery = true; $owners['service:mail'] = $owner;
+                if ($mailDelivery) {
+                    throw new InvalidArgumentException('Duplicate mail delivery provider.');
+                }
+                $mailDelivery = true;
+                $owners['service:mail'] = $owner;
             }
             if ($bundle->notificationInbox) {
-                if ($notificationInbox) { throw new InvalidArgumentException('Duplicate notification inbox provider.'); }
-                $notificationInbox = true; $owners['service:notification-inbox'] = $owner;
+                if ($notificationInbox) {
+                    throw new InvalidArgumentException('Duplicate notification inbox provider.');
+                }
+                $notificationInbox = true;
+                $owners['service:notification-inbox'] = $owner;
             }
             foreach ($bundle->configOverrides as $key) {
-                if (preg_match('/^[a-z][a-z0-9_.-]*$/D', $key) !== 1) { throw new InvalidArgumentException('Invalid config override key.'); }
-                if (isset($owners['config:' . $key])) { throw new InvalidArgumentException('Duplicate config override: ' . $key); }
+                if (preg_match('/^[a-z][a-z0-9_.-]*$/D', $key) !== 1) {
+                    throw new InvalidArgumentException('Invalid config override key.');
+                }
+                if (isset($owners['config:' . $key])) {
+                    throw new InvalidArgumentException('Duplicate config override: ' . $key);
+                }
                 $owners['config:' . $key] = $owner;
                 $configOverrides[] = $key;
             }
@@ -60,7 +73,11 @@ final readonly class Registries
 
     public function task(string $id): ScheduledTask
     {
-        foreach ($this->entries->tasks as $task) { if ($task->id === $id) { return $task; } }
+        foreach ($this->entries->tasks as $task) {
+            if ($task->id === $id) {
+                return $task;
+            }
+        }
         throw new InvalidArgumentException('Unknown scheduled task.');
     }
 
@@ -71,13 +88,21 @@ final readonly class Registries
 
     public function maintenance(string $id): MaintenanceTask
     {
-        foreach ($this->entries->maintenance as $task) { if ($task->id === $id) { return $task; } }
+        foreach ($this->entries->maintenance as $task) {
+            if ($task->id === $id) {
+                return $task;
+            }
+        }
         throw new InvalidArgumentException('Unknown maintenance task.');
     }
 
     public function initialMaintenance(): string
     {
-        foreach ($this->entries->maintenance as $task) { if ($task->initial) { return $task->id; } }
+        foreach ($this->entries->maintenance as $task) {
+            if ($task->initial) {
+                return $task->id;
+            }
+        }
         return $this->entries->maintenance[0]->id ?? '';
     }
 
@@ -91,10 +116,16 @@ final readonly class Registries
         $entries = [];
         foreach ($modules as $owner => $bundle) {
             foreach ($bundle->$property as $entry) {
-                if (!$entry instanceof $type) { throw new InvalidArgumentException('Invalid contribution type: ' . $property); }
-                if (preg_match('/^[a-z][a-z0-9_.-]*$/D', $entry->id) !== 1) { throw new InvalidArgumentException('Invalid contribution ID: ' . $entry->id); }
+                if (!$entry instanceof $type) {
+                    throw new InvalidArgumentException('Invalid contribution type: ' . $property);
+                }
+                if (preg_match('/^[a-z][a-z0-9_.-]*$/D', $entry->id) !== 1) {
+                    throw new InvalidArgumentException('Invalid contribution ID: ' . $entry->id);
+                }
                 $key = $kind . ':' . $entry->id;
-                if (isset($owners[$key])) { throw new InvalidArgumentException('Duplicate ' . $key . ' (' . $owners[$key] . ', ' . $owner . ')'); }
+                if (isset($owners[$key])) {
+                    throw new InvalidArgumentException('Duplicate ' . $key . ' (' . $owners[$key] . ', ' . $owner . ')');
+                }
                 $owners[$key] = $owner;
                 $entries[] = $entry;
             }

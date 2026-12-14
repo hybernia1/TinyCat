@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Profiles;
 
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Social\Posts\NotificationEvents;
+
 final class Following
 {
     public static function author_unfollow(int $followerId, int $authorId): void
@@ -11,7 +15,7 @@ final class Following
             return;
         }
 
-        \TinyCat\Database\Connection::delete('user_followers', [
+        Connection::delete('user_followers', [
             'user_id' => $authorId,
             'follower_id' => $followerId,
         ]);
@@ -23,7 +27,7 @@ final class Following
             return false;
         }
 
-        return (int) \TinyCat\Database\Connection::value(
+        return (int) Connection::value(
             'SELECT COUNT(*)
                 FROM user_followers
                 WHERE user_id = ?
@@ -38,17 +42,19 @@ final class Following
             return;
         }
 
-        if (\TinyCat\Social\Profiles\Following::author_is_followed($followerId, $authorId)) {
+        if (Following::author_is_followed($followerId, $authorId)) {
             return;
         }
 
         try {
-            \TinyCat\Database\Connection::insert('user_followers', ['user_id' => $authorId, 'follower_id' => $followerId]);
+            Connection::insert('user_followers', ['user_id' => $authorId, 'follower_id' => $followerId]);
         } catch (\PDOException $exception) {
-            if (!\TinyCat\Database\Connection::uniqueViolation($exception)) { throw $exception; }
+            if (!Connection::uniqueViolation($exception)) {
+                throw $exception;
+            }
             return;
         }
-        \TinyCat\Social\Posts\NotificationEvents::notifyFollowedUser($authorId, ['id' => $followerId]);
+        NotificationEvents::notifyFollowedUser($authorId, ['id' => $followerId]);
     }
 
     /**
@@ -60,7 +66,7 @@ final class Following
             return ['followers' => 0, 'following' => 0];
         }
 
-        $counts = \TinyCat\Database\Connection::one(
+        $counts = Connection::one(
             'SELECT
                     (
                         SELECT COUNT(*)
@@ -92,10 +98,10 @@ final class Following
 
         $limit = max(1, min(100, $limit));
         $params = [$authorId, 'active'];
-        [$cursorSql, $cursorParams] = \TinyCat\Database\Query::seek(['uf.created_at' => 'DESC', 'uf.user_id' => 'ASC'], \TinyCat\Database\Query::dateCursor($cursorAt, $cursorId));
+        [$cursorSql, $cursorParams] = Query::seek(['uf.created_at' => 'DESC', 'uf.user_id' => 'ASC'], Query::dateCursor($cursorAt, $cursorId));
         array_push($params, ...$cursorParams);
 
-        return \TinyCat\Database\Connection::all(
+        return Connection::all(
             'SELECT u.id,
                     u.username,
                     u.username AS name,
@@ -119,9 +125,8 @@ final class Following
     public static function author_following_cursor_params(array $profiles): array
     {
         $last = $profiles !== [] ? end($profiles) : [];
-        return \TinyCat\Database\Query::dateCursor((string) ($last['followed_at'] ?? ''), (int) ($last['id'] ?? 0));
+        return Query::dateCursor((string) ($last['followed_at'] ?? ''), (int) ($last['id'] ?? 0));
     }
-
 
     /**
      * @return array<mixed>
@@ -140,7 +145,7 @@ final class Following
 
         $ids = array_map(
             static fn (array $row): int => (int) ($row['user_id'] ?? 0),
-            \TinyCat\Database\Connection::all('SELECT user_id FROM user_followers WHERE follower_id = ? LIMIT 1001', [$userId])
+            Connection::all('SELECT user_id FROM user_followers WHERE follower_id = ? LIMIT 1001', [$userId])
         );
         $ids[] = $userId;
         $ids = array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));

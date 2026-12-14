@@ -3,12 +3,20 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Bots;
 
-use Throwable;
-use RuntimeException;
 use PDOException;
+use RuntimeException;
+use Throwable;
 use TinyCat\Core\Feeds\FeedParser;
-use TinyCat\Social\Posts\LinkParser;
+use TinyCat\Core\Modules\ScheduledTask;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Core\Tasks\Tasks;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Database\Transactions;
 use TinyCat\Http\{Client, Session};
+use TinyCat\Social\Posts\LinkParser;
+use TinyCat\Support\Dates;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -19,9 +27,13 @@ final class Importer
 {
     public const DEFAULT_PUBLICATION_INTERVAL = 30;
 
-    public static function scheduledTask(): \TinyCat\Core\Modules\ScheduledTask
+    public function __construct(private FeedStore $store = new FeedStore(), private FeedPublication $target = new FeedPublication())
     {
-        return new \TinyCat\Core\Modules\ScheduledTask(
+    }
+
+    public static function scheduledTask(): ScheduledTask
+    {
+        return new ScheduledTask(
             'feeds', static fn (array $context): array => self::runScheduledTask($context),
             options: ['bot_limit' => 20],
             admin: [
@@ -32,76 +44,9 @@ final class Importer
                     'cadence' => 'cron.cadence.feeds',
             ], order: 10, modeOptions: ['admin' => ['source_id']],
             normalize: self::normalizeTaskOptions(...),
-            healthAge: static fn (): ?int => (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM bot_sources WHERE enabled = 1') > 0 ? 1800 : null,
+            healthAge: static fn (): ?int => (int) Connection::value('SELECT COUNT(*) FROM bot_sources WHERE enabled = 1') > 0 ? 1800 : null,
             details: static fn (array $run): array => Resource::details($run),
             batchOption: 'bot_limit', optionLabels: ['bot_limit' => 'cron.options.bot_limit', 'source_id' => 'cron.options.source_id'],
-        );
-    }
-
-    /** @param array<string, int> $options
-     * @return array<string, int> */
-    private static function normalizeTaskOptions(array $options): array
-    {
-        $options['bot_limit'] = max(1, min(100, $options['bot_limit']));
-        if (isset($options['source_id'])) {
-            $sourceId = filter_var($options['source_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($sourceId === false) { throw new \InvalidArgumentException('Invalid feed source ID.'); }
-            return ['bot_limit' => 1, 'source_id' => $sourceId];
-        }
-        return $options;
-    }
-
-    /**
-     * @param array<string, mixed> $context
-     * @return array<string, mixed>
-     */
-    private static function runScheduledTask(array $context): array
-    {
-        $limit = (int) ($context['options']['bot_limit'] ?? 20);
-        $runId = (int) ($context['scheduler_run_id'] ?? 0);
-        $sourceId = (int) ($context['options']['source_id'] ?? 0);
-        if ($sourceId > 0) {
-            $source = \TinyCat\Database\Connection::one(
-                'SELECT bs.*, u.username, u.status AS user_status FROM bot_sources bs
-                 INNER JOIN users u ON u.id = bs.bot_user_id
-                 WHERE bs.id = ? AND bs.enabled = 1 AND u.role = ? AND u.status = ?',
-                [$sourceId, 'bot', 'active']
-            );
-            $results = [$source !== null ? self::runSource($source, true, $runId) : ['source_id' => $sourceId, 'status' => 'skipped']];
-        } else {
-            $results = self::runDueSources($limit, $runId);
-        }
-        $hasMore = $sourceId === 0 && \TinyCat\Database\Connection::value(
-            'SELECT 1 FROM bot_sources bs INNER JOIN users u ON u.id = bs.bot_user_id WHERE bs.enabled = 1 AND u.role = ? AND u.status = ? AND (bs.next_run_at IS NULL OR bs.next_run_at <= ?) LIMIT 1',
-            ['bot', 'active', \TinyCat\Support\Dates::dateDb()]
-        ) !== null;
-        $result = self::scheduledResult($results, $hasMore);
-        $result['summary']['sources'] = Resource::sourceSnapshot($runId);
-        return $result;
-    }
-
-    /** @param list<array<string, mixed>> $results
-     * @return array<string, mixed> */
-    private static function scheduledResult(array $results, bool $hasMore = false): array
-    {
-        $summary = [];
-        $skipped = [];
-        $error = '';
-        $imported = 0;
-        foreach ($results as $result) {
-            $status = (string) ($result['status'] ?? 'unknown');
-            $summary[$status] = (int) ($summary[$status] ?? 0) + 1;
-            $imported += (int) ($result['imported_count'] ?? ($status === 'posted' ? 1 : 0));
-            if ($error === '' && !empty($result['error'])) { $error = (string) $result['error']; }
-            foreach ((array) ($result['skipped_items'] ?? []) as $item) {
-                $skipped[] = ['source_id' => (int) $result['source_id']] + $item;
-            }
-        }
-        return \TinyCat\Core\Tasks\Tasks::result(
-            ($summary['error'] ?? 0) > 0 ? 'failed' : ($hasMore ? 'has_more' : ($results === [] ? 'not_due' : 'completed')),
-            count($results), $imported, $hasMore,
-            details: ['summary' => $summary, 'skipped_items' => $skipped],
-            error: $error, results: $results
         );
     }
 
@@ -127,7 +72,7 @@ final class Importer
             $params[] = $excludeId;
         }
 
-        return (int) \TinyCat\Database\Connection::value($sql, $params) > 0;
+        return (int) Connection::value($sql, $params) > 0;
     }
 
     public static function isDuplicateSourceException(Throwable $exception): bool
@@ -145,22 +90,14 @@ final class Importer
         return $interval >= 5 && $interval <= 43200 ? $interval : self::DEFAULT_PUBLICATION_INTERVAL;
     }
 
-    private static function sourceSelect(): string
-    {
-        return 'SELECT bs.*, u.username,
-            (SELECT COUNT(*) FROM bot_source_posts bsp INNER JOIN social_posts c ON c.id = bsp.content_id WHERE bsp.source_id = bs.id AND c.published_at <= ?) AS published_count,
-            (SELECT COUNT(*) FROM bot_source_posts bsp INNER JOIN social_posts c ON c.id = bsp.content_id WHERE bsp.source_id = bs.id AND c.published_at > ?) AS queued_count
-            FROM bot_sources bs';
-    }
-
     /**
      * @return array<string, mixed>|null
      */
     public static function findSource(int $id): ?array
     {
-        $now = \TinyCat\Support\Dates::dateDb();
+        $now = Dates::dateDb();
         return $id > 0
-            ? \TinyCat\Database\Connection::one(
+            ? Connection::one(
                 self::sourceSelect() . '
                  LEFT JOIN users u ON u.id = bs.bot_user_id AND u.role = ?
                  WHERE bs.id = ?
@@ -178,12 +115,14 @@ final class Importer
         return self::sourcesQuery($botUserId)->order($order ?? 'u.username ASC, bs.name ASC, bs.id ASC')->all();
     }
 
-    public static function sourcesQuery(?int $botUserId = null): \TinyCat\Database\Query
+    public static function sourcesQuery(?int $botUserId = null): Query
     {
-        $now = \TinyCat\Support\Dates::dateDb();
-        $query = new \TinyCat\Database\Query(self::sourceSelect() . ' INNER JOIN users u ON u.id = bs.bot_user_id', [$now, $now]);
+        $now = Dates::dateDb();
+        $query = new Query(self::sourceSelect() . ' INNER JOIN users u ON u.id = bs.bot_user_id', [$now, $now]);
         $query->where('u.role = ?', 'bot');
-        if ($botUserId !== null && $botUserId > 0) { $query->where('bs.bot_user_id = ?', $botUserId); }
+        if ($botUserId !== null && $botUserId > 0) {
+            $query->where('bs.bot_user_id = ?', $botUserId);
+        }
         return $query;
     }
 
@@ -208,9 +147,9 @@ final class Importer
             'publication_interval_minutes' => self::publicationInterval($source),
             'post_template' => (string) ($source['post_template'] ?? ''),
             'enabled' => (bool) ($source['enabled'] ?? false),
-            'last_checked_at' => !empty($source['last_checked_at']) ? \TinyCat\Support\Dates::dateIso($source['last_checked_at']) : '',
-            'last_imported_at' => !empty($source['last_imported_at']) ? \TinyCat\Support\Dates::dateIso($source['last_imported_at']) : '',
-            'next_run_at' => !empty($source['next_run_at']) ? \TinyCat\Support\Dates::dateIso($source['next_run_at']) : '',
+            'last_checked_at' => !empty($source['last_checked_at']) ? Dates::dateIso($source['last_checked_at']) : '',
+            'last_imported_at' => !empty($source['last_imported_at']) ? Dates::dateIso($source['last_imported_at']) : '',
+            'next_run_at' => !empty($source['next_run_at']) ? Dates::dateIso($source['next_run_at']) : '',
             'last_error' => (string) ($source['last_error'] ?? ''),
         ];
     }
@@ -221,35 +160,10 @@ final class Importer
             return;
         }
 
-        \TinyCat\Database\Transactions::run(static function () use ($sourceId): void {
-            \TinyCat\Database\Connection::delete('bot_source_runs', ['source_id' => $sourceId]);
-            \TinyCat\Database\Connection::delete('bot_sources', ['id' => $sourceId]);
+        Transactions::run(static function () use ($sourceId): void {
+            Connection::delete('bot_source_runs', ['source_id' => $sourceId]);
+            Connection::delete('bot_sources', ['id' => $sourceId]);
         });
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private static function runDueSources(int $limit = 10, int $schedulerRunId = 0): array
-    {
-        $limit = max(1, min(100, $limit));
-        $sources = \TinyCat\Database\Connection::all(
-            'SELECT bs.*, u.username, u.status AS user_status
-                FROM bot_sources bs
-                INNER JOIN users u ON u.id = bs.bot_user_id
-                WHERE bs.enabled = 1 AND u.role = ? AND u.status = ?
-                    AND (bs.next_run_at IS NULL OR bs.next_run_at <= ?)
-                ORDER BY COALESCE(bs.next_run_at, bs.created_at) ASC, bs.id ASC
-                LIMIT ' . $limit,
-            ['bot', 'active', \TinyCat\Support\Dates::dateDb()]
-        );
-        $results = [];
-
-        foreach ($sources as $source) {
-            $results[] = self::runSource($source, false, $schedulerRunId);
-        }
-
-        return $results;
     }
 
     /**
@@ -261,28 +175,23 @@ final class Importer
         return (new self())->run($source, $force, $schedulerRunId);
     }
 
-    private static function normalizeSourceUrl(string $url): string
-    {
-        $parts = parse_url(trim($url)); if (!is_array($parts)) { return ''; }
-        $scheme = strtolower((string) ($parts['scheme'] ?? '')); $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
-        if (!in_array($scheme, ['http', 'https'], true) || $host === '') { return ''; }
-        $port = (int) ($parts['port'] ?? 0); $default = ($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443);
-        $path = (string) ($parts['path'] ?? '/'); $path = $path === '/' ? '/' : rtrim($path, '/');
-        return $scheme . '://' . $host . ($port > 0 && !$default ? ':' . $port : '') . $path . (isset($parts['query']) && $parts['query'] !== '' ? '?' . $parts['query'] : '');
-    }
-    public function __construct(private FeedStore $store = new FeedStore(), private FeedPublication $target = new FeedPublication()) {}
-
     /** @param array<string, mixed> $source
      * @return array<string, mixed> */
     public function run(array $source, bool $force = false, int $schedulerRunId = 0): array
     {
         return Client::withConnectionReuse(function () use ($source, $force, $schedulerRunId): array {
-            if (!$this->store->claim($source, $force)) { return ['source_id' => (int) $source['id'], 'status' => 'skipped']; }
+            if (!$this->store->claim($source, $force)) {
+                return ['source_id' => (int) $source['id'], 'status' => 'skipped'];
+            }
             $runId = FeedStore::createSourceRun((int) $source['id'], $schedulerRunId);
             try {
                 $items = Session::withoutLock(static fn (): array => FeedParser::fetch((string) $source['feed_url']));
-                if ($items === []) { throw new \RuntimeException('Source contains no usable items.'); }
-            } catch (\Throwable $error) { return $this->complete($source, $runId, 0, [], [], $error); }
+                if ($items === []) {
+                    throw new RuntimeException('Source contains no usable items.');
+                }
+            } catch (Throwable $error) {
+                return $this->complete($source, $runId, 0, [], [], $error);
+            }
             return $this->import($source, $items, $runId);
         });
     }
@@ -292,46 +201,189 @@ final class Importer
      * @return array<string, mixed> */
     public function import(array $source, array $items, int $runId = 0): array
     {
-        $seen = count($items); $ids = []; $skipped = [];
+        $seen = count($items);
+        $ids = [];
+        $skipped = [];
         try {
             $history = $this->store->history($source, array_map(self::hash(...), $items));
             $items = Session::withoutLock(fn (): array => $this->target->enrich($source, array_values(array_filter($items, static fn (array $item): bool => !isset($history[self::hash($item)])))));
             foreach ($items as $item) {
                 $hash = self::hash($item);
-                if (isset($history[$hash])) { continue; }
+                if (isset($history[$hash])) {
+                    continue;
+                }
                 $history[$hash] = true;
                 $link = LinkParser::fromRaw((string) ($item['url'] ?? ''));
-                if ($this->store->duplicate($source, $link)) { continue; }
+                if ($this->store->duplicate($source, $link)) {
+                    continue;
+                }
                 $entry = $this->target->prepare($source, $item);
                 $rejection = $entry->rejection;
-                if ($rejection !== null) { $skipped[] = ['item_hash' => $hash, 'code' => $rejection['code'], 'params' => $rejection['params']]; continue; }
+                if ($rejection !== null) {
+                    $skipped[] = ['item_hash' => $hash, 'code' => $rejection['code'], 'params' => $rejection['params']];
+                    continue;
+                }
                 $attachments = Session::withoutLock(fn (): array => $this->target->attachments($source, $item, $entry));
                 $image = $attachments['image'];
-                if ($entry->body === '' && $image === null) { $skipped[] = ['item_hash' => $hash, 'code' => 'status_required', 'params' => []]; continue; }
+                if ($entry->body === '' && $image === null) {
+                    $skipped[] = ['item_hash' => $hash, 'code' => 'status_required', 'params' => []];
+                    continue;
+                }
                 try {
                     $links = $attachments['links'];
                     $ids[] = $this->store->commit($source, $hash, fn (string $at): int => $this->target->publish($source, $entry, $links, $image, $at));
-                } catch (\Throwable $error) {
-                    if ($image !== null) { $this->target->discard($image); }
+                } catch (Throwable $error) {
+                    if ($image !== null) {
+                        $this->target->discard($image);
+                    }
                     throw $error;
                 }
             }
-        } catch (\Throwable $error) { return $this->complete($source, $runId, $seen, $ids, $skipped, $error); }
+        } catch (Throwable $error) {
+            return $this->complete($source, $runId, $seen, $ids, $skipped, $error);
+        }
         return $this->complete($source, $runId, $seen, $ids, $skipped);
     }
 
+    /** @param array<string, int> $options
+     * @return array<string, int> */
+    private static function normalizeTaskOptions(array $options): array
+    {
+        $options['bot_limit'] = max(1, min(100, $options['bot_limit']));
+        if (isset($options['source_id'])) {
+            $sourceId = filter_var($options['source_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($sourceId === false) {
+                throw new \InvalidArgumentException('Invalid feed source ID.');
+            }
+            return ['bot_limit' => 1, 'source_id' => $sourceId];
+        }
+        return $options;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     * @return array<string, mixed>
+     */
+    private static function runScheduledTask(array $context): array
+    {
+        $limit = (int) ($context['options']['bot_limit'] ?? 20);
+        $runId = (int) ($context['scheduler_run_id'] ?? 0);
+        $sourceId = (int) ($context['options']['source_id'] ?? 0);
+        if ($sourceId > 0) {
+            $source = Connection::one(
+                'SELECT bs.*, u.username, u.status AS user_status FROM bot_sources bs
+                 INNER JOIN users u ON u.id = bs.bot_user_id
+                 WHERE bs.id = ? AND bs.enabled = 1 AND u.role = ? AND u.status = ?',
+                [$sourceId, 'bot', 'active']
+            );
+            $results = [$source !== null ? self::runSource($source, true, $runId) : ['source_id' => $sourceId, 'status' => 'skipped']];
+        } else {
+            $results = self::runDueSources($limit, $runId);
+        }
+        $hasMore = $sourceId === 0 && Connection::value(
+            'SELECT 1 FROM bot_sources bs INNER JOIN users u ON u.id = bs.bot_user_id WHERE bs.enabled = 1 AND u.role = ? AND u.status = ? AND (bs.next_run_at IS NULL OR bs.next_run_at <= ?) LIMIT 1',
+            ['bot', 'active', Dates::dateDb()]
+        ) !== null;
+        $result = self::scheduledResult($results, $hasMore);
+        $result['summary']['sources'] = Resource::sourceSnapshot($runId);
+        return $result;
+    }
+
+    /** @param list<array<string, mixed>> $results
+     * @return array<string, mixed> */
+    private static function scheduledResult(array $results, bool $hasMore = false): array
+    {
+        $summary = [];
+        $skipped = [];
+        $error = '';
+        $imported = 0;
+        foreach ($results as $result) {
+            $status = (string) ($result['status'] ?? 'unknown');
+            $summary[$status] = (int) ($summary[$status] ?? 0) + 1;
+            $imported += (int) ($result['imported_count'] ?? ($status === 'posted' ? 1 : 0));
+            if ($error === '' && !empty($result['error'])) {
+                $error = (string) $result['error'];
+            }
+            foreach ((array) ($result['skipped_items'] ?? []) as $item) {
+                $skipped[] = ['source_id' => (int) $result['source_id']] + $item;
+            }
+        }
+        return Tasks::result(
+            ($summary['error'] ?? 0) > 0 ? 'failed' : ($hasMore ? 'has_more' : ($results === [] ? 'not_due' : 'completed')),
+            count($results), $imported, $hasMore,
+            details: ['summary' => $summary, 'skipped_items' => $skipped],
+            error: $error, results: $results
+        );
+    }
+
+    private static function sourceSelect(): string
+    {
+        return 'SELECT bs.*, u.username,
+            (SELECT COUNT(*) FROM bot_source_posts bsp INNER JOIN social_posts c ON c.id = bsp.content_id WHERE bsp.source_id = bs.id AND c.published_at <= ?) AS published_count,
+            (SELECT COUNT(*) FROM bot_source_posts bsp INNER JOIN social_posts c ON c.id = bsp.content_id WHERE bsp.source_id = bs.id AND c.published_at > ?) AS queued_count
+            FROM bot_sources bs';
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function runDueSources(int $limit = 10, int $schedulerRunId = 0): array
+    {
+        $limit = max(1, min(100, $limit));
+        $sources = Connection::all(
+            'SELECT bs.*, u.username, u.status AS user_status
+                FROM bot_sources bs
+                INNER JOIN users u ON u.id = bs.bot_user_id
+                WHERE bs.enabled = 1 AND u.role = ? AND u.status = ?
+                    AND (bs.next_run_at IS NULL OR bs.next_run_at <= ?)
+                ORDER BY COALESCE(bs.next_run_at, bs.created_at) ASC, bs.id ASC
+                LIMIT ' . $limit,
+            ['bot', 'active', Dates::dateDb()]
+        );
+        $results = [];
+
+        foreach ($sources as $source) {
+            $results[] = self::runSource($source, false, $schedulerRunId);
+        }
+
+        return $results;
+    }
+
+    private static function normalizeSourceUrl(string $url): string
+    {
+        $parts = parse_url(trim($url));
+        if (!is_array($parts)) {
+            return '';
+        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+        if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return '';
+        }
+        $port = (int) ($parts['port'] ?? 0);
+        $default = ($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443);
+        $path = (string) ($parts['path'] ?? '/');
+        $path = $path === '/' ? '/' : rtrim($path, '/');
+        return $scheme . '://' . $host . ($port > 0 && !$default ? ':' . $port : '') . $path . (isset($parts['query']) && $parts['query'] !== '' ? '?' . $parts['query'] : '');
+    }
+
     /** @param array<string, mixed> $item */
-    private static function hash(array $item): string { return hash('sha256', (string) ($item['guid'] ?? '')); }
+    private static function hash(array $item): string
+    {
+        return hash('sha256', (string) ($item['guid'] ?? ''));
+    }
 
     /** @param array<string, mixed> $source
      * @param list<int> $ids
      * @param list<array<string, mixed>> $skipped
      * @return array<string, mixed> */
-    private function complete(array $source, int $runId, int $seen, array $ids, array $skipped, ?\Throwable $error = null): array
+    private function complete(array $source, int $runId, int $seen, array $ids, array $skipped, ?Throwable $error = null): array
     {
-        if ($error !== null) { \TinyCat\Core\Runtime\Failure::report($error); }
+        if ($error !== null) {
+            Failure::report($error);
+        }
         $status = $error !== null ? 'error' : ($ids !== [] ? 'posted' : 'current');
-        $message = $error !== null ? \TinyCat\Core\Text\Text::htmlText(\TinyCat\Core\Runtime\Failure::message($error, 'Feed import failed.'), 500) : '';
+        $message = $error !== null ? Text::htmlText(Failure::message($error, 'Feed import failed.'), 500) : '';
         $this->store->finish($source, $runId, $status, $seen, $message);
         return ['source_id' => (int) $source['id'], 'status' => $status, 'content_id' => $ids[0] ?? 0, 'content_ids' => $ids, 'imported_count' => count($ids), 'skipped_items' => $skipped] + ($error !== null ? ['error' => $message] : []);
     }

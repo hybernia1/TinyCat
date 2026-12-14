@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Http;
 
 use LogicException;
-use \TinyCat\Support\Values;
+use TinyCat\Support\Values;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -13,7 +13,6 @@ if (!defined('TINYCAT')) {
 
 final class Validator
 {
-
     /** Public data constraints derived from the same owner rules used by validation.
      * @param array<string, array<mixed>|string> $rules
      * @return array<string, array<string, mixed>> */
@@ -21,7 +20,8 @@ final class Validator
     {
         $fields = [];
         foreach ($rules as $field => $definition) {
-            $normalized = self::normalizeRules($definition); $types = [];
+            $normalized = self::normalizeRules($definition);
+            $types = [];
             foreach ($normalized as $rule) {
                 [$name] = self::parseRule($rule);
                 $type = match ($name) {
@@ -29,19 +29,29 @@ final class Validator
                     'int', 'integer' => 'integer', 'float', 'number', 'numeric' => 'number',
                     'bool', 'boolean', 'accepted' => 'boolean', 'array' => 'array', default => null,
                 };
-                if ($type !== null) { $types[$type] = true; }
+                if ($type !== null) {
+                    $types[$type] = true;
+                }
             }
-            if (count($types) !== 1) { throw new LogicException('Constraint metadata requires one explicit field type.'); }
+            if (count($types) !== 1) {
+                throw new LogicException('Constraint metadata requires one explicit field type.');
+            }
             $type = (string) array_key_first($types);
             $constraints = ['type' => $type, 'required' => self::hasAnyRule($normalized, ['required']), 'nullable' => self::hasAnyRule($normalized, ['nullable'])];
             foreach ($normalized as $rule) {
                 [$name, $params] = self::parseRule($rule);
-                if ($name === 'in') { $constraints['values'] = isset($constraints['values']) ? array_values(array_intersect($constraints['values'], $params)) : $params; }
-                elseif ($name === 'max_bytes') { $constraints['max_bytes'] = min($constraints['max_bytes'] ?? PHP_INT_MAX, (int) $params[0]); }
-                elseif (in_array($name, ['min', 'max', 'between'], true)) {
+                if ($name === 'in') {
+                    $constraints['values'] = isset($constraints['values']) ? array_values(array_intersect($constraints['values'], $params)) : $params;
+                } elseif ($name === 'max_bytes') {
+                    $constraints['max_bytes'] = min($constraints['max_bytes'] ?? PHP_INT_MAX, (int) $params[0]);
+                } elseif (in_array($name, ['min', 'max', 'between'], true)) {
                     $suffix = in_array($type, ['integer', 'number'], true) ? '' : ($type === 'array' ? '_items' : '_length');
-                    if ($name !== 'max') { $constraints['min' . $suffix] = max($constraints['min' . $suffix] ?? -INF, 0 + $params[0]); }
-                    if ($name !== 'min') { $constraints['max' . $suffix] = min($constraints['max' . $suffix] ?? INF, 0 + $params[$name === 'between' ? 1 : 0]); }
+                    if ($name !== 'max') {
+                        $constraints['min' . $suffix] = max($constraints['min' . $suffix] ?? -INF, 0 + $params[0]);
+                    }
+                    if ($name !== 'min') {
+                        $constraints['max' . $suffix] = min($constraints['max' . $suffix] ?? INF, 0 + $params[$name === 'between' ? 1 : 0]);
+                    }
                 }
             }
             $fields[$field] = $constraints;
@@ -130,9 +140,13 @@ final class Validator
 
         $normalized = [];
         foreach ($rules as $rule) {
-            if (!is_string($rule)) { throw new LogicException('Validation rules must be strings.'); }
+            if (!is_string($rule)) {
+                throw new LogicException('Validation rules must be strings.');
+            }
             $rule = trim($rule);
-            if ($rule === '') { continue; }
+            if ($rule === '') {
+                continue;
+            }
             [$name, $params] = self::parseRule($rule);
             $count = match ($name) {
                 'required', 'nullable', 'accepted', 'array', 'bool', 'boolean', 'date', 'email', 'float', 'number', 'numeric', 'int', 'integer', 'string', 'url' => 0,
@@ -141,11 +155,21 @@ final class Validator
                 'in' => count($params) > 0 ? count($params) : -1,
                 default => throw new LogicException('Unknown validation rule: ' . $name),
             };
-            if (count($params) !== $count) { throw new LogicException('Invalid validation rule parameters: ' . $name); }
+            if (count($params) !== $count) {
+                throw new LogicException('Invalid validation rule parameters: ' . $name);
+            }
             if (in_array($name, ['min', 'max', 'between', 'max_bytes'], true)) {
-                foreach ($params as $param) { if (!is_numeric($param) || !is_finite((float) $param)) { throw new LogicException('Validation bounds must be finite numbers.'); } }
-                if ($name === 'max_bytes' && ((float) $params[0] < 0 || (float) $params[0] > PHP_INT_MAX || floor((float) $params[0]) !== (float) $params[0])) { throw new LogicException('Byte bounds must be nonnegative integers.'); }
-                if ($name === 'between' && (float) $params[0] > (float) $params[1]) { throw new LogicException('Validation bounds must be ordered.'); }
+                foreach ($params as $param) {
+                    if (!is_numeric($param) || !is_finite((float) $param)) {
+                        throw new LogicException('Validation bounds must be finite numbers.');
+                    }
+                }
+                if ($name === 'max_bytes' && ((float) $params[0] < 0 || (float) $params[0] > PHP_INT_MAX || floor((float) $params[0]) !== (float) $params[0])) {
+                    throw new LogicException('Byte bounds must be nonnegative integers.');
+                }
+                if ($name === 'between' && (float) $params[0] > (float) $params[1]) {
+                    throw new LogicException('Validation bounds must be ordered.');
+                }
             }
             $normalized[] = $rule;
         }
@@ -235,8 +259,12 @@ final class Validator
     {
         $custom = is_array($messages[$field] ?? null) ? ($messages[$field][$rule] ?? null) : null;
         $custom ??= $messages[$field . '.' . $rule] ?? $messages[$rule] ?? null;
-        if ($custom !== null && !is_string($custom)) { throw new LogicException('Validation messages must be strings.'); }
-        if (!$structured) { return (string) ($custom ?? 'validation.' . $field . '.' . $rule); }
+        if ($custom !== null && !is_string($custom)) {
+            throw new LogicException('Validation messages must be strings.');
+        }
+        if (!$structured) {
+            return (string) ($custom ?? 'validation.' . $field . '.' . $rule);
+        }
         $params = ['field' => $field, 'rule' => $rule];
         $message = $custom ?? ($rule === 'required' ? 'Required.' : 'Invalid value.');
         return ['code' => $custom !== null ? 'invalid_value' : 'validation_' . $rule, 'message' => $message, 'params' => $params];

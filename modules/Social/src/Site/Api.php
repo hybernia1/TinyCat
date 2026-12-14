@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Site;
+
+use TinyCat\Http\Request;
 
 final class Api
 {
@@ -8,7 +11,7 @@ final class Api
     {
         $api = $api->forPublicWeb();
 
-        $api->get('/social/pages', static function (\TinyCat\Http\Request $request): array {
+        $api->get('/social/pages', static function (Request $request): array {
             $request->validated(['path' => 'string', 'feed' => 'string', 'media' => 'string', 'compact' => 'string']);
             return PublicPages::find($request->path((string) $request->input('path', '/')));
         });

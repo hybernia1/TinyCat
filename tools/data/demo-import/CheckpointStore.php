@@ -62,8 +62,12 @@ final readonly class CheckpointStore
         // Keep the last checkpoint until its replacement is published. Windows
         // readers can briefly deny a rename even after closing their handle.
         for ($attempt = 0; $attempt < 10; $attempt++) {
-            if (@rename($temporary, $this->path)) { return; }
-            if (PHP_OS_FAMILY !== 'Windows') { break; }
+            if (@rename($temporary, $this->path)) {
+                return;
+            }
+            if (PHP_OS_FAMILY !== 'Windows') {
+                break;
+            }
             usleep(50_000);
         }
         @unlink($temporary);

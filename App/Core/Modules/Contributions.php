@@ -52,5 +52,6 @@ final readonly class Contributions
         public array $playerOrigins = [],
         public array $filePurposes = [],
         public array $exports = [],
-    ) {}
+    ) {
+    }
 }

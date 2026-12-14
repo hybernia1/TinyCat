@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Ui;
+
+use TinyCat\Http\LocalUrls;
+use TinyCat\Http\Request;
 
 /** Shared link normalization and active state for every page surface. */
 final class Navigation
@@ -15,8 +19,12 @@ final class Navigation
         $result = [];
         foreach ($items as $item) {
             $href = (string) ($item['href'] ?? (isset($item['modal']) ? '#' . $item['modal'] : '#'));
-            if ($admin && empty($item['modal'])) { $href = \TinyCat\Http\Request::current()->path($href); }
-            if (!$admin) { $href = $url !== null ? $url($href) : \TinyCat\Http\LocalUrls::resolve($href); }
+            if ($admin && empty($item['modal'])) {
+                $href = Request::current()->path($href);
+            }
+            if (!$admin) {
+                $href = $url !== null ? $url($href) : LocalUrls::resolve($href);
+            }
             $local = str_starts_with($href, '/') && !str_starts_with($href, '//');
             $active = $local && (($path !== null ? $path($href) : $href) === ($path !== null ? $path($current) : $current) || ($admin && empty($item['exact']) && $href !== '/admin' && str_starts_with($current, $href . '/')));
             $children = self::prepare((array) ($item['children'] ?? []), $current, $admin, $url, $path);

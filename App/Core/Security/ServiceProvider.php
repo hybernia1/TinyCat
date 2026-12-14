@@ -1,9 +1,20 @@
 <?php
 declare(strict_types=1);
-namespace TinyCat\Core\Security;
-use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
 
-final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Core\Modules\ProvidesContributions, \TinyCat\Core\Runtime\InitializesModule, \TinyCat\Core\Modules\ProvidesSchemas
+namespace TinyCat\Core\Security;
+
+use TinyCat\Core\Modules\Contributions;
+use TinyCat\Core\Modules\Module;
+use TinyCat\Core\Modules\{ModuleSchema, SchemaMigration};
+use TinyCat\Core\Modules\ProvidesContributions;
+use TinyCat\Core\Modules\ProvidesSchemas;
+use TinyCat\Core\Runtime\InitializesModule;
+use TinyCat\Core\Runtime\Startup;
+use TinyCat\Database\Retention;
+use TinyCat\Http\Api;
+use TinyCat\Support\Dates;
+
+final class ServiceProvider implements Module, ProvidesContributions, InitializesModule, ProvidesSchemas
 {
     public static function schemas(): array
     {
@@ -14,17 +25,17 @@ final class ServiceProvider implements \TinyCat\Core\Modules\Module, \TinyCat\Co
 
     public static function initialize(): void
     {
-        Captcha::configure(\TinyCat\Core\Runtime\Startup::option(...));
+        Captcha::configure(Startup::option(...));
     }
 
-    public static function contributions(): \TinyCat\Core\Modules\Contributions
+    public static function contributions(): Contributions
     {
-        return new \TinyCat\Core\Modules\Contributions(settings: Settings::sections(), maintenance: [
-            \TinyCat\Database\Retention::task('old_action_limits', 'ip_action_limits', 'bucket_start < ?', static fn (): array => [\TinyCat\Support\Dates::dateDb(time() - RateLimitPolicy::retentionSeconds())], 90),
+        return new Contributions(settings: Settings::sections(), maintenance: [
+            Retention::task('old_action_limits', 'ip_action_limits', 'bucket_start < ?', static fn (): array => [Dates::dateDb(time() - RateLimitPolicy::retentionSeconds())], 90),
         ]);
     }
 
-    public static function register(\TinyCat\Http\Api $api): void
+    public static function register(Api $api): void
     {
         // Security provides technical services; domain challenge routes belong to their consumers.
     }

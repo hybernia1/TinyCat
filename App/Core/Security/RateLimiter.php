@@ -3,13 +3,19 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Security;
 
+use TinyCat\Core\Identity\Authentication;
+use TinyCat\Database\Connection;
+use TinyCat\Http\Session;
+use TinyCat\Support\Dates;
+
 final class RateLimiter
 {
     public static function bucketStart(int $window): string
     {
         $window = max(60, $window);
-        return \TinyCat\Support\Dates::dateDb(intdiv(time(), $window) * $window);
+        return Dates::dateDb(intdiv(time(), $window) * $window);
     }
+
     public static function rate_limit_ip(): string
     {
         $ip = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
@@ -26,7 +32,7 @@ final class RateLimiter
     {
         $bucket = self::bucketStart($window);
 
-        return (int) \TinyCat\Database\Connection::value(
+        return (int) Connection::value(
             'SELECT action_count FROM ip_action_limits WHERE ip_address = ? AND action_name = ? AND bucket_start = ? LIMIT 1',
             [$subject, $action, $bucket]
         );
@@ -41,11 +47,11 @@ final class RateLimiter
     {
         $bucket = self::bucketStart($window);
         $conflict = 'ON DUPLICATE KEY UPDATE action_count = action_count + 1, updated_at = VALUES(updated_at)';
-        \TinyCat\Database\Connection::exec(
+        Connection::exec(
             'INSERT INTO ip_action_limits (ip_address, action_name, bucket_start, action_count, updated_at)
                 VALUES (?, ?, ?, 1, ?)
                 ' . $conflict,
-            [$subject, $action, $bucket, \TinyCat\Support\Dates::dateDb()]
+            [$subject, $action, $bucket, Dates::dateDb()]
         );
     }
 
@@ -60,8 +66,8 @@ final class RateLimiter
     {
         $bucket = self::bucketStart($window);
         $conflict = 'ON DUPLICATE KEY UPDATE updated_at = IF(action_count < ?, VALUES(updated_at), updated_at), action_count = IF(action_count < ?, action_count + 1, action_count)';
-        $params = [$subject, $action, $bucket, \TinyCat\Support\Dates::dateDb(), $limit, $limit];
-        return \TinyCat\Database\Connection::exec(
+        $params = [$subject, $action, $bucket, Dates::dateDb(), $limit, $limit];
+        return Connection::exec(
             'INSERT INTO ip_action_limits (ip_address, action_name, bucket_start, action_count, updated_at) VALUES (?, ?, ?, 1, ?) ' . $conflict,
             $params
         ) > 0;
@@ -70,7 +76,9 @@ final class RateLimiter
     public static function request_retry_after(string $action, ?int $accountId = null): int
     {
         $rule = RateLimitPolicy::requestRule($action);
-        if (RateLimitPolicy::isExempt(\TinyCat\Core\Identity\Authentication::auth())) { return 0; }
+        if (RateLimitPolicy::isExempt(Authentication::auth())) {
+            return 0;
+        }
         if ($rule['scope'] === 'account' && ($accountId ?? 0) < 1) {
             throw new \InvalidArgumentException('Account rate limit requires an authenticated actor.');
         }
@@ -81,7 +89,9 @@ final class RateLimiter
     /** UI pacing only; successful-action security quotas belong in the write transaction. */
     public static function session_action_retry_after(string $key, int $intervalMs, bool $record = true): int
     {
-        if (RateLimitPolicy::isExempt(\TinyCat\Core\Identity\Authentication::auth())) { return 0; }
+        if (RateLimitPolicy::isExempt(Authentication::auth())) {
+            return 0;
+        }
         $key = preg_replace('/[^a-z0-9_.-]+/i', '', strtolower(trim($key))) ?? '';
         $intervalMs = max(1, min(60_000, $intervalMs));
 
@@ -89,7 +99,7 @@ final class RateLimiter
             return 0;
         }
 
-        \TinyCat\Http\Session::start();
+        Session::start();
 
         $now = (int) floor(microtime(true) * 1000);
         $last = (int) ($_SESSION['_action_timestamps'][$key] ?? 0);
@@ -99,7 +109,9 @@ final class RateLimiter
             return min($intervalMs, $retryAfter);
         }
 
-        if ($record) { $_SESSION['_action_timestamps'][$key] = $now; }
+        if ($record) {
+            $_SESSION['_action_timestamps'][$key] = $now;
+        }
 
         return 0;
     }

@@ -1,17 +1,23 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Social\Discussion\Comments;
+use TinyCat\Core\Identity\Access;
 
-
-use \TinyCat\Http\Request;
-use \TinyCat\Http\Response;
-use \TinyCat\Http\Result;
-use \TinyCat\Core\Identity\Authentication;
+use TinyCat\Core\Identity\Api as IdentityApi;
+use TinyCat\Core\Identity\Authentication;
+use TinyCat\Core\Security\RateLimiter;
+use TinyCat\Database\Connection;
 
 use TinyCat\Http\Api as Registrar;
-use TinyCat\Core\Identity\Api as IdentityApi;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Result;
+use TinyCat\Social\Discussion\Comments;
+use TinyCat\Social\Moderation\ActionPolicy;
+use TinyCat\Social\Profiles\Profiles;
+use TinyCat\Support\Localization;
 
 final class Api
 {
@@ -27,7 +33,9 @@ final class Api
         $api->get('/social/statuses/{id:[0-9]+}/comments/{commentId:[0-9]+}/links/{hash:[a-f0-9]{64}}', static fn (Request $r, array $p): array => self::contentLink($r, $p));
         $api->get('/social/statuses/{id:[0-9]+}/embed', static function (Request $request, array $params): array {
             $data = Embed::sharing((int) $params['id']);
-            if ($data === null) { Response::error(\TinyCat\Support\Localization::t('public.status_not_found'), 404, 'status_not_found'); }
+            if ($data === null) {
+                Response::error(Localization::t('public.status_not_found'), 404, 'status_not_found');
+            }
             return $data;
         });
         $api->post('/social/statuses', static fn (): Result => self::write(static fn (): array => Actions::status_json_create(IdentityApi::actor()), 'create'));
@@ -49,7 +57,9 @@ final class Api
         });
         $api->get('/social/statuses/{id:[0-9]+}/comments/{commentId:[0-9]+}/revisions', static function (Request $r, array $p): array {
             $comment = self::commentTarget($p);
-            if (!Comments::status_comment_can_edit($comment, IdentityApi::actor())) { Response::error(\TinyCat\Support\Localization::t('auth.forbidden'), 403, 'forbidden'); }
+            if (!Comments::status_comment_can_edit($comment, IdentityApi::actor())) {
+                Response::error(Localization::t('auth.forbidden'), 403, 'forbidden');
+            }
             return ['items' => Comments::readHistory((string) ($comment['comments_diff'] ?? ''))];
         }, 'user');
         foreach (['put', 'delete'] as $method) {
@@ -59,7 +69,6 @@ final class Api
                 return self::write(static fn (): array => Actions::status_json_comment_like((int) $p['commentId'], IdentityApi::actor(), $r->method() === 'PUT'), 'comment_like');
             });
         }
-
     }
 
     /** Shared mutation contract; the registrar owns transport access and availability. */
@@ -78,15 +87,17 @@ final class Api
      * @return array{url: string, original_url: string} */
     private static function contentLink(Request $request, array $params): array
     {
-        return \TinyCat\Social\Posts\ContentLinks::response($request, ContentLinks::resolve((int) $params['id'], $params['hash'], (int) ($params['commentId'] ?? 0)));
+        return ContentLinks::response($request, ContentLinks::resolve((int) $params['id'], $params['hash'], (int) ($params['commentId'] ?? 0)));
     }
 
     private static function listing(Request $request): Result
     {
         $context = (string) $request->input('context', 'home');
-        $limit = max(1, min(50, (int) $request->input('limit', \TinyCat\Social\Posts\Feed::public_status_page_limit())));
+        $limit = max(1, min(50, (int) $request->input('limit', Feed::public_status_page_limit())));
         $params = [];
-        foreach (['feed', 'author_id', 'tag', 'cursor_at', 'cursor_id', 'media'] as $key) { $params[$key] = $request->input($key, ''); }
+        foreach (['feed', 'author_id', 'tag', 'cursor_at', 'cursor_id', 'media'] as $key) {
+            $params[$key] = $request->input($key, '');
+        }
         $user = Authentication::auth();
         $feed = Feed::collection($context, $limit, $params, $user);
         return new Result(['items' => Resource::posts($feed['items'], $user), 'context' => $feed['context'], 'feed' => $feed['feed'],
@@ -97,10 +108,12 @@ final class Api
     private static function comments(Request $request, array $params): Result
     {
         $id = (int) $params['id'];
-        if (Feed::public_status_item($id) === null) { Response::error(\TinyCat\Support\Localization::t('account.messages.status_not_found'), 404, 'status_not_found'); }
+        if (Feed::public_status_item($id) === null) {
+            Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
+        }
         $page = Comments::page($id, max(0, (int) $request->input('parent_id', 0)), trim((string) $request->input('cursor_at', '')), max(0, (int) $request->input('cursor_id', 0)), (int) $request->input('limit', Feed::public_status_page_limit()));
         $user = Authentication::auth();
-        return new Result(['items' => Resource::comments($page['items'], $user), 'viewer' => $user === null ? null : \TinyCat\Social\Profiles\Profiles::resource($user)], null, ['pagination' => ['next_url' => $page['next_url'], 'done' => $page['next_url'] === '']]);
+        return new Result(['items' => Resource::comments($page['items'], $user), 'viewer' => $user === null ? null : Profiles::resource($user)], null, ['pagination' => ['next_url' => $page['next_url'], 'done' => $page['next_url'] === '']]);
     }
 
     /**
@@ -110,15 +123,22 @@ final class Api
     {
         $user = Authentication::auth();
         $editing = Request::current()->input('panel') === 'edit';
-        if ($editing) { $user = \TinyCat\Core\Identity\Access::requireAuth(); }
+        if ($editing) {
+            $user = Access::requireAuth();
+        }
         $item = $editing
-            ? \TinyCat\Database\Connection::one(Feed::public_status_select_sql() . ' WHERE c.id = ?', [$id])
+            ? Connection::one(Feed::public_status_select_sql() . ' WHERE c.id = ?', [$id])
             : Feed::public_status_item($id);
         if (!$editing && $item === null && ($canonicalId = Repository::redirectTarget($id)) !== null) {
-            $id = $canonicalId; $item = Feed::public_status_item($id);
+            $id = $canonicalId;
+            $item = Feed::public_status_item($id);
         }
-        if ($item === null || (!$editing && !\TinyCat\Social\Posts\Repository::visible($item))) { Response::error(\TinyCat\Support\Localization::t('account.messages.status_not_found'), 404, 'status_not_found'); }
-        if ($editing && !\TinyCat\Social\Posts\Repository::canManage($item, $user)) { Response::error(\TinyCat\Support\Localization::t('account.messages.status_forbidden'), 403, 'status_forbidden'); }
+        if ($item === null || (!$editing && !Repository::visible($item))) {
+            Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
+        }
+        if ($editing && !Repository::canManage($item, $user)) {
+            Response::error(Localization::t('account.messages.status_forbidden'), 403, 'status_forbidden');
+        }
         $items = Resource::posts([$item], $user);
         $page = Comments::page($id);
         if (Request::current()->input('panel') === 'comment-edit') {
@@ -126,8 +146,8 @@ final class Api
             $page['items'] = $comment !== null && (int) $comment['content_id'] === $id ? [$comment] : [];
         }
         return ['constraints' => Resource::constraints(), 'item' => $items[0], 'comments' => Resource::comments($page['items'], $user), 'comments_next_url' => $page['next_url'],
-            'viewer' => $user === null ? null : \TinyCat\Social\Profiles\Profiles::resource($user),
-            'options' => ['images_enabled' => \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled, 'image_max_bytes' => \TinyCat\Social\Posts\ImageStorage::current()->policy->maxBytes]];
+            'viewer' => $user === null ? null : Profiles::resource($user),
+            'options' => ['images_enabled' => ImageStorage::current()->policy->enabled, 'image_max_bytes' => ImageStorage::current()->policy->maxBytes]];
     }
 
     /**
@@ -138,7 +158,7 @@ final class Api
     {
         $comment = Comments::status_comment_find((int) $params['commentId']);
         if ($comment === null || (int) $comment['content_id'] !== (int) $params['id'] || Comments::status_comment_item_find((int) $params['commentId']) === null || Feed::public_status_item((int) $params['id']) === null) {
-            Response::error(\TinyCat\Support\Localization::t('account.messages.comment_not_found'), 404, 'comment_not_found');
+            Response::error(Localization::t('account.messages.comment_not_found'), 404, 'comment_not_found');
         }
         return $comment;
     }
@@ -148,11 +168,13 @@ final class Api
      */
     private static function write(callable $operation, string $action): Result
     {
-        if (!in_array($action, ['react', 'comment_like'], true)) { Actions::status_json_require_session_interval($action); }
+        if (!in_array($action, ['react', 'comment_like'], true)) {
+            Actions::status_json_require_session_interval($action);
+        }
         $data = $operation();
         if (!in_array($action, ['react', 'comment_like'], true)) {
-            [$key, $intervalMs] = \TinyCat\Social\Moderation\ActionPolicy::cooldown($action);
-            \TinyCat\Core\Security\RateLimiter::session_action_retry_after('status_' . $key, $intervalMs);
+            [$key, $intervalMs] = ActionPolicy::cooldown($action);
+            RateLimiter::session_action_retry_after('status_' . $key, $intervalMs);
         }
         return Result::from($data);
     }

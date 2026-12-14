@@ -1,58 +1,58 @@
-# Core a funkční moduly
+# Core and functional modules
 
-Core je povinný framework. Funkční modul přidává konkrétní použití aplikace
-a lze jej vypnout. Social je volitelný; čisté core nepotřebuje jeho data ani UI.
-Administrace a správa modulů zůstávají součástí core.
+Core is the mandatory framework. A functional module adds a specific feature
+and can be disabled. Social is optional; standalone core does not need its
+data or UI. Administration and module management remain part of core.
 
-Společné veřejné vstupy a jejich vynucení určuje
-[kontrakt core pro API, UI a validace](../contracts/core-application-contract.md).
+The [core API, UI, and validation contract](../contracts/core-application-contract.md)
+defines the shared public entry points and how they are enforced.
 
-Začínáš nový modul? Použij [vstupní manuál s příklady](module-authoring.md).
+Starting a new module? Follow the [authoring guide and examples](module-authoring.md).
 
 ```text
 modules/
-  catalog.json                  # Podepsaný katalog publikovaných ZIPů
+  catalog.json                  # Signed catalog of published ZIPs
   catalog.sig
-  Social/                       # Kanonické verzované zdroje Socialu
+  Social/                       # Canonical, versioned Social sources
 App/
   Console.php
-  modules.php                    # Výchozí výběr Socialu
+  modules.php                    # Default Social selection
   Core/
-    services.json                # Povinné registrace frameworku, ne modulové manifesty
-    Runtime/                     # HTTP/CLI start a načtení frameworku
-    Modules/                     # Kontrakty, katalog, zdroje, lifecycle a deployment
+    services.json                # Mandatory framework registrations, not module manifests
+    Runtime/                     # HTTP/CLI startup and framework loading
+    Modules/                     # Contracts, catalog, sources, lifecycle, and deployment
     Http/
     Database/
-    Identity/                    # Účty, oprávnění, API i přihlášení
+    Identity/                    # Accounts, permissions, API, and sign-in
     Security/
     Settings/
-    Text/                        # Lexikální práce s textem a URL
-    Links/                       # Obecná metadata a mechanismy odkazů
-    Files/                       # Souborové mechanismy a reference vlastníků
-    Feeds/                       # Parser RSS, Atom a JSON Feed
-    Tasks/                       # Běh, plánování, API, administrace a historie úloh
-      Health/                    # Diagnostické sondy a upozornění
+    Text/                        # Lexical text and URL operations
+    Links/                       # Generic metadata and link mechanisms
+    Files/                       # File mechanisms and owner references
+    Feeds/                       # RSS, Atom, and JSON Feed parser
+    Tasks/                       # Task execution, scheduling, API, administration, and history
+      Health/                    # Diagnostic probes and alerts
     Mail/
     Notifications/
     Discovery/
     Updates/
     Installation/
     Ui/
-      Admin/                     # Společný rám administrace a navigace
+      Admin/                     # Shared administration shell and navigation
       templates/
     Support/
-  Modules/                       # Instalace; v checkoutu ignorovaná vývojová kopie
+  Modules/                       # Installation path; ignored development copy in a checkout
     Social/
-      module.json                # Jediná aktivace celého Socialu
+      module.json                # One activation for all of Social
       src/
-        Module.php               # Jediný registrační a inicializační bod
+        Module.php               # Single registration and initialization entry point
         Profiles/
-        Posts/                   # Příspěvek, feed, tagy, odkazy a přílohy
-        Discussion/              # Komentáře a reakce
+        Posts/                   # Posts, feeds, tags, links, and attachments
+        Discussion/              # Comments and reactions
         Moderation/
         Search/
-        Bots/                    # Botí účty, zdroje a publikační fronty
-        Site/                    # Veřejné stránky a příspěvky UI
+        Bots/                    # Bot accounts, sources, and publication queues
+        Site/                    # Public pages and UI contributions
       migrations/
       templates/
       lang/
@@ -60,51 +60,58 @@ App/
       assets/
 ```
 
-## Orientace v návodech
+## Where to start
 
-- [Manuál autora](module-authoring.md) vede od manifestu k funkčnímu modulu.
-- [Doménová data](domain-storage.md) vysvětlují vlastnictví schématu a archivaci migrací.
-- [HTTP transport](modules.md) popisuje resources, dokumenty a příspěvky UI.
-- [Sdílené vykreslování](partials.md) popisuje komponenty a doručování assetů.
-- [Storage](storage.md) určuje souborové mechanismy a životnost pracovních výstupů.
-- [Lokální prostředí](local-environment.md) popisuje synchronizaci a ověření na Laragonu.
+- The [authoring guide](module-authoring.md) takes you from a manifest to a working module.
+- [Domain data](domain-storage.md) explains schema ownership and migration archival.
+- [HTTP transport](modules.md) describes resources, documents, and UI contributions.
+- [Shared rendering](partials.md) covers components and asset delivery.
+- [Storage](storage.md) defines file mechanisms and the lifetime of working files.
+- [Local development](local-environment.md) covers synchronization and verification on Laragon.
 
-Social má jeden manifest a jediný registrační vstup `src/Module.php`.
-Profily, příspěvky, diskuse, moderace, hledání a importy jsou jeho vnitřní části,
-nikoli samostatně aktivovatelné moduly. Pevné vazby uvnitř vlastníka mohou být
-přímá volání; typované lazy příspěvky jsou určeny pro rozšíření core.
+Social has one manifest and one registration entry point, `src/Module.php`.
+Profiles, posts, discussion, moderation, search, and imports are internal
+parts, not independently activated modules. Fixed dependencies within an
+owner can use direct calls. Typed, lazy contributions are for extending core.
 
-## Načtení a vlastnictví
+## Loading and ownership
 
-`Resources` drží aktuální katalog i jeho lazy `Registries`. Změna katalogu nebo
-vstup do vnořeného `withCatalog()` zneplatní registry stejnou revizí; opuštění
-scope obnoví původní výběr. Další globální vazba loaderu na registry není potřeba.
-Povinná UI platforma poskytuje příspěvky běžným kontraktem `ProvidesContributions`;
-její inicializace zůstává explicitní součástí startu frameworku.
+`Resources` holds the current catalog and its lazy `Registries`. Changing
+the catalog or entering a nested `withCatalog()` scope invalidates the
+registries through the same revision mechanism; leaving the scope restores
+the original selection. No additional global link between the loader and
+registries is needed. The mandatory UI platform contributes through the
+standard `ProvidesContributions` contract. Its initialization remains an
+explicit part of framework startup.
 
-Inventář metadat se v jednom čtecím průchodu předává mezi výběrem, kontrolou
-dostupnosti a administrací. Nejde o trvalou cache: mutace znovu ověřují skutečné
-zdroje pod společným deployment zámkem. Balíčky, aktivace i oddělení core používají
-stejný workspace a staging s náhodným 32znakovým hexadecimálním názvem. Úklid
-rozpozná také opuštěné starší stagingy aktivace a oddělení; cizí adresáře nemaže.
+Selection, availability checks, and administration reuse a single metadata
+inventory during a read pass. This is not a permanent cache: mutations
+recheck the actual sources under the shared deployment lock. Package handling,
+activation, and core separation share a workspace and staging directories
+with random 32-character hexadecimal names. Cleanup also recognizes abandoned
+older activation and separation staging directories without deleting unrelated
+directories.
 
-HTTP vstup načítá přímo `Core/Runtime/autoload.php`, explicitně volá
-`Application::start()` a předává požadavek `HttpKernel::respond()`. Samostatná
-bootstrapová obálka není potřeba. Stejný loader používají produkční CLI vstupy;
-kontrola minimální verze PHP probíhá před autoloadováním tříd.
+The HTTP entry point loads `Core/Runtime/autoload.php` directly, explicitly
+calls `Application::start()`, and passes the request to
+`HttpKernel::respond()`. No separate bootstrap wrapper is needed. Production
+CLI entry points use the same loader. The minimum PHP version is checked
+before classes are autoloaded.
 
-Externí skripty a nástroje načítají `App/Core/Runtime/autoload.php` pomocí
-`require_once`; loader nezahajuje aplikaci, SQL ani session. Nástroj, který
-potřebuje celý runtime, pak explicitně volá `Application::start()`.
-Obálka `App/autoload.php` je odstraněná. Před aktualizací z dokončené 6.0.10
-obnov privátní rescue launcher příkazem `php App/Console.php rescue` podle
-[aktualizačního návodu](../operations/updates.md#retiring-the-autoload-facade).
+External scripts and tools load `App/Core/Runtime/autoload.php` with
+`require_once`. The loader does not start the application, run SQL, or start a
+session. A tool that needs the full runtime then calls `Application::start()`
+explicitly. The `App/autoload.php` wrapper has been removed. Before updating
+from a completed 6.0.10 installation, refresh the private rescue launcher
+with `php App/Console.php rescue` as described in the
+[update guide](../operations/updates.md#retiring-the-autoload-facade).
 
-`Core/Runtime/Framework` nejprve načte čistá metadata povinných služeb
-z `Core/services.json`. `Core/Modules/Loader` k nim přidá explicitně vybrané
-aktivované funkční manifesty, ověří namespace a závislosti a vytvoří společný katalog.
-Dostupnost určuje metadata-only inventář `App/Modules/*/module.json`; neaktivní
-modul se při inventarizaci nenačítá jako PHP. Výchozí aktivace zdrojů například:
+`Core/Runtime/Framework` first reads pure metadata about mandatory services
+from `Core/services.json`. `Core/Modules/Loader` adds explicitly selected
+and enabled functional manifests, verifies namespaces and dependencies, and
+creates a shared catalog. The metadata-only `App/Modules/*/module.json`
+inventory determines availability; inventorying an inactive module does not
+execute its PHP. For example, the default source activation can be:
 
 ```php
 return [
@@ -112,104 +119,114 @@ return [
 ];
 ```
 
-Prázdný výběr znamená celý framework bez funkčních modulů. Služby core
-se neuvádějí do tohoto seznamu ani do `storage/deployment.json`. Stabilní
-interní capability ID označují povinné služby frameworku. Historické migrační
-streamy jako `tinycat.publishing` nejsou capability ani aktivovatelné moduly.
+An empty selection means the whole framework without any functional modules.
+Core services are not listed here or in `storage/deployment.json`. Stable
+internal capability IDs identify mandatory framework services. Historical
+migration streams such as `tinycat.publishing` are neither capabilities nor
+activatable modules.
 
-`Core/Modules/Resources` poskytuje stejný katalog bootstrapu, překladům,
-komponentám, assetům i buildu. Soukromé zdroje patří svému vlastníkovi.
-Core má vlastní překlady a UI; Social má společný katalog svých částí.
-Pouhá přítomnost adresáře modul neaktivuje. Neaktivní zdroje nesmějí proniknout
-do klientského grafu ani přes nepřímý import.
+`Core/Modules/Resources` provides the same catalog to bootstrap, translations,
+components, assets, and the build. Private resources belong to their owners.
+Core has its own translations and UI. Social has a shared catalog for all of
+its parts. The presence of a directory alone does not activate a module.
+Inactive sources must not enter the client graph even through an indirect import.
 
-Manifest deklaruje poskytovatele `services`, `routes`, `schema` a
-`contributions`. `src/Module.php` může implementovat všechny odpovídající
-kontrakty. Metadata a příspěvky neprovádějí SQL, session ani provozní operace;
-callbacky se vyhodnocují až při použití. Instalace a migrace jsou explicitní
-lifecycle operace. API vrací data, Pages autorizuje a připravuje vstupy,
-šablony pouze vykreslují.
+The manifest declares providers for `services`, `routes`, `schema`, and
+`contributions`. `src/Module.php` can implement all corresponding contracts.
+Loading metadata and registering contributions do not run SQL, start a
+session, or perform runtime operations. Callbacks are evaluated when used.
+Installation and migrations are explicit lifecycle operations. API handlers
+return data, Pages authorizes and prepares inputs, and templates only render.
 
-## Hranice domén
+## Domain boundaries
 
-Core/Identity vlastní účty a jejich administraci. Social/Profiles vlastní
-veřejné autory a vztahy. Životní cyklus účtu používá příspěvky vlastníků;
-při smazání zapojuje i nainstalované neaktivní vlastníky zachovaných dat.
+Core/Identity owns accounts and their administration. Social/Profiles owns
+public author profiles and relationships. Account lifecycle operations use
+contributions from owners. Deletion also includes installed but inactive
+owners of retained data.
 
-Social vlastní celý status v `social_posts` a vlastní diskuse, reakce, tagy,
-odkazy, média a zdroje. Core neobsahuje
-univerzální publikační tabulky. Podrobný [inventář a mechanismy](domain-storage.md)
-rozlišují technickou podporu od doménového SQL. Souběh ani stejné ID nevytváří
-vazbu mezi vlastníky.
+Social owns complete posts in `social_posts` and its own discussions,
+reactions, tags, links, media, and sources. Core has no universal publication
+tables. The [detailed inventory and mechanisms](domain-storage.md) distinguish
+technical support from domain SQL. Coexistence or a matching ID does not
+establish a relationship between owners.
 
-Core poskytuje společný dokument, formulářové prvky, seznamy a dialogy. Moduly přispívají
-stránkami, homepage a dashboardy. `/` a `/admin` vybírá core z aktivních
-definic; vypnutí jednoho modulu neodstraní účet ani data druhého.
+Core provides a shared document, form controls, lists, and dialogs. Modules
+contribute pages, homepages, and dashboards. Core selects `/` and `/admin`
+from active definitions. Disabling one module does not remove another
+module's accounts or data.
 
-Veřejné stránky Socialu posílají společný komponentový obsah do `Core/Ui/Page`.
-Ten vybere [samostatné téma](themes.md), nebo použije core rám. Administraci
-obsluhuje core před výběrem veřejného tématu. Botí seznamy používají společné
-`Admin/Definitions::page()` a dodávají jen vlastní akce, například předání ID bota
-do formuláře nového zdroje. Stejný rám se neskládá podruhé v modulu.
+Social public pages pass shared component content to `Core/Ui/Page`, which
+selects a [separate theme](themes.md) or uses the core shell. Core handles
+administration before public theme selection. Bot lists use the shared
+`Admin/Definitions::page()` and supply only their own actions, such as
+passing a bot ID to the new-source form. The module does not assemble a
+second copy of the shell.
 
-## Migrace a kompatibilita
+## Migrations and compatibility
 
-Podepsaný descriptor odděluje `selection` funkčních modulů od povinného
-`framework`. `schemaOwners` přiřazuje historické streamy aktuálním vlastníkům;
-historické ID není aktivační jednotka. Každý vlastník deklaruje vlastní
-historii a aktuální fresh baseline. Publikované bajty, checksumy a journalové
-záznamy se nemění. Archivní prefix a podporované schéma vlastníka popisují
-[doménová data](domain-storage.md#archivace-migrační-historie).
+The signed descriptor separates functional module `selection` from the
+mandatory `framework`. `schemaOwners` maps historical streams to current
+owners; a historical ID is not a unit of activation. Each owner declares its
+own history and current fresh baseline. Published bytes, checksums, and
+journal records are immutable. See [domain data](domain-storage.md#archiving-migration-history)
+for archived prefixes and supported owner schemas.
 
-Runtime vyžaduje dokončenou 9.0.5 bez tabulky `module_installations`.
-Samotné číslo verze nedokládá dokončený přechod. Starší a nedokončené instalace
-řeš podle [provozního návodu](../operations/updates.md#supported-update-baseline),
-nikoli obnovením historických adaptérů. Nainstalovaný vypnutý vlastník zachovává
-data i svůj aktivační stav; neznámý modul nelze aktualizací zahodit či přejmenovat.
+The runtime requires a completed 9.0.5 installation without the
+`module_installations` table. The version number alone does not prove that the
+transition completed. Handle older and incomplete installations according to
+the [operations guide](../operations/updates.md#supported-update-baseline),
+not by restoring historical adapters. An installed but disabled owner retains
+its data and activation state. An update cannot silently discard or rename
+an unknown module.
 
-Popisky tabulek pro instalátor a klientskou prezentaci vlastních nastavení
-dodává vlastník ve svých překladech a assetech. Core vybírá tabulky z registrací;
-instalační text nepředpokládá přítomnost konkrétního funkčního modulu.
+Owners supply installer table labels and the client presentation of their own
+settings through their translations and assets. Core selects tables from
+registrations; installer text does not assume a particular functional module
+is present.
 
-Core nemá publikační renderer ani registr publikačních textových politik.
-`Social/Posts/TextResource` a `PostCreation` vlastní zpracování
-sociálního textu včetně kontextu příspěvku a komentáře. Core poskytuje pouze
-lexikální mechanismy; aktivní Social nemění text jiného vlastníka.
+Core has no publication renderer or publication text policy registry.
+`Social/Posts/TextResource` and `PostCreation` process social text, including
+the post or comment context. Core only provides lexical mechanisms; enabling
+Social does not affect another owner's text.
 
-Postup instalace, aktivace a aktualizace popisuje
-[provozní návod](../operations/module-deployment.md). Závazné transportní
-a UI kontrakty zůstávají v [modulech a transportu](modules.md).
+The [operations guide](../operations/module-deployment.md) describes
+installation, activation, and updates. The binding transport and UI
+contracts are in [modules and HTTP transport](modules.md).
 
-## Rozšíření identity a společné služby
+## Identity extensions and shared services
 
-`Core/Identity/Integration` poskytuje lazy body `register`, `recovery`, `landing`,
-`profile` a `next`. Mail dodává doručení obnovy, funkční modul může připojit
-navigaci účtu. Registrace těchto callbacků neprovádí SQL. Ochranu primárního
-administrátora vlastní Identity: seznam použije explicitní snapshot ID,
-zápis aktuální zamykací čtení.
+`Core/Identity/Integration` provides the lazy extension points `register`,
+`recovery`, `landing`, `profile`, and `next`. Mail handles recovery
+delivery; a functional module can add account navigation. Registering these
+callbacks does not run SQL. Identity protects the primary administrator:
+lists use an explicit snapshot of the ID; writes use a current locking read.
 
-`Core/Ui/Platform` registruje `HttpPolicy` pod `tinycat.core`; tok požadavku
-řídí `Core/Runtime/HttpKernel`. Externí originy přehrávačů dodává vlastník
-lazy přes `PlayerOrigins` v `Contributions`, core validuje a skládá CSP.
-Bez přispívajícího modulu core externí přehrávače nepovoluje.
+`Core/Ui/Platform` registers `HttpPolicy` under `tinycat.core`;
+`Core/Runtime/HttpKernel` controls the request flow. The owner contributes
+external player origins lazily through `PlayerOrigins` in `Contributions`.
+Core validates the origins and assembles the CSP. Without a contributing
+module, core does not allow external players.
 
-Vykreslování, escapování a důvěryhodný `Markup` vlastní `Core/Ui`;
-[použití komponent](partials.md) nesmí propouštět prezentační hodnoty do API.
-`Core/Text/Text` poskytuje lexikální operace, `Support/Values` normalizaci ID.
-Katalogy časových nastavení vlastní `Settings/Sections`, převody `Support/Dates`.
-Diagnostiku a reset OPcache vlastní `Runtime/Debug`; provozní použití popisuje
-[debugging](../operations/debugging.md). Identitu sestavy a úklid assetů popisuje
-[storage](storage.md#generated-assets).
+`Core/Ui` owns rendering, escaping, and trusted `Markup`.
+[Component usage](partials.md) must not leak presentation values into the API.
+`Core/Text/Text` provides lexical operations, and `Support/Values`
+normalizes IDs. `Settings/Sections` owns time-setting catalogs;
+`Support/Dates` handles conversions. `Runtime/Debug` owns OPcache diagnostics
+and reset; see [debugging](../operations/debugging.md) for operational use.
+See [storage](storage.md#generated-assets) for build identity and asset cleanup.
 
-## Sestaven? sch?mat a instalace bal??k?
+## Schema assembly and package installation
 
-Distribu?n? v?b?r pou??v? pouze cesty k manifest?m; PHP n?zev t??dy nen?
-alternativn? registrace. `Providers::schemaPlan()` spole?n? ov??uje sch?mata
-a jejich vlastn?ky. ?sp??n? v?sledek se sd?l? pouze uvnit? startup scope
-a p?i stejn? revizi v?b?ru; samostatn? operace znovu ov??uje aktu?ln? zdroje.
-Historick? registrace streamu `tinycat.support` z?st?v? zachovan? tak? pro
-updater s p?vodn? t??dou sch?matu ji? na?tenou v pam?ti.
+Distribution selection uses only manifest paths; a PHP class name is not
+an alternative registration. `Providers::schemaPlan()` validates schemas
+and their owners together. A successful result is shared only within the
+startup scope and for the same selection revision. A separate operation
+checks the current sources again. The historical `tinycat.support` stream
+registration is retained, including for an updater that already has the
+original schema class loaded in memory.
 
-Instalace z podepsan?ho katalogu p?ed? ov??enou identitu vyd?n? p??mo
-instal?toru bal??ku. ZIP se p?iprav? jednou a jeho identita se porovn? p?ed
-zm?nou instalace. Kontrola revize pod deployment z?mkem z?st?v? povinn?.
+Installation from a signed catalog passes the verified release identity
+directly to the package installer. The ZIP is staged once, and its identity
+is compared before the installation changes. The revision must still be
+checked under the deployment lock.

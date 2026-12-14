@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Security;
 
-use DOMText;
-
 use DOMDocument;
-use DOMNode;
+
 use DOMElement;
+use DOMNode;
+use DOMText;
+use TinyCat\Core\Text\Text;
+use TinyCat\Core\Ui\Html;
 
 final class Sanitizer
 {
@@ -18,7 +20,7 @@ final class Sanitizer
         }
 
         if (!class_exists(DOMDocument::class)) {
-            return \TinyCat\Core\Ui\Html::e(\TinyCat\Core\Text\Text::strip_html_tags_preserving_text($value));
+            return Html::e(Text::strip_html_tags_preserving_text($value));
         }
 
         $document = new DOMDocument('1.0', 'UTF-8');
@@ -36,12 +38,12 @@ final class Sanitizer
 
         $root = $loaded ? $document->getElementById('tinycat-html-root') : null;
         if (!$root instanceof DOMElement) {
-            return \TinyCat\Core\Ui\Html::e(\TinyCat\Core\Text\Text::strip_html_tags_preserving_text($value));
+            return Html::e(Text::strip_html_tags_preserving_text($value));
         }
 
         $html = '';
         foreach ($root->childNodes as $node) {
-            $html .= \TinyCat\Core\Security\Sanitizer::sanitize_html_node($node);
+            $html .= Sanitizer::sanitize_html_node($node);
         }
 
         return $html;
@@ -50,7 +52,7 @@ final class Sanitizer
     public static function sanitize_html_node(DOMNode $node): string
     {
         if ($node instanceof DOMText) {
-            return \TinyCat\Core\Ui\Html::e((string) $node->nodeValue);
+            return Html::e((string) $node->nodeValue);
         }
 
         if (!$node instanceof DOMElement) {
@@ -68,19 +70,19 @@ final class Sanitizer
 
         $contents = '';
         foreach ($node->childNodes as $child) {
-            $contents .= \TinyCat\Core\Security\Sanitizer::sanitize_html_node($child);
+            $contents .= Sanitizer::sanitize_html_node($child);
         }
 
         if ($tag === 'a') {
-            $href = \TinyCat\Core\Security\Sanitizer::sanitize_html_url((string) $node->getAttribute('href'));
+            $href = Sanitizer::sanitize_html_url((string) $node->getAttribute('href'));
             if ($href === '') {
                 return $contents;
             }
 
             $title = trim((string) $node->getAttribute('title'));
-            $attributes = ' href="' . \TinyCat\Core\Ui\Html::e($href) . '"';
+            $attributes = ' href="' . Html::e($href) . '"';
             if ($title !== '') {
-                $attributes .= ' title="' . \TinyCat\Core\Ui\Html::e($title) . '"';
+                $attributes .= ' title="' . Html::e($title) . '"';
             }
             if (strtolower(trim((string) $node->getAttribute('target'))) === '_blank') {
                 $attributes .= ' target="_blank" rel="noopener noreferrer"';

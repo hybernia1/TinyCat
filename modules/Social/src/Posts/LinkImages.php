@@ -1,11 +1,16 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Core\Files\FileStorage;
-
 use GdImage;
+
 use RuntimeException;
+use TinyCat\Core\Files\FileStorage;
+use TinyCat\Core\Files\Images;
+use TinyCat\Core\Links\Metadata;
+use TinyCat\Support\Paths;
+use TinyCat\Support\Storage;
 
 /** Derived raster cache, protected by lazy references from every installed owner. */
 final class LinkImages
@@ -17,18 +22,22 @@ final class LinkImages
             return '';
         }
         if (str_starts_with($imageUrl, '/uploads/links/')) {
-            if (!self::exists($imageUrl)) { return ''; }
-            @touch(\TinyCat\Support\Paths::basePath(ltrim($imageUrl, '/')));
+            if (!self::exists($imageUrl)) {
+                return '';
+            }
+            @touch(Paths::basePath(ltrim($imageUrl, '/')));
             return $imageUrl;
         }
-        if (!\TinyCat\Core\Links\Metadata::isSafeRemoteUrl($imageUrl)) {
+        if (!Metadata::isSafeRemoteUrl($imageUrl)) {
             return '';
         }
 
-        if (!in_array($variant, ['card', 'social', 'video', 'reel'], true)) { throw new \InvalidArgumentException('Unknown link image variant.'); }
+        if (!in_array($variant, ['card', 'social', 'video', 'reel'], true)) {
+            throw new \InvalidArgumentException('Unknown link image variant.');
+        }
         $subfolder = date('Y/m');
         $filename = substr(hash('sha256', $variant === 'card' ? $imageUrl : $imageUrl . "\0" . $variant), 0, 40) . '.webp';
-        $directory = \TinyCat\Support\Paths::basePath('uploads/links/' . $subfolder);
+        $directory = Paths::basePath('uploads/links/' . $subfolder);
         $target = $directory . DIRECTORY_SEPARATOR . $filename;
         $localUrl = '/uploads/links/' . $subfolder . '/' . $filename;
 
@@ -37,7 +46,7 @@ final class LinkImages
             return $localUrl;
         }
 
-        $response = \TinyCat\Core\Links\Metadata::fetchImage($imageUrl);
+        $response = Metadata::fetchImage($imageUrl);
         $body = (string) ($response['body'] ?? '');
         $info = $body !== '' && function_exists('getimagesizefromstring') ? @getimagesizefromstring($body) : false;
         $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
@@ -80,7 +89,9 @@ final class LinkImages
         }
 
         if ($variant !== 'card') {
-            [$maxWidth, $maxHeight] = match ($variant) { 'social' => [800, 600], 'reel' => [540, 960], default => [960, 540] };
+            [$maxWidth, $maxHeight] = match ($variant) {
+                'social' => [800, 600], 'reel' => [540, 960], default => [960, 540]
+            };
             $scale = min(1, $maxWidth / $width, $maxHeight / $height);
             $targetWidth = max(1, (int) round($width * $scale));
             $targetHeight = max(1, (int) round($height * $scale));
@@ -89,16 +100,16 @@ final class LinkImages
             $cropHeight = $height;
         }
 
-        $canvas = \TinyCat\Core\Files\Images::image_resample($source, $targetWidth, $targetHeight, $sourceX, $sourceY, $cropWidth, $cropHeight);
+        $canvas = Images::image_resample($source, $targetWidth, $targetHeight, $sourceX, $sourceY, $cropWidth, $cropHeight);
         imagedestroy($source);
 
-        if (!\TinyCat\Support\Storage::ensureDirectory($directory)) {
+        if (!Storage::ensureDirectory($directory)) {
             imagedestroy($canvas);
             return '';
         }
 
         try {
-            \TinyCat\Core\Files\Images::image_write_webp($canvas, $target, [$variant === 'card' ? 62 : 78], keepExisting: true);
+            Images::image_write_webp($canvas, $target, [$variant === 'card' ? 62 : 78], keepExisting: true);
             return $localUrl;
         } catch (RuntimeException) {
             return '';
@@ -107,17 +118,21 @@ final class LinkImages
         }
     }
 
-    public static function files(): FileStorage { return new FileStorage('uploads/links', '/uploads/links', 'link-images', 'webp', identityLength: 40, referenceUrls: true); }
+    public static function files(): FileStorage
+    {
+        return new FileStorage('uploads/links', '/uploads/links', 'link-images', 'webp', identityLength: 40, referenceUrls: true);
+    }
 
     public static function exists(string $url): bool
     {
-        if (!str_starts_with($url, '/uploads/links/')) { return false; }
+        if (!str_starts_with($url, '/uploads/links/')) {
+            return false;
+        }
         $relative = str_replace('\\', '/', trim(substr($url, strlen('/uploads/links/')), '/'));
         if (!preg_match('~^[0-9]{4}/[0-9]{2}/[a-f0-9]{40}\.webp$~', $relative) || str_contains($relative, '..')) {
             return false;
         }
 
-        return is_file(\TinyCat\Support\Paths::basePath('uploads/links/' . $relative));
+        return is_file(Paths::basePath('uploads/links/' . $relative));
     }
-
 }

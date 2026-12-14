@@ -3,19 +3,20 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Ui;
 
-
-use Throwable;
 use RuntimeException;
+use Throwable;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Support\Paths;
+use TinyCat\Support\Values;
 
 final class View
 {
-
     /**
      * @param array<mixed> $data
      */
     public static function render(string $template, array $data = [], ?string $directory = null): string
     {
-        $file = self::templateFile($template, $directory ?? \TinyCat\Support\Paths::publicPath());
+        $file = self::templateFile($template, $directory ?? Paths::publicPath());
 
         if ($file === null) {
             throw new RuntimeException('Template was not found: ' . $template);
@@ -33,10 +34,22 @@ final class View
         }
 
         if ($result !== 1 && $result !== null) {
-            $output .= \TinyCat\Support\Values::string($result);
+            $output .= Values::string($result);
         }
 
         return $output;
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    public static function part(string $template, array $data = []): string
+    {
+        $parts = explode('/', $template, 2);
+        if (count($parts) !== 2 || preg_match('/^[A-Za-z][A-Za-z0-9_.-]*$/D', $parts[0]) !== 1) {
+            throw new RuntimeException('Partial must name its module: ' . $template);
+        }
+        return trim(self::render($parts[1], $data, Resources::templateDirectory($parts[0]) . '/parts'));
     }
 
     private static function templateFile(string $template, string $directory): ?string
@@ -80,17 +93,5 @@ final class View
         }
 
         return $file;
-    }
-
-    /**
-     * @param array<mixed> $data
-     */
-    public static function part(string $template, array $data = []): string
-    {
-        $parts = explode('/', $template, 2);
-        if (count($parts) !== 2 || preg_match('/^[A-Za-z][A-Za-z0-9_.-]*$/D', $parts[0]) !== 1) {
-            throw new RuntimeException('Partial must name its module: ' . $template);
-        }
-        return trim(self::render($parts[1], $data, \TinyCat\Core\Modules\Resources::templateDirectory($parts[0]) . '/parts'));
     }
 }

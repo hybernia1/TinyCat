@@ -3,10 +3,14 @@ declare(strict_types=1);
 
 namespace TinyCat\Support;
 
+use TinyCat\Core\Modules\DeploymentIdentity;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Runtime\Configuration;
+
 final class Languages
 {
     private static string $packagesKey = '';
-    private static ?\TinyCat\Core\Runtime\Configuration $configuration = null;
+    private static ?Configuration $configuration = null;
     /** @var array<string, string> */
     private static array $sourcePackages = [];
 
@@ -61,11 +65,11 @@ final class Languages
     public static function language_packages(): array
     {
         // Signed, source-free runtime fixtures and inherited updater readers need no source loader.
-        if (!class_exists(\TinyCat\Core\Modules\Resources::class) || !class_exists(Config::class)) {
+        if (!class_exists(Resources::class) || !class_exists(Config::class)) {
             return CompiledTranslations::packages() ?? TranslationSources::packages();
         }
         $configuration = Config::snapshot();
-        $key = \TinyCat\Core\Modules\Resources::revision() . ':' . \TinyCat\Core\Modules\DeploymentIdentity::key();
+        $key = Resources::revision() . ':' . DeploymentIdentity::key();
         if (self::$packagesKey !== $key || self::$configuration !== $configuration) {
             self::$sourcePackages = CompiledTranslations::packages() ?? TranslationSources::packages();
             self::$packagesKey = $key;
@@ -73,5 +77,4 @@ final class Languages
         }
         return self::$sourcePackages;
     }
-
 }

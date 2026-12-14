@@ -15,6 +15,20 @@ Routine release changes belong in [CHANGELOG](../../CHANGELOG.md). The historica
 sections retained here describe still-relevant upgrade prerequisites and recovery;
 apply those packages from their original signed releases, not today's builder.
 
+## Upgrading to 12.2.0
+
+Install the signed core update first, then update an installed Social module to
+12.2.0 from the module catalog. Keep its saved activation. The module PHP API
+remains 3, and this release introduces no schema migration. Take a full
+application and database backup before the two operations; built-in rollback
+restores the latest operation only.
+
+If you send mail, check the SMTP encryption setting: use `tls` for STARTTLS,
+`ssl` for TLS on connect, or `none` only for an explicitly unencrypted relay.
+Unknown values are rejected before connecting rather than falling back to
+plaintext. Existing welcome-message preferences apply to both active and waiting
+accounts. See the [changelog](../../CHANGELOG.md) for the cache and scheduler changes.
+
 ## Upgrading to 12.0.0 and the Tasks registration bridge
 
 Core 12.0.0 requires completed 10.0.1 or newer and module PHP API 3.
@@ -90,7 +104,7 @@ application times. Current schema versions come from contiguous completed histor
 Distribution format 4 and module ZIP format 2 allow archived records with explicit
 `file: null`; installed history must cover every archived prefix before mutation.
 Each owner retains an executable fresh baseline. Current fresh installations do
-not replay historical conversion scripts. See [schema archival](../development/domain-storage.md#archivace-migrační-historie).
+not replay historical conversion scripts. See [schema archival](../development/domain-storage.md#archiving-migration-history).
 
 Pause external scheduler invocation during historical upgrades crossing 7.1.1 and
 finish updating all PHP workers/nodes before resuming it: old path-scoped and new
@@ -171,7 +185,7 @@ Old format-1 sources remain unavailable on the new core until replaced; their
 presence does not authorize their PHP to run. Third-party modules need matching
 format-2 packages and the current contracts before reactivation. Existing combined
 Social distributions must first finish the immutable 9.2.0 bridge and explicit
-[core separation](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
+[core separation](module-deployment.md#transitioning-an-existing-distribution-to-standalone-core).
 
 Search challenges move to core `/api/search/challenges`. Blocked URLs use the
 shared Settings API. Account search has a common limit of 900 attempts per hour,
@@ -217,7 +231,7 @@ concurrent package-only updates detected under the deployment lock.
 
 Existing combined Social distributions first install the immutable **9.2.0**
 bridge and complete its explicit core separation below. They cannot directly
-apply the core artifact. See [online catalog operation](module-deployment.md#online-katalog-modulů).
+apply the core artifact. See [online catalog operation](module-deployment.md#online-module-catalog).
 
 ## Upgrading to 9.2.0
 
@@ -237,7 +251,7 @@ php App/Console.php core-separate tinycat.social
 The handoff preserves activation, module sources, data and migration history,
 registers the distributed modules at bridge version 9.2.0 and selects the core
 channel. Subsequent core releases need not include Social. See the
-[handoff and recovery procedure](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
+[handoff and recovery procedure](module-deployment.md#transitioning-an-existing-distribution-to-standalone-core).
 Do not apply a core artifact directly to a Social distribution or edit its
 product/registry files manually.
 
@@ -381,7 +395,7 @@ release with pending database migrations, `database.sql` with its `database.inde
 contains the database snapshot. `backup.json` identifies the source and target
 versions and whether a database backup was required. For current format-2 backups,
 use the guarded rescue rollback in the
-[module deployment guide](module-deployment.md#aktualizace-a-obnova). Keep the
+[module deployment guide](module-deployment.md#updates-and-recovery). Keep the
 whole directory, including metadata and SQL index. Do not remove maintenance
 markers to bypass an unfinished operation. If the journal is already `complete`,
 use `finish-deployment BACKUP_ID` instead of restoring committed work.
@@ -565,7 +579,7 @@ deployment code requires the relevant thorough regressions, not automatically
 every unrelated suite. A complete source preflight is exceptional: use it for
 a broad assembly change or intertwined changes whose integration impact cannot
 be covered by a bounded selection after examining contracts and callers, under
-the [verification rules](../../AGENTS.md#rozsah-ověření-podle-dopadu).
+the [verification rules](../../AGENTS.md#verification-scope-by-impact).
 
 Always build and verify the exact signed artifacts being published, including
 their inventories, hashes, signatures, extracted-install checks and required
@@ -623,7 +637,7 @@ Existing `tinycat.social` installations first need a signed bridge containing
 `--assembly=platform`, verify its signed update/rollback against the supported
 Social baseline, and publish it before directing those installations to core.
 The signed 9.2.0 Social bridge provides this support. After the bridge update,
-start a new CLI process and follow [core separation](module-deployment.md#přechod-existující-distribuce-na-samostatný-core).
+start a new CLI process and follow [core separation](module-deployment.md#transitioning-an-existing-distribution-to-standalone-core).
 The explicit operation transfers all distributed functional modules into the
 local package registry and changes product identity under the existing deployment
 lock, maintenance and recovery journal. Normal updates still cannot change products
@@ -647,7 +661,7 @@ Owner-declared migration plans authenticate files and record their checksums in
 `migrations`. Never edit published IDs, sequences, files or checksums. Add a new
 delta and update the owner's current fresh baseline; do not chain fresh installs
 through old data conversions. See [schema ownership and archival](../development/domain-storage.md)
-and [module authoring](../development/module-authoring.md#udržování-migrační-historie).
+and [module authoring](../development/module-authoring.md#maintaining-migration-history).
 
 MySQL DDL can commit implicitly. Migrations must inspect existing state and be
 safe to resume; wrapping `ALTER TABLE` in a transaction does not make it reversible.
@@ -679,7 +693,7 @@ only owner-declared executable/fresh migration sources. These fixtures do not
 replace original signed recovery releases. In particular, complete retirement
 of `module_installations` using the original 9.0.5 lifecycle and snapshot before
 deploying current sources; never run the archived retirement PHP directly.
-See the [authoring procedure](../development/module-authoring.md#udržování-migrační-historie)
+See the [authoring procedure](../development/module-authoring.md#maintaining-migration-history)
 for subsequent delta/fresh changes and periodic checkpoint archival.
 
 ## Upgrading to 9.0.5

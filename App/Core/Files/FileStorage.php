@@ -1,9 +1,14 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Files;
 
 use InvalidArgumentException;
 use RuntimeException;
+use TinyCat\Core\Modules\ModuleAutoload;
+use TinyCat\Support\FileSweep;
+use TinyCat\Support\Paths;
+use TinyCat\Support\Storage;
 
 /** File identities, bounded recovery and reference-aware deletion; no domain SQL. */
 final readonly class FileStorage
@@ -30,22 +35,37 @@ final readonly class FileStorage
     public function publish(callable $writer): string
     {
         $path = date('Y/m') . '/' . bin2hex(random_bytes(max(1, intdiv($this->identityLength, 2)))) . '.' . $this->extension;
-        $directory = \TinyCat\Support\Paths::basePath($this->directory . '/' . dirname($path));
-        if (!\TinyCat\Support\Storage::ensureDirectory($directory)) { throw new RuntimeException('Could not create file directory.'); }
+        $directory = Paths::basePath($this->directory . '/' . dirname($path));
+        if (!Storage::ensureDirectory($directory)) {
+            throw new RuntimeException('Could not create file directory.');
+        }
         $target = $this->absolutePath($path);
-        if ($target === '' || is_link($target) || file_exists($target)) { throw new RuntimeException('Invalid file destination.'); }
+        if ($target === '' || is_link($target) || file_exists($target)) {
+            throw new RuntimeException('Invalid file destination.');
+        }
         $reservation = $directory . '/.file-' . pathinfo(basename($path), PATHINFO_FILENAME);
         $handle = @fopen($reservation, 'x');
-        if ($handle === false) { throw new RuntimeException('Could not reserve file identity.'); }
+        if ($handle === false) {
+            throw new RuntimeException('Could not reserve file identity.');
+        }
         fclose($handle);
         $ownedTarget = !file_exists($target);
         try {
-            if (!$ownedTarget) { throw new RuntimeException('File identity already exists.'); }
+            if (!$ownedTarget) {
+                throw new RuntimeException('File identity already exists.');
+            }
             $writer($target);
             clearstatcache(true, $target);
-            if (@filetype($target) !== 'file') { throw new RuntimeException('File writer did not publish a regular file.'); }
-        } catch (\Throwable $error) { if ($ownedTarget) { @unlink($target); } throw $error; }
-        finally { @unlink($reservation); }
+            if (@filetype($target) !== 'file') {
+                throw new RuntimeException('File writer did not publish a regular file.');
+            }
+        } catch (\Throwable $error) {
+            if ($ownedTarget) {
+                @unlink($target);
+            } throw $error;
+        } finally {
+            @unlink($reservation);
+        }
         return $path;
     }
 
@@ -60,14 +80,18 @@ final readonly class FileStorage
     public function existingPath(string $path): string
     {
         $file = $this->absolutePath($path);
-        if ($file === '' || is_link($file) || !is_file($file) || !is_readable($file)) { throw new RuntimeException('Stored file is unavailable.'); }
+        if ($file === '' || is_link($file) || !is_file($file) || !is_readable($file)) {
+            throw new RuntimeException('Stored file is unavailable.');
+        }
         return $file;
     }
 
     public function delete(string $path): void
     {
         $path = $this->normalizePath($path);
-        if ($path !== '' && References::retained($this->referenceGroup, [$this->referenceUrls ? $this->url($path) : $path]) === []) { $this->deletePath($path); }
+        if ($path !== '' && References::retained($this->referenceGroup, [$this->referenceUrls ? $this->url($path) : $path]) === []) {
+            $this->deletePath($path);
+        }
     }
 
     /**
@@ -86,36 +110,49 @@ final readonly class FileStorage
             throw new InvalidArgumentException('Invalid file cleanup directory.');
         }
 
-        $directory = \TinyCat\Support\Paths::basePath($this->directory . ($relativeDirectory !== '' ? '/' . $relativeDirectory : ''));
-        $base = realpath(\TinyCat\Support\Paths::basePath($this->directory));
+        $directory = Paths::basePath($this->directory . ($relativeDirectory !== '' ? '/' . $relativeDirectory : ''));
+        $base = realpath(Paths::basePath($this->directory));
         $resolved = realpath($directory);
-        if ($base !== false && $resolved !== false && $resolved !== $base && !\TinyCat\Core\Modules\ModuleAutoload::inside($resolved, $base)) { throw new RuntimeException('File cleanup directory escapes storage.'); }
+        if ($base !== false && $resolved !== false && $resolved !== $base && !ModuleAutoload::inside($resolved, $base)) {
+            throw new RuntimeException('File cleanup directory escapes storage.');
+        }
         $pathPrefix = $relativeDirectory !== '' ? $relativeDirectory . '/' : '';
 
         if (!is_dir($directory)) {
             return ['changed' => 0, 'has_more' => false];
         }
 
-        return \TinyCat\Support\FileSweep::run($directory, $limit, function (array $files) use ($pathPrefix, $directory): array {
-            $paths = []; $temporary = [];
+        return FileSweep::run($directory, $limit, function (array $files) use ($pathPrefix, $directory): array {
+            $paths = [];
+            $temporary = [];
             foreach ($files as $file) {
-                if ($file->getMTime() < time() - 172800 && preg_match('/^\.(?:image-|file-|tinycat-write-)[A-Za-z0-9]+$/D', $file->getFilename()) === 1) { $temporary[] = $file->getPathname(); }
+                if ($file->getMTime() < time() - 172800 && preg_match('/^\.(?:image-|file-|tinycat-write-)[A-Za-z0-9]+$/D', $file->getFilename()) === 1) {
+                    $temporary[] = $file->getPathname();
+                }
 
-                if ($file->getMTime() > time() - $this->minimumAge) { continue; }
+                if ($file->getMTime() > time() - $this->minimumAge) {
+                    continue;
+                }
                 $relative = $this->normalizePath($pathPrefix . str_replace('\\', '/', substr($file->getPathname(), strlen($directory) + 1)));
-                if ($relative !== '') { $paths[$relative] = $file->getPathname(); }
+                if ($relative !== '') {
+                    $paths[$relative] = $file->getPathname();
+                }
             }
             $stored = array_fill_keys(References::retained($this->referenceGroup, array_map(fn (string $path): string => $this->referenceUrls ? $this->url($path) : $path, array_keys($paths))), true);
             $changed = 0;
             foreach ($paths as $relative => $path) {
                 clearstatcache(true, $path);
                 $modified = @filemtime($path);
-                if (!isset($stored[$this->referenceUrls ? $this->url($relative) : $relative]) && $modified !== false && $modified <= time() - $this->minimumAge && !is_link($path) && $this->deletePath($relative)) { $changed++; }
+                if (!isset($stored[$this->referenceUrls ? $this->url($relative) : $relative]) && $modified !== false && $modified <= time() - $this->minimumAge && !is_link($path) && $this->deletePath($relative)) {
+                    $changed++;
+                }
             }
             foreach ($temporary as $path) {
                 clearstatcache(true, $path);
                 $modified = @filemtime($path);
-                if ($modified !== false && $modified < time() - 172800 && \TinyCat\Support\FileSweep::remove($path)) { $changed++; }
+                if ($modified !== false && $modified < time() - 172800 && FileSweep::remove($path)) {
+                    $changed++;
+                }
             }
             return ['changed' => $changed, 'has_more' => false];
         });
@@ -128,11 +165,11 @@ final readonly class FileStorage
             return '';
         }
 
-        $base = realpath(\TinyCat\Support\Paths::basePath($this->directory));
-        $file = \TinyCat\Support\Paths::basePath($this->directory . '/' . $path);
+        $base = realpath(Paths::basePath($this->directory));
+        $file = Paths::basePath($this->directory . '/' . $path);
         $directory = realpath(dirname($file));
 
-        return $base !== false && $directory !== false && \TinyCat\Core\Modules\ModuleAutoload::inside($directory, $base) ? $file : '';
+        return $base !== false && $directory !== false && ModuleAutoload::inside($directory, $base) ? $file : '';
     }
 
     private function deletePath(string $path): bool

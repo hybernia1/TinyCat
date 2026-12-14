@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Witamy w {site}",
-      "body": "Witaj {username},\n\nWitamy w {site}. Twoje konto jest gotowe.\n\nZaloguj się: {login_url}\n\n{signature}"
+      "body": "Witaj {username},\n\nWitamy w {site}. Twoje konto jest gotowe.\n\nZaloguj się: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Twoja rejestracja w {site} czeka na zatwierdzenie",
+          "body": "Witaj {username},\n\nOtrzymaliśmy zgłoszenie rejestracyjne w {site}. Logowanie będzie możliwe po zatwierdzeniu konta przez administratora.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Zresetuj swoje hasło {site}",

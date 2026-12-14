@@ -15,7 +15,9 @@ final class Document
     public static function errorHeaders(int $status, string $type = 'text/plain'): void
     {
         http_response_code($status);
-        header_remove('ETag'); header_remove('Expires'); header_remove('Pragma');
+        header_remove('ETag');
+        header_remove('Expires');
+        header_remove('Pragma');
         header('Content-Type: ' . $type . '; charset=UTF-8');
         header('Cache-Control: no-store, max-age=0');
         header('X-Content-Type-Options: nosniff');
@@ -25,7 +27,9 @@ final class Document
     public static function error(string $body, int $status, string $type = 'text/plain'): void
     {
         self::errorHeaders($status, $type);
-        if (Request::current()->method() !== 'HEAD') { echo $body; }
+        if (Request::current()->method() !== 'HEAD') {
+            echo $body;
+        }
     }
 
     /** Dynamic documents revalidate by default, including changes to active owners. */
@@ -51,7 +55,9 @@ final class Document
                 return;
             }
         }
-        if ($request->method() !== 'HEAD') { echo $body; }
+        if ($request->method() !== 'HEAD') {
+            echo $body;
+        }
     }
 
     public static function notFound(string $message): void

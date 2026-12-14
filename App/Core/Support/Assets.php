@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Support;
+
+use TinyCat\Http\HttpException;
 
 /** Owned source paths are resolved exclusively through the installed build. */
 final class Assets
@@ -14,6 +17,6 @@ final class Assets
             default => false,
         };
         return CompiledAssets::asset($path, $minify)
-            ?? throw new \TinyCat\Http\HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable');
+            ?? throw new HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable');
     }
 }

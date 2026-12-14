@@ -1,114 +1,56 @@
-# Nástroje TinyCat
+# TinyCat tools
 
-## Zdroje referenčních modulů
+## Reference module sources
 
-`php tools/modules/module.php create Notes` vytvoří minimální neaktivní modul
-v `modules/Notes/`: manifest formátu 2 a `src/Module.php` s veřejnou stránkou.
-Existující adresář nepřepíše. ID `example.notes` nahraď vlastním stabilním ID.
-`php tools/modules/module.php check Notes` nejprve připraví ignorované runtime
-kopie stejným bezpečným postupem jako `prepare.php`, potom ověří metadata, providery, registry,
-routy, admin callbacky a odkazy assetů nad zdroji včetně kanonických závislostí.
-Neprovádí inicializaci, instalaci, migrace ani provozní callbacky. Kontrola načítá
-PHP deklarace vybraného modulu; používej ji pouze pro důvěryhodné zdroje.
+`php tools/modules/module.php create Notes` creates a minimal inactive module in `modules/Notes/`: a format 2 manifest and `src/Module.php` with a public page. It does not overwrite an existing directory. Replace the ID `example.notes` with your own stable ID. `php tools/modules/module.php check Notes` first prepares ignored runtime copies using the same safe procedure as `prepare.php`, then checks metadata, providers, registries, routes, admin callbacks, and asset references against the sources, including canonical dependencies. It does not perform initialization, installation, migrations, or operational callbacks. The check loads PHP declarations from the selected module; use it only with trusted sources.
 
-`php tools/modules/prepare.php` připraví ignorovanou vývojovou kopii z
-`modules/<Name>/` do `App/Modules/<Name>/`. Zachová bajty souborů včetně
-migračních checksumů, odmítá přepsat vlastní lokální úpravy a nespouští PHP
-modulu. Kanonické zdroje patří do `modules/`; runtime i instalátor používají
-nadále `App/Modules/`. Runnery testů a ne-core distribuční buildy používají
-stejnou přípravu. Core build zůstává nezávislý na dostupnosti modulů.
+`php tools/modules/prepare.php` prepares an ignored development copy from `modules/<Name>/` to `App/Modules/<Name>/`. It preserves file bytes, including migration checksums, refuses to overwrite local changes, and does not run module PHP. Canonical sources belong in `modules/`; the runtime and installer continue to use `App/Modules/`. Test runners and non-core distribution builds use the same preparation. The core build remains independent of module availability.
 
-`php tools/release/build-module.php --module=modules/Social --version=X.Y.Z`
-sestaví samostatný ZIP. Výslovně zadaný lokální `App/Modules/Name` je také
-podporovaný vstup. ZIP obsahuje instalační cesty a metadata pro existující
-runtime, nikoli kořenovou vývojovou složku.
+`php tools/release/build-module.php --module=modules/Social --version=X.Y.Z` builds a standalone ZIP. An explicitly specified local `App/Modules/Name` is also a supported input. The ZIP contains installation paths and metadata for an existing runtime, not the root development directory.
 
-`php tools/modules/sign-catalog.php` podepíše přesné bajty `modules/catalog.json`
-privátním Ed25519 klíčem z chráněného vývojového úložiště. Výstup
-`modules/catalog.sig` je veřejný. Volby `--catalog`, `--key`, `--output` mění
-vstupy/výstup; klíč lze předat také `TINYCAT_UPDATE_SIGNING_KEY`. Podpis má
-vlastní kontext `tinycat.module-catalog.v1` + LF, aby se nesměšoval s podpisy
-aktualizačních manifestů. Privátní klíče nepatří do katalogu ani Git historie.
+`php tools/modules/sign-catalog.php` signs the exact bytes of `modules/catalog.json` with an Ed25519 private key from protected development storage. The output `modules/catalog.sig` is public. The `--catalog`, `--key`, and `--output` options change the inputs/output; the key can also be supplied via `TINYCAT_UPDATE_SIGNING_KEY`. The signature has its own context, `tinycat.module-catalog.v1` + LF, so it is not confused with update manifest signatures. Private keys do not belong in the catalog or Git history.
 
-`tools/release/release-update-rehearsal.php --artifact=PATH` ověřuje podepsaný
-update a rollback proti publikovanému tagu `v<baseline-version>`. Pro ověření
-řetězce přes dosud nevydaný přemosťovací kandidát lze navíc zadat
-`--baseline-ref=<celý 40znakový commit SHA>` a odpovídající `--baseline-version`.
-Jde o vstup do stejného izolovaného runneru, nikoli o vytvoření nebo publikaci tagu.
-Takový výsledek vždy označ jako ověření kandidáta, ne publikované verze.
+`tools/release/release-update-rehearsal.php --artifact=PATH` verifies a signed update and rollback against the published tag `v<baseline-version>`. To verify the chain through an as-yet-unreleased bridge candidate, you can also specify `--baseline-ref=<full-40-character-commit-SHA>` and the corresponding `--baseline-version`. This is input to the same isolated runner; it does not create or publish a tag. Always label such a result as candidate verification, not verification of a published version.
 
-`--product=tinycat.core` ověří samostatný podepsaný core update a rollback.
-Výchozí historická varianta je `tinycat.social`; `--direct-web --cached-autoload`
-platí pro obě. Core baseline neobsahuje žádné zdroje funkčních modulů. Builder
-`tools/release/build-update.php` nyní bez `--assembly` vytváří core; původní
-produktový bridge vyžaduje explicitní `--assembly=platform`.
+`--product=tinycat.core` verifies a standalone signed core update and rollback. The default historical variant is `tinycat.social`; `--direct-web --cached-autoload` applies to both. The core baseline contains no functional module sources. The `tools/release/build-update.php` builder now creates core without `--assembly`; the original product bridge requires explicit `--assembly=platform`.
 
-`--asset-worker-no-ctype` ponechá ctype v původním updateru, ale ověřeně je
-vypne jeho novým PHP procesům. Reprodukuje rozdílné konfigurace webového a CLI
-PHP při sestavení assetů během podepsané aktualizace.
+`--asset-worker-no-ctype` leaves ctype enabled in the original updater but verifies that it is disabled for its new PHP processes. It reproduces differing web and CLI PHP configurations during asset builds in a signed update.
 
-Příkazy spouštěj z kořene repozitáře. Hlavní vstup pro vývoj a CI je
-`composer preflight`; jeho [runner](preflight.php) skládá jednotlivé kontroly.
-Produkční aplikace tyto nástroje nenačítá a distribuční balíčky je neobsahují.
-Composer timeout je vypnutý pouze pro preflight, protože plná sada nativních
-browser testů může přesáhnout jeho výchozích 300 sekund. Limity jednotlivých
-testů a CI zůstávají platné.
+Run commands from the repository root. The main entry point for development and CI is `composer preflight`; its [runner](preflight.php) combines the individual checks. The production application does not load these tools, and distribution packages do not include them. The Composer timeout is disabled only for preflight because the full native browser test suite may exceed its default 300 seconds. Individual test and CI limits remain in effect.
 
-## Běžné kontroly a assety
+## Common checks and assets
 
-Pro izolovanou opravu lze spojit všechny levné zdrojové kontroly s vybranými
-PHP skupinami v existujícím runneru:
+For an isolated fix, you can combine all inexpensive source checks with selected PHP groups in the existing runner:
 
 ```sh
 composer preflight -- --tests=tests/domains/status/link-parser.php
 ```
 
-ID vybírej podle dopadu z `php tests/run.php --list`; seznam lze oddělit čárkami.
-Volba `--tests` se předává hlavnímu runneru jako jeho existující `--only`.
-Výstup i report označují cílený rozsah; nejde o celý preflight. Prázdný nebo
-neplatný výběr selže. Bez této volby zůstává rozsah preflightu úplný.
-Ruční GitHub workflow **Quality gates** nabízí stejný vstup `test_groups`;
-prázdný vstup a automatické push/PR/plánované běhy zachovávají celý preflight.
-Volba `--jobs=1|2|3` nastavuje mez souběhu prověřených PHP skupin (výchozí 3).
-Runner zároveň odečítá rodiče a rezervuje deklarované vnořené workery do
-limitu čtyř procesů; neprověřené skupiny běží výhradně. Ruční CI nabízí vstup
-`jobs`. Podrobnosti a přímá procesní regrese jsou v
-[testovacím návodu](../tests/README.md).
+Choose IDs according to impact from `php tests/run.php --list`; the list can be comma-separated. The `--tests` option is passed to the main runner as its existing `--only`. Both the output and report identify the targeted scope; this is not the full preflight. An empty or invalid selection fails. Without this option, the preflight scope remains complete. The manual GitHub workflow **Quality gates** offers the same `test_groups` input; an empty input and automatic push, PR, and scheduled runs retain the full preflight. The `--jobs=1|2|3` option sets the concurrency limit for vetted PHP groups (default 3). The runner also counts the parent and reserves declared nested workers within the four-process limit; unvetted groups run exclusively. Manual CI offers the `jobs` input. Details and a direct process regression test are in the [test guide](../tests/README.md).
 
-| Účel | Vstup |
+| Purpose | Input |
 | --- | --- |
-| PHP syntaxe | `php tools/quality/php-lint.php` |
-| Styl | `composer style` |
-| Security a závislosti | `composer security` |
-| Překladové katalogy a klientské deklarace | `php tools/quality/check-translations.php` |
-| UI/modal/popover kontrakty | `php tests/quality/ui-contracts.php` |
-| Dosažitelnost a velikosti assetů | `php tools/assets/asset-report.php --check` |
-| Generovaný UI inventář | `python tools/assets/ui-inventory.py` |
-| Generované schéma komponent pro editor | `php tools/quality/component-schema.php` |
-| Jednotný zápis komponentových katalogů | `php tools/quality/component-format.php --check` nebo `--write` |
+| PHP syntax | `php tools/quality/php-lint.php` |
+| Style | `composer style` |
+| Security and dependencies | `composer security` |
+| Translation catalogs and client declarations | `php tools/quality/check-translations.php` |
+| UI/modal/popover contracts | `php tests/quality/ui-contracts.php` |
+| Asset reachability and sizes | `php tools/assets/asset-report.php --check` |
+| Generated UI inventory | `python tools/assets/ui-inventory.py` |
+| Generated component schema for the editor | `php tools/quality/component-schema.php` |
+| Consistent formatting of component catalogs | `php tools/quality/component-format.php --check` or `--write` |
 
-`tools/assets/compile-assets.php`, `tools/quality/modal-contracts.php`, `tools/quality/ui-contracts.php`,
-`tools/quality/translation-catalogs.php` a `tools/quality/client-translations.php` poskytují načítané build
-funkce; nejde ve všech případech o samostatné CLI příkazy. Používej jejich
-runner nebo release builder.
+`tools/assets/compile-assets.php`, `tools/quality/modal-contracts.php`, `tools/quality/ui-contracts.php`, `tools/quality/translation-catalogs.php`, and `tools/quality/client-translations.php` provide loadable build functions; they are not all standalone CLI commands. Use their runner or release builder.
 
-`php tools/assets/compile-assets.php --publish` sestaví inventář zdrojového
-testovacího runtime bez připojení k databázi či deployment lifecycle. Kanonický
-testovací runner jej připraví jednou před vybranými skupinami. Pro živou
-instalaci používej `php App/Console.php assets` se zámkem a zálohou.
+`php tools/assets/compile-assets.php --publish` builds an inventory of the source test runtime without connecting to a database or invoking the deployment lifecycle. The canonical test runner prepares it once before the selected groups. For a live installation, use `php App/Console.php assets` with a lock and backup.
 
-`component-syntax.php` vlastní autorskou gramatiku komponent používanou build
-validátorem i generátorem JSON schématu. Diagnostika obsahuje zdroj, název
-komponenty a cestu k chybnému poli. [Reference zápisu](../docs/reference/component-catalog.md)
-popisuje rozdělení odpovědností i připojení schématu do editoru.
+`component-syntax.php` owns the component authoring grammar used by both the build validator and the JSON schema generator. Diagnostics include the source, component name, and path to the invalid field. The [syntax reference](../docs/reference/component-catalog.md) describes the division of responsibilities and how to connect the schema to an editor.
 
-`asset-report.php --check --assembly=platform` ověřuje kombinovaný výběr
-produkčních modulů proti stejným rozpočtům. Tuto nadmnožinu kontroluje také
-`tests/assets/budgets.php`; nepřidává druhý úplný build do testovací skupiny.
+`asset-report.php --check --assembly=platform` checks the combined selection of production modules against the same budgets. `tests/assets/budgets.php` also checks this superset; it does not add a second full build to the test group.
 
-## Release, data a měření
+## Release, data, and measurement
 
-Lokální Memcached na Windows spravuje [tools/support/memcached.ps1](support/memcached.ps1):
+Local Memcached on Windows is managed by [tools/support/memcached.ps1](support/memcached.ps1):
 
 ```powershell
 & tools/support/memcached.ps1 start -Executable E:/laragon/bin/memcached/memcached-1.6.8-win64-mingw/memcached.exe
@@ -116,48 +58,23 @@ Lokální Memcached na Windows spravuje [tools/support/memcached.ps1](support/me
 & tools/support/memcached.ps1 stop
 ```
 
-Cestu k nainstalované binárce určuje `-Executable`, případně PATH. Nástroj nic
-nestahuje, nemění služby ani PHP konfiguraci. Poslouchá pouze na `127.0.0.1`,
-vypíná UDP; volitelné `-Port` a `-MemoryMB` mají výchozí hodnoty 11211 a 64.
-PID, čas spuštění a logy ukládá přes workspace helper do `.work/tools/memcached/`.
-Zastaví pouze proces se shodnou uloženou identitou; cizí server nepřebírá ani
-neprovádí `flush_all`. Server po skončení příkazu zůstává spuštěný.
-PHP klient vyžaduje rozšíření **memcached**, nikoli **memcache**. Pro jednorázové
-ověření lze použít `php -d extension=memcached --ri memcached`; při testech
-s potomky musí rozšíření načíst také jejich PHP konfigurace. Testovací runner
-používá vlastní klíče, živou konfiguraci kvůli testům nepřepínej.
+`-Executable`, or PATH, specifies the path to the installed binary. The tool downloads nothing and changes neither services nor PHP configuration. It listens only on `127.0.0.1` and disables UDP; the optional `-Port` and `-MemoryMB` default to 11211 and 64. It stores the PID, start time, and logs in `.work/tools/memcached/` through the workspace helper. It stops only a process matching the stored identity; it neither takes over an unrelated server nor runs `flush_all`. The server remains running after the command finishes. The PHP client requires the **memcached** extension, not **memcache**. For a one-time check, use `php -d extension=memcached --ri memcached`; for tests with child processes, their PHP configurations must also load the extension. The test runner uses its own keys; do not switch the live configuration for tests.
 
-Živá instalace `tinycat.test` má root `E:/laragon/www/tinycat`, nikoli tento
-checkout. Provozní CLI patří do externí instalace; u vývojových nástrojů
-ověř podporovaný cílový parametr a skutečný root před datovou operací.
-Lokální konfigurace checkoutu je jen CLI/test odkaz. [Cesty a synchronizace](../docs/development/local-environment.md).
+The live installation `tinycat.test` has root `E:/laragon/www/tinycat`, not this checkout. Operational CLI commands belong in the external installation; for development tools, verify the supported target parameter and actual root before any data operation. The checkout's local configuration is only a CLI/test reference. [Paths and synchronization](../docs/development/local-environment.md).
 
-Lokální release kopie drž jen pro poslední tři publikované verze; shodné
-stažené balíčky a pracovní buildy nehromaď. Tato retence nemaže Git historii,
-publikované migrace, klíče, média ani rollback zálohy. Auditní buildy nejsou
-oficiální release. Provedený [úklid a měření](../docs/audits/test-optimization-and-local-cleanup-2026-11-12.md)
-uvádí zachované cesty a výjimky; builder nic nemaže automaticky.
+Keep local release copies only for the last three published versions; do not accumulate duplicate downloaded packages and working builds. This retention policy does not delete Git history, published migrations, keys, media, or rollback backups. Audit builds are not official releases. The completed [cleanup and measurements](../docs/audits/test-optimization-and-local-cleanup-2026-11-12.en.md) list retained paths and exceptions; the builder deletes nothing automatically.
 
-- [Aktualizace a podpisy](../docs/operations/updates.md): `tools/release/build-update.php`,
-  `tools/release/update-key.php`, `tools/release/verify-update.php`. Ruční kontrolu existujícího balíčku
-  zajišťuje `tools/release/artifact-preflight.php`; produktový MySQL update scénář má
-  `tools/release/release-update-rehearsal.php`: předaný artefakt zkouší na samostatné
-  MySQL database against completed published 9.0.5, including data and standard rollback.
-  The existing `tests/release/update-rehearsal.php` exercises this supported baseline.
-  Nejde o běžné bezparametrové kontroly.
-- [Import a porovnání verzí](../docs/performance/benchmark.md):
+- [Updates and signatures](../docs/operations/updates.md): `tools/release/build-update.php`, `tools/release/update-key.php`, `tools/release/verify-update.php`. Use `tools/release/artifact-preflight.php` to manually check an existing package; the product MySQL update scenario uses `tools/release/release-update-rehearsal.php` to test the supplied artifact on a separate MySQL database against completed published 9.0.5, including data and standard rollback. The existing `tests/release/update-rehearsal.php` exercises this supported baseline. These are not ordinary parameterless checks.
+- [Version import and comparison](../docs/performance/benchmark.md):
   `tools/data/demo-import.php`, `tools/performance/compare-performance.php`, `tools/performance/scale-benchmark.php`.
-- [HTTP a SQL profilování](../docs/performance/profiling.md):
+- [HTTP and SQL profiling](../docs/performance/profiling.md):
   `tools/performance/prepare-performance.php`, `tools/performance/profile-performance.php`, `tools/performance/instrument-performance.php`.
-- [Text příspěvků](../docs/contracts/post-text-contract.md): `tools/maintenance/post-text-cleanup.php`.
-- [Odkazy](../docs/operations/link-optimization.md): `tools/maintenance/optimize-links.php`.
-  `tools/maintenance/audit-links.php` používá stejný plán optimalizátoru pro aktuální sociální tabulky, vždy bez zápisu.
-- [YouTube náhledy](../docs/operations/youtube-thumbnails.md): `tools/maintenance/youtube-thumbnail-cleanup.php`.
-- [SQL přiřazení RSS zdrojů](maintenance/sql/bot-source-attribution/README.md).
+- [Post text](../docs/contracts/post-text-contract.md): `tools/maintenance/post-text-cleanup.php`.
+- [Links](../docs/operations/link-optimization.md): `tools/maintenance/optimize-links.php`. `tools/maintenance/audit-links.php` uses the same optimizer plan for the current social tables, always without writing.
+- [YouTube thumbnails](../docs/operations/youtube-thumbnails.md): `tools/maintenance/youtube-thumbnail-cleanup.php`.
+- [SQL attribution of RSS feeds](maintenance/sql/bot-source-attribution/README.md).
 
-Příkazy pro import, přípravu DB, údržbu dat a produktové rehearsal mají vedlejší
-účinky; konkrétní argumenty a předpoklady určuje příslušný návod a implementace.
-Nespouštěj celý adresář jako testovací sadu.
+Commands for import, DB preparation, data maintenance, and product rehearsal have side effects; the relevant guide and implementation determine the specific arguments and prerequisites. Do not run the entire directory as a test suite.
 
 For a release, `php tools/release/build-update.php --version=X.Y.Z --both --output=dist/release-X.Y.Z`
 prepares signed update/install variants from one compilation. `release/zip-timestamps.php`
@@ -177,43 +94,25 @@ that installation's original CLI
 [operator prerequisite](../docs/operations/updates.md#retiring-the-autoload-facade).
 Published migrations and local rollback backups remain intact.
 
-`--product=vendor.product` a
-`--active=id1,id2` určují vlastní identitu a výchozí aktivaci. Distribuce,
-produkční CLI `App/Console.php`, migrace a rescue rollback mají společný
-[provozní návod](../docs/operations/module-deployment.md). CLI je součást aplikace,
-nikoli vývojových tools.
+`--product=vendor.product` and `--active=id1,id2` define the custom identity and default activation. Distribution, the production CLI `App/Console.php`, migrations, and rescue rollback share an [operations guide](../docs/operations/module-deployment.md). The CLI is part of the application, not the development tools.
 
-## Struktura
+## Structure
 
-Samostatný modul sestaví `php tools/release/build-module.php
---module=App/Modules/Notes --version=1.0.0 --output=.work/releases/modules`.
-Vstupem je přímý modulový adresář s manifestem; výstupem ZIP s inventářem,
-checksumy a migrační historií. `--minimum-core` a `--minimum-php` deklarují
-kompatibilitu. Instalaci přes administraci nebo `module-install` popisuje
-[manuál autora](../docs/development/module-authoring.md#8-samostatný-instalační-zip).
-Core bez volitelných modulů sestaví `build-update.php --assembly=core`;
-explicitní `--active=` nastaví prázdný výchozí seznam aktivací.
+Build a standalone module with `php tools/release/build-module.php --module=App/Modules/Notes --version=1.0.0 --output=.work/releases/modules`. The input is a module directory containing its manifest; the ZIP contains the inventory, checksums and migration history. Set `--minimum-core` and `--minimum-php` to declare compatibility. The [module authoring guide](../docs/development/module-authoring.md#8-standalone-installation-zip) covers installation through administration or `module-install`. Use `build-update.php --assembly=core` for core without optional modules; an explicit `--active=` sets an empty default activation list.
 
-| Složka | Obsah |
+| Folder | Content |
 | --- | --- |
-| `quality/` | Lint, styl, security a kontrakty UI a překladů. |
-| `assets/` | Kompilace assetů, report a generátor UI inventáře. |
-| `release/` | Build, podpisy, ověření, rehearsal a mazací manifest. |
-| `data/` | Demo importér, jeho knihovny a kompatibilní alias seed. |
-| `maintenance/` | Údržba dat a SQL přiřazení RSS zdrojů. |
-| `performance/` | Obecné měřicí příkazy a podpůrné `lib/`. |
-| `experiments/` | AJAX, kritické assety, dotazové experimenty a jejich společný transport. |
+| `quality/` | Lint, style, security, and UI and translation contracts. |
+| `assets/` | Asset compilation, report, and UI inventory generator. |
+| `release/` | Build, signatures, verification, rehearsal, and deletion manifest. |
+| `data/` | Demo importer, its libraries, and a compatible seed alias. |
+| `maintenance/` | Data maintenance and SQL attribution of RSS feeds. |
+| `performance/` | General measurement commands and supporting `lib/`. |
+| `experiments/` | AJAX, critical assets, query experiments, and their shared transport. |
 
-V kořeni zůstává stabilní `preflight.php` a tento rozcestník. Ignorovaný lokální
-`captcha-test/` zůstává oddělený a není součástí verzovaných vývojových nástrojů.
+The stable `preflight.php` and this index remain in the root. The ignored local `captcha-test/` remains separate and is not part of the version-controlled development tools.
 
-[Audit nástrojů](../docs/audits/tools-2026-11-10.md) a
-[inventář s daty a cílovými cestami](../docs/audits/tools-inventory-2026-11-10.json)
-rozlišují aktivní soubory, historické postupy a experimenty. Přesuny do podsložek
-jsou provedené; inventář uchovává původní cesty a doplněné současné umístění.
-Historická Stage 8 sada a dokončený jednorázový úklidový skript byly odstraněny.
-Staré browser experimenty zatím zůstávají k přezkoumání. `tools/data/seed.php` je
-kompatibilní alias importéru.
+The [tools audit](../docs/audits/tools-2026-11-10.en.md) and [inventory with dates and target paths](../docs/audits/tools-inventory-2026-11-10.json) distinguish active files, historical procedures, and experiments. The moves into subfolders have been completed; the inventory preserves the original paths and includes the current locations. The historical Stage 8 suite and the completed one-time cleanup script were removed. Old browser experiments remain pending review. `tools/data/seed.php` is a compatibility alias for the importer.
 
 The release update rehearsal accepts `--snapshot=/path/to/indexed-snapshot` to restore a supplied snapshot into its newly created temporary database instead of synthetic rows. The source snapshot and configured database are never modified. `--cached-autoload` enables CLI OPcache with timestamp validation disabled to exercise already loaded baseline code during replacement.
 

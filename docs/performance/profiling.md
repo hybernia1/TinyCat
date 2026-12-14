@@ -7,7 +7,7 @@ Store each run's reports with its commit, dataset and environment below
 Current runtime and test fixtures use MySQL/MariaDB only. SQLite figures below
 are retained historical measurements, not a supported test backend.
 
-The [24 November core audit](../audits/core-performance-2026-11-24.md) measures
+The [24 November core audit](../audits/core-performance-2026-11-24.en.md) measures
 the current compiled/source fallback paths, repeated deployment identity checks
 and framework metadata preparation. It separates live Apache samples from
 isolated worker measurements and lists the remaining load/data coverage gaps.
@@ -15,7 +15,7 @@ Its implementation follow-up records scoped metadata/asset reuse, paired
 before/after measurements and restoration of matching compiled catalogs on
 the existing Laragon site; full preflight was explicitly deferred.
 
-The [follow-up data/concurrency audit](../audits/core-data-performance-2026-11-24.md)
+The [follow-up data/concurrency audit](../audits/core-data-performance-2026-11-24.en.md)
 measures notification query plans on 310,100 synthetic rows and identifies full
 inbox polling and settings/session serialization. Its discovered `--user`
 credential defect is now corrected through canonical login followed by a fresh
@@ -24,12 +24,12 @@ of silently becoming guests. Raw traces separate `authentication_setup` SQL and
 time from dispatched SQL; HTTP elapsed time still includes that benchmark setup,
 so authenticated timings are not deployment TTFB measurements.
 
-The [HTTP/accounts/inventory audit](../audits/core-http-performance-2026-11-24.md)
+The [HTTP/accounts/inventory audit](../audits/core-http-performance-2026-11-24.en.md)
 adds query plans for 100,000 synthetic accounts, fresh-process inactive-module
 inventory measurements, routing/input scale probes and live generated-avatar
 GET/304 samples. It distinguishes hot-path costs from setup-only readiness.
 
-The [account/inbox implementation results](../audits/core-list-performance-fixes-2026-11-24.md)
+The [account/inbox implementation results](../audits/core-list-performance-fixes-2026-11-24.en.md)
 record version 3 read indexes, state-only polling, reused unfiltered counts and
 authenticated API measurements, including the runtime control and remaining
 limitations. Full preflight and live schema deployment remain deferred.
@@ -354,7 +354,7 @@ added. The clean final run had no concurrent quality checks.
 
 Nested phase times must not be added: registration and descriptor work are
 inside startup. Across all five endpoints, median startup improved by roughly
-0.44?0.99 ms. End-to-end TTFB still varied by endpoint: the final homepage
+0.44–0.99 ms. End-to-end TTFB still varied by endpoint: the final homepage
 medians were 54.971/51.641 ms, but login and privacy did not improve. These
 results support a modest startup saving, not a universal TTFB claim or an
 explanation of the approximately 104 ms production wait regression.
@@ -916,7 +916,7 @@ are validated before execution starts.
 
 | Task | Owner | Defaults / policy | Audit coverage |
 | --- | --- | --- | --- |
-| `feeds` | `tinycat.social` | limit 20, clamped 1?100; admin-only source ID | claims, atomic GUID/publication, independent queues, retries; backlog finding above |
+| `feeds` | `tinycat.social` | limit 20, clamped 1–100; admin-only source ID | claims, atomic GUID/publication, independent queues, retries; backlog finding above |
 | `cleanup` | `tinycat.scheduler` | batch 500; hourly unless admin forces | rotating start, per-maintenance errors, bounded retention and file cursors |
 | `site-health` | `tinycat.scheduler` | once per day; admin can force | isolated checks, transactional notifications/day completion, retry on delivery failure |
 
@@ -969,7 +969,7 @@ or still-running invocations when selecting the latest work outcome. Feed batche
 query for eligible due sources after processing and report continuation or no work
 accurately. Registration rejects noninteger defaults before callbacks run.
 
-Duplicate cleanup now reads at most 257?1,001 candidate rows per scan, depending
+Duplicate cleanup now reads at most 257–1,001 candidate rows per scan, depending
 on the requested batch, and returns only IDs and exact keeper matches. The SQL
 compares body bytes and both directions of each attachment/tag/link relation set.
 Keepers can be older than the current window. A durable cursor advances after

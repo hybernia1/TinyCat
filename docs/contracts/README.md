@@ -1,58 +1,42 @@
-# Kontrakty TinyCat
+# TinyCat contracts
 
-Závazná pravidla současné implementace. Začni [autoritou core](core-application-contract.md),
-potom vyber kontrakt podle měněného chování. Praktické příklady rozhraní jsou
-v [referenci API](../reference/api.md) a [referenci komponent](../reference/component-catalog.md);
-postup vytvoření modulu v [manuálu autora](../development/module-authoring.md).
+These are binding rules for the current implementation. Start with [core authority](core-application-contract.md), then select the contract for the behavior being changed. For practical interface examples, see the [API reference](../reference/api.md) and [component reference](../reference/component-catalog.md); for module creation, see the [authoring guide](../development/module-authoring.md).
 
-## Architektura a transport
+## Architecture and transport
 
-| Oblast | Kontrakt |
+| Area | Contract |
 | --- | --- |
-| Společná autorita, HTTP, validace a klientský lifecycle | [Core](core-application-contract.md) |
-| Registrace, vlastnictví, namespace, schémata a příspěvky | [Funkční moduly](module-contract.md) |
-| Veřejná dostupnost, prezentační plochy a výběr assetů | [Veřejné povrchy](public-surface.md) |
-| Očekávaná odmítnutí, technické chyby a diagnostika | [Zpracování chyb](error-handling.md) |
+| Shared authority, HTTP, validation and client lifecycle | [Core](core-application-contract.md) |
+| Registration, ownership, namespaces, schemas and contributions | [Functional modules](module-contract.md) |
+| Public availability, presentation surfaces and asset selection | [Public surfaces](public-surface.md) |
+| Expected rejections, technical errors and diagnostics | [Error handling](error-handling.md) |
 
-## Prezentace a interakce
+## Presentation and interaction
 
-| Oblast | Kontrakt |
+| Area | Contract |
 | --- | --- |
-| Komponenty, styly, tokeny, přístupnost a formuláře | [UI konvence](ui-conventions.md) |
-| Administrační seznamy, editory a dashboardy | [Administrace](admin-ui-conventions.md) |
-| Resource loadery, koncepty, historie a zavírání | [Modaly](modal-contract.md) |
-| Ukotvené nabídky, filtry, našeptávání a fokus | [Popovery](popover-contract.md) |
-| Katalogy, parametry, plurály a klientské závislosti | [Překlady](translations.md) |
+| Components, styles, tokens, accessibility and forms | [UI conventions](ui-conventions.md) |
+| Administration lists, editors and dashboards | [Administration](admin-ui-conventions.md) |
+| Resource loaders, drafts, history and closing | [Modals](modal-contract.md) |
+| Anchored menus, filters, autocomplete and focus | [Popovers](popover-contract.md) |
+| Catalogs, parameters, plurals and client dependencies | [Translations](translations.md) |
 
-## Data a životní cyklus
+## Data and lifecycle
 
-| Oblast | Kontrakt |
+| Area | Contract |
 | --- | --- |
-| Příprava sociálního textu, import a atomické zápisy | [Text příspěvků](post-text-contract.md) |
-| Viditelnost, omezený výběr, stabilní kurzory a měření | [Výběr dat](query-selection-standard.md) |
-| Typy událostí, schránka a zachování historie | [Notifikace](notifications.md) |
-| Uploady, reference, transakce a obnova souborů | [Soubory](files.md) |
-| Strukturované PDF/CSV/XLSX a životnost výstupů | [Exporty](exports.md) |
+| Social text preparation, imports and atomic writes | [Post text](post-text-contract.md) |
+| Visibility, bounded selection, stable cursors and measurement | [Data selection](query-selection-standard.md) |
+| Event types, inbox and history retention | [Notifications](notifications.md) |
+| Uploads, references, transactions and file recovery | [Files](files.md) |
+| Structured PDF/CSV/XLSX and output lifetime | [Exports](exports.md) |
 
-## Jak kontrakty používat
+## Using the contracts
 
-Detailní kontrakt určuje pravidla své oblasti; souhrn v jiném dokumentu jej
-nenahrazuje. Společné UI konvence doplňuje administrace pravidly konkrétních
-povrchů. Modalový a popoverový lifecycle má vždy svůj jediný společný mechanismus.
-Autorizace, CSRF, vlastnictví dat a viditelnost se uplatňují i při použití
-sdílených rendererů a klientských helperů.
+The detailed contract governs its area; a summary elsewhere does not replace it. The administration rules supplement shared UI conventions for specific surfaces. Modal and popover lifecycles each have a single shared mechanism. Authorization, CSRF, data ownership and visibility also apply when using shared renderers and client helpers.
 
-Cesty `App/Modules/<Name>/` označují instalaci a runtime. Kanonické zdroje
-referenčních modulů v tomto repozitáři upravuj v `modules/<Name>/`, viz
-[kontrakt modulu](module-contract.md).
+Paths under `App/Modules/<Name>/` identify the installation and runtime. Edit the canonical reference-module sources in `modules/<Name>/` in this repository; see the [module contract](module-contract.md).
 
-Kompatibilitní pravidla a neměnnost publikovaných migrací platí i tam, kde
-odkazují na starší vydání. Podporované přechody určuje [návod aktualizací](../operations/updates.md).
-Popis publikovaného převodu není pokyn opakovat jej při registraci nebo běžném
-requestu. [Historické audity](../audits/README.md) a [staré plány](../plans/README.md)
-jsou oddělené od platných kontraktů.
+Compatibility rules and the immutability of published migrations apply even when they refer to older releases. The [update guide](../operations/updates.md) defines supported upgrade paths. A description of a published migration is not an instruction to repeat it during registration or an ordinary request. [Historical audits](../audits/README.md) and [old plans](../plans/README.md) are separate from current contracts.
 
-Při změně chování aktualizuj příslušný kontrakt a jeho regresní scénáře společně.
-Konkrétní povinné UI regrese jsou uvedené v modalovém a popoverovém kontraktu.
-Rozsah běhu vybírej podle [pravidel ověření](../../AGENTS.md#ověření): čistá
-textová oprava vyžaduje diff, věcnou kontrolu a odkazy, nikoli aplikační preflight.
+When changing behavior, update its contract and regression scenarios together. Required UI regressions are specified in the modal and popover contracts. Select the verification scope according to the [verification rules](../../AGENTS.md#verification): a text-only correction requires a diff, factual review and link checks, not an application preflight.

@@ -1,96 +1,100 @@
-# Autorita core pro API, UI a validace
+# Core authority for API, UI, and validation
 
-Core určuje společné chování aplikace a vynucuje jej na hranicích HTTP, renderování
-a registrace. Modul přispívá vlastní funkcí prostřednictvím těchto kontraktů.
-Rozdělení povinného frameworku a funkčních modulů se tím nemění.
+Core defines shared application behavior and enforces it at HTTP, rendering,
+and registration boundaries. Modules contribute their own functionality through
+these contracts. The distinction between the mandatory framework and functional
+modules remains unchanged.
 
-Tento dokument je společný vstup. Podrobné kontrakty odkazované níže zůstávají
-autoritativní pro příslušnou oblast; nové paralelní transporty, renderery formulářů
-nebo validační obálky nevznikají.
+Use this document as a starting point. The detailed contracts linked below remain
+authoritative for their areas. Do not introduce parallel transports, form renderers,
+or validation envelopes.
 
-## Vlastnictví a veřejné vstupy
+## Ownership and public entry points
 
-| Oblast | Autorita core | Vstup modulu | Závazný kontrakt |
+| Area | Core authority | Module entry point | Binding contract |
 | --- | --- | --- | --- |
-| HTTP API | Parsing, přístupová politika, CSRF, obálka a serializace | Registrace přes `TinyCat\Http\Api`, data nebo `Result` | [HTTP API](../reference/api.md) |
-| Chyby | Klasifikace, bezpečný výstup a společná diagnostika | Explicitní veřejné odmítnutí nebo předání technické výjimky | [Zpracování chyb](error-handling.md) |
-| Validace | Typy, obecná pravidla, struktura chyb a HTTP 422 | Pravidla pro `Request::validated()`, doménové chyby přes `Response::validation()` | Tento dokument a HTTP API |
-| Dokument a UI | `Core\Ui\Page`, společné komponenty, vykreslení PHP/JS | Data, vlastní komponentové definice, stránky a pojmenovaná rozšíření | [UI komponenty](ui-conventions.md), [administrace](admin-ui-conventions.md) |
-| Dialogy a formuláře | Resource loader, lifecycle, validace, historie a koncept | Autorizovaný resource endpoint a definice formuláře | [Modaly](modal-contract.md) |
-| Ukotvené nabídky | `TinyCat.popovers`, otevření, fokus a pozicování | Obsah a deklarovaná varianta panelu | [Popovery](popover-contract.md) |
-| Seznamy | Společné stránkování a transport | Vlastní dotaz, viditelnost, filtry a stabilní řazení | [Výběr dat](query-selection-standard.md) |
-| Překlady a assety | Katalog, klientské závislosti a sestavení | Vlastní texty, komponenty a manifest zdrojů | [Překlady](translations.md) |
+| HTTP API | Parsing, access policy, CSRF, envelope, and serialization | Registration via `TinyCat\Http\Api`, data or `Result` | [HTTP API](../reference/api.md) |
+| Errors | Classification, safe output, and shared diagnostics | Explicit public rejection or propagation of a technical exception | [Error handling](error-handling.md) |
+| Validation | Types, general rules, error structure, and HTTP 422 | Rules for `Request::validated()`, domain errors via `Response::validation()` | This document and HTTP API |
+| Document and UI | `Core\Ui\Page`, shared components, PHP/JS rendering | Data, owner-defined components, pages, and named extensions | [UI components](ui-conventions.md), [administration](admin-ui-conventions.md) |
+| Dialogs and forms | Resource loader, lifecycle, validation, history, and drafts | Authorized resource endpoint and form definition | [Modals](modal-contract.md) |
+| Anchored menus | `TinyCat.popovers`, opening, focus, and positioning | Content and declared panel variant | [Popovers](popover-contract.md) |
+| Listings | Shared pagination and transport | Owner-specific query, visibility, filters, and stable ordering | [Data selection](query-selection-standard.md) |
+| Translations and assets | Catalog, client dependencies, and build | Owner-defined strings, components, and resource manifest | [Translations](translations.md) |
 
-Sdílené mechanismy jsou veřejné kontrakty. Interní cesta k šabloně, soukromá
-metoda rendereru nebo náhodný DOM selektor se veřejným API nestává. Rozšíření
-jde přes deklarované poskytovatele, příspěvky a `componentExtensions`.
+Shared mechanisms are public contracts. An internal template path, private
+renderer method, or incidental DOM selector does not become public API.
+Extend through declared providers, contributions, and `componentExtensions`.
 
-## HTTP a data
+## HTTP and data
 
-Modul registruje API přes `TinyCat\Http\Api` s explicitní přístupovou politikou.
-Core autorizuje požadavek a kontroluje CSRF před obsluhou. Modul navíc ověřuje
-oprávnění ke konkrétnímu objektu a jeho viditelnost. Skryté tlačítko ani klientská
-validace toto oprávnění nenahrazují.
+Modules register APIs through `TinyCat\Http\Api` with an explicit access policy.
+Core authorizes requests and checks CSRF before running handlers. Modules also
+check permissions and visibility for the specific object. Hidden buttons and
+client validation are not substitutes for those permissions.
 
-Dostupnost veřejného webu je samostatná politika podle
-[kontraktu veřejných povrchů](public-surface.md). Veřejné obsahové endpointy
-ji deklarují nezávisle na svém oprávnění; anonymní přihlašovací API zůstává
-dostupné i při zavřeném webu.
+Public website availability is governed separately by the
+[public surfaces contract](public-surface.md). Public content endpoints declare
+it independently of their permissions; anonymous sign-in API remains available
+even when the public website is closed.
 
-Úspěšný handler vrací data nebo `TinyCat\Http\Result`. Společný transport sestaví
-`ok`, `status`, `code`, `params`, `message`, `data` a `meta`. Modul nepíše vlastní
-JSON obálku, neukončuje API přes `echo json_encode()` a neposílá HTML ani definice
-komponent v doménových resources. Core tato pravidla kontroluje při serializaci.
+A successful handler returns data or `TinyCat\Http\Result`. Shared transport builds
+`ok`, `status`, `code`, `params`, `message`, `data`, and `meta`. Modules do not
+write their own JSON envelope, end an API call with `echo json_encode()`, or send
+HTML or component definitions in domain resources. Core enforces this during
+serialization.
 
-Výsledkové a validační kódy odpovídají `^[a-z][a-z0-9_]*$`. Jsou stabilními
-identifikátory API; překladový klíč určuje vlastník ve svém klientském katalogu.
-Nečekaná chyba implementace má HTTP 500 a bezpečný fallback bez interních detailů.
+Result and validation codes match `^[a-z][a-z0-9_]*$`. They are stable API
+identifiers; owners choose the translation key in their client catalog.
+Unexpected implementation failures use HTTP 500 and a safe fallback without
+internal details.
 
-## Změny přístupových údajů
+## Credential changes
 
-Zápis hesla nebo recovery e-mailu a zneplatnění vydaných reset tokenů tvoří
-jednu transakci. Vlastníkem je Core/Identity; zápisy používají
-`Passwords::persist()`. Vydání i spotřeba reset tokenu zamykají nejprve účet,
-aby se nemohly protnout se změnou jeho přístupových údajů.
+Writing a password or recovery email and invalidating issued reset tokens are
+one transaction. Core/Identity owns this operation; writes use
+`Passwords::persist()`. Issuing and consuming a reset token first lock the
+account so they cannot race with a credential change.
 
-Session je vázaná na aktuální hash hesla. Po jeho změně se stará session při
-dalším požadavku odmítne, stejně jako remember cookie. Při vlastní změně hesla
-HTTP obsluha obnoví pouze současnou session a ověří právě zapsaný hash;
-obnova hesla a administrátorský reset žádnou session neobnovují. Session bez
-otisku přístupových údajů vyžaduje nové přihlášení. Automatický rehash při
-přihlášení také zneplatní sessions svázané s předchozím hashem. Již probíhající
-autorizovaný požadavek toto pravidlo zpětně nezastavuje.
+A session is tied to the current password hash. Once it changes, the next request
+rejects the old session and remember cookie. When users change their own password,
+the HTTP handler renews only the current session and verifies the hash just
+written; password recovery and administrative reset renew no sessions. A session
+without a credential fingerprint requires a new sign-in. Automatic rehash at
+sign-in also invalidates sessions tied to the previous hash. This rule does not
+retroactively stop authorized requests already in progress.
 
-## Serverové validace
+## Server validation
 
-Pro obecná pravidla obsluha používá `Request::validated()`. Vrácená data obsahují
-pouze deklarovaná přítomná pole; hodnoty se automaticky nepřetypovávají. Kontrola
-používá stejnou prioritu query a body jako `Request::input()`. Pro kontrolu mimo
-HTTP je dostupný `Validator::validate(..., structured: true)` bez ukončení procesu.
+Handlers use `Request::validated()` for general rules. Returned data include only
+declared fields that were present; values are not automatically cast. Validation
+uses the same query/body precedence as `Request::input()`. Outside HTTP, use
+`Validator::validate(..., structured: true)` without terminating the process.
 
-- `required` odmítá chybějící pole, `null`, prázdný řetězec a prázdné pole.
-  Hodnoty `0` a `false` jsou přítomné hodnoty. Ořezávání textu vlastní jeho příprava.
-- Chybějící nepovinné pole se nevaliduje. `nullable` povoluje `null` a prázdný
-  řetězec; při kombinaci s `required` má požadavek na přítomnou hodnotu přednost.
-- `integer`/`int` přijímá PHP integer nebo řetězec ověřený `FILTER_VALIDATE_INT`.
-  Boolean, float a složené hodnoty nejsou celočíselný vstup.
-- `number`/`numeric`/`float` přijímá číselnou hodnotu reprezentovatelnou konečným
-  číslem. Nekonečno a nečíselné hodnoty jsou neplatné.
-- `boolean`/`bool` přijímá boolean a stávající formulářové hodnoty
-  `0`, `1`, `true`, `false`, `on`, `off`, `yes`, `no`. Samotná validace je nepřevádí.
-- `in` porovnává skalární hodnotu s deklarovanými možnostmi; pole a objekty
-  vrátí validační chybu bez PHP warningu. Požadovaný typ se deklaruje zároveň,
-  například `string|in:published,hidden`.
-- `min`, `max` a `between` kontrolují číselnou hodnotu u číselných pravidel,
-  počet prvků pole nebo délku řetězce. Rozsah musí obsahovat konečné číselné
-  meze ve správném pořadí. Délka textu se počítá ve znacích Unicode.
-- `max_bytes` kontroluje délku řetězce v bajtech UTF-8. Mez musí být nezáporné
-  celé číslo. Vlastník volí jednotku podle skutečného omezení svého úložiště.
+- `required` rejects missing fields, `null`, empty strings, and empty arrays.
+  Values `0` and `false` count as present. Trimming belongs to text preparation.
+- Missing optional fields are not validated. `nullable` allows `null` and the
+  empty string; combined with `required`, the requirement for a present value
+  takes precedence.
+- `integer`/`int` accepts a PHP integer or a string validated with
+  `FILTER_VALIDATE_INT`. Booleans, floats, and compound values are not integer input.
+- `number`/`numeric`/`float` accepts numeric values representable as finite
+  numbers. Infinity and nonnumeric values are invalid.
+- `boolean`/`bool` accepts booleans and the existing form values `0`, `1`,
+  `true`, `false`, `on`, `off`, `yes`, and `no`. Validation does not convert them.
+- `in` compares a scalar value with the declared options; arrays and objects
+  produce a validation error, not a PHP warning. Declare the required type
+  alongside it, for example `string|in:published,hidden`.
+- `min`, `max`, and `between` check the numeric value for numeric rules, element
+  count for arrays, or length for strings. Ranges must have finite numeric bounds
+  in the correct order. Text length is measured in Unicode characters.
+- `max_bytes` checks string length in UTF-8 bytes. The bound must be a nonnegative
+  integer. Owners choose the unit based on actual storage constraints.
 
-Neznámé pravidlo, špatný počet parametrů nebo neplatná mez je chyba definice
-v implementaci, nikoli chyba uživatele. Core ji odmítne jako `LogicException`,
-i když nepovinné pole ve vstupu chybí; API ji vrátí jako HTTP 500.
-Neplatná uživatelská hodnota naopak vede na společnou obálku HTTP 422:
+An unknown rule, incorrect parameter count, or invalid bound is an implementation
+definition error, not a user error. Core rejects it as `LogicException` even if an
+optional field is absent from input; the API returns HTTP 500. Invalid user input
+instead yields the shared HTTP 422 envelope:
 
 ```json
 {
@@ -109,157 +113,159 @@ Neplatná uživatelská hodnota naopak vede na společnou obálku HTTP 422:
 }
 ```
 
-Ukázka zkracuje ostatní společná pole obálky. Core vždy doplní skutečný název
-pole z mapy `errors`; modul jej nemůže přepsat parametrem jiného pole.
-Doménová kontrola používá `Response::issue()` a `Response::validation()`.
-Textové chyby stávajících obsluh transport normalizuje do stejného formátu;
-nové strukturované chyby mají vlastní stabilní kód.
+The example omits other common envelope fields. Core always fills in the actual
+field name from the `errors` map; modules cannot override it with another field
+parameter. Domain checks use `Response::issue()` and `Response::validation()`.
+Transport normalizes text errors from existing handlers into the same format;
+new structured errors have stable codes of their own.
 
-Core neurčuje povolené stavy článku, délku statusu ani existenci či vlastnictví
-záznamu. Tyto podmínky vlastní modul a společně je uplatňuje pro HTTP, CLI a import.
-Nová a upravovaná funkce má jeden zdroj svých limitů a možností pro serverovou
-kontrolu, resource metadata i UI. Klientská kontrola pomáhá s obsluhou formuláře;
-server zůstává rozhodující i při jejím obejití.
+Core does not determine valid article states, status length, or record existence
+and ownership. Modules own these conditions and apply them consistently across
+HTTP, CLI, and imports. New and modified functionality has one source of limits
+and options for server validation, resource metadata, and UI. Client checks help
+users complete forms; the server remains authoritative if they are bypassed.
 
-### Jedna definice pravidel pro server a formulář
+### One rule definition for server and form
 
-Vlastník deklaruje pole jednou, například `Articles::rules()`. Příprava vstupu
-(trim, odstranění HTML, výchozí hodnoty) patří vlastníkovi a nesmí neplatný typ
-přetypováním změnit na platný. HTTP může předat připravený payload přímo do
-`Validator::validated($rules, $prepared)`; ukládání a import používají stejná
-pravidla i bez HTTP. Doménová kontrola nadále ověřuje vlastnictví a provozní stav.
+Owners declare fields once, for example in `Articles::rules()`. Owners also
+prepare input (trimming, HTML removal, defaults) and must not cast an invalid type
+into a valid one. HTTP can pass a prepared payload directly to
+`Validator::validated($rules, $prepared)`; persistence and import reuse the rules
+outside HTTP. Domain checks still verify ownership and current operating state.
 
-`Validator::constraints($rules)` odvozuje veřejná data pro editor:
+`Validator::constraints($rules)` derives public editor metadata:
 
-| Pravidlo | Metadata |
+| Rule | Metadata |
 | --- | --- |
-| Typ | `type`: `string`, `integer`, `number`, `boolean`, `array` |
-| Přítomnost | `required`, `nullable` |
+| Type | `type`: `string`, `integer`, `number`, `boolean`, `array` |
+| Presence | `required`, `nullable` |
 | `in` | `values` |
-| Číselné meze | `min`, `max` |
-| Znakové meze | `min_length`, `max_length` |
-| Počet prvků | `min_items`, `max_items` |
-| Bajtový limit | `max_bytes` |
+| Numeric bounds | `min`, `max` |
+| Character limits | `min_length`, `max_length` |
+| Element count | `min_items`, `max_items` |
+| Byte limit | `max_bytes` |
 
-Metadata vyžadují jeden jednoznačný typ pole. Jsou to data, nikoli HTML atributy,
-překladové klíče nebo úplná kopie serverové autorizace a doménových pravidel.
-Resource editoru je vrací pod `constraints`; komponenta vybírá prezentaci.
-Výchozí hodnoty patří připravenému záznamu a vlastník editoru odvozuje omezení
-ze stejných pravidel jako serverovou validaci.
+Metadata requires one unambiguous field type. It consists of data, not HTML
+attributes, translation keys, or a full copy of server authorization and domain
+rules. The editor resource returns it under `constraints`; the component chooses
+presentation. Defaults belong to the prepared record, and the editor owner derives
+constraints from the same rules as server validation.
 
-Sdílené formuláře používají pro znakové limity `data-max-length` a
-`data-min-length`, pro bajty `data-max-bytes`. Nativní `maxlength` počítá UTF-16
-a není náhradou serverového počítání Unicode. Číselné meze používají nativní
-`min` a `max`. `TinyCat.forms.validate(form)` před nativní kontrolou synchronizuje
-tyto limity; stejný vstup používá společný AJAX transport. Chyby editoru se zobrazí
-přes existující validační proxy. Bajtový limit nesmí zkracovat rozepsaný obsah.
-Editor si tuto společnou kontrolu vyžádá v asset manifestu přes
-`uses: ["ui.form-constraints"]`; ostatní stránky její implementaci nestahují.
+Shared forms use `data-max-length` and `data-min-length` for character limits and
+`data-max-bytes` for bytes. Native `maxlength` counts UTF-16 units and does not
+replace server-side Unicode counting. Numeric bounds use native `min` and `max`.
+`TinyCat.forms.validate(form)` synchronizes these limits before native checks;
+the shared AJAX transport uses the same entry point. Editor errors use the
+existing validation proxy. A byte limit must not truncate an unfinished draft.
+Editors request this shared check in their asset manifest with
+`uses: ["ui.form-constraints"]`; other pages do not download its implementation.
 
-Stejný převod používají zdroje Socialu. Zdroj Socialu zachovává své bajtové
-limity; náhled čerpá ze stejné definice.
+Social resources use the same conversion. A Social source keeps its own byte
+limits, and the preview uses the same definition.
 
-## Registrace stránek a navigace
+## Page registration and navigation
 
-Serverový vstup zůstává `Router`. `Router::page($group, $path, $resource,
-$respond, $query, $canonical)` registruje veřejnou GET/HEAD stránku a její lazy
-datový callback současně. HTML i klientská navigace volají tentýž loader;
-HTML předá výsledek callbacku `$respond`. Chybějící resource řeší core jako 404.
-Volitelný lazy `$canonical` vrací cílovou lokální URL přesměrování, nebo `null`;
-core provádí přesměrování pouze u GET. Doménová viditelnost i příprava dat
-patří callbacku vlastníka. Registrace žádný z callbacků nevyhodnocuje.
-`Router::pageResource()` řeší cestu stejným matcherem; skupina omezuje výběr
-na přispívajícího vlastníka. Kořen `/` respektuje homepage vybranou core.
-Neúspěšná registrace poskytovatele vrátí zpět trasy i jejich metadata.
+The server entry point remains `Router`. `Router::page($group, $path, $resource,
+$respond, $query, $canonical)` registers a public GET/HEAD page with its lazy data
+callback. HTML and client navigation call the same loader; HTML passes its result
+to `$respond`. Core handles missing resources as 404. The optional lazy `$canonical`
+returns a local redirect destination or `null`; core redirects only on GET.
+The owner's callback controls domain visibility and data preparation. Registration
+evaluates none of these callbacks. `Router::pageResource()` resolves the path with
+the same matcher; the group restricts selection to the contributing owner. The
+root `/` respects core's selected homepage. Failed provider registration rolls
+back both routes and their metadata.
 
-`Router::pageDefinitions()` poskytuje datové regexy a povolené query parametry
-pro klientskou navigaci. Modul nedržuje druhý ruční seznam cest v JavaScriptu.
-Social deklaruje obsluhy, resources, lokalizované cesty a query parametry z jednoho
-seznamu v `PublicPages`. Navigaci, historii a ochranu konceptů nadále řídí
-`TinyCat.navigation` a společnou navigaci seznamů.
+`Router::pageDefinitions()` provides data regexes and allowed query parameters for
+client navigation. Modules do not keep a second manual route list in JavaScript.
+Social declares handlers, resources, localized paths, and query parameters from
+one list in `PublicPages`. `TinyCat.navigation` and shared list navigation still
+manage navigation, history, and draft protection.
 
-Loadery Socialu vracejí přímo kanonický resource stránky, nikoli meziformát
-`context`. `Feed::collection()` sdílí výběr, výběrový kurzor a pokračovací URL
-mezi první stránkou a API. Počáteční a následující dávka mohou mít jiný limit.
-Pokračování vychází z vybraných řádků před opětovnou kontrolou viditelnosti,
-aby souběžné skrytí příspěvku nezastavilo stránkování. SQL plány globálního,
-autorského a tagového feedu zůstávají v Socialu.
+Social loaders return the canonical page resource directly, not an intermediate
+`context`. `Feed::collection()` shares selection, the selection cursor, and the
+continuation URL between the first page and API. Initial and subsequent batches
+may have different limits. Continuation uses rows selected before rechecking
+visibility so concurrent hiding of a post does not stop pagination. SQL plans
+for global, author, and tag feeds remain in Social.
 
-Klientská navigace stránky registruje
+Client page navigation registers
 `TinyCat.navigation.registerPage({ accepts, target, load, apply })`.
-Její klientský vstup importuje volitelný mechanismus `App/Core/Ui/assets/runtime/page-navigation.js`;
-instalátor a stránky bez této navigace jej nestahují.
-`accepts(url)` vymezuje podporované URL, `target` je selektor obsahu,
-`load(url, signal)` vrací resource s kanonickým `url` a `apply(target, data)`
-synchronně vykreslí obsah vlastníka. Modul při čtení předává `signal`
-společnému API klientu. Core vlastní rušení souběžných čtení, busy stav,
-ochranu pozdních odpovědí, historii `pageIndex`, scroll, guard konceptů
-a fallback na dokument. Odstranění cílového kontejneru přes lifecycle ruší
-jeho čtení; dispose během schváleného vykreslení neruší dokončovanou navigaci.
-Historie dialogů sdílí tento index a obnovuje scroll pozadí přes core.
-Modul nezavádí vlastní `visit`/`restore` ani scroll listener.
+Its client entry imports the optional mechanism `App/Core/Ui/assets/runtime/page-navigation.js`;
+the installer and pages without page navigation do not download it.
+`accepts(url)` identifies supported URLs, `target` selects content,
+`load(url, signal)` returns a resource with a canonical `url`, and
+`apply(target, data)` synchronously renders the owner's content. Modules pass
+`signal` to the shared API client on reads. Core owns cancellation of concurrent
+reads, busy state, stale response protection, `pageIndex` history, scroll, draft
+guards, and fallback to document navigation. Removing the target via the lifecycle
+cancels its read; disposal during an approved render does not cancel the navigation
+being completed. Dialog history shares the index and restores background scroll
+through core. Modules do not add their own `visit`/`restore` or scroll listener.
 
-Klientská služba modulu má vlastní objekt. Sociální vztahy používají
-`TinyCat.socialUsers`, účty `TinyCat.accounts`; modul nerozšiřuje účtový objekt
-přes kompatibilní alias. Sdílený editor, média a překlady se používají přímo
-z `TinyCat.publishing.controllers`, nikoli kopírováním jeho ovladačů.
+A module's client service has its own object. Social relationships use
+`TinyCat.socialUsers` and accounts use `TinyCat.accounts`; the module does not
+extend the account object through a compatibility alias. Use shared editing, media,
+and translations directly through `TinyCat.publishing.controllers`, not by
+copying its controllers.
 
-Veřejné strojové dokumenty používají `Http/Document::respond()` a pro své
-protokolové chyby `Document::jsonError()`. Tento formát není aplikační API:
-doménové API nadále používá společnou obálku `Response` a `Result`.
-`Localization::defaultLocale()` vrací nakonfigurovaný jazyk instalace a nemění
-aktuální jazyk návštěvníka. Feed a embed si tak neodvozují další globální
-jazykovou politiku v modulu. CSP podporovaných přehrávačů vlastní společná
-HTTP vrstva. Vlastníci dodávají lazy `PlayerOrigins` přes `Contributions`;
-Social odvozuje originy ze svého katalogu poskytovatelů. Moduly nezapisují
-do globálního seznamu originů.
+Public machine-readable documents use `Http/Document::respond()` and
+`Document::jsonError()` for protocol errors. This is not the application API:
+domain APIs still use the shared `Response` and `Result` envelope.
+`Localization::defaultLocale()` returns the configured installation language
+without changing the visitor's current language. Feeds and embeds thus do not
+derive another global language policy within the module. The shared HTTP layer
+owns CSP for supported players. Owners contribute lazy `PlayerOrigins` through
+`Contributions`; Social derives origins from its provider catalog. Modules do
+not write to a global list of origins.
 
-Status a komentář Socialu deklarují pravidla v `PostCreation::rules()` a
-`Interactions::rules()`. HTTP ověřuje typ a limit před přetypováním; příliš
-dlouhý ruční vstup vrátí HTTP 422 s chybou pole bez zkrácení konceptu.
-Metadata resource a editor používají `Validator::constraints()` a Unicode
-`data-max-length`. Feedová příprava nadále zkracuje anotace limitem vlastníka.
+Social status and comment rules are declared in `PostCreation::rules()` and
+`Interactions::rules()`. HTTP validates types and limits before casting.
+Overlong manual input returns HTTP 422 with a field error without shortening the
+draft. Resource metadata and the editor use `Validator::constraints()` and Unicode
+`data-max-length`. Feed preparation still truncates excerpts to the owner's limit.
 
-## UI a vynucení
+## UI and enforcement
 
-Modul dodává význam, pole a data. Core řídí načtení resource, sestavení formuláře,
-zobrazení chyb, fokus, zavírání a zachování konceptu. Počáteční HTML a AJAX
-vykreslují stejné komponentové definice. Vlastní vizuální obsah se rozšiřuje přes
-komponenty a deklarované assety; společný lifecycle se znovu neimplementuje.
+Modules provide semantics, fields, and data. Core handles resource loading,
+form construction, error display, focus, closing, and draft preservation. Initial
+HTML and AJAX render the same component definitions. Extend visual content
+through components and declared assets; do not reimplement the shared lifecycle.
 
-Statusy, komentáře, follow formuláře a editory používají společný AJAX submit.
-Vlastník při hydrataci nastaví endpoint, explicitní HTTP metodu a chování dialogu;
-callback výsledku aktualizuje pouze doménový obsah. Validace, zámky, chybová pole,
-loading, označení uloženého konceptu a úspěšný event patří společné vrstvě.
-Transport přidává skutečný submitter před uzamčením ovládacích prvků.
+Statuses, comments, follow forms, and editors use shared AJAX submission.
+During hydration, owners set the endpoint, explicit HTTP method, and dialog
+behavior; the result callback updates only domain content. The shared layer owns
+validation, locks, field errors, loading, saved-draft markers, and success events.
+Transport adds the actual submitter before locking controls.
 
-Podmínku před odesláním připojí vlastník přes
-`TinyCat.forms.setSubmitGuard(form, callback)`; callback vrací boolean nebo Promise.
-`false` zachová formulář bez zápisu. `null` hook odstraní. Náhled zdroje Socialu
-tím vyžádá potvrzení aktuálních hodnot bez druhého submit listeneru. Dispozice
-formuláře během čekání nesmí později zahájit zápis.
+Register a pre-submit condition through
+`TinyCat.forms.setSubmitGuard(form, callback)`; the callback returns a boolean
+or Promise. `false` preserves the form without writing. `null` removes the hook.
+A Social source preview uses this to confirm current values without a second
+submit listener. Disposing the form while waiting must not initiate a later write.
 
-Společná obsluha čeká také na Promise z `module.result()`. Modul vrací `false`
-synchronně pro cizí výsledky; Promise smí vrátit až pro výsledek, který převzal.
-Obsloužený výsledek vrací pole změněných DOM kořenů (`Node[]`); `[]` znamená,
-že nové UI nepotřebuje hydrataci. Core hydratuje jen připojené kořeny a vynechá
-vnořené duplicity. Vestavěné moduly nepoužívají `true` pro hydrataci celého
-cíle či dokumentu. Tato starší hodnota zůstává pouze kompatibilním adaptérem
-pro externí moduly; `false` samo o sobě hydrataci nespouští.
+The shared handler also awaits a Promise from `module.result()`. Modules return
+`false` synchronously for results they do not own; return a Promise only for a
+result the module handles. A handled result returns the changed DOM roots
+(`Node[]`); `[]` means the new UI needs no hydration. Core hydrates only connected
+roots and skips nested duplicates. Built-in modules do not use `true` to hydrate
+the whole target or document. That older value remains solely a compatibility
+adapter for external modules; `false` does not trigger hydration on its own.
 
-Společné schopnosti se registrují do lifecycle právě jednou. Doménový modul
-znovu nevolá hydrate/dispose již registrovaného společného editoru či médií.
-Dispose zneplatní i asynchronní výsledky místního zpracování souborů; pozdní
-úspěch ani chyba nesmí upravit odstraněné UI nebo zobrazit jeho toast.
+Register shared capabilities with the lifecycle exactly once. Domain modules do
+not call hydrate/dispose again on editors or media already registered. Disposal
+also invalidates asynchronous results of local file processing; neither late
+success nor late error may modify removed UI or show its toast.
 
-Po dokončení core provede společné dokončení formuláře. Klient čte resource z
-`response.data`, zprávu z `response.message` a prezentační typ z `response.meta.type`;
-samotný payload ani zprávy ukryté v něm nejsou alternativním API formátem.
+Core finalizes the completed form through the shared mechanism. The client reads
+the resource from `response.data`, the message from `response.message`, and the
+presentation type from `response.meta.type`. A bare payload and messages hidden
+inside it are not an alternative API format.
 
-API kontrakt ověřují [HTTP scénáře](../../tests/http/api-contract.php), primitiva
-a validace [infrastrukturní testy](../../tests/infrastructure/run.php). Strukturu
-modulů kontrolují [hranice](../../tests/quality/module-boundaries.php) a
-[závislosti](../../tests/quality/dependencies.php); UI a dialogy příslušné build
-kontroly a nativní scénáře uvedené v jejich kontraktech. Hlavním společným vstupem
-zůstává `composer preflight`. Změna veřejného chování musí současně upravit
-kontrakt, jeho obsluhy a odpovídající regresní scénář.
+[HTTP scenarios](../../tests/http/api-contract.php) verify the API contract;
+[infrastructure tests](../../tests/infrastructure/run.php) verify primitives and
+validation. Module structure is checked by [boundary](../../tests/quality/module-boundaries.php)
+and [dependency](../../tests/quality/dependencies.php) tests. UI and dialogs use
+the applicable build checks and native scenarios specified by their contracts.
+`composer preflight` remains the main shared entry point. A public behavior
+change must update the contract, handlers, and corresponding regression scenario together.

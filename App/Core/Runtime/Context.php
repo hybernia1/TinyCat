@@ -31,8 +31,23 @@ final readonly class Context
     }
 
     /** @return array<string, mixed>|null */
-    public function identity(): ?array { return ($this->identity)(); }
-    public function ready(): bool { return ($this->ready)(); }
-    public function locale(): mixed { return ($this->locale)(); }
-    public function dateOption(string $key, mixed $default = null): mixed { return ($this->dates)($key, $default); }
+    public function identity(): ?array
+    {
+        return ($this->identity)();
+    }
+
+    public function ready(): bool
+    {
+        return ($this->ready)();
+    }
+
+    public function locale(): mixed
+    {
+        return ($this->locale)();
+    }
+
+    public function dateOption(string $key, mixed $default = null): mixed
+    {
+        return ($this->dates)($key, $default);
+    }
 }

@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
 
+use TinyCat\Database\Connection;
+use TinyCat\Support\Localization;
+
 final class Registration
 {
     /** @param array<mixed> $input
@@ -15,13 +18,15 @@ final class Registration
         $fieldErrors = [];
 
         if (!Usernames::valid($username)) {
-            $fieldErrors['username'][] = \TinyCat\Support\Localization::t('account.messages.username_invalid');
+            $fieldErrors['username'][] = Localization::t('account.messages.username_invalid');
         } elseif (Usernames::taken($username)) {
-            $fieldErrors['username'][] = \TinyCat\Support\Localization::t('account.messages.username_taken');
+            $fieldErrors['username'][] = Localization::t('account.messages.username_taken');
         }
 
         $emailIssue = isset($input['email']) && !is_string($input['email']) ? 'email_invalid' : Email::issue($email);
-        if ($emailIssue !== null) { $fieldErrors['email'][] = \TinyCat\Support\Localization::t('account.messages.' . $emailIssue); }
+        if ($emailIssue !== null) {
+            $fieldErrors['email'][] = Localization::t('account.messages.' . $emailIssue);
+        }
 
         $fieldErrors = array_merge(
             $fieldErrors,
@@ -29,7 +34,7 @@ final class Registration
         );
 
         if (($input['platform_terms'] ?? '') !== '1') {
-            $fieldErrors['platform_terms'][] = \TinyCat\Support\Localization::t('auth.platform_terms_required');
+            $fieldErrors['platform_terms'][] = Localization::t('auth.platform_terms_required');
         }
 
         $errors = [];
@@ -52,10 +57,10 @@ final class Registration
     public static function create(array $registration, bool $autoApprove, string $locale): array
     {
         $status = $autoApprove ? 'active' : 'waiting';
-        $userId = (int) \TinyCat\Database\Connection::insert('users', [
+        $userId = (int) Connection::insert('users', [
             'username' => (string) ($registration['username'] ?? ''),
             'email' => ($registration['email'] ?? '') !== '' ? (string) $registration['email'] : null,
-            'password' => \TinyCat\Core\Identity\Authentication::authPassword((string) ($registration['password'] ?? '')),
+            'password' => Authentication::authPassword((string) ($registration['password'] ?? '')),
             'role' => 'user',
             'status' => $status,
             'locale' => $locale,

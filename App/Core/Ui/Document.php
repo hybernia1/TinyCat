@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Ui;
 
-use TinyCat\Core\Ui\View;
+use TinyCat\Support\Minifier;
 
 /** Shared document structure; each surface supplies explicit data and its shell. */
 final class Document
@@ -32,18 +33,20 @@ final class Document
     public static function respond(array $data, Markup $content): void
     {
         $html = self::frame($data, $content);
-        echo ($data['minifyHtml'] ?? false) ? \TinyCat\Support\Minifier::minifyHtml($html) : $html;
+        echo ($data['minifyHtml'] ?? false) ? Minifier::minifyHtml($html) : $html;
     }
 
     /** Render prepared data only: no settings, authentication, session or database access.
      * @param array<string, mixed> $data */
-    public static function frame(array $data, \TinyCat\Core\Ui\Markup $content): string
+    public static function frame(array $data, Markup $content): string
     {
-        $data += ['title' => '', 'csrfToken' => '', 'htmlAttributes' => [], 'bodyAttributes' => [], 'metadata' => new \TinyCat\Core\Ui\Markup(''),
+        $data += ['title' => '', 'csrfToken' => '', 'htmlAttributes' => [], 'bodyAttributes' => [], 'metadata' => new Markup(''),
             'styles' => [], 'scripts' => [], 'flashToasts' => [], 'analyticsMeasurementId' => '', 'skipLink' => true, 'colorScheme' => true, 'robots' => ''];
         foreach (['htmlAttributes', 'bodyAttributes'] as $group) {
             foreach (array_keys($data[$group]) as $name) {
-                if (!is_string($name) || preg_match('/^(?:lang|class|data-[a-z0-9-]+)$/D', $name) !== 1) { throw new \InvalidArgumentException('Unsupported document attribute.'); }
+                if (!is_string($name) || preg_match('/^(?:lang|class|data-[a-z0-9-]+)$/D', $name) !== 1) {
+                    throw new \InvalidArgumentException('Unsupported document attribute.');
+                }
             }
         }
         $data['content'] = $content;

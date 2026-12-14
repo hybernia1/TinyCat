@@ -10,38 +10,11 @@ final class CompiledTranslations
 {
     /** @var array<string, array<mixed>> */
     private static array $catalogs = [];
-    /** @return array<mixed> */
-    private static function manifest(?string $locale = null): array
-    {
-        $inventory = DeploymentIdentity::inventory($locale);
-        return $inventory['translations'] ?? [];
-    }
 
     /** @return array<string, string>|null */
     public static function packages(): ?array
     {
         return self::manifest()['packages'] ?? null;
-    }
-
-    /** @return array<mixed>|null */
-    private static function catalog(string $locale, string $channel): ?array
-    {
-        $manifest = self::manifest($locale);
-        if ($manifest === []) { return null; }
-        $key = $manifest['generation'] . ':' . $locale;
-        if (isset(self::$catalogs[$key])) { DeploymentIdentity::delivered(); return self::$catalogs[$key][$channel] ?? null; }
-        $name = $manifest['catalogs'][$locale] ?? null;
-        if (!is_string($name)) { return null; }
-        if (!preg_match('/^[a-z0-9-]+\.[a-f0-9]{24}\.php$/D', $name)) {
-            throw new \RuntimeException('Invalid compiled translation path.');
-        }
-        $file = Paths::basePath('App/Core/Support/compiled/' . $name);
-        if (!is_file($file)) { DeploymentIdentity::reject(); return null; }
-        $catalog = require $file;
-        if (!is_array($catalog) || !is_array($catalog['app'] ?? null) || !is_array($catalog['emails'] ?? null)) { DeploymentIdentity::reject(); return null; }
-        self::$catalogs[$key] = $catalog;
-        DeploymentIdentity::delivered();
-        return $catalog[$channel] ?? null;
     }
 
     /** @return array<string, string>|null */
@@ -54,5 +27,46 @@ final class CompiledTranslations
     public static function emails(string $locale): ?array
     {
         return self::catalog($locale, 'emails');
+    }
+
+    /** @return array<mixed> */
+    private static function manifest(?string $locale = null): array
+    {
+        $inventory = DeploymentIdentity::inventory($locale);
+        return $inventory['translations'] ?? [];
+    }
+
+    /** @return array<mixed>|null */
+    private static function catalog(string $locale, string $channel): ?array
+    {
+        $manifest = self::manifest($locale);
+        if ($manifest === []) {
+            return null;
+        }
+        $key = $manifest['generation'] . ':' . $locale;
+        if (isset(self::$catalogs[$key])) {
+            DeploymentIdentity::delivered();
+            return self::$catalogs[$key][$channel] ?? null;
+        }
+        $name = $manifest['catalogs'][$locale] ?? null;
+        if (!is_string($name)) {
+            return null;
+        }
+        if (!preg_match('/^[a-z0-9-]+\.[a-f0-9]{24}\.php$/D', $name)) {
+            throw new \RuntimeException('Invalid compiled translation path.');
+        }
+        $file = Paths::basePath('App/Core/Support/compiled/' . $name);
+        if (!is_file($file)) {
+            DeploymentIdentity::reject();
+            return null;
+        }
+        $catalog = require $file;
+        if (!is_array($catalog) || !is_array($catalog['app'] ?? null) || !is_array($catalog['emails'] ?? null)) {
+            DeploymentIdentity::reject();
+            return null;
+        }
+        self::$catalogs[$key] = $catalog;
+        DeploymentIdentity::delivered();
+        return $catalog[$channel] ?? null;
     }
 }

@@ -3,9 +3,14 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Bots;
 
+use TinyCat\Core\Feeds\FeedParser;
+use TinyCat\Http\Client;
 use TinyCat\Http\Request;
 use TinyCat\Http\Response;
 use TinyCat\Http\Session;
+use TinyCat\Http\Validator;
+use TinyCat\Social\Posts\ImageStorage;
+use TinyCat\Social\Posts\Policy;
 use TinyCat\Support\Localization;
 
 /** Administrator-only inspection without posts, GUID claims, media files or schedule changes. */
@@ -21,12 +26,18 @@ final class SourcePreview
         $template = (string) $request->input('post_template', FeedPublication::defaultSourceTemplate());
         $rules = array_intersect_key(Administration::sourceRules(), array_flip(['feed_url', 'post_template']));
         $rules = array_map(static fn (string $rule): string => str_replace('required|', '', $rule), $rules);
-        if (\TinyCat\Http\Validator::validate(['feed_url' => $url, 'post_template' => $template], $rules) !== [] || strlen($body) > 2097152
-            || ($url !== '' && !\TinyCat\Http\Client::isSafeUrl($url)) || ($body === '' && $url === '')) { self::invalid(); }
+        if (Validator::validate(['feed_url' => $url, 'post_template' => $template], $rules) !== [] || strlen($body) > 2097152
+            || ($url !== '' && !Client::isSafeUrl($url)) || ($body === '' && $url === '')) {
+            self::invalid();
+        }
         try {
-            $document = Session::withoutLock(static fn (): array => $body !== '' ? \TinyCat\Core\Feeds\FeedParser::document($body, $url) : \TinyCat\Core\Feeds\FeedParser::inspect($url));
-        } catch (\RuntimeException) { self::invalid(); }
-        if ($document['format'] === 'unknown' || ($document['items'] === [] && $document['sources'] === [])) { self::invalid(); }
+            $document = Session::withoutLock(static fn (): array => $body !== '' ? FeedParser::document($body, $url) : FeedParser::inspect($url));
+        } catch (\RuntimeException) {
+            self::invalid();
+        }
+        if ($document['format'] === 'unknown' || ($document['items'] === [] && $document['sources'] === [])) {
+            self::invalid();
+        }
         $source = ['name' => (string) $request->input('name', '') ?: $document['title'], 'post_template' => $template];
         $items = Session::withoutLock(static function () use ($document, $source, $template): array {
             $items = [];
@@ -34,12 +45,12 @@ final class SourcePreview
             $sample = (new FeedPublication())->enrich($source, $sample);
             foreach ($sample as $item) {
                 $entry = (new FeedPublication())->prepare($source, $item);
-                $attachment = str_contains($template, '{{image}}') && \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled && $item['image_urls'] !== [];
+                $attachment = str_contains($template, '{{image}}') && ImageStorage::current()->policy->enabled && $item['image_urls'] !== [];
                 $rejection = $entry->rejection['code'] ?? (($entry->body === '' && !$attachment) ? 'status_required' : null);
                 $image = '';
                 if ($attachment && $rejection === null) {
                     foreach ($item['image_urls'] as $candidate) {
-                        if (\TinyCat\Http\Client::isSafeUrl($candidate) && \TinyCat\Social\Posts\Policy::blockedHost($candidate) === '') {
+                        if (Client::isSafeUrl($candidate) && Policy::blockedHost($candidate) === '') {
                             $image = $candidate;
                             break;
                         }

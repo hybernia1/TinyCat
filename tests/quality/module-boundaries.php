@@ -74,7 +74,7 @@ $registrationSource = static function (string $source, bool $social): string {
     }
     return $result;
 };
-$hasPersistence = static fn (string $source): bool => preg_match('/\\\\(?:Connection|Transactions)::|\\\\PDO\b|\b(?:SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE)\b/', $source) === 1;
+$hasPersistence = static fn (string $source): bool => preg_match('/\b(?:Connection|Transactions)::|\\\\PDO\b|\bnew\s+PDO\b|\bPDO::|\b(?:SELECT|INSERT INTO|UPDATE|DELETE FROM|CREATE TABLE)\b/', $source) === 1;
 $socialEntry = str_replace('\\', '/', $root . '/App/Modules/Social/src/Module.php');
 foreach (glob($root . '/App/Modules/*/src/Module.php') ?: [] as $moduleEntry) {
     $entrySource = (string) file_get_contents($moduleEntry);
@@ -93,7 +93,7 @@ foreach ((new ReflectionClass(\TinyCat\Social\Module::class))->getMethods() as $
     $assert($hasPersistence($registrationSource($mutated, true)), 'Persistence is still rejected in Social::' . $method->name);
 }
 // Even code sharing a line with an approved closing brace stays outside its body.
-$probe = '<?php class Probe { public static function fileReferences() { \\TinyCat\\Database\\Connection::get(); } public static function register() { \\TinyCat\\Database\\Connection::get(); } }';
+$probe = '<?php class Probe { public static function fileReferences() { \\TinyCat\\Database\\Connection::get(); } public static function register() { Connection::get(); } }';
 $assert($hasPersistence($registrationSource($probe, true)), 'An approved body cannot hide an adjacent registration on the same line');
 $assert($hasPersistence($registrationSource($socialSource, false)), 'The runtime exceptions are restricted to the Social entry');
 $securityModule = (string) file_get_contents($root . '/App/Core/Security/ServiceProvider.php');

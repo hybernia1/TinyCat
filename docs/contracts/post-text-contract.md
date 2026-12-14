@@ -1,66 +1,68 @@
-# Jednotná pravidla textu příspěvků
+# Shared post text rules
 
-Tělo nového i upravovaného sociálního příspěvku připravuje `Social/Posts/PostCreation::fromText()`.
-Ruční zadání, API, náhled bota a import používají stejnou přípravu vlastníka.
-`PostCreation::normalize()` vlastní společnou normalizaci bílých znaků a textu.
-Zmínky, tagy, odkazy a limity připravuje přímo Social bez registru politik.
-Komentáře navíc před touto přípravou validují vlastní limit a odstraňují externí
-URL v `Discussion/Interactions::body()`; jejich renderování zachovává ID komentáře.
-Ruční příspěvky, editace a komentáře zachovávají výzvy „Read more“ i dovětky
-„The post … appeared first on …“. Pouze botí import a jeho nezapisující náhled
-volají `FeedPublication::cleanImportBoilerplate()` před společnou přípravou.
-Níže uvedená redakční pravidla platí pro import a popisy karet, nikoli ruční těla.
+`Social/Posts/PostCreation::fromText()` prepares the body of new and edited Social posts.
+Manual input, API, bot preview, and import use the same owner-provided preparation.
+`PostCreation::normalize()` owns shared whitespace and text normalization.
+Social handles mentions, tags, links, and limits directly, without a policy registry.
+Before this preparation, comments also validate their own limit and remove external
+URLs in `Discussion/Interactions::body()`; rendering preserves comment IDs.
+Manual posts, edits, and comments keep “Read more” prompts and boilerplate such as
+“The post … appeared first on …”. Only bot imports and their non-writing previews
+call `FeedPublication::cleanImportBoilerplate()` before shared preparation.
+The editorial rules below apply to imports and card descriptions, not manual bodies.
 
-Stejné čištění se používá pro popis karty odkazu při ukládání metadat i při
-zobrazení již uloženého náhledu. Starší cache tak nevrací odstraněné dovětky.
+The same cleanup applies to link card descriptions when storing metadata and when
+displaying a stored preview. Older cache entries therefore do not expose removed
+boilerplate.
 
-- Konce řádků jsou LF. Na řádku je mezi slovy jedna mezera; tabulátory a pevné
-  mezery se sjednotí, mezery na krajích řádků se odstraní.
-- Zachovají se jednotlivé řádky a odstavce. Mezi odstavci je nejvýše jeden
-  prázdný řádek. Mimo URL se odstraní neviditelné U+200B a U+FEFF; emoji včetně ZWJ zůstávají.
-- Značky zkrácené anotace `[…]` a `[...]` se sjednotí na `…`. Chybějící text
-  se nedoplňuje a poslední neúplná věta se nemaže.
-- Samostatné výzvy `Read more`, `Continue reading`, `Keep reading`, `Číst dál`,
-  `Číst dále`, `Číst více`, `Přečíst více`, `Přečíst celý článek`, `Celý článek`
-  a `Pokračovat ve čtení` se odstraní. Platí i pro koncovou výzvu po tečce,
-  otazníku, vykřičníku či výpustce a pro výzvu před URL. Běžná věta jako
-  „I want to read more about fiction.“ zůstává.
-- Koncový automatický dovětek `The post … appeared first on …` se odstraní.
-- URL, jejich parametry, fragmenty, hashtagy a zmínky se zachovávají. Text se
-  nepřekládá, neopravuje stylisticky a nevynucuje se nová šablona odstavců.
+- Line endings are LF. Use one space between words on a line; normalize tabs and
+  nonbreaking spaces and trim leading and trailing spaces on each line.
+- Preserve individual lines and paragraphs. Use at most one blank line between
+  paragraphs. Remove invisible U+200B and U+FEFF outside URLs; preserve emoji and ZWJ.
+- Normalize excerpt markers `[…]` and `[...]` to `…`. Do not fill in missing text
+  or delete the last incomplete sentence.
+- Remove standalone prompts `Read more`, `Continue reading`, `Keep reading`, `Číst dál`,
+  `Číst dále`, `Číst více`, `Přečíst více`, `Přečíst celý článek`, `Celý článek`,
+  and `Pokračovat ve čtení`. This includes a trailing prompt after a period,
+  question mark, exclamation mark, or ellipsis, and a prompt before a URL.
+  Ordinary sentences such as “I want to read more about fiction.” remain.
+- Remove trailing automatic boilerplate `The post … appeared first on …`.
+- Preserve URLs, their parameters, fragments, hashtags, and mentions. Do not
+  translate, restyle, or impose a new paragraph template on the text.
 
-`Social/Bots/FeedPublication` pro své anotace výslovně vybírá stejné čištění
-a navíc odstraňuje HTML odkazy s přesným popiskem výzvy
-(včetně krátkých `More` a `Více`), zachovává mezery mezi HTML bloky a používá
-stejná pravidla pro výslednou anotaci. Dosavadní pravidlo pro odkazy v anotaci
-zůstává: obecné URL nahradí samostatný odkaz článku, podporovaná videa zůstávají.
-Core parser zachovává původní HTML a text bez těchto redakčních pravidel.
-Toto pravidlo sociálního importu se nepoužívá na ručně napsaná těla příspěvků.
+`Social/Bots/FeedPublication` explicitly applies the same cleanup to excerpts.
+It also removes HTML links whose labels exactly match a prompt (including the short
+forms `More` and `Více`), preserves spaces between HTML blocks, and applies the same
+rules to the resulting excerpt. The existing rule for excerpt links remains:
+the standalone article link replaces ordinary URLs, while supported video URLs
+remain. The core parser preserves the original HTML and text without these
+editorial rules. This Social import rule does not apply to manually written posts.
 
-Obecný převod HTML vlastní `Core/Text/Text::htmlText()`: zachovává hranice
-bloků jako mezery, sjednocuje whitespace a omezuje délku v Unicode znacích.
-Výchozí vstup může obsahovat i entitymi zakódované značky. Metadata používají
-`encodedMarkup: false`: odstraní skutečné značky před dekódováním entit,
-aby escapovaný doslovný text providerů zůstal textem. Dekódování není rekurzivní.
-Výsledek není bezpečné HTML; escapování stále provádí výstupní destinace.
-`plain_text_limit()` ručního textu entity nedekóduje a zachovává `<3` i porovnání.
-`excerpt()` používá převod HTML, ale zachovává vlastní dosavadní příponu zkrácení.
+`Core/Text/Text::htmlText()` owns generic HTML-to-text conversion. It preserves
+block boundaries as spaces, normalizes whitespace, and limits length in Unicode
+characters. By default, input can include entity-encoded tags. Metadata uses
+`encodedMarkup: false`: remove actual tags before decoding entities so escaped
+literal text from providers stays text. Decoding is not recursive. The result is
+not safe HTML; the output destination still escapes it. For manually entered text,
+`plain_text_limit()` does not decode entities and preserves `<3` and comparisons.
+`excerpt()` uses HTML-to-text conversion while keeping its existing truncation suffix.
 
-`Core/Text/InlineText::map()` odděluje doslovné URL od upravované prózy.
-Social jej používá pro normalizaci textu a emotikony; query, fragment ani
-interpunkce uvnitř rozpoznaného URL se tímto průchodem nepřepisují.
+`Core/Text/InlineText::map()` separates literal URLs from editable prose.
+Social uses it for text normalization and emoticons. This pass does not rewrite
+the query, fragment, or punctuation inside a recognized URL.
 
-## Limity ručního zadání a importu
+## Manual input and import limits
 
-Social deklaruje limit těla v `PostCreation::rules()`. Ruční vytvoření a editace
-validují původní vstup společným validátorem před přetypováním a přípravou textu.
-Neplatný typ nebo více než 2000 Unicode znaků vrátí HTTP 422 s chybou pole `body`;
-editor zachová celý koncept. Prázdné tělo je přípustné při přiloženém obrázku.
-Metadata editoru odvozuje `Validator::constraints()` ze stejných pravidel.
+Social declares the body limit in `PostCreation::rules()`. Manual creation and
+editing validate the original input with the shared validator before casting and
+preparing text. An invalid type or more than 2000 Unicode characters returns HTTP
+422 with a `body` field error; the editor keeps the entire draft. An empty body
+is allowed if an image is attached. `Validator::constraints()` derives editor
+metadata from the same rules.
 
-Feedový import používá `PostCreation::fromText()` a zachovává dosavadní zkrácení
-anotace na limit vlastníka před odvozením vztahů. Komentáře mají vlastní pravidla
-v `Interactions::rules()` a při překročení limitu chybu pole `comment`.
+Feed import uses `PostCreation::fromText()` and retains existing excerpt truncation
+to the owner's limit before deriving relationships. Comments have their own rules
+in `Interactions::rules()` and return a `comment` field error if over the limit.
 
 ## Transaction and publication result
 
@@ -77,9 +79,9 @@ response retains its success code and post ID; unavailable projections can be
 `null`. Imports keep their own policies and the shared transaction for the post,
 GUID history and source mapping, without adopting manual notifications or quotas.
 
-## Jednorázová oprava databáze
+## One-time database cleanup
 
-Nástroj je pouze pro CLI, není migrací a nespouští se automaticky:
+This CLI-only tool is not a migration and does not run automatically:
 
 ```sh
 php tools/maintenance/post-text-cleanup.php plan /private/path/post-text-plan.json
@@ -87,20 +89,21 @@ php tools/maintenance/post-text-cleanup.php apply /private/path/post-text-plan.j
 php tools/maintenance/post-text-cleanup.php restore /private/path/post-text-plan.json
 ```
 
-Plán obsahuje původní i navržené tělo, ID, autora a čas publikace. Musí být uložen
-mimo veřejný web, obsahuje i neveřejné a naplánované příspěvky. Existující soubor
-se nepřepíše. Před zápisem se kontrolují konkrétní změny. Zápis je transakční,
-uzamyká řádky a odmítá souběžné úpravy; při konfliktu vrátí celou dávku zpět.
-Obnova stejně kontroluje aktuální těla, aby nepřepsala pozdější editace.
+The plan contains original and proposed bodies, IDs, authors, and publication times.
+Store it outside the public web root because it includes nonpublic and scheduled
+posts. An existing file is not overwritten. Review the specific changes before
+writing. The transactional write locks rows and rejects concurrent edits, rolling
+back the entire batch on conflict. Restore likewise checks current bodies so it
+does not overwrite later edits.
 
-Oprava zpracovává příspěvky všech autorů. Mění jen `social_posts.body`, bez přepočtu
-časů, stavů moderace, médií, vztahů a historie importu. Případy, kde by výsledné
-tělo bylo prázdné nebo se změnily rozpoznané odkazy, hashtagy či zmínky, plán
-označí jako přeskočené. Nejsou automaticky opraveny. Opakovaný náhled po opravě
-ověří, že nezůstaly další bezpečné změny.
+Cleanup processes posts from all authors. It changes only `social_posts.body`,
+without recalculating timestamps, moderation states, media, relationships, or
+import history. The plan skips cases where the resulting body would be empty or
+recognized links, hashtags, or mentions would change. Do not fix them automatically.
+Preview again after cleanup to verify no further safe changes remain.
 
-Ověření: `php tests/domains/status/post-text.php`, `php tests/domains/status/write-path-integrity.php`,
-`php tests/domains/bots/run.php` a společná sada `php tests/run.php`.
+Verification: `php tests/domains/status/post-text.php`, `php tests/domains/status/write-path-integrity.php`,
+`php tests/domains/bots/run.php`, and the shared suite `php tests/run.php`.
 
 Tag normalization, token extraction and storage preparation use the canonical
 `Social/Posts/Tags::normalizeTag()`, `tagTokens()`, `extractTags()` and

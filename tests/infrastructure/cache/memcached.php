@@ -22,7 +22,12 @@ $expect = static function (bool $ok, string $message) use (&$checks): void {
 };
 try {
     $expect(Cache::diagnostics()['memcached']['available'], 'Memcached must be reachable.');
+    $probe = \TinyCat\Core\Tasks\Health\Checks::localDefinitions()['cache'];
+    $expect($probe() === 'ok', 'A reachable primary passes the cache probe.');
+    $locks = glob(Cache::directory('mutations') . '/*.lock');
+    $expect($probe() === 'ok' && glob(Cache::directory('mutations') . '/*.lock') === $locks, 'Repeated probes reuse their mutation lock.');
     $expect(Cache::put('replacement', ['old']), 'Primary write failed.');
+    $expect(!Cache::put('replacement', NAN) && Cache::get('replacement') === ['old'], 'Invalid JSON cannot invalidate the previous primary value.');
     $large = ['body' => str_repeat('x', 2048)];
     $expect(Cache::put('replacement', $large), 'Oversized item must be cached on disk.');
     $expect(Cache::get('replacement') === $large, 'Disk replacement must supersede the old primary value.');
@@ -53,6 +58,10 @@ try {
     $offline = new Memcached(); $offline->addServer('127.0.0.1', 1);
     (new ReflectionProperty(Cache::class, 'memcachedClient'))->setValue(null, $offline);
     $expect(Cache::put('offline', ['available']), 'Unavailable primary falls back to disk.');
+    $probe();
+    $markers = glob(Cache::directory('invalidations') . '/*.json');
+    $probe();
+    $expect(glob(Cache::directory('invalidations') . '/*.json') === $markers, 'A primary outage does not create one invalidation marker per probe.');
     $expect(Cache::get('offline') === ['available'], 'Fallback remains readable during outage.');
     (new ReflectionProperty(Cache::class, 'memcachedClient'))->setValue(null, $client);
     $expect(Cache::get('offline') === ['available'], 'Fallback remains readable after server recovery.');

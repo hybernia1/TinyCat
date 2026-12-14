@@ -3,6 +3,19 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Moderation;
 
+use TinyCat\Core\Identity\Authentication;
+use TinyCat\Core\Ui\Admin\Definitions;
+use TinyCat\Core\Ui\Admin\Views;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Database\Transactions;
+use TinyCat\Http\HttpException;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Social\Posts\Feed;
+use TinyCat\Social\Posts\NotificationHistory;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Localization;
 
 final class Reports
 {
@@ -13,14 +26,14 @@ final class Reports
 
     public static function publish(int $contentId): void
     {
-        \TinyCat\Database\Transactions::run(static function () use ($contentId): void {
-            $content = \TinyCat\Database\Connection::one(
+        Transactions::run(static function () use ($contentId): void {
+            $content = Connection::one(
                 'SELECT id FROM social_posts WHERE id = ? FOR UPDATE', [$contentId]
             );
             if ($content === null) {
-                \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
+                Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
             }
-            \TinyCat\Database\Connection::update('social_posts', ['status' => 'published'], ['id' => $contentId]);
+            Connection::update('social_posts', ['status' => 'published'], ['id' => $contentId]);
         });
     }
 
@@ -30,37 +43,37 @@ final class Reports
     public static function tc_admin_moderation_review_report(int $reportId, string $decision): array
     {
         if (!in_array($decision, ['remove', 'dismiss'], true)) {
-            \TinyCat\Http\Response::validation(['decision' => [\TinyCat\Http\Response::issue('common_request_failed', \TinyCat\Support\Localization::t('common.request_failed'))]]);
+            Response::validation(['decision' => [Response::issue('common_request_failed', Localization::t('common.request_failed'))]]);
         }
 
-        $contentId = (int) \TinyCat\Database\Connection::value('SELECT content_id FROM social_reports WHERE id = ?', [$reportId]);
-        return \TinyCat\Database\Transactions::run(static function () use ($reportId, $decision, $contentId): array {
+        $contentId = (int) Connection::value('SELECT content_id FROM social_reports WHERE id = ?', [$reportId]);
+        return Transactions::run(static function () use ($reportId, $decision, $contentId): array {
             // Serialize reviews for the same post even when moderators choose different reports.
-            $content = \TinyCat\Database\Connection::one(
+            $content = Connection::one(
                 'SELECT * FROM social_posts WHERE id = ? FOR UPDATE', [$contentId]
             );
-            $report = \TinyCat\Database\Connection::one(
+            $report = Connection::one(
                 'SELECT * FROM social_reports WHERE id = ? AND status = ? LIMIT 1 FOR UPDATE',
                 [$reportId, 'open']
             );
 
             if ($report === null) {
-                throw new \TinyCat\Http\HttpException(\TinyCat\Support\Localization::t('moderation.messages.report_not_found'), 409, 'report_not_open');
+                throw new HttpException(Localization::t('moderation.messages.report_not_found'), 409, 'report_not_open');
             }
 
             if ($content === null) {
-                throw new \TinyCat\Http\HttpException(\TinyCat\Support\Localization::t('moderation.messages.report_not_found'), 404, 'reported_content_not_found');
+                throw new HttpException(Localization::t('moderation.messages.report_not_found'), 404, 'reported_content_not_found');
             }
 
-            $actor = \TinyCat\Core\Identity\Authentication::auth() ?? [];
+            $actor = Authentication::auth() ?? [];
             $status = $decision === 'remove' ? 'resolved' : 'dismissed';
             $note = $decision === 'remove' ? 'hidden' : 'kept';
 
             if ($decision === 'remove') {
-                \TinyCat\Social\Moderation\Restrictions::user_mute((int) ($content['author_id'] ?? 0), $actor, '+24 hours', 'moderation_remove');
+                Restrictions::user_mute((int) ($content['author_id'] ?? 0), $actor, '+24 hours', 'moderation_remove');
             }
 
-            \TinyCat\Social\Posts\NotificationHistory::notifyReporters(
+            NotificationHistory::notifyReporters(
                 $contentId,
                 $decision === 'remove' ? 'report_resolved' : 'report_dismissed',
                 $actor,
@@ -68,15 +81,15 @@ final class Reports
                 $decision !== 'remove'
             );
 
-            \TinyCat\Database\Connection::exec(
+            Connection::exec(
                 'UPDATE social_reports
                 SET status = ?, reviewed_at = ?, reviewed_by = ?, action_note = ?
                 WHERE content_id = ? AND status = ?',
-                [$status, \TinyCat\Support\Dates::dateDb(), (int) ($actor['id'] ?? 0), $note, $contentId, 'open']
+                [$status, Dates::dateDb(), (int) ($actor['id'] ?? 0), $note, $contentId, 'open']
             );
 
             if ($decision === 'remove') {
-                \TinyCat\Database\Connection::update('social_posts', ['status' => 'hidden'], ['id' => $contentId]);
+                Connection::update('social_posts', ['status' => 'hidden'], ['id' => $contentId]);
             }
 
             return [
@@ -86,7 +99,6 @@ final class Reports
                 'status' => $status,
             ];
         });
-
     }
 
     /**
@@ -94,30 +106,30 @@ final class Reports
      */
     public static function tc_admin_moderation_reports_payload(): array
     {
-        $definition = \TinyCat\Core\Ui\Admin\Definitions::get('social.moderation-reports');
+        $definition = Definitions::get('social.moderation-reports');
         $query = self::reportsQuery();
-        $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
-        $filters = self::filters() + ['per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORT);
+        $pagination = Views::paginationMeta($query->count(), Views::admin_page(), Views::admin_per_page());
+        $filters = self::filters() + ['per_page' => $pagination['per_page']] + Views::sortState(self::SORT);
         return [
-            'items' => array_map(static fn (array $report): array => Resource::report($report) + ['action_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($definition['endpoint'] . '/' . (int) $report['id'], $filters + ['page' => $pagination['page']])], $query->order(\TinyCat\Database\Query::sortOrder(self::SORT, \TinyCat\Core\Ui\Admin\Views::sortState(self::SORT)))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
+            'items' => array_map(static fn (array $report): array => Resource::report($report) + ['action_url' => Views::admin_list_url($definition['endpoint'] . '/' . (int) $report['id'], $filters + ['page' => $pagination['page']])], $query->order(Query::sortOrder(self::SORT, Views::sortState(self::SORT)))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
             'filters' => $filters, 'pagination' => $pagination,
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORT, $filters, $definition),
-            'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
+            'sorting' => Views::sortHeadings(self::SORT, $filters, $definition),
+            'navigation' => Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
         ];
     }
 
     /** @return array<string, mixed> */
     public static function detail(int $reportId): array
     {
-        $report = \TinyCat\Database\Connection::one('SELECT * FROM social_reports WHERE id = ?', [$reportId]);
+        $report = Connection::one('SELECT * FROM social_reports WHERE id = ?', [$reportId]);
         if ($report === null) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('moderation.messages.report_not_found'), 404, 'report_not_found');
+            Response::error(Localization::t('moderation.messages.report_not_found'), 404, 'report_not_found');
         }
         $contentId = (int) $report['content_id'];
-        $content = \TinyCat\Database\Connection::one(
-            \TinyCat\Social\Posts\Feed::public_status_select_sql() . ' WHERE c.id = ?', [$contentId]
+        $content = Connection::one(
+            Feed::public_status_select_sql() . ' WHERE c.id = ?', [$contentId]
         );
-        $items = \TinyCat\Database\Connection::all(
+        $items = Connection::all(
             'SELECT cr.*, ru.username AS reporter_name, au.username AS reviewer_name FROM social_reports cr LEFT JOIN users ru ON ru.id = cr.reporter_id LEFT JOIN users au ON au.id = cr.reviewed_by WHERE cr.content_id = ? ORDER BY cr.created_at DESC, cr.id DESC', [$contentId]
         );
         return Resource::detail($reportId, $content, $items);
@@ -126,18 +138,18 @@ final class Reports
     /** @return array<string, string> */
     private static function filters(): array
     {
-        $status = \TinyCat\Http\Request::current()->query('status', '');
-        $reason = \TinyCat\Http\Request::current()->query('reason', '');
+        $status = Request::current()->query('status', '');
+        $reason = Request::current()->query('reason', '');
         return [
-            'q' => \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', '')),
+            'q' => Views::admin_filter_text((string) Request::current()->query('q', '')),
             'status' => in_array($status, ['open', 'reviewed', 'resolved', 'dismissed'], true) ? $status : '',
             'reason' => in_array($reason, self::REASON_IDS, true) ? $reason : '',
         ];
     }
 
-    private static function reportsQuery(): \TinyCat\Database\Query
+    private static function reportsQuery(): Query
     {
-        $query = new \TinyCat\Database\Query(
+        $query = new Query(
             'SELECT cr.*,
                 rc.report_count,
                 rc.open_count,
@@ -164,13 +176,17 @@ final class Reports
         );
         $filters = self::filters();
         if ($filters['q'] !== '') {
-            $search = '%' . \TinyCat\Database\Connection::escapeLike($filters['q']) . '%';
+            $search = '%' . Connection::escapeLike($filters['q']) . '%';
             $query->where("(c.body LIKE ? ESCAPE '!' OR au.username LIKE ? ESCAPE '!' OR ru.username LIKE ? ESCAPE '!')", $search, $search, $search);
         }
-        if ($filters['status'] === 'open') { $query->where('rc.open_count > 0'); }
-        elseif ($filters['status'] !== '') { $query->where('rc.open_count = 0 AND cr.status = ?', $filters['status']); }
-        if ($filters['reason'] !== '') { $query->where('EXISTS (SELECT 1 FROM social_reports matching WHERE matching.content_id = cr.content_id AND matching.reason = ?)', $filters['reason']); }
+        if ($filters['status'] === 'open') {
+            $query->where('rc.open_count > 0');
+        } elseif ($filters['status'] !== '') {
+            $query->where('rc.open_count = 0 AND cr.status = ?', $filters['status']);
+        }
+        if ($filters['reason'] !== '') {
+            $query->where('EXISTS (SELECT 1 FROM social_reports matching WHERE matching.content_id = cr.content_id AND matching.reason = ?)', $filters['reason']);
+        }
         return $query;
     }
-
 }

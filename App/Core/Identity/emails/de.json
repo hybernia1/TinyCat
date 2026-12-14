@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Willkommen bei {site}",
-      "body": "Hallo {username},\n\nWillkommen bei {site}. Ihr Konto ist fertig.\n\nAnmelden: {login_url}\n\n{signature}"
+      "body": "Hallo {username},\n\nWillkommen bei {site}. Ihr Konto ist fertig.\n\nAnmelden: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Ihre Registrierung bei {site} wartet auf Freigabe",
+          "body": "Hallo {username},\n\nwir haben Ihre Registrierung bei {site} erhalten. Sie können sich anmelden, sobald Ihr Konto von der Administration freigegeben wurde.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Setzen Sie Ihr {site}-Passwort zurück",

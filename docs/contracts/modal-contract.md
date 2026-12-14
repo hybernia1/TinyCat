@@ -1,107 +1,108 @@
-# Jednotný kontrakt modalů
+# Shared modal contract
 
-Tento dokument je závazné pravidlo pro všechny modaly v aplikaci.
-Podrobnosti vzhledu určuje společné UI, nikoli jednotlivé moduly.
+This document is binding for all modals in the application. Shared UI, not
+individual modules, determines the details of their appearance.
 
-Samostatné vstupní URL editoru mohou po autorizaci přesměrovat na kanonickou
-stránku a resource fragment, například `/admin/users#modal=users/7/management`.
-Počáteční otevření, reload a Back/Forward pak zpracuje společná historie.
-Vlastník nepřidává skrytý marker, který při hydrataci sám načítá a otevírá editor.
+After authorization, dedicated editor entry URLs may redirect to the canonical
+page and resource fragment, for example `/admin/users#modal=users/7/management`.
+Shared history then handles initial opening, reload, and Back/Forward.
+Owners do not add a hidden marker that loads and opens the editor during hydration.
 
-## Druhy a načítání
+## Types and loading
 
-| Druh | Vstup | Kdy vzniká | Životní cyklus |
+| Type | Entry point | When created | Lifecycle |
 | --- | --- | --- | --- |
-| Resource editor nebo detail, včetně vytvoření záznamu | `data-modal-open` + `data-modal-url`, případně `dialog.openResource(id, url)` | Po explicitním otevření a autorizovaném GET resource; totéž platí pro obnovení URL/historie | Po zavření se odstraní, další otevření načte aktuální data |
-| Lokální potvrzení, CAPTCHA nebo náhled výsledku právě provedené akce | `dialog.confirm()` nebo společná UI factory | Na vyžádání, z již dostupných dat příslušné interakce | Krátkodobý a odstranitelný; bez vlastní bookmark URL |
-| Filtry seznamu | `ui.filterPanel` a sdílený popover | Mohou se připravit při hydrataci seznamu | Jsou stavem seznamu, nikoli modalem; nemají `.modal` rám ani dialogovou historii |
+| Resource editor or detail, including record creation | `data-modal-open` + `data-modal-url`, or `dialog.openResource(id, url)` | After explicit opening and an authorized GET of the resource; the same applies when restoring URL/history | Removed on close; reopening loads current data |
+| Local confirmation, CAPTCHA, or preview of the result of the action just performed | `dialog.confirm()` or the shared UI factory | On demand, using data already available from the interaction | Short-lived and disposable; no bookmark URL of its own |
+| List filters | `ui.filterPanel` and the shared popover | May be prepared during list hydration | List state, not a modal; no `.modal` frame or dialog history |
 
-Viditelný inline formulář stránky není modal. Pravidla nezakazují serverové
-vykreslení běžného obsahu, composeru ani inline formulářů.
+A visible inline page form is not a modal. These rules do not prohibit server
+rendering of regular content, composers, or inline forms.
 
-## Resource modaly
+## Resource modals
 
-### Významový typ a rozměr
+### Semantic type and size
 
-`data-modal-kind` určuje účel a chování, `data-modal-size` pouze rozměrovou variantu.
-Nejsou to další implementace dialogu; všechny používají `dialog.create` a `ui/modal`.
+`data-modal-kind` determines purpose and behavior; `data-modal-size` only selects a size.
+These are not separate dialog implementations: all use `dialog.create` and `ui/modal`.
 
-| Typ | Účel | Společná pravidla |
+| Type | Purpose | Shared rules |
 | --- | --- | --- |
-| `content` | Čtecí detail, historie, náhled nebo informace; může mít explicitní akce | Výchozí typ, společný fokus, Escape, backdrop a odstranění při zavření |
-| `editor` | Formulář včetně přihlášení, CAPTCHA nebo editace účtu | Form factory označí koncept, primární akci umístí do patičky; mobilní režim je fullscreen |
-| `confirm` | Krátké lokální potvrzení právě vyvolané akce | Společná confirm factory, žádná vlastní resource historie, potvrzení či zrušení |
+| `content` | Read-only detail, history, preview, or information; may have explicit actions | Default type; shared focus, Escape, backdrop and removal on close |
+| `editor` | Form, including sign-in, CAPTCHA, or account editing | The form factory tracks drafts and puts the primary action in the footer; fullscreen on mobile |
+| `confirm` | Brief local confirmation of the action just invoked | Shared confirm factory, no resource history of its own, confirm or cancel |
 
-Rozměry jsou `default`, `compact`, `wide`, `reading` a `workspace`; potvrzení
-používá kombinaci `kind=confirm`, `size=confirm` a vlastní existující token šířky.
-`workspace` slouží pracovnímu editoru nebo rozsáhlému detailu, `reading` delšímu
-čtení. `data-modal-mobile=fullscreen` může explicitně rozšířit čtecí detail na
-mobilu. Neodvozovat významový typ z velikosti ani přidávat lokální modal rám.
+Sizes are `default`, `compact`, `wide`, `reading`, and `workspace`; confirmations
+use `kind=confirm`, `size=confirm`, and their own existing width token.
+Use `workspace` for a working editor or extensive detail, and `reading` for longer
+reading. `data-modal-mobile=fullscreen` can explicitly expand a read-only detail
+on mobile. Do not infer semantic type from size or add a local modal frame.
 
-Pro celý modal platí jediná hranice: mobile do 899 px, desktop od 900 px.
-Záložky, fullscreen, potvrzovací tlačítka i JS zámek stránky používají stejnou
-hranici; hover ani typ ukazatele layout nepřepíná. Změna šířky za otevřeného
-dialogu synchronizuje viewport i zámek stránky, také u vnořených dialogů.
-Factory odmítá neznámý typ, velikost či mobilní režim před vytvořením DOM.
+A single breakpoint applies to the whole modal: mobile through 899 px, desktop
+from 900 px. Tabs, fullscreen, confirmation buttons, and the JS page lock all use
+this same boundary; hover and pointer type do not change the layout. Resizing
+while a dialog is open synchronizes the viewport and page lock, including for
+nested dialogs. The factory rejects an unknown type, size, or mobile mode before
+building the DOM.
 
-1. Stránka obsahuje pouze spouštěč. Nevkládat dopředu modal, jeho formulář,
-   hodnoty ani `<template>` s formulářem. Nevytvářet jej v `init`, `hydrate`
-   ani při obnovení seznamu.
-2. Každý spouštěč `data-modal-open` má `data-modal-url` směřující na API stejného
-   originu. `Core\Ui\Admin\Views::modalAction` vyžaduje API URL. Klikací spouštěče
-   neotevírají lokálně předpřipravené DOM podle samotného ID.
-3. GET resource vrací pouze JSON data, oprávnění a potřebná omezení.
-   Popisky, rozložení a komponenty vlastní klientská prezentační vrstva.
-   Server kontroluje přístup při každém čtení i zápisu. Hesla se nevracejí.
-4. Modul poskytuje `modal(url, response, id)`. Vrátí právě jeden dialog vytvořený
-   společnou factory, nebo `null`, pokud URL neobsluhuje. Načítání, vložení,
-   hydrataci a otevření řídí `ui/dialogs.js`.
-5. Nový záznam má také resource pro získání aktuálních možností a omezení.
-   Nezískává je z permanentního skrytého formuláře nebo z kopie seznamu.
-6. Resource ID odpovídá kanonické cestě (`modal-users-creation` pro
-   `/api/users/creation`). Aktivní záložku řídí společná historie přes `tab`.
-   Modul nepřidává vlastní `pushState`, drafty do storage ani obnovu záložek.
+1. The page contains only the trigger. Do not insert the modal, its form, values,
+   or a form `<template>` ahead of time. Do not create it in `init`, `hydrate`,
+   or when refreshing a list.
+2. Every `data-modal-open` trigger has a same-origin API `data-modal-url`.
+   `Core\Ui\Admin\Views::modalAction` requires an API URL. Click triggers do not
+   open a locally prebuilt DOM by ID alone.
+3. GET returns only JSON data, permissions, and required constraints. The client
+   presentation layer owns labels, layout, and components. The server checks
+   access on every read and write. Passwords are never returned.
+4. The module provides `modal(url, response, id)`. It returns exactly one dialog
+   created by the shared factory, or `null` if it does not handle the URL.
+   `ui/dialogs.js` manages loading, insertion, hydration, and opening.
+5. A new record also has a resource to fetch current options and constraints.
+   It does not get them from a permanently hidden form or a copy of the list.
+6. The resource ID matches its canonical path (`modal-users-creation` for
+   `/api/users/creation`). Shared history controls the active tab via `tab`.
+   Modules do not add their own `pushState`, drafts in storage, or tab restoration.
 
-Příklady:
+Examples:
 
-| Povrch | GET resource | Zápis |
+| Surface | GET resource | Write |
 | --- | --- | --- |
-| Vytvoření uživatele | `/api/users/creation` | `POST /api/users` |
-| Vytvoření botího účtu | `/api/social/bots/accounts/creation` | `POST /api/social/bots/accounts` |
-| Nastavení | `/api/settings/editor` | `PATCH /api/settings` |
-| Připojení a plánování úloh | `/api/scheduler/configuration` | Obnova tokenu: `POST /api/scheduler/tokens` |
-| Poznámky k aktualizaci | `/api/updates/release-notes` | Pouze čtení z již dostupné cache |
+| User creation | `/api/users/creation` | `POST /api/users` |
+| Bot account creation | `/api/social/bots/accounts/creation` | `POST /api/social/bots/accounts` |
+| Settings | `/api/settings/editor` | `PATCH /api/settings` |
+| Task connection and scheduling | `/api/scheduler/configuration` | Renew token: `POST /api/scheduler/tokens` |
+| Update release notes | `/api/updates/release-notes` | Read-only from the existing cache |
 
-## Koncepty a zavírání
+## Drafts and closing
 
-- Uživatelské zavření, Escape, backdrop a Back procházejí společným guardem.
-  Odmítnutí zavření zachová DOM, hodnoty a aktuální pozici historie.
-- Obnova seznamu smí měnit seznam a jeho filtry. Nesmí zavřít, odstranit ani
-  znovu sestavit samostatně otevřený editor, ať obsahuje nový nebo existující záznam.
-- Vynucený refresh resource respektuje neuložené změny. Pokud uživatel začne
-  upravovat obsah nebo změní záložku během čtení, pozdní odpověď se zahodí.
-- Úspěšný zápis používá společné označení uloženého formuláře a případně
-  `data-modal-close-on-success`. Dílčí uložení nesmí zahodit jiné formuláře.
-- `dialog.close()` je nízkoúrovňové dokončení již schváleného zavření nebo
-  úspěšné operace. Není náhradou `requestClose()` při uživatelském odchodu.
-- Zavření ruší související čtení a disposuje dialog. Pozdní odpověď jej nesmí
-  znovu otevřít. Moduly neposkytují vlastní zásobník, focus trap ani zamykání stránky.
+- User-requested closing, Escape, backdrop clicks, and Back go through the shared
+  guard. Refusing to close preserves DOM, values, and the current history position.
+- A list refresh may change the list and its filters. It must not close, remove,
+  or rebuild a separately opened editor for a new or existing record.
+- A forced resource refresh respects unsaved changes. Discard a late response if
+  the user starts editing or switches tabs while the request is in flight.
+- A successful write uses the shared saved-form marker and, when appropriate,
+  `data-modal-close-on-success`. A partial save must not discard other forms.
+- `dialog.close()` finalizes an already approved close or a successful operation.
+  It does not replace `requestClose()` when the user requests to leave.
+- Closing cancels related reads and disposes the dialog. A late response must not
+  reopen it. Modules do not implement their own stack, focus trap, or page lock.
 
-## Automatické vynucení
+## Automated enforcement
 
-- `dialog.create()` odmítá tvorbu dialogů během inicializace a hydratace.
-  Lifecycle vrací fázi zpět také při výjimce.
-- Resource loader odmítá chybějící URL, cizí origin i ne-API adresy.
-- `tools/quality/modal-contracts.php` kontroluje PHP stránky i klientské moduly:
-  odmítá předem vykreslené rámy, formulářové šablony a obcházení společné factory.
-  Běží při sestavení assetů i v `tests/quality/ui-contracts.php`.
-- Nativní regresní test ověřuje vytvoření na vyžádání, zachování konceptu po
-  obnově seznamu, ochranu refreshů, pozdní odpovědi, úspěšné uložení a odstranění DOM.
+- `dialog.create()` rejects dialog creation during initialization and hydration.
+  The lifecycle restores the phase even after an exception.
+- The resource loader rejects missing URLs, cross-origin URLs, and non-API addresses.
+- `tools/quality/modal-contracts.php` checks PHP pages and client modules. It
+  rejects pre-rendered frames, form templates, and bypasses of the shared factory.
+  It runs during asset builds and in `tests/quality/ui-contracts.php`.
+- The native regression test verifies creation on demand, draft preservation after
+  list refresh, refresh protection, late responses, successful saves, and DOM removal.
 
-Při změně modalů spustit `php tests/quality/ui-contracts.php`,
-`node tests/frontend/form-validation.cjs` a příslušné HTTP kontrakty.
-Změny společného loaderu ověřit také pomocí
-`node tests/frontend/dialog-history.cjs` a `php tools/assets/asset-report.php --check`.
+For modal changes, run `php tests/quality/ui-contracts.php`,
+`node tests/frontend/form-validation.cjs`, and the relevant HTTP contract tests.
+For changes to the shared loader, also run `node tests/frontend/dialog-history.cjs`
+and `php tools/assets/asset-report.php --check`.
 
 ## Sectioned resource editors
 

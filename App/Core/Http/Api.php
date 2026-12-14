@@ -5,6 +5,7 @@ namespace TinyCat\Http;
 
 use Closure;
 use LogicException;
+use TinyCat\Core\Modules\Definition;
 
 final class Api
 {
@@ -25,20 +26,29 @@ final class Api
     }
 
     /** @param callable(): bool $ready */
-    public function whenReady(callable $ready): self { return new self($this->currentUser, fn (): bool => ($this->ready)() && $ready(), $this->publicWeb, $this->httpNamespace, $this->legacyReadRoutes); }
+    public function whenReady(callable $ready): self
+    {
+        return new self($this->currentUser, fn (): bool => ($this->ready)() && $ready(), $this->publicWeb, $this->httpNamespace, $this->legacyReadRoutes);
+    }
 
     /** Scope availability independently of authentication and authorization. */
-    public function forPublicWeb(): self { return new self($this->currentUser, $this->ready, true, $this->httpNamespace, $this->legacyReadRoutes); }
+    public function forPublicWeb(): self
+    {
+        return new self($this->currentUser, $this->ready, true, $this->httpNamespace, $this->legacyReadRoutes);
+    }
 
     /** @param list<string> $legacyReadRoutes */
     public function forModule(string $httpNamespace, array $legacyReadRoutes = []): self
     {
-        return new self($this->currentUser, $this->ready, $this->publicWeb, \TinyCat\Core\Modules\Definition::httpNamespace($httpNamespace), $legacyReadRoutes);
+        return new self($this->currentUser, $this->ready, $this->publicWeb, Definition::httpNamespace($httpNamespace), $legacyReadRoutes);
     }
 
     /** Identity already authorized for the currently executing route.
      * @return array<string, mixed>|null */
-    public function actor(): ?array { return $this->actor; }
+    public function actor(): ?array
+    {
+        return $this->actor;
+    }
 
     /** @param callable(Request, array<string, string>): (array<string, mixed>|Result) $handler */
     public function get(string $path, callable $handler, string $access = 'public'): void
@@ -86,7 +96,9 @@ final class Api
             $user = in_array($access, ['user', 'admin'], true) ? ($this->currentUser)() : null;
             Middleware::authorize($access, $method !== 'GET', $user);
             $this->actor = $user;
-            if (!(($this->ready)())) { Response::error('Module schema is not ready.', 503, 'module_not_ready'); }
+            if (!(($this->ready)())) {
+                Response::error('Module schema is not ready.', 503, 'module_not_ready');
+            }
             $named = [];
             foreach ($params as $name => $value) {
                 if (!is_string($name)) {
@@ -109,5 +121,4 @@ final class Api
         }
         return new Result($value);
     }
-
 }

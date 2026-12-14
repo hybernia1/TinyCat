@@ -44,6 +44,10 @@ if (($argv[1] ?? '') === 'worker') {
 
 $base = (string) getenv('TINYCAT_CACHE_DIRECTORY') . '/concurrency-' . bin2hex(random_bytes(6));
 mkdir($base, 0700, true);
+if ($backend === 'filesystem') {
+    $process = proc_open([PHP_BINARY, __DIR__ . '/../../fixtures/cache/cleanup-race.php', $base . '/expiry-cache'], [], $pipes);
+    if (!is_resource($process) || proc_close($process) !== 0) { throw new RuntimeException('Cache expiry race regression failed.'); }
+}
 $checks = 0;
 $expect = static function (bool $value, string $message) use (&$checks): void {
     if (!$value) { throw new RuntimeException($message); }

@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
 
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+
 class ReadModel
 {
     public const SORT = ['columns' => ['username' => 'username', 'role' => 'role', 'status' => 'status', 'updated_at' => 'updated_at'], 'default' => 'id DESC', 'tie' => 'id'];
@@ -15,19 +18,25 @@ class ReadModel
     }
 
     /** @param array<mixed> $filters */
-    public static function tc_admin_users_query(array $filters): \TinyCat\Database\Query
+    public static function tc_admin_users_query(array $filters): Query
     {
-        $query = new \TinyCat\Database\Query('SELECT * FROM users');
-        $query->whereIn('role', array_keys(\TinyCat\Core\Identity\Roles::coreAdminLabels()));
+        $query = new Query('SELECT * FROM users');
+        $query->whereIn('role', array_keys(Roles::coreAdminLabels()));
         if ($filters['q'] !== '') {
-            $like = '%' . \TinyCat\Database\Connection::escapeLike($filters['q']) . '%';
+            $like = '%' . Connection::escapeLike($filters['q']) . '%';
             $query->where("username LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!'", $like, $like);
         }
         foreach (['role', 'status'] as $key) {
-            if ($filters[$key] !== '') { $query->where($key . ' = ?', $filters[$key]); }
+            if ($filters[$key] !== '') {
+                $query->where($key . ' = ?', $filters[$key]);
+            }
         }
-        if ($filters['updated_from'] !== '') { $query->where('updated_at >= ?', $filters['updated_from'] . ' 00:00:00'); }
-        if ($filters['updated_to'] !== '') { $query->where('updated_at <= ?', $filters['updated_to'] . ' 23:59:59'); }
+        if ($filters['updated_from'] !== '') {
+            $query->where('updated_at >= ?', $filters['updated_from'] . ' 00:00:00');
+        }
+        if ($filters['updated_to'] !== '') {
+            $query->where('updated_at <= ?', $filters['updated_to'] . ' 23:59:59');
+        }
         return $query;
     }
 
@@ -36,8 +45,8 @@ class ReadModel
      */
     public static function tc_admin_users_stats(): array
     {
-        $managedRoles = array_keys(\TinyCat\Core\Identity\Roles::coreAdminLabels());
-        $stats = \TinyCat\Database\Connection::one(
+        $managedRoles = array_keys(Roles::coreAdminLabels());
+        $stats = Connection::one(
             'SELECT COUNT(*) AS total,
                 SUM(status = ?) AS active,
                 SUM(status = ?) AS waiting,
@@ -60,6 +69,6 @@ class ReadModel
      */
     public static function tc_admin_user_by_id(int $id): ?array
     {
-        return \TinyCat\Database\Connection::find('users', ['id' => $id]);
+        return Connection::find('users', ['id' => $id]);
     }
 }

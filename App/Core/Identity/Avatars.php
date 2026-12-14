@@ -2,9 +2,15 @@
 declare(strict_types=1);
 
 namespace TinyCat\Core\Identity;
-use TinyCat\Core\Identity\Authentication;
 
-
+use TinyCat\Core\Files\InvalidFile;
+use TinyCat\Core\Security\RequestLimits;
+use TinyCat\Database\Connection;
+use TinyCat\Http\HttpException;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Localization;
 
 final class Avatars
 {
@@ -17,7 +23,7 @@ final class Avatars
             return '';
         }
 
-        return \TinyCat\Core\Identity\Avatar::url((int) ($user['id'] ?? 0), (int) ($user['avatar_exists'] ?? 0) === 1,
+        return Avatar::url((int) ($user['id'] ?? 0), (int) ($user['avatar_exists'] ?? 0) === 1,
             $user['updated_at'] ?? null, $user['username'] ?? null, $user['avatar_version'] ?? null);
     }
 
@@ -26,9 +32,9 @@ final class Avatars
      */
     public static function user_avatar_updated_at(array $user): string
     {
-        $updatedAt = \TinyCat\Support\Dates::dateDb();
+        $updatedAt = Dates::dateDb();
 
-        return $updatedAt > (string) ($user['updated_at'] ?? '') ? $updatedAt : \TinyCat\Support\Dates::dateDb((new \DateTimeImmutable((string) $user['updated_at'], \TinyCat\Support\Dates::timezone()))->modify('+1 second'));
+        return $updatedAt > (string) ($user['updated_at'] ?? '') ? $updatedAt : Dates::dateDb((new \DateTimeImmutable((string) $user['updated_at'], Dates::timezone()))->modify('+1 second'));
     }
 
     /**
@@ -40,19 +46,19 @@ final class Avatars
         $id = (int) ($user['id'] ?? 0);
 
         if ($id < 1) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('auth.login_required'), 401, 'unauthorized', ['redirect' => '/login']);
+            Response::error(Localization::t('auth.login_required'), 401, 'unauthorized', ['redirect' => '/login']);
         }
 
-        $action = \TinyCat\Http\Request::current()->method() === 'DELETE' ? 'remove' : 'upload';
+        $action = Request::current()->method() === 'DELETE' ? 'remove' : 'upload';
         $file = $_FILES['avatar'] ?? null;
         if ($action === 'upload' && !is_array($file)) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.avatar_required'), 422, 'avatar_required');
+            Response::error(Localization::t('account.messages.avatar_required'), 422, 'avatar_required');
         }
         $updated = self::save($user, [], $action === 'upload' ? (array) $file : null, $action === 'remove');
         return [
             'user' => Resource::identity($updated),
             'avatar_url' => self::user_avatar_url($updated),
-            'message' => \TinyCat\Support\Localization::t($action === 'remove' ? 'account.messages.avatar_removed' : 'account.messages.avatar_saved'),
+            'message' => Localization::t($action === 'remove' ? 'account.messages.avatar_removed' : 'account.messages.avatar_saved'),
             'code' => $action === 'remove' ? 'avatar_removed' : 'avatar_saved',
         ];
     }
@@ -75,7 +81,7 @@ final class Avatars
     public static function admin_user_avatar_save(array $user, array $payload, ?callable $afterWrite = null, ?callable $write = null): array
     {
         $file = $_FILES['avatar'] ?? null;
-        $remove = in_array(\TinyCat\Http\Request::current()->input('remove_avatar', null), [true, 1, '1', 'true', 'on'], true);
+        $remove = in_array(Request::current()->input('remove_avatar', null), [true, 1, '1', 'true', 'on'], true);
         $hasUpload = is_array($file) && (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
         return self::save($user, $payload, $hasUpload ? $file : null, $remove, $afterWrite, $write);
     }
@@ -90,16 +96,21 @@ final class Avatars
     {
         $prepared = null;
         if ($file !== null) {
-            \TinyCat\Core\Security\RequestLimits::requireAllowed('upload', (int) (Authentication::auth()['id'] ?? $user['id']));
-            try { $prepared = Avatar::prepare($file); }
-            catch (\TinyCat\Core\Files\InvalidFile|\LengthException $exception) {
-                throw new \TinyCat\Http\HttpException(\TinyCat\Support\Localization::t('account.messages.avatar_invalid'), 422, 'avatar_invalid', previous: $exception);
+            RequestLimits::requireAllowed('upload', (int) (Authentication::auth()['id'] ?? $user['id']));
+            try {
+                $prepared = Avatar::prepare($file);
+            } catch (InvalidFile|\LengthException $exception) {
+                throw new HttpException(Localization::t('account.messages.avatar_invalid'), 422, 'avatar_invalid', previous: $exception);
             }
         }
         return Avatar::replace((int) $user['id'], $prepared, $remove, static function (array $locked) use ($payload, $afterWrite, $write): array {
             $updated = $write !== null ? $write($locked) : $locked;
-            if ($payload !== []) { \TinyCat\Database\Connection::update('users', $payload, ['id' => (int) $locked['id']]); }
-            if ($afterWrite !== null) { $afterWrite(); }
+            if ($payload !== []) {
+                Connection::update('users', $payload, ['id' => (int) $locked['id']]);
+            }
+            if ($afterWrite !== null) {
+                $afterWrite();
+            }
             return array_replace($updated, $payload);
         });
     }

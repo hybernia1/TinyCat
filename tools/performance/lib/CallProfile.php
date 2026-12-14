@@ -20,14 +20,18 @@ final class CallProfile
     {
         $end = hrtime(true);
         $frame = array_pop(self::$stack);
-        if ($frame === null) { throw new \LogicException('Unbalanced profiling scope.'); }
+        if ($frame === null) {
+            throw new \LogicException('Unbalanced profiling scope.');
+        }
         $elapsed = $end - $frame['start'];
         $method = $frame['name'];
         self::$methods[$method] ??= ['calls' => 0, 'inclusive_ns' => 0, 'self_ns' => 0];
         self::$methods[$method]['calls']++;
         self::$methods[$method]['inclusive_ns'] += $elapsed;
         self::$methods[$method]['self_ns'] += $elapsed - $frame['children'];
-        if (self::$stack !== []) { self::$stack[array_key_last(self::$stack)]['children'] += $elapsed; }
+        if (self::$stack !== []) {
+            self::$stack[array_key_last(self::$stack)]['children'] += $elapsed;
+        }
     }
 
     /** @return array<string, array{calls: int, inclusive_ms: float, self_ms: float}> */

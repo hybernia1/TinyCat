@@ -1,63 +1,60 @@
-# Historické audity a ověření
+# Historical audits and verification
 
-Reporty zachycují stav k datu v názvu nebo úvodu. Jejich obsah, naměřené hodnoty
-a původní odkazy zůstávají beze změn. Zmínky o Blogu, Publishingu a starých
-modulech popisují tehdejší zdroje. Některé odkazované soubory již neexistují.
+The reports capture the state as of the date in their title or introduction. Their contents, measured values, and original links remain unchanged. References to Blog, Publishing, and old modules describe the sources available at the time. Some linked files no longer exist.
 
-Pro současnou implementaci použij [aktuální dokumentaci](../README.md).
-Původní návrhy mají vlastní [přehled stavu](../plans/README.md).
+For the current implementation, use the [current documentation](../README.md). The original designs have their own [status overview](../plans/README.md).
 
-## UI, HTTP a text
+## UI, HTTP and text
 
-- [Audit aplikačního JavaScriptu — 2026-11-19](application-javascript-2026-11-19.md).
-- [Blog: sjednocená administrace](blog-administration-ui-2026-11-12.md).
-- [Audit velikostí CSS v Core a Socialu](css-size-modifiers-2026-11-27.md).
-- [Audit navigace a vlastnictví URL modulů](module-navigation-and-url-ownership-2026-11-27.md).
-- [Sloučení parsování a textu — 26. 11. 2026](parsing-text-consolidation-2026-11-26.md).
-- [Vlastnictví prezentační struktury — 19. 11. 2026](presentation-ownership-2026-11-19.md).
-- [Produktové stránky a hranice prezentace v 6.1.4](presentation-pages-6.1.4-2026-11-19.md).
-- [Veřejný web a oddělení prezentace core](public-surface-2026-11-22.md).
-- [UI audit TinyCat a směr CRM](ui-crm-2026-11-19.md).
+- [Application JavaScript audit — 2026-11-19](application-javascript-2026-11-19.en.md).
+- [Blog: unified administration](blog-administration-ui-2026-11-12.en.md).
+- [CSS size audit in Core and Social](css-size-modifiers-2026-11-27.en.md).
+- [Audit of module navigation and URL ownership](module-navigation-and-url-ownership-2026-11-27.en.md).
+- [Parsing and text consolidation — November 26, 2026](parsing-text-consolidation-2026-11-26.en.md).
+- [Presentation structure ownership — November 19, 2026](presentation-ownership-2026-11-19.en.md).
+- [Product pages and presentation boundaries in 6.1.4](presentation-pages-6.1.4-2026-11-19.en.md).
+- [Public website and separation of core presentation](public-surface-2026-11-22.en.md).
+- [TinyCat UI audit and CRM direction](ui-crm-2026-11-19.en.md).
 
-## Výkon
+## Performance
 
-- [Core: schránka, polling a souběh — 24. listopadu 2026](core-data-performance-2026-11-24.md).
-- [Core: účty, inventář modulů a technické HTTP — 24. listopadu 2026](core-http-performance-2026-11-24.md).
-- [Opravy čtení účtů a schránky — 24. listopadu 2026](core-list-performance-fixes-2026-11-24.md).
-- [Audit výkonu core — 24. listopadu 2026](core-performance-2026-11-24.md).
-- [Audit čistého jádra TinyCat](core-performance-and-code-2026-11-14.md).
+- [Core: inbox, polling, and concurrency — November 24, 2026](core-data-performance-2026-11-24.en.md).
+- [Core: accounts, module inventory, and technical HTTP — November 24, 2026](core-http-performance-2026-11-24.en.md).
+- [Account and inbox read fixes — November 24, 2026](core-list-performance-fixes-2026-11-24.en.md).
+- [Core performance audit — November 24, 2026](core-performance-2026-11-24.en.md).
+- [Clean TinyCat core audit](core-performance-and-code-2026-11-14.en.md).
 
-## Architektura a moduly
+## Architecture and modules
 
 - [Core legacy cleanup after 6.0.6](core-legacy-2026-11-17.md).
-- [Audit hranic core a modulů](core-module-boundaries-2026-11-12.md).
-- [Platformní služby: etapa 1A](core-services-stage-1a-2026-11-12.md).
-- [Platformní služby: identita, schránka, health a HTTP](core-services-stage-1b-2026-11-12.md).
-- [Povinný framework a jeden Social — 12. 11. 2026](framework-and-social-rebuild-2026-11-12.md).
-- [Správce modulů a sjednocení Blog UI](module-manager-and-blog-ui-2026-11-12.md).
-- [Samostatné modulové balíčky: 14. 11. 2026](module-packages-2026-11-14.md).
-- [Ověření rebuildu a náklady testů](module-rebuild-verification-2026-11-11.md).
-- [Dokončení instalačních adaptérů a souběhu Blogu se Socialem](platform-completion-2026-11-12.md).
-- [Dokončení hledání, sitemap, importu a core úloh](platform-discovery-and-tasks-2026-11-12.md).
-- [Co ještě nesprávně vlastní Social](social-core-capabilities-2026-11-12.md).
-- [Etapa 1: samostatný veřejný framework](social-core-stage1-2026-11-13.md).
-- [Etapa 2: sdílený Publishing a obsahové politiky](social-core-stage2-2026-11-13.md).
-- [Etapa 3: společné diskuse a reakce](social-core-stage3-2026-11-13.md).
-- [Společné feedové importy: etapa 4](social-core-stage4-2026-11-14.md).
+- [Core and module boundaries audit](core-module-boundaries-2026-11-12.en.md).
+- [Platform services: stage 1A](core-services-stage-1a-2026-11-12.en.md).
+- [Platform services: identity, inbox, health, and HTTP](core-services-stage-1b-2026-11-12.en.md).
+- [Mandatory framework and a single Social — November 12, 2026](framework-and-social-rebuild-2026-11-12.en.md).
+- [Module manager and Blog UI consolidation](module-manager-and-blog-ui-2026-11-12.en.md).
+- [Standalone module packages: November 14, 2026](module-packages-2026-11-14.en.md).
+- [Rebuild verification and test costs](module-rebuild-verification-2026-11-11.en.md).
+- [Completion of installation adapters and concurrent operation of Blog and Social](platform-completion-2026-11-12.en.md).
+- [Completion of search, sitemaps, import, and core tasks](platform-discovery-and-tasks-2026-11-12.en.md).
+- [What Social still incorrectly owns](social-core-capabilities-2026-11-12.en.md).
+- [Stage 1: standalone public framework](social-core-stage1-2026-11-13.en.md).
+- [Stage 2: shared Publishing and content policies](social-core-stage2-2026-11-13.en.md).
+- [Stage 3: shared discussions and reactions](social-core-stage3-2026-11-13.en.md).
+- [Shared feed imports: stage 4](social-core-stage4-2026-11-14.en.md).
 
-## Testy, nástroje a sestavení
+## Tests, tools, and builds
 
-- [Vydání 10.0.0: průběh a podklady k vyhodnocení — 30. 11. 2026](release-10.0.0-2026-11-30.md).
-- [Vydání 10.0.1 a produkční přechod](release-10.0.1-2026-11-30.md).
-- [Audit sestavení release balíčku](release-build-2026-11-10.md).
-- [Optimalizace sestavení 5.22.2](release-build-optimization.md).
-- [Audit úklidu repozitáře](repository-cleanup-2026-11-10.md).
-- [Audit nákladů a skladby testů](test-cost-2026-11-11.md).
-- [Optimalizace testů a úklid lokálních kopií](test-optimization-and-local-cleanup-2026-11-12.md).
-- [Audit testů TinyCat](tests-2026-11-10.md).
-- [Audit vývojových a údržbových nástrojů](tools-2026-11-10.md).
+- [Release 10.0.0: progress and evaluation materials — November 30, 2026](release-10.0.0-2026-11-30.en.md).
+- [Release 10.0.1 and production transition](release-10.0.1-2026-11-30.en.md).
+- [Release package build audit](release-build-2026-11-10.en.md).
+- [Build optimization 5.22.2](release-build-optimization.en.md).
+- [Repository cleanup audit](repository-cleanup-2026-11-10.en.md).
+- [Test cost and composition audit](test-cost-2026-11-11.en.md).
+- [Test optimization and local copy cleanup](test-optimization-and-local-cleanup-2026-11-12.en.md).
+- [TinyCat test audit](tests-2026-11-10.en.md).
+- [Development and maintenance tools audit](tools-2026-11-10.en.md).
 
-## Strojové podklady
+## Machine-readable materials
 
 - [release-build-measurements-2026-11-10.json](release-build-measurements-2026-11-10.json).
 - [release-build-optimization-results.json](release-build-optimization-results.json).

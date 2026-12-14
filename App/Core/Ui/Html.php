@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Ui;
 
-
 use InvalidArgumentException;
+use TinyCat\Support\Assets;
+use TinyCat\Support\Localization;
+use TinyCat\Support\Values;
 
 final class Html
 {
-
     /**
      * @param array<mixed> $attributes
      */
@@ -16,7 +17,7 @@ final class Html
     {
         self::assertIconName($name);
 
-        $href = \TinyCat\Support\Assets::asset('App/Core/Ui/assets/icons.svg') . '#' . $name;
+        $href = Assets::asset('App/Core/Ui/assets/icons.svg') . '#' . $name;
         $extraClass = isset($attributes['class']) ? (string) $attributes['class'] : '';
         unset($attributes['class']);
 
@@ -36,7 +37,7 @@ final class Html
 
     public static function e(mixed $value): string
     {
-        return htmlspecialchars(\TinyCat\Support\Values::string($value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        return htmlspecialchars(Values::string($value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     public static function assertIconName(string $name): void
@@ -44,6 +45,14 @@ final class Html
         if (!preg_match('/^[A-Za-z0-9_-]+$/', $name)) {
             throw new InvalidArgumentException('Invalid icon name: ' . $name);
         }
+    }
+
+    /**
+     * @param array<mixed> $replace
+     */
+    public static function et(string $key, array $replace = [], ?string $locale = null): string
+    {
+        return Html::e(Localization::t($key, $replace, $locale));
     }
 
     /**
@@ -73,13 +82,5 @@ final class Html
         }
 
         return $html;
-    }
-
-    /**
-     * @param array<mixed> $replace
-     */
-    public static function et(string $key, array $replace = [], ?string $locale = null): string
-    {
-        return \TinyCat\Core\Ui\Html::e(\TinyCat\Support\Localization::t($key, $replace, $locale));
     }
 }

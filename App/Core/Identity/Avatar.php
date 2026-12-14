@@ -4,8 +4,15 @@ declare(strict_types=1);
 namespace TinyCat\Core\Identity;
 
 use GdImage;
-use Throwable;
 use RuntimeException;
+use Throwable;
+use TinyCat\Core\Files\Images;
+use TinyCat\Core\Files\InvalidFile;
+use TinyCat\Core\Runtime\Failure;
+use TinyCat\Database\Connection;
+use TinyCat\Support\FileSweep;
+use TinyCat\Support\Paths;
+use TinyCat\Support\Storage;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -29,10 +36,16 @@ final class Avatar
 
     public static function url(int $userId, bool $exists, ?string $updatedAt = null, ?string $username = null, ?string $uploadVersion = null): string
     {
-        if ($userId < 1) { return ''; }
-        if (!$exists) { return '/avatar/initials/v3/' . rawurlencode(self::initials($username ?? '')) . '.svg'; }
+        if ($userId < 1) {
+            return '';
+        }
+        if (!$exists) {
+            return '/avatar/initials/v3/' . rawurlencode(self::initials($username ?? '')) . '.svg';
+        }
 
-        if (is_string($uploadVersion) && preg_match('/^[a-f0-9]{32}$/D', $uploadVersion) === 1) { return self::BASE_URL . '/' . $userId . '-' . $uploadVersion . '.webp'; }
+        if (is_string($uploadVersion) && preg_match('/^[a-f0-9]{32}$/D', $uploadVersion) === 1) {
+            return self::BASE_URL . '/' . $userId . '-' . $uploadVersion . '.webp';
+        }
         $version = trim((string) $updatedAt);
 
         return self::BASE_URL . '/' . $userId . '.webp' . ($version !== '' ? '?v=' . rawurlencode($version) : '');
@@ -57,20 +70,22 @@ final class Avatar
      */
     public static function prepare(array $file): string
     {
-        \TinyCat\Core\Files\Images::requireWebp();
+        Images::requireWebp();
 
-        if (in_array($file['error'] ?? UPLOAD_ERR_NO_FILE, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) { throw new RuntimeException('The server could not receive the uploaded avatar.'); }
+        if (in_array($file['error'] ?? UPLOAD_ERR_NO_FILE, [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE, UPLOAD_ERR_EXTENSION], true)) {
+            throw new RuntimeException('The server could not receive the uploaded avatar.');
+        }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not valid.');
+            throw new InvalidFile('Uploaded avatar is not valid.');
         }
 
         $tmpName = (string) ($file['tmp_name'] ?? '');
 
         if ($tmpName === '' || !is_uploaded_file($tmpName)) {
-            throw new \TinyCat\Core\Files\InvalidFile('Uploaded avatar is not valid.');
+            throw new InvalidFile('Uploaded avatar is not valid.');
         }
 
-        $source = \TinyCat\Core\Files\Images::image_read(
+        $source = Images::image_read(
             $tmpName,
             (int) ($file['size'] ?? 0),
             self::ALLOWED_MIMES,
@@ -80,7 +95,7 @@ final class Avatar
         );
 
         if (is_string($source)) {
-            throw new \TinyCat\Core\Files\InvalidFile(match ($source) {
+            throw new InvalidFile(match ($source) {
                 'decode' => 'Uploaded avatar could not be read.',
                 'size' => 'Avatar image is too large or has an invalid size.',
                 'not_image', 'empty' => 'Uploaded avatar is not an image.',
@@ -89,22 +104,31 @@ final class Avatar
             });
         }
 
-        try { $canvas = self::resizeSquare($source); }
-        finally { imagedestroy($source); }
+        try {
+            $canvas = self::resizeSquare($source);
+        } finally {
+            imagedestroy($source);
+        }
 
-        $directory = \TinyCat\Support\Paths::basePath(self::BASE_DIRECTORY);
+        $directory = Paths::basePath(self::BASE_DIRECTORY);
 
-        if (!\TinyCat\Support\Storage::ensureDirectory($directory)) {
+        if (!Storage::ensureDirectory($directory)) {
             imagedestroy($canvas);
             throw new RuntimeException('Could not create avatar directory.');
         }
 
         $temporary = @tempnam($directory, '.avatar-');
-        if ($temporary === false) { imagedestroy($canvas); throw new RuntimeException('Could not stage avatar.'); }
+        if ($temporary === false) {
+            imagedestroy($canvas);
+            throw new RuntimeException('Could not stage avatar.');
+        }
         // The shared writer publishes to a fresh path on Windows as well as Unix.
-        if (!@unlink($temporary)) { imagedestroy($canvas); throw new RuntimeException('Could not stage avatar.'); }
+        if (!@unlink($temporary)) {
+            imagedestroy($canvas);
+            throw new RuntimeException('Could not stage avatar.');
+        }
         try {
-            \TinyCat\Core\Files\Images::image_write_webp($canvas, $temporary, [self::QUALITY]);
+            Images::image_write_webp($canvas, $temporary, [self::QUALITY]);
             return $temporary;
         } finally {
             imagedestroy($canvas);
@@ -117,7 +141,7 @@ final class Avatar
      * @return array<string, mixed> */
     public static function replace(int $userId, ?string $prepared, bool $remove, callable $persist): array
     {
-        $database = \TinyCat\Database\Connection::get();
+        $database = Connection::get();
         $target = null;
         $oldPath = null;
         $oldVersion = null;
@@ -125,30 +149,44 @@ final class Avatar
         $ownsTransaction = false;
         $published = false;
         try {
-            if ($userId < 1 || $database->inTransaction()) { throw new \LogicException('Avatar replacement requires its own transaction and a valid user.'); }
+            if ($userId < 1 || $database->inTransaction()) {
+                throw new \LogicException('Avatar replacement requires its own transaction and a valid user.');
+            }
             $version = $prepared !== null ? bin2hex(random_bytes(16)) : null;
             if ($prepared !== null) {
                 $target = self::path($userId, $version);
                 // Exclusive creation never overwrites another upload and needs no hard-link support.
                 $input = @fopen($prepared, 'rb');
-                if ($input === false) { throw new RuntimeException('Could not read prepared avatar.'); }
+                if ($input === false) {
+                    throw new RuntimeException('Could not read prepared avatar.');
+                }
                 $output = @fopen($target, 'x');
-                if ($output === false) { fclose($input); throw new RuntimeException('Could not publish immutable avatar.'); }
+                if ($output === false) {
+                    fclose($input);
+                    throw new RuntimeException('Could not publish immutable avatar.');
+                }
                 $published = true;
                 try {
                     $info = fstat($input);
                     $copied = stream_copy_to_stream($input, $output);
-                    if ($info === false || $copied === false || $copied !== $info['size'] || !fflush($output)) { throw new RuntimeException('Could not finish immutable avatar.'); }
-                } finally { fclose($input); fclose($output); }
+                    if ($info === false || $copied === false || $copied !== $info['size'] || !fflush($output)) {
+                        throw new RuntimeException('Could not finish immutable avatar.');
+                    }
+                } finally {
+                    fclose($input);
+                    fclose($output);
+                }
             }
             $database->beginTransaction();
             $ownsTransaction = true;
-            $user = \TinyCat\Database\Connection::one('SELECT * FROM users WHERE id = ? FOR UPDATE', [$userId]);
-            if ($user === null) { throw new RuntimeException('Avatar owner no longer exists.'); }
+            $user = Connection::one('SELECT * FROM users WHERE id = ? FOR UPDATE', [$userId]);
+            if ($user === null) {
+                throw new RuntimeException('Avatar owner no longer exists.');
+            }
             $updated = $persist($user);
             if ($prepared !== null || $remove) {
                 $changes = ['avatar_exists' => $prepared !== null ? 1 : 0, 'avatar_version' => $version, 'updated_at' => Avatars::user_avatar_updated_at($user)];
-                \TinyCat\Database\Connection::update('users', $changes, ['id' => $userId]);
+                Connection::update('users', $changes, ['id' => $userId]);
                 $updated = array_replace($updated, $changes);
                 $oldVersion = $user['avatar_version'] ?? null;
                 $oldPath = self::path($userId, $oldVersion);
@@ -156,24 +194,71 @@ final class Avatar
             $database->commit();
             $committed = true;
         } finally {
-            if ($ownsTransaction && !$committed && $database->inTransaction()) { $database->rollBack(); }
-            if (!$committed && $published && is_string($target) && is_file($target)) { @unlink($target); }
-            if ($prepared !== null && is_file($prepared)) { @unlink($prepared); }
+            if ($ownsTransaction && !$committed && $database->inTransaction()) {
+                $database->rollBack();
+            }
+            if (!$committed && $published && is_string($target) && is_file($target)) {
+                @unlink($target);
+            }
+            if ($prepared !== null && is_file($prepared)) {
+                @unlink($prepared);
+            }
         }
         // No cleanup failure can report an unsuccessful committed avatar write.
         if ($oldPath !== null) {
-            try { self::delete($userId, $oldVersion); }
-            catch (Throwable $error) { \TinyCat\Core\Runtime\Failure::report($error); }
+            try {
+                self::delete($userId, $oldVersion);
+            } catch (Throwable $error) {
+                Failure::report($error);
+            }
         }
         return $updated;
     }
 
     public static function delete(int $userId, ?string $version = null): void
     {
-        if ($userId < 1) { return; }
-        if (\TinyCat\Database\Connection::get()->inTransaction()) { throw new \LogicException('Avatar deletion requires a committed reference view.'); }
-        $current = \TinyCat\Database\Connection::one('SELECT avatar_exists, avatar_version FROM users WHERE id = ?', [$userId]);
-        if (!self::retains($current, $version)) { self::removeFile(self::path($userId, $version)); }
+        if ($userId < 1) {
+            return;
+        }
+        if (Connection::get()->inTransaction()) {
+            throw new \LogicException('Avatar deletion requires a committed reference view.');
+        }
+        $current = Connection::one('SELECT avatar_exists, avatar_version FROM users WHERE id = ?', [$userId]);
+        if (!self::retains($current, $version)) {
+            self::removeFile(self::path($userId, $version));
+        }
+    }
+
+    /** @return array{changed: int, has_more: bool} */
+    public static function cleanupOrphans(int $limit): array
+    {
+        return FileSweep::run(Paths::basePath(self::BASE_DIRECTORY), $limit, static function (array $files): array {
+            $candidates = [];
+            $ids = [];
+            foreach ($files as $file) {
+                if (preg_match('/^([1-9][0-9]*)(?:-([a-f0-9]{32}))?\.webp$/D', $file->getFilename(), $match) === 1 && $file->getMTime() < time() - 86400) {
+                    $candidates[] = [$file->getPathname(), (int) $match[1], $match[2] ?? null];
+                    $ids[(int) $match[1]] = (int) $match[1];
+                }
+            }
+            $owners = [];
+            foreach (array_chunk(array_values($ids), 100) as $batch) {
+                foreach (Connection::all('SELECT id, avatar_exists, avatar_version FROM users WHERE id IN (' . implode(', ', array_fill(0, count($batch), '?')) . ')', $batch) as $row) {
+                    $owners[(int) $row['id']] = $row;
+                }
+            }
+            $changed = 0;
+            foreach ($candidates as [$path, $id, $version]) {
+                $owner = $owners[$id] ?? null;
+                $retained = self::retains($owner, $version);
+                clearstatcache(true, $path);
+                $modified = @filemtime($path);
+                if (!$retained && $modified !== false && $modified < time() - 86400 && FileSweep::remove($path)) {
+                    $changed++;
+                }
+            }
+            return ['changed' => $changed, 'has_more' => false];
+        });
     }
 
     /** @param array<mixed>|null $user */
@@ -184,8 +269,12 @@ final class Avatar
 
     private static function removeFile(string $path): void
     {
-        if (is_link($path)) { throw new RuntimeException('Refusing an avatar symlink.'); }
-        if (is_file($path) && !@unlink($path)) { throw new RuntimeException('Could not remove superseded avatar.'); }
+        if (is_link($path)) {
+            throw new RuntimeException('Refusing an avatar symlink.');
+        }
+        if (is_file($path) && !@unlink($path)) {
+            throw new RuntimeException('Could not remove superseded avatar.');
+        }
     }
 
     private static function resizeSquare(GdImage $source): GdImage
@@ -195,38 +284,14 @@ final class Avatar
         $crop = min($sourceWidth, $sourceHeight);
         $sourceX = (int) floor(($sourceWidth - $crop) / 2);
         $sourceY = (int) floor(($sourceHeight - $crop) / 2);
-        return \TinyCat\Core\Files\Images::image_resample($source, self::SIZE, self::SIZE, $sourceX, $sourceY, $crop, $crop);
-    }
-
-    /** @return array{changed: int, has_more: bool} */
-    public static function cleanupOrphans(int $limit): array
-    {
-        return \TinyCat\Support\FileSweep::run(\TinyCat\Support\Paths::basePath(self::BASE_DIRECTORY), $limit, static function (array $files): array {
-            $candidates = []; $ids = [];
-            foreach ($files as $file) {
-                if (preg_match('/^([1-9][0-9]*)(?:-([a-f0-9]{32}))?\.webp$/D', $file->getFilename(), $match) === 1 && $file->getMTime() < time() - 86400) {
-                    $candidates[] = [$file->getPathname(), (int) $match[1], $match[2] ?? null];
-                    $ids[(int) $match[1]] = (int) $match[1];
-                }
-            }
-            $owners = [];
-            foreach (array_chunk(array_values($ids), 100) as $batch) {
-                foreach (\TinyCat\Database\Connection::all('SELECT id, avatar_exists, avatar_version FROM users WHERE id IN (' . implode(', ', array_fill(0, count($batch), '?')) . ')', $batch) as $row) { $owners[(int) $row['id']] = $row; }
-            }
-            $changed = 0;
-            foreach ($candidates as [$path, $id, $version]) {
-                $owner = $owners[$id] ?? null;
-                $retained = self::retains($owner, $version);
-                clearstatcache(true, $path); $modified = @filemtime($path);
-                if (!$retained && $modified !== false && $modified < time() - 86400 && \TinyCat\Support\FileSweep::remove($path)) { $changed++; }
-            }
-            return ['changed' => $changed, 'has_more' => false];
-        });
+        return Images::image_resample($source, self::SIZE, self::SIZE, $sourceX, $sourceY, $crop, $crop);
     }
 
     private static function path(int $userId, ?string $version = null): string
     {
-        if ($version !== null && preg_match('/^[a-f0-9]{32}$/D', $version) !== 1) { throw new RuntimeException('Invalid avatar version.'); }
-        return \TinyCat\Support\Paths::basePath(self::BASE_DIRECTORY . '/' . $userId . ($version !== null ? '-' . $version : '') . '.webp');
+        if ($version !== null && preg_match('/^[a-f0-9]{32}$/D', $version) !== 1) {
+            throw new RuntimeException('Invalid avatar version.');
+        }
+        return Paths::basePath(self::BASE_DIRECTORY . '/' . $userId . ($version !== null ? '-' . $version : '') . '.webp');
     }
 }

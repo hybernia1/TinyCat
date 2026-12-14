@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Site;
 
+use TinyCat\Http\LocalUrls;
 use TinyCat\Social\Posts\Export;
+use TinyCat\Social\Posts\ImageStorage;
+use TinyCat\Social\Posts\Repository;
+use TinyCat\Support\Dates;
 
 final class Discovery
 {
-
     public static function llms(): string
     {
         $body = "## Social\n\n";
@@ -15,7 +18,7 @@ final class Discovery
         $body .= "Use `GET /search/all?q={query}&collection=content` with a URL-encoded query between 3 and 80 characters to find matching public posts. Search result pages are `noindex`, but their canonical public result URLs may be used for navigation. Respect rate limits and any CAPTCHA response; do not use API endpoints directly.\n\n";
         $body .= "Public RSS feeds are available at `/tag/{tag}/feed` and `/author/{id}/feed`. Public URL patterns are `/author/{id}`, `/author/{id}/feed`, `/tag/{tag}`, `/tag/{tag}/feed`, and `/status/{id}`. Only publicly visible content should be indexed. Do not index private account pages, administration, notifications, search results, login, registration, recovery, or API endpoints. Use the sitemap and canonical page URLs as the complete, current URL inventory.\n\n";
         $body .= "## Optional\n\n";
-        $body .= '- [Recent public-post sample](' . \TinyCat\Http\LocalUrls::absolute('/llms-full.txt') . '): TinyCat extension with a recent public-post sample; skip it when only site-level context is needed.' . "\n";
+        $body .= '- [Recent public-post sample](' . LocalUrls::absolute('/llms-full.txt') . '): TinyCat extension with a recent public-post sample; skip it when only site-level context is needed.' . "\n";
 
         return $body;
     }
@@ -25,13 +28,15 @@ final class Discovery
         $posts = array_values(array_filter(
             Export::posts(100),
             static fn (array $item): bool => (int) ($item['id'] ?? 0) > 0
-                && (trim((string) ($item['body'] ?? '')) !== '' || \TinyCat\Social\Posts\ImageStorage::url($item) !== '')
+                && (trim((string) ($item['body'] ?? '')) !== '' || ImageStorage::url($item) !== '')
         ));
         $body = "\n## Latest public posts\n\n";
-        if ($posts === []) { return $body . "There are no public posts in this recent sample.\n"; }
+        if ($posts === []) {
+            return $body . "There are no public posts in this recent sample.\n";
+        }
 
-        $newestPublishedAt = \TinyCat\Support\Dates::dateIso((string) ($posts[0]['published_at'] ?? ''));
-        $oldestPublishedAt = \TinyCat\Support\Dates::dateIso((string) ($posts[array_key_last($posts)]['published_at'] ?? ''));
+        $newestPublishedAt = Dates::dateIso((string) ($posts[0]['published_at'] ?? ''));
+        $oldestPublishedAt = Dates::dateIso((string) ($posts[array_key_last($posts)]['published_at'] ?? ''));
         $body .= 'This is a recent sample of ' . count($posts) . ' public posts, covering publications from '
             . $oldestPublishedAt . ' to ' . $newestPublishedAt . ". Use the sitemap and RSS feeds for the complete, current inventory.\n\n";
 
@@ -39,14 +44,14 @@ final class Discovery
             $statusId = (int) ($item['id'] ?? 0);
             $author = trim((string) ($item['author_name'] ?? $item['author_username'] ?? ''));
             $text = trim((string) ($item['body'] ?? ''));
-            $imageUrl = \TinyCat\Social\Posts\ImageStorage::url($item);
-            $publishedAt = \TinyCat\Support\Dates::dateIso((string) ($item['published_at'] ?? ''));
+            $imageUrl = ImageStorage::url($item);
+            $publishedAt = Dates::dateIso((string) ($item['published_at'] ?? ''));
 
             $body .= '### ' . ($author !== '' ? $author : 'Public post') . "\n\n";
             $body .= '- Published: ' . $publishedAt . "\n";
-            $body .= '- [Open post](' . \TinyCat\Http\LocalUrls::absolute(\TinyCat\Social\Posts\Repository::url($statusId)) . ")\n";
+            $body .= '- [Open post](' . LocalUrls::absolute(Repository::url($statusId)) . ")\n";
             if ($imageUrl !== '') {
-                $body .= '- [Attached image](' . \TinyCat\Http\LocalUrls::absolute($imageUrl) . ")\n";
+                $body .= '- [Attached image](' . LocalUrls::absolute($imageUrl) . ")\n";
             }
             if ($text !== '') {
                 $body .= "\n> " . str_replace("\n", "\n> ", str_replace(["\r\n", "\r"], "\n", $text)) . "\n\n";
@@ -56,5 +61,4 @@ final class Discovery
         }
         return $body;
     }
-
 }

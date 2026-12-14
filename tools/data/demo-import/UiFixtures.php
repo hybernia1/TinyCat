@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Tools\DemoImport;
 
 use PDO;
@@ -8,7 +9,9 @@ use RuntimeException;
 /** Deterministic, offline visual fixtures; safe to rerun after a resumed batch. */
 final readonly class UiFixtures
 {
-    public function __construct(private PDO $database, private string $root, private string $prefix, private string $anchor) {}
+    public function __construct(private PDO $database, private string $root, private string $prefix, private string $anchor)
+    {
+    }
 
     /** @return array<string, int> */
     public function run(): array
@@ -16,7 +19,9 @@ final readonly class UiFixtures
         $users = $this->database->query('SELECT id FROM users ORDER BY id LIMIT 12')->fetchAll(PDO::FETCH_COLUMN);
         $avatars = 0;
         foreach ($users as $id) {
-            if ((int) $id % 2 === 0) { continue; }
+            if ((int) $id % 2 === 0) {
+                continue;
+            }
             $this->image('uploads/avatars/' . (int) $id . '.webp', 200, 200, (int) $id);
             $this->execute('UPDATE users SET avatar_exists = 1 WHERE id = ?', [(int) $id]);
             $avatars++;
@@ -29,7 +34,9 @@ final readonly class UiFixtures
         $images = $this->database->query('SELECT id FROM social_posts ORDER BY published_at DESC, id DESC LIMIT 18')->fetchAll(PDO::FETCH_COLUMN);
         $imageCount = 0;
         foreach ($images as $offset => $id) {
-            if ($offset % 3 !== 0) { continue; }
+            if ($offset % 3 !== 0) {
+                continue;
+            }
             $path = gmdate('Y/m', (int) strtotime($this->anchor . ' UTC')) . '/' . md5('tinycat-demo-image-' . $id) . '.webp';
             $bytes = $this->image('uploads/status-images/' . $path, 960, 540, (int) $id);
             $this->execute('INSERT INTO social_post_images (content_id, path, width, height, bytes) VALUES (?, ?, 960, 540, ?) ON DUPLICATE KEY UPDATE path = VALUES(path), bytes = VALUES(bytes)', [(int) $id, $path, $bytes]);
@@ -41,7 +48,9 @@ final readonly class UiFixtures
             $statement = $this->database->prepare('SELECT id FROM users WHERE username = ? AND role = ?');
             $statement->execute([$name, 'bot']);
             $id = (int) $statement->fetchColumn();
-            if ($id < 1) { throw new RuntimeException('Demo bot username belongs to another role.'); }
+            if ($id < 1) {
+                throw new RuntimeException('Demo bot username belongs to another role.');
+            }
             $url = 'https://example.invalid/tinycat-demo/' . $i . '.xml';
             $hash = hash('sha256', $url);
             $this->execute('INSERT INTO bot_sources (bot_user_id, name, feed_url, feed_hash, interval_minutes, post_template, enabled, created_at) VALUES (?, ?, ?, ?, 60, ?, 0, ?) ON DUPLICATE KEY UPDATE feed_url = VALUES(feed_url)', [$id, 'Demo zdroj ' . $i, $url, $hash, '{title}' . "\n{url}", $this->anchor]);
@@ -75,16 +84,22 @@ final readonly class UiFixtures
     private function image(string $relative, int $width, int $height, int $key): int
     {
         $directory = $this->root . '/' . dirname($relative);
-        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) { throw new RuntimeException('Cannot create demo image directory.'); }
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new RuntimeException('Cannot create demo image directory.');
+        }
         $image = imagecreatetruecolor($width, $height);
-        if ($image === false) { throw new RuntimeException('Cannot allocate demo image.'); }
+        if ($image === false) {
+            throw new RuntimeException('Cannot allocate demo image.');
+        }
         $background = imagecolorallocate($image, 30 + ($key * 23 % 100), 40 + ($key * 17 % 100), 65 + ($key * 31 % 100));
         $foreground = imagecolorallocate($image, 225, 230, 240);
         imagefill($image, 0, 0, $background);
         imagefilledellipse($image, (int) ($width / 2), (int) ($height / 2), (int) ($width / 2), (int) ($height / 2), $foreground);
         imagestring($image, 5, 15, 15, 'TinyCat demo ' . $key, $foreground);
         $path = $this->root . '/' . $relative;
-        if (!imagewebp($image, $path, 82)) { throw new RuntimeException('Cannot write demo image.'); }
+        if (!imagewebp($image, $path, 82)) {
+            throw new RuntimeException('Cannot write demo image.');
+        }
         return (int) filesize($path);
     }
 }

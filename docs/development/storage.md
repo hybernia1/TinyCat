@@ -79,7 +79,7 @@ owners. Neither scan follows symlinked upload directories or files.
 `Core/Files/References::owners()` shares the installed-owner selection with file
 recovery. Missing deployment metadata or provider source stops deletion before
 unlink. Inactive maintenance is an explicit owner opt-in, not module activation;
-see the [module contract](../contracts/module-contract.md#zdroje-a-životní-cyklus).
+see the [module contract](../contracts/module-contract.md#resources-and-lifecycle).
 
 ## Settings and public profile cache
 

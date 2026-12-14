@@ -1,13 +1,17 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Installation;
 
-final class ServiceProvider implements \TinyCat\Core\Modules\Module
+use TinyCat\Core\Modules\Module;
+use TinyCat\Http\Router;
+
+final class ServiceProvider implements Module
 {
     public static function register(\TinyCat\Http\Api $api): void
     {
         Api::register($api);
-        \TinyCat\Http\Router::route('GET', '/install', static function (): void { Pages::page(); });
-        \TinyCat\Http\Router::route('GET', '/install/recovery', static function (): void { Pages::recovery(); });
+        Router::route('GET', '/install', static function (): void { Pages::page(); });
+        Router::route('GET', '/install/recovery', static function (): void { Pages::recovery(); });
     }
 }

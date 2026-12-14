@@ -19,9 +19,15 @@ final class Session
     {
         $active = session_status() === PHP_SESSION_ACTIVE;
         self::start();
-        try { return $operation(); }
-        finally { if (!$active) { session_write_close(); } }
+        try {
+            return $operation();
+        } finally {
+            if (!$active) {
+                session_write_close();
+            }
+        }
     }
+
     /**
      * Run slow I/O without holding the caller's session lock. Reopening reads
      * concurrent updates rather than writing an old session snapshot back.
@@ -32,9 +38,16 @@ final class Session
     public static function withoutLock(callable $operation): mixed
     {
         $active = session_status() === PHP_SESSION_ACTIVE;
-        if ($active) { session_write_close(); }
-        try { return $operation(); }
-        finally { if ($active) { self::start(); } }
+        if ($active) {
+            session_write_close();
+        }
+        try {
+            return $operation();
+        } finally {
+            if ($active) {
+                self::start();
+            }
+        }
     }
 
     public static function start(): void
@@ -59,7 +72,10 @@ final class Session
     {
         $write = func_num_args() === 2;
         return self::scoped(static function () use ($key, $value, $write): mixed {
-            if ($write) { $_SESSION['_flash'][$key] = $value; return null; }
+            if ($write) {
+                $_SESSION['_flash'][$key] = $value;
+                return null;
+            }
             $message = $_SESSION['_flash'][$key] ?? null;
             unset($_SESSION['_flash'][$key]);
             return $message;
@@ -73,7 +89,10 @@ final class Session
     {
         return self::scoped(static function () use ($keys): array {
             $messages = [];
-            foreach ($keys as $key) { $messages[$key] = $_SESSION['_flash'][$key] ?? null; unset($_SESSION['_flash'][$key]); }
+            foreach ($keys as $key) {
+                $messages[$key] = $_SESSION['_flash'][$key] ?? null;
+                unset($_SESSION['_flash'][$key]);
+            }
             return $messages;
         });
     }

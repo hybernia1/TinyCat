@@ -81,7 +81,6 @@ final class UrlRules
     /** @param list<string> $blockedRules */
     public static function match(string $text, array $blockedRules, string $pattern): string
     {
-
         if ($text === '' || $blockedRules === []) {
             return '';
         }
@@ -168,5 +167,4 @@ final class UrlRules
 
         return '';
     }
-
 }

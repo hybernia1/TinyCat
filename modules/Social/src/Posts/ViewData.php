@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Social\Discussion\Reactions;
+use TinyCat\Core\Text\Text;
+use TinyCat\Core\Ui\Site;
+use TinyCat\Http\LocalUrls;
+use TinyCat\Social\Profiles\Profiles;
+use TinyCat\Support\Localization;
 
 final class ViewData
 {
@@ -13,30 +17,30 @@ final class ViewData
     public static function status_meta_title(array $item, int $limit = 110): string
     {
         $author = trim((string) ($item['author_name'] ?? $item['author_username'] ?? $item['username'] ?? ''));
-        $body = \TinyCat\Social\Posts\Links::status_strip_external_urls((string) ($item['body'] ?? ''));
-        $body = \TinyCat\Core\Text\Text::excerpt($body, 90);
+        $body = Links::status_strip_external_urls((string) ($item['body'] ?? ''));
+        $body = Text::excerpt($body, 90);
 
         if ($body !== '') {
             $title = $author !== '' ? $author . ': ' . $body : $body;
 
-            return \TinyCat\Core\Text\Text::excerpt($title, $limit);
+            return Text::excerpt($title, $limit);
         }
 
-        $linkTitle = \TinyCat\Social\Posts\ViewData::status_meta_link_title($item, 90);
+        $linkTitle = ViewData::status_meta_link_title($item, 90);
 
         if ($linkTitle !== '') {
             $title = $author !== '' ? $author . ': ' . $linkTitle : $linkTitle;
 
-            return \TinyCat\Core\Text\Text::excerpt($title, $limit);
+            return Text::excerpt($title, $limit);
         }
 
         if ($author !== '') {
-            return \TinyCat\Social\Posts\ImageStorage::url($item) !== ''
-                ? \TinyCat\Support\Localization::t('public.status_title_image_by', ['author' => $author])
-                : \TinyCat\Support\Localization::t('public.status_title_by', ['author' => $author]);
+            return ImageStorage::url($item) !== ''
+                ? Localization::t('public.status_title_image_by', ['author' => $author])
+                : Localization::t('public.status_title_by', ['author' => $author]);
         }
 
-        return \TinyCat\Support\Localization::t('public.status_title');
+        return Localization::t('public.status_title');
     }
 
     /**
@@ -50,16 +54,16 @@ final class ViewData
             return '';
         }
 
-        foreach (\TinyCat\Social\Posts\Links::status_links_for_content($contentId) as $link) {
+        foreach (Links::status_links_for_content($contentId) as $link) {
             $link = (array) $link;
 
-            if (\TinyCat\Social\Posts\Links::status_link_is_internal($link)) {
+            if (Links::status_link_is_internal($link)) {
                 continue;
             }
 
-            $title = \TinyCat\Core\Text\Text::excerpt((string) ($link['title'] ?? ''), $limit);
+            $title = Text::excerpt((string) ($link['title'] ?? ''), $limit);
 
-            if ($title !== '' && !\TinyCat\Social\Posts\Providers::titleIsPlaceholder($title)) {
+            if ($title !== '' && !Providers::titleIsPlaceholder($title)) {
                 return $title;
             }
         }
@@ -78,18 +82,18 @@ final class ViewData
             return '';
         }
 
-        foreach (\TinyCat\Social\Posts\Links::status_links_for_content($contentId) as $link) {
+        foreach (Links::status_links_for_content($contentId) as $link) {
             $link = (array) $link;
 
-            if (\TinyCat\Social\Posts\Links::status_link_is_internal($link)) {
+            if (Links::status_link_is_internal($link)) {
                 continue;
             }
 
-            $thumbnail = \TinyCat\Social\Posts\Links::status_video_thumbnail_sources($link);
+            $thumbnail = Links::status_video_thumbnail_sources($link);
             $imageUrl = trim((string) ($thumbnail['fallback'] ?? ''));
 
             if ($imageUrl !== '') {
-                return \TinyCat\Http\LocalUrls::absolute($imageUrl);
+                return LocalUrls::absolute($imageUrl);
             }
         }
 
@@ -101,21 +105,21 @@ final class ViewData
      */
     public static function status_meta_description(array $item): string
     {
-        $body = \TinyCat\Social\Posts\Links::status_strip_external_urls((string) ($item['body'] ?? ''));
-        $body = \TinyCat\Core\Text\Text::excerpt($body, 180);
+        $body = Links::status_strip_external_urls((string) ($item['body'] ?? ''));
+        $body = Text::excerpt($body, 180);
 
         if ($body !== '') {
             return $body;
         }
 
-        $imageAlt = \TinyCat\Social\Posts\ViewData::imageAlt($item);
+        $imageAlt = ViewData::imageAlt($item);
 
-        if (\TinyCat\Social\Posts\ImageStorage::url($item) !== '' && $imageAlt !== '') {
+        if (ImageStorage::url($item) !== '' && $imageAlt !== '') {
             return $imageAlt;
         }
 
-        return \TinyCat\Support\Localization::t('public.status_meta_description', [
-            'author' => (string) ($item['author_name'] ?? \TinyCat\Core\Ui\Site::site_name()),
+        return Localization::t('public.status_meta_description', [
+            'author' => (string) ($item['author_name'] ?? Site::site_name()),
         ]);
     }
 
@@ -124,18 +128,18 @@ final class ViewData
      */
     public static function status_meta_image(array $item): string
     {
-        return \TinyCat\Social\Posts\ImageStorage::url($item) ?: \TinyCat\Social\Posts\ViewData::status_meta_link_image($item) ?: \TinyCat\Social\Profiles\Profiles::avatarUrl($item) ?: \TinyCat\Core\Ui\Site::site_meta_image_url();
+        return ImageStorage::url($item) ?: ViewData::status_meta_link_image($item) ?: Profiles::avatarUrl($item) ?: Site::site_meta_image_url();
     }
 
     /** @param array<mixed> $item */
     public static function imageAlt(array $item): string
     {
         $author = trim((string) ($item['author_name'] ?? $item['author_username'] ?? $item['username'] ?? ''));
-        $author = $author !== '' ? $author : \TinyCat\Core\Ui\Site::site_name();
-        $body = \TinyCat\Core\Text\Text::excerpt(\TinyCat\Social\Posts\Links::status_strip_external_urls((string) ($item['body'] ?? '')), 120);
+        $author = $author !== '' ? $author : Site::site_name();
+        $body = Text::excerpt(Links::status_strip_external_urls((string) ($item['body'] ?? '')), 120);
 
         return $body !== ''
-            ? \TinyCat\Support\Localization::t('public.status_image_alt', ['author' => $author, 'text' => $body])
-            : \TinyCat\Support\Localization::t('public.status_image_alt_empty', ['author' => $author]);
+            ? Localization::t('public.status_image_alt', ['author' => $author, 'text' => $body])
+            : Localization::t('public.status_image_alt_empty', ['author' => $author]);
     }
 }

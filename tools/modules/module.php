@@ -28,11 +28,12 @@ declare(strict_types=1);
 
 namespace TinyCat\EXAMPLE;
 
+use TinyCat\Core\Modules\Module as ModuleContract;
+use TinyCat\Core\Ui\Page;
 use TinyCat\Http\Api;
 use TinyCat\Http\Router;
-use TinyCat\Core\Ui\Page;
 
-final class Module implements \TinyCat\Core\Modules\Module
+final class Module implements ModuleContract
 {
     public static function register(Api $api): void
     {

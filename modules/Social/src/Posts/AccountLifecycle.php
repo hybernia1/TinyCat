@@ -3,11 +3,10 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Social\Discussion\Interactions;
-
-use TinyCat\Social\Posts\Tags;
-
 use TinyCat\Core\Identity\Deletion;
+
+use TinyCat\Database\Connection;
+use TinyCat\Social\Discussion\Interactions;
 
 /** Publishing data and files remain owned by their domain. */
 class AccountLifecycle
@@ -18,7 +17,7 @@ class AccountLifecycle
         $userId = (int) $user['id'];
         $termIds = array_map(
             static fn (array $row): int => (int) ($row['term_id'] ?? 0),
-            \TinyCat\Database\Connection::all(
+            Connection::all(
                 'SELECT DISTINCT ct.term_id
                  FROM social_post_tags ct
                  INNER JOIN social_posts c ON c.id = ct.content_id
@@ -28,7 +27,7 @@ class AccountLifecycle
         );
         $linkIds = array_map(
             static fn (array $row): int => (int) ($row['link_id'] ?? 0),
-            \TinyCat\Database\Connection::all(
+            Connection::all(
                 'SELECT DISTINCT cl.link_id
                  FROM social_post_links cl
                  INNER JOIN social_posts c ON c.id = cl.content_id
@@ -38,7 +37,7 @@ class AccountLifecycle
         );
         $imagePaths = array_map(
             static fn (array $row): string => (string) ($row['path'] ?? ''),
-            \TinyCat\Database\Connection::all(
+            Connection::all(
                 'SELECT ci.path
                  FROM social_post_images ci
                  INNER JOIN social_posts c ON c.id = ci.content_id
@@ -54,7 +53,9 @@ class AccountLifecycle
                 Links::status_cleanup_unused_link_ids($linkIds);
             },
             afterCommit: static function () use ($imagePaths): void {
-                foreach ($imagePaths as $path) { ImageStorage::files()->delete($path); }
+                foreach ($imagePaths as $path) {
+                    ImageStorage::files()->delete($path);
+                }
             },
         );
     }

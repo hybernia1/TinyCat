@@ -4,10 +4,12 @@ declare(strict_types=1);
 namespace TinyCat\Core\Ui\Admin;
 
 use TinyCat\Core\Ui\{Components, Markup};
-use TinyCat\Support\Localization;
+use TinyCat\Http\Request;
 
 final class Views
 {
+    public const array PER_PAGE_OPTIONS = [10, 25, 50, 100];
+
     public static function listCard(string $title, string $icon, string $targetId, string $filterModal, Markup $content, bool $primary = false): string
     {
         return Components::render('ui/admin-list', [
@@ -18,7 +20,9 @@ final class Views
 
     public static function modalAction(string $modal, string $label, string $icon, string $url): string
     {
-        if (!str_starts_with($url, '/api/')) { throw new \InvalidArgumentException('Resource dialog actions require an API URL.'); }
+        if (!str_starts_with($url, '/api/')) {
+            throw new \InvalidArgumentException('Resource dialog actions require an API URL.');
+        }
         return Components::render('ui/modal-trigger', [
             'class' => 'btn btn-primary sm', 'modal' => $modal, 'label' => $label, 'icon' => $icon, 'url' => $url,
         ]);
@@ -36,13 +40,11 @@ final class Views
         return function_exists('mb_substr') ? mb_substr($value, 0, $limit) : substr($value, 0, $limit);
     }
 
-    public const array PER_PAGE_OPTIONS = [10, 25, 50, 100];
-
     public static function admin_per_page(?int $value = null): int
     {
         $options = self::PER_PAGE_OPTIONS;
         $default = 25;
-        $value ??= (int) \TinyCat\Http\Request::current()->query('per_page', $default);
+        $value ??= (int) Request::current()->query('per_page', $default);
         $value = max(1, min(200, $value));
 
         return in_array($value, $options, true) ? $value : $default;
@@ -50,7 +52,7 @@ final class Views
 
     public static function admin_page(string $name = 'page'): int
     {
-        return max(1, (int) \TinyCat\Http\Request::current()->query($name, 1));
+        return max(1, (int) Request::current()->query($name, 1));
     }
 
     /**
@@ -109,7 +111,9 @@ final class Views
         $pageNumbers = array_values(array_unique($pageNumbers));
         sort($pageNumbers);
         $url = static function (int $targetPage, bool $ajax) use ($path, $historyPath, $params, $pageName): string|false {
-            if (!$ajax && $historyPath === false) { return false; }
+            if (!$ajax && $historyPath === false) {
+                return false;
+            }
             $query = $params;
             $query[$pageName] = $targetPage;
 
@@ -148,6 +152,7 @@ final class Views
             'pages' => $pages,
         ];
     }
+
     /**
      * @return array<mixed>
      */
@@ -181,8 +186,8 @@ final class Views
      */
     public static function sortState(array $config, ?array $input = null): array
     {
-        $sort = $input['sort'] ?? \TinyCat\Http\Request::current()->query('sort', '');
-        $direction = $input['direction'] ?? \TinyCat\Http\Request::current()->query('direction', 'asc');
+        $sort = $input['sort'] ?? Request::current()->query('sort', '');
+        $direction = $input['direction'] ?? Request::current()->query('direction', 'asc');
         return ['sort' => is_string($sort) && isset($config['columns'][$sort]) ? $sort : '',
             'direction' => $direction === 'desc' ? 'desc' : 'asc'];
     }
@@ -206,5 +211,4 @@ final class Views
         }
         return $headings;
     }
-
 }

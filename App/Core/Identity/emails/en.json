@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "Welcome to {site}",
-      "body": "Hello {username},\n\nWelcome to {site}. Your account is ready.\n\nSign in: {login_url}\n\n{signature}"
+      "body": "Hello {username},\n\nWelcome to {site}. Your account is ready.\n\nSign in: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "Your {site} registration is awaiting approval",
+          "body": "Hello {username},\n\nWe received your registration for {site}. You can sign in once an administrator approves your account.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "Reset your {site} password",

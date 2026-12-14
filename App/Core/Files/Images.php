@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Files;
 
-use RuntimeException;
 use GdImage;
+use RuntimeException;
 
 final class Images
 {
@@ -25,7 +25,9 @@ final class Images
         $actualBytes = @filesize($path);
         $info = @getimagesize($path);
         $error = self::image_source_error($info, $reportedBytes, $actualBytes !== false ? $actualBytes : 0, $allowedMimes, $maxBytes, $maxDimension, $maxPixels);
-        if ($error !== '') { return $error; }
+        if ($error !== '') {
+            return $error;
+        }
 
         $image = self::image_open($path, strtolower((string) ($info['mime'] ?? '')));
         return $image !== false ? $image : 'decode';
@@ -46,7 +48,9 @@ final class Images
 
     public static function image_resample(GdImage $source, int $width, int $height, int $sourceX = 0, int $sourceY = 0, ?int $cropWidth = null, ?int $cropHeight = null): GdImage
     {
-        if ($width < 1 || $height < 1) { throw new \InvalidArgumentException('Image dimensions must be positive.'); }
+        if ($width < 1 || $height < 1) {
+            throw new \InvalidArgumentException('Image dimensions must be positive.');
+        }
         $canvas = imagecreatetruecolor($width, $height);
         imagealphablending($canvas, false);
         imagesavealpha($canvas, true);
@@ -62,29 +66,47 @@ final class Images
     /** @param list<int> $qualities */
     public static function image_write_webp(GdImage $image, string $target, array $qualities = [86], int $maxBytes = 0, bool $keepExisting = false): void
     {
-        if (!is_dir(dirname($target))) { throw new RuntimeException('Image directory does not exist.'); }
+        if (!is_dir(dirname($target))) {
+            throw new RuntimeException('Image directory does not exist.');
+        }
         $temporary = @tempnam(dirname($target), '.image-');
-        if ($temporary === false) { throw new RuntimeException('Could not create temporary image.'); }
+        if ($temporary === false) {
+            throw new RuntimeException('Could not create temporary image.');
+        }
         try {
             $written = false;
             $fits = false;
             foreach ($qualities as $quality) {
-                if (!@imagewebp($image, $temporary, $quality)) { continue; }
+                if (!@imagewebp($image, $temporary, $quality)) {
+                    continue;
+                }
                 clearstatcache(true, $temporary);
                 $bytes = filesize($temporary);
                 $written = is_int($bytes) && $bytes > 0;
                 $fits = $written && ($maxBytes < 1 || $bytes <= $maxBytes);
-                if ($fits) { break; }
+                if ($fits) {
+                    break;
+                }
             }
-            if (!$written) { throw new RuntimeException('Could not write WebP image.'); }
-            if (!$fits) { throw new \LengthException('The image could not be compressed to the configured limit.'); }
-            if ($keepExisting && is_file($target)) { return; }
+            if (!$written) {
+                throw new RuntimeException('Could not write WebP image.');
+            }
+            if (!$fits) {
+                throw new \LengthException('The image could not be compressed to the configured limit.');
+            }
+            if ($keepExisting && is_file($target)) {
+                return;
+            }
             if (!@rename($temporary, $target)) {
-                if ($keepExisting && is_file($target)) { return; }
+                if ($keepExisting && is_file($target)) {
+                    return;
+                }
                 throw new RuntimeException('Could not publish WebP image.');
             }
         } finally {
-            if (is_file($temporary)) { @unlink($temporary); }
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
         }
     }
 

@@ -1,78 +1,78 @@
-# Zpracování chyb
+# Error handling
 
-Core vlastní klasifikaci, transport a diagnostiku chyb pro celou aplikaci.
-Modul vlastní doménová pravidla a bezpečné veřejné kódy jejich odmítnutí.
-Režim diagnostiky se nastavuje pouze přes `app.debug` podle
-[provozního návodu](../operations/debugging.md).
+Core owns error classification, transport, and diagnostics for the entire application.
+Modules own domain rules and the safe public codes for rejecting requests under those rules.
+Configure diagnostics only via `app.debug`, as described in the
+[operations guide](../operations/debugging.md).
 
-API, router, odpověď ani runner úloh nemají lokální debug přepínač. Dřívější
-parametry `debug` a `Router::debug()` jsou odstraněné; modul nastavování režimu
-nepřebírá. Zachována zůstává pouze kompatibilita instalační konfigurace
-`true`/`false` s režimy `'on'`/`'off'`.
+The API, router, response, and task runner do not have local debug switches. The former
+`debug` parameters and `Router::debug()` have been removed; modules do not configure this mode.
+Only compatibility with installation settings `true`/`false` for the
+`'on'`/`'off'` modes remains.
 
-## Očekávané odmítnutí a technické selhání
+## Expected rejections and technical failures
 
-- Validace používá společné `Response::validation()` a strukturované issues.
-- Očekávané odmítnutí akce používá `Response::error()` na HTTP hranici nebo
-  explicitní `TinyCat\Http\HttpException` s bezpečnou zprávou, HTTP stavem,
-  stabilním veřejným kódem a případnými datovými detaily.
-- Doménová služba může mít vlastní typované odmítnutí. Její adaptér překládá
-  pouze známé případy do veřejného výsledku; neznámé výjimky předává dál.
-- Ostatní výjimky jsou technická selhání. Společná `Core\Runtime\Failure`
-  jim přiřazuje HTTP 500, `server_error` a bezpečnou zprávu. Číselné pole
-  `Exception::getCode()` ani obecný `InvalidArgumentException` nemají význam HTTP.
+- Validation uses the shared `Response::validation()` and structured issues.
+- An expected rejection uses `Response::error()` at the HTTP boundary or an explicit
+  `TinyCat\Http\HttpException` with a safe message, an HTTP status, a stable public
+  code, and optional structured details.
+- A domain service may define its own typed rejection. Its adapter converts only
+  known cases to public results and lets unknown exceptions propagate.
+- All other exceptions are technical failures. The shared `Core\Runtime\Failure`
+  assigns them HTTP 500, `server_error`, and a safe message. Neither the numeric value
+  from `Exception::getCode()` nor a generic `InvalidArgumentException` carries HTTP semantics.
 
-`HttpException` je veřejný transportní kontrakt a dědí přímo z `Exception`,
-nikoli z obecných chyb vstupu nebo infrastruktury. Do zprávy a detailů nepatří
-SQL, cesty, přihlašovací údaje ani text neznámé vnořené výjimky. Chyba jeho
-definice je `LogicException` a tedy technické selhání. Stavy 5xx lze explicitně
-použít i pro bezpečné očekávané odmítnutí, například plánovanou nedostupnost.
+`HttpException` is a public transport contract and extends `Exception` directly,
+not a generic input or infrastructure error. Messages and details must not contain
+SQL, paths, credentials, or text from an unknown nested exception. An invalid
+definition is a `LogicException` and thus a technical failure. A safe expected rejection,
+such as scheduled downtime, may explicitly use a 5xx status.
 
-API, HTML a CLI sdílejí klasifikaci a diagnostickou politiku. API zachovává
-[společnou obálku](../reference/api.md), HTML svůj chybový rám a CLI nenulový
-návratový kód. Nečekané selhání se zaznamená přes `Failure::report()`;
-`Failure::message()` poskytuje bezpečnou zprávu podle režimu debugu. Očekávané
-veřejné odmítnutí se do technického logu nezapisuje.
+API, HTML, and CLI share classification and diagnostic policy. The API preserves
+the [shared envelope](../reference/api.md), HTML its error layout, and CLI a nonzero
+exit code. Report unexpected failures via `Failure::report()`; `Failure::message()`
+provides a safe message according to debug mode. Expected public rejections are not
+written to the technical log.
 
-## Pravidla pro catch
+## Catch rules
 
-1. Bez místní obnovy nech výjimku dojít na společnou hranici. Nepřidávej catch
-   jen kvůli opětovnému vyhození nebo druhému logování.
-2. Rollback a úklid zachovávají původní výjimku a znovu ji vyhodí. Doménové
-   zápisy zůstávají atomické a soubory se odstraňují až podle vlastníka transakce.
-3. Rozhodovací kontroly nesmějí při technickém selhání vrátit povolující výsledek.
-   Jde zejména o oprávnění, limity, jedinečnost a způsobilost publikace.
-4. Doplňkové přehledy, cache a jiné obnovitelné části mohou zachovat fallback,
-   ale neočekávanou výjimku před návratem ohlásí přes `Failure::report()`.
-5. Následný efekt po již dokončeném zápisu nesmí předstírat rollback. Zachová
-   svůj dosavadní fallback nebo retry a ohlásí příčinu selhání.
-6. Úzké zachycení očekávaného odmítnutí vstupu (`Core\Files\InvalidFile`) se
-   nesmí rozšířit na celý `Throwable`; chyba disku či implementace není HTTP 422.
+1. If there is no local recovery, let the exception reach the shared boundary.
+   Do not add a catch just to rethrow it or log it a second time.
+2. Rollback and cleanup preserve and rethrow the original exception. Domain writes
+   remain atomic; files are removed only as directed by the transaction owner.
+3. Decision checks must not return an allowing result on technical failure. This
+   includes permissions, limits, uniqueness, and eligibility for publication.
+4. Supplementary summaries, caches, and other recoverable features may keep their
+   fallback, but must report unexpected exceptions via `Failure::report()` before returning.
+5. A subsequent effect after a completed write must not imply that the write was
+   rolled back. Keep the existing fallback or retry and report the cause.
+6. Do not broaden a narrow catch for expected bad input (`Core\Files\InvalidFile`)
+   to all of `Throwable`; a disk or implementation error is not HTTP 422.
 
-Stejný objekt výjimky zapisovač zaznamená jednou. Neznámé výjimky nepřeváděj
-na prázdné výsledky bez diagnostiky. Výjimkou jsou minimální nouzové pokusy
-o sestavení samotné chybové stránky; její dostupnost nesmí záviset na DB,
-překladači nebo fungujícím hlavním layoutu.
+The logger records the same exception object once. Do not turn unknown exceptions
+into empty results without diagnostics. Minimal emergency attempts to render the error
+page itself are the exception: the page must not depend on the database, translator,
+or a working main layout.
 
-Identita zachovává `ValidationException` jako interní diagnostiku konkrétních polí.
-Její klíče, veřejné kódy a parametry převádí jediný HTTP adaptér `Actions::accountWrite`,
-společný také pro známá odmítnutí aktivace a odstranění účtu. Neznámé doménové
-výjimky znovu vyhodí; `AfterCommitFailed` zůstává samostatným signálem již
-dokončeného databázového zápisu.
+Identity retains `ValidationException` as internal diagnostics for specific fields.
+A single HTTP adapter, `Actions::accountWrite`, translates its keys, public codes,
+and parameters and handles known account activation and deletion rejections. It
+rethrows unknown domain exceptions; `AfterCommitFailed` remains a separate signal
+that the database write has already completed.
 
-Historie úloh a importů zůstává vlastníkům. Veřejný výsledek používá bezpečnou
-zprávu; původní technická příčina patří do společné diagnostiky. Historie sama
-nenahrazuje ohlášení výjimky. Přímé PHP `error_log()` v aplikaci nepoužívej.
+Task and import history remain with their owners. Public results use safe messages;
+the original technical cause belongs in shared diagnostics. History alone does not
+replace exception reporting. Do not call PHP's `error_log()` directly in the application.
 
-## Host a testy
+## Host and tests
 
-Runtime respektuje již registrovaný exception handler hostitele. CLI testy
-registrují vlastní handler přes společnou podporu testů ještě před konfigurací
-aplikace, aby assertion zůstala viditelná i při produkčním `debug=off`.
-Tato výjimka neodkrývá produkční HTTP chyby ani nemění nastavení instalace.
+The runtime respects any exception handler already registered by the host. CLI tests
+register their own handler through shared test support before configuring the
+application, so assertions are still visible with production `debug=off`. This
+exception does not expose production HTTP errors or change installation settings.
 
-Regrese: `php tests/run.php --only=tests/infrastructure/debug.php,tests/infrastructure/failures.php`.
-První skupina kontroluje transport a režimy v oddělených procesech, druhá
-selhání rozhodovacích kontrol, obnovitelný fallback a hranice diagnostiky.
-Browserové chyby používají klientský lifecycle a API transport; neodesílají
-se automaticky do serverového debug logu.
+Regression coverage: `php tests/run.php --only=tests/infrastructure/debug.php,tests/infrastructure/failures.php`.
+The first group checks transport and modes in separate processes; the second covers
+decision-check failures, recoverable fallbacks, and diagnostic boundaries.
+Browser errors follow the client lifecycle and API transport; they are not
+automatically sent to the server debug log.

@@ -280,8 +280,9 @@ PS, ['path' => $root . '/config.php']);
     // Inject a process-visible DDL failure only into the isolated production copy.
     $installerFile = $root . '/App/Core/Installation/Installer.php';
     $installerSource = file_get_contents($installerFile);
-    $injected = str_replace('\\TinyCat\\Database\\Migrations::prepare($pdo);', '\\TinyCat\\Database\\Migrations::prepare($pdo); throw new \\RuntimeException("Injected installation failure.");', $installerSource);
-    $assert($injected !== $installerSource, 'The isolated DDL failure point exists.');
+    $failurePoint = 'Migrations::prepare($pdo);';
+    $injected = str_replace($failurePoint, $failurePoint . ' throw new \\RuntimeException("Injected installation failure.");', $installerSource, $replacements);
+    $assert($replacements === 1, 'Exactly one isolated DDL failure point exists.');
     file_put_contents($installerFile, $injected);
     [$status] = $request('POST', '/api/installation/steps/tables', []);
     $assert($status === 500, 'DDL failure leaves an interrupted installation.');

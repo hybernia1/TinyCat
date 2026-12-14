@@ -2,7 +2,13 @@
   "templates": {
     "welcome": {
       "subject": "{site}'a hoş geldiniz",
-      "body": "Merhaba {username},\n\n{site}'e hoş geldiniz. Hesabınız hazır.\n\nOturum açın: {login_url}\n\n{signature}"
+      "body": "Merhaba {username},\n\n{site}'e hoş geldiniz. Hesabınız hazır.\n\nOturum açın: {login_url}\n\n{signature}",
+      "variants": {
+        "waiting": {
+          "subject": "{site} kaydınız onay bekliyor",
+          "body": "Merhaba {username},\n\n{site} için kayıt başvurunuzu aldık. Bir yönetici hesabınızı onayladıktan sonra giriş yapabilirsiniz.\n\n{signature}"
+        }
+      }
     },
     "password_reset": {
       "subject": "{site} şifrenizi sıfırlayın",

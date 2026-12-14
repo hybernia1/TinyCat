@@ -1,6 +1,6 @@
 # Administration lists and editors
 
-## Obsah
+## Content
 
 - [List structure](#list-structure)
 - [Mobile tables](#mobile-tables)
@@ -32,7 +32,7 @@ referencing a named asset through `assets` and one lazy `load` or `handler`.
 The core derives page routes and optional ordered menu links from those same
 definitions, then feeds the existing PHP/JS list and editor mechanism. Do not
 duplicate the definition in the asset manifest or register the page/menu again.
-See the [module contract](module-contract.md#standardní-struktura-a-deklarativní-administrace).
+See the [module contract](module-contract.md#standard-structure-and-declarative-administration).
 The mandatory framework uses its own core-owned asset declarations.
 
 Simple resource lists may declare `api` and `apply` through `TinyCat.lists.register`

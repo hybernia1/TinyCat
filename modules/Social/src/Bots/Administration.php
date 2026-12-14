@@ -3,6 +3,27 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Bots;
 
+use TinyCat\Core\Identity\Authentication;
+use TinyCat\Core\Identity\Usernames;
+use TinyCat\Core\Identity\Views;
+use TinyCat\Core\Tasks\Execution;
+use TinyCat\Core\Text\Text;
+use TinyCat\Core\Ui\Admin\Definitions;
+use TinyCat\Core\Ui\PublicWeb;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Query;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Session;
+use TinyCat\Http\Validator;
+use TinyCat\Social\Posts\Feed;
+use TinyCat\Social\Posts\ImageStorage;
+use TinyCat\Social\Posts\LinkMetadata;
+use TinyCat\Social\Posts\Repository;
+use TinyCat\Social\Profiles\Profiles;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Localization;
+
 if (!defined('TINYCAT')) {
     http_response_code(403);
     exit('Forbidden');
@@ -24,6 +45,13 @@ final class Administration
     public const int SOURCE_INTERVAL_MAX = 43200;
     public const int SOURCE_FETCH_DEFAULT = 60;
     public const int SOURCE_PUBLICATION_DEFAULT = 30;
+    private static ?int $filterBotId = null;
+    /** @var array<array<string, mixed>>|null */
+    private static ?array $bots = null;
+
+    private function __construct()
+    {
+    }
 
     /** @return array<string, string> */
     public static function sourceRules(): array
@@ -34,47 +62,54 @@ final class Administration
     }
 
     /** @return array<string, array<string, mixed>> */
-    public static function sourceConstraints(): array { return \TinyCat\Http\Validator::constraints(self::sourceRules()); }
+    public static function sourceConstraints(): array
+    {
+        return Validator::constraints(self::sourceRules());
+    }
 
     /** @param array<mixed> $input
      * @param array<mixed> $existing
      * @return array<mixed> */
     public static function prepareSourceInput(array $input, array $existing = []): array
     {
-        foreach (['name', 'feed_url', 'post_template'] as $field) { if (is_string($input[$field] ?? null)) { $input[$field] = trim($input[$field]); } }
+        foreach (['name', 'feed_url', 'post_template'] as $field) {
+            if (is_string($input[$field] ?? null)) {
+                $input[$field] = trim($input[$field]);
+            }
+        }
         return $input + ['interval_minutes' => self::SOURCE_FETCH_DEFAULT, 'publication_interval_minutes' => $existing !== [] ? Importer::publicationInterval($existing) : self::SOURCE_PUBLICATION_DEFAULT];
     }
 
     public static function sourceFilter(mixed $value): string
     {
-        if ($value === 'unknown') { return 'unknown'; }
+        if ($value === 'unknown') {
+            return 'unknown';
+        }
         return (is_string($value) || is_int($value)) && ctype_digit((string) $value) && (int) $value > 0 ? (string) (int) $value : '';
     }
 
-    public static function filterSource(\TinyCat\Database\Query $query, string $source): void
+    public static function filterSource(Query $query, string $source): void
     {
-        if ($source === 'unknown') { $query->where('bs.id IS NULL'); }
-        elseif ($source !== '') { $query->where('bs.id = ?', (int) $source); }
+        if ($source === 'unknown') {
+            $query->where('bs.id IS NULL');
+        } elseif ($source !== '') {
+            $query->where('bs.id = ?', (int) $source);
+        }
     }
 
     /** @return array<string|int, string> */
     public static function sourceChoices(?int $botId = null): array
     {
-        $choices = ['' => \TinyCat\Support\Localization::t('common.all'), 'unknown' => \TinyCat\Support\Localization::t('bots.unknown_source')];
-        $query = new \TinyCat\Database\Query('SELECT bs.id, bs.name, u.username FROM bot_sources bs INNER JOIN users u ON u.id = bs.bot_user_id');
+        $choices = ['' => Localization::t('common.all'), 'unknown' => Localization::t('bots.unknown_source')];
+        $query = new Query('SELECT bs.id, bs.name, u.username FROM bot_sources bs INNER JOIN users u ON u.id = bs.bot_user_id');
         $query->where('u.role = ?', 'bot');
-        if ($botId !== null && $botId > 0) { $query->where('u.id = ?', $botId); }
+        if ($botId !== null && $botId > 0) {
+            $query->where('u.id = ?', $botId);
+        }
         foreach ($query->order('bs.name ASC, bs.id ASC')->all() as $row) {
             $choices[(string) $row['id']] = (string) $row['name'] . ($botId === null ? ' · ' . (string) $row['username'] : '');
         }
         return $choices;
-    }
-    private static ?int $filterBotId = null;
-    /** @var array<array<string, mixed>>|null */
-    private static ?array $bots = null;
-
-    private function __construct()
-    {
     }
 
     /**
@@ -86,7 +121,7 @@ final class Administration
         $filterBotId = (int) $viewData['filter_bot_id'];
         $sources = (array) $viewData['sources'];
         $data = [
-            'items' => array_map([\TinyCat\Social\Bots\Importer::class, 'sourceResource'], $sources),
+            'items' => array_map([Importer::class, 'sourceResource'], $sources),
             'bots' => array_map(static fn (array $user): array => [
                 'id' => (int) ($user['id'] ?? 0),
                 'username' => (string) ($user['username'] ?? ''),
@@ -99,27 +134,12 @@ final class Administration
         ];
 
         if ($id !== null) {
-            $source = \TinyCat\Social\Bots\Importer::findSource($id);
+            $source = Importer::findSource($id);
             $data['id'] = $id;
-            $data['item'] = $source !== null ? \TinyCat\Social\Bots\Importer::sourceResource($source) : null;
+            $data['item'] = $source !== null ? Importer::sourceResource($source) : null;
         }
 
         return $data;
-    }
-
-    private static function filterId(): int
-    {
-        if (self::$filterBotId !== null) {
-            return self::$filterBotId;
-        }
-
-        $id = max(0, (int) \TinyCat\Http\Request::current()->query('bot', 0));
-
-        self::$filterBotId = $id > 0 && (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM users WHERE id = ? AND role = ?', [$id, 'bot']) > 0
-            ? $id
-            : 0;
-
-        return self::$filterBotId;
     }
 
     /**
@@ -128,7 +148,7 @@ final class Administration
     public static function accountById(int $id): ?array
     {
         return $id > 0
-            ? \TinyCat\Database\Connection::one(
+            ? Connection::one(
                 'SELECT u.*,
                     (SELECT COUNT(*) FROM bot_sources bs WHERE bs.bot_user_id = u.id) AS source_count,
                     (SELECT COUNT(*) FROM bot_sources bs WHERE bs.bot_user_id = u.id AND bs.enabled = 1) AS active_source_count,
@@ -146,35 +166,41 @@ final class Administration
      * @return array<string, mixed> */
     public static function postsPayload(int $botId): array
     {
-        $query = new \TinyCat\Database\Query('SELECT c.id, c.body, c.published_at, bs.id AS source_id, bs.name AS source_name
+        $query = new Query('SELECT c.id, c.body, c.published_at, bs.id AS source_id, bs.name AS source_name
             FROM social_posts c LEFT JOIN bot_source_posts bsp ON bsp.content_id = c.id LEFT JOIN bot_sources bs ON bs.id = bsp.source_id');
         $query->where('c.author_id = ?', $botId);
         $sources = self::sourceChoices($botId);
-        $source = self::sourceFilter(\TinyCat\Http\Request::current()->query('source', ''));
-        if (!array_key_exists($source, $sources)) { $source = ''; }
+        $source = self::sourceFilter(Request::current()->query('source', ''));
+        if (!array_key_exists($source, $sources)) {
+            $source = '';
+        }
         self::filterSource($query, $source);
-        $publication = (string) \TinyCat\Http\Request::current()->query('publication', '');
+        $publication = (string) Request::current()->query('publication', '');
         $publication = in_array($publication, ['published', 'queued'], true) ? $publication : '';
-        if ($publication !== '') { $query->where('c.published_at ' . ($publication === 'published' ? '<=' : '>') . ' ?', \TinyCat\Support\Dates::dateDb()); }
-        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
-        if ($q !== '') { $query->where("c.body LIKE ? ESCAPE '!'", '%' . \TinyCat\Database\Connection::escapeLike($q) . '%'); }
+        if ($publication !== '') {
+            $query->where('c.published_at ' . ($publication === 'published' ? '<=' : '>') . ' ?', Dates::dateDb());
+        }
+        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) Request::current()->query('q', ''));
+        if ($q !== '') {
+            $query->where("c.body LIKE ? ESCAPE '!'", '%' . Connection::escapeLike($q) . '%');
+        }
         $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['posts']);
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $params = ['q' => $q, 'source' => $source, 'publication' => $publication, 'per_page' => $pagination['per_page']] + $sortingState;
         $params['scope'] = 'modal';
         $apiUrl = '/api/social/bots/accounts/' . $botId . '/posts';
-        $items = $query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['posts'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
-        $now = \TinyCat\Support\Dates::dateDb();
+        $items = $query->order(Query::sortOrder(self::SORTS['posts'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
+        $now = Dates::dateDb();
         $items = array_map(static function (array $post) use ($botId, $now): array {
             $id = (int) $post['id'];
             $published = (string) $post['published_at'] <= $now;
-            return $post + ['source' => Resource::postSource($post, $botId), 'excerpt' => \TinyCat\Core\Text\Text::plain_text_limit((string) $post['body'], 180),
-                'published' => $published, 'url' => $published && \TinyCat\Core\Ui\PublicWeb::enabled() ? \TinyCat\Social\Posts\Repository::url($id) : '',
+            return $post + ['source' => Resource::postSource($post, $botId), 'excerpt' => Text::plain_text_limit((string) $post['body'], 180),
+                'published' => $published, 'url' => $published && PublicWeb::enabled() ? Repository::url($id) : '',
                 'edit_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $id . '/management?panel=edit',
-                'action_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $id, 'published_iso' => \TinyCat\Support\Dates::dateIso((string) $post['published_at'])];
+                'action_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $id, 'published_iso' => Dates::dateIso((string) $post['published_at'])];
         }, $items);
         $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['posts'], $params, ['endpoint' => $apiUrl, 'path' => false, 'target' => '#bot-detail-posts-list']);
-        $totalCount = $q === '' && $source === '' && $publication === '' ? (int) $pagination['total'] : (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM social_posts WHERE author_id = ?', [$botId]);
+        $totalCount = $q === '' && $source === '' && $publication === '' ? (int) $pagination['total'] : (int) Connection::value('SELECT COUNT(*) FROM social_posts WHERE author_id = ?', [$botId]);
         $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-posts-list', $params, historyPath: false);
         return ['items' => $items, 'total_count' => $totalCount, 'sources' => $sources, 'pagination' => $pagination, 'sorting' => $sorting, 'filters' => $params, 'api_url' => $apiUrl, 'history_url' => false,
             'list_target' => '#bot-detail-posts-list',
@@ -186,51 +212,59 @@ final class Administration
     /** Validate ownership without evaluating public presentation or account statistics. */
     public static function requirePost(int $botId, int $postId): void
     {
-        $owned = \TinyCat\Database\Connection::one("SELECT c.id FROM social_posts c INNER JOIN users u ON u.id = c.author_id WHERE c.id = ? AND c.author_id = ? AND u.role = 'bot'", [$postId, $botId]);
-        if ($owned === null) { \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_not_found'), 404, 'status_not_found'); }
+        $owned = Connection::one("SELECT c.id FROM social_posts c INNER JOIN users u ON u.id = c.author_id WHERE c.id = ? AND c.author_id = ? AND u.role = 'bot'", [$postId, $botId]);
+        if ($owned === null) {
+            Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
+        }
     }
 
     /** @return array<string, mixed> */
     public static function postManagement(int $botId, int $postId): array
     {
         self::requirePost($botId, $postId);
-        $item = \TinyCat\Database\Connection::one(\TinyCat\Social\Posts\Feed::public_status_select_sql() . ' WHERE c.id = ?', [$postId]);
-        if ($item === null) { \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_not_found'), 404, 'status_not_found'); }
-        $user = \TinyCat\Core\Identity\Authentication::auth();
+        $item = Connection::one(Feed::public_status_select_sql() . ' WHERE c.id = ?', [$postId]);
+        if ($item === null) {
+            Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
+        }
+        $user = Authentication::auth();
         return ['item' => \TinyCat\Social\Posts\Resource::post($item, $user), 'comments' => [],
             'update_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $postId,
             'suggest_url' => '/api/social/bots/accounts/' . $botId . '/posts/' . $postId . '/suggestions',
             'constraints' => \TinyCat\Social\Posts\Resource::constraints(),
-            'viewer' => $user !== null ? \TinyCat\Social\Profiles\Profiles::resource($user) : null,
-            'options' => ['images_enabled' => \TinyCat\Social\Posts\ImageStorage::current()->policy->enabled, 'image_max_bytes' => \TinyCat\Social\Posts\ImageStorage::current()->policy->maxBytes]];
+            'viewer' => $user !== null ? Profiles::resource($user) : null,
+            'options' => ['images_enabled' => ImageStorage::current()->policy->enabled, 'image_max_bytes' => ImageStorage::current()->policy->maxBytes]];
     }
 
     /** @return array<string, mixed> */
     public static function runsPayload(int $botId): array
     {
-        $query = new \TinyCat\Database\Query('SELECT br.*, bs.name AS source_name FROM bot_source_runs br INNER JOIN bot_sources bs ON bs.id = br.source_id');
+        $query = new Query('SELECT br.*, bs.name AS source_name FROM bot_source_runs br INNER JOIN bot_sources bs ON bs.id = br.source_id');
         $query->where('bs.bot_user_id = ?', $botId);
-        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
+        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) Request::current()->query('q', ''));
         if ($q !== '') {
-            $pattern = '%' . \TinyCat\Database\Connection::escapeLike($q) . '%';
+            $pattern = '%' . Connection::escapeLike($q) . '%';
             $query->where("bs.name LIKE ? ESCAPE '!' OR br.error LIKE ? ESCAPE '!'", $pattern, $pattern);
         }
         $sources = self::sourceChoices($botId);
         unset($sources['unknown']);
-        $source = self::sourceFilter(\TinyCat\Http\Request::current()->query('source', ''));
-        if (!array_key_exists($source, $sources)) { $source = ''; }
+        $source = self::sourceFilter(Request::current()->query('source', ''));
+        if (!array_key_exists($source, $sources)) {
+            $source = '';
+        }
         self::filterSource($query, $source);
         $statuses = ['success', 'posted', 'current', 'running', 'error', 'skipped', 'completed', 'interrupted'];
-        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
+        $status = (string) Request::current()->query('status', '');
         $status = in_array($status, $statuses, true) ? $status : '';
-        if ($status !== '') { $query->where('br.status = ?', $status); }
+        if ($status !== '') {
+            $query->where('br.status = ?', $status);
+        }
         $sortingState = \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['runs']);
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
         $params = ['q' => $q, 'source' => $source, 'status' => $status, 'per_page' => $pagination['per_page']] + $sortingState;
         $apiUrl = '/api/social/bots/accounts/' . $botId . '/runs';
         $sorting = \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['runs'], $params, ['endpoint' => $apiUrl, 'path' => false, 'target' => '#bot-detail-runs-list']);
         $navigation = \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $apiUrl, '#bot-detail-runs-list', $params, historyPath: false);
-        return ['runs' => Resource::runs($query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['runs'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
+        return ['runs' => Resource::runs($query->order(Query::sortOrder(self::SORTS['runs'], $sortingState))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all()),
             'pagination' => $pagination, 'filters' => $params, 'sources' => $sources, 'statuses' => $statuses, 'sorting' => $sorting,
             'api_url' => $apiUrl, 'history_url' => false, 'list_target' => '#bot-detail-runs-list', 'filter_modal' => 'bot-detail-runs-filter-modal',
             'clear_url' => $apiUrl, 'url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url($apiUrl, $params + ['page' => $pagination['page']]), 'navigation' => $navigation];
@@ -241,24 +275,24 @@ final class Administration
      */
     public static function accountCreatePayload(): array
     {
-        \TinyCat\Http\Request::current()->validated(['username' => 'required|string', 'status' => 'string']);
-        $username = \TinyCat\Core\Identity\Usernames::normalize((string) \TinyCat\Http\Request::current()->input('username', ''));
-        $status = (string) \TinyCat\Http\Request::current()->input('status', 'active');
-        $statuses = \TinyCat\Core\Identity\Views::statusLabels();
+        Request::current()->validated(['username' => 'required|string', 'status' => 'string']);
+        $username = Usernames::normalize((string) Request::current()->input('username', ''));
+        $status = (string) Request::current()->input('status', 'active');
+        $statuses = Views::statusLabels();
         $errors = [];
 
-        if (!\TinyCat\Core\Identity\Usernames::valid($username)) {
-            $errors['username'][] = \TinyCat\Http\Response::issue('user_username_invalid', \TinyCat\Support\Localization::t('users.messages.username_invalid'));
-        } elseif (\TinyCat\Core\Identity\Usernames::taken($username)) {
-            $errors['username'][] = \TinyCat\Http\Response::issue('user_username_taken', \TinyCat\Support\Localization::t('users.messages.username_taken'));
+        if (!Usernames::valid($username)) {
+            $errors['username'][] = Response::issue('user_username_invalid', Localization::t('users.messages.username_invalid'));
+        } elseif (Usernames::taken($username)) {
+            $errors['username'][] = Response::issue('user_username_taken', Localization::t('users.messages.username_taken'));
         }
 
         if (!in_array($status, \TinyCat\Core\Identity\Administration::statuses(), true)) {
-            $errors['status'][] = \TinyCat\Http\Response::issue('user_status_invalid', \TinyCat\Support\Localization::t('users.validation.status_invalid'));
+            $errors['status'][] = Response::issue('user_status_invalid', Localization::t('users.validation.status_invalid'));
         }
 
         if ($errors !== []) {
-            \TinyCat\Http\Response::validation($errors);
+            Response::validation($errors);
         }
 
         return [
@@ -268,7 +302,7 @@ final class Administration
             'role' => 'bot',
             'status' => $status,
             'bio' => '',
-            'created_at' => \TinyCat\Support\Dates::dateDb(),
+            'created_at' => Dates::dateDb(),
         ];
     }
 
@@ -281,7 +315,7 @@ final class Administration
         $payload = [
             'items' => array_map([self::class, 'accountResource'], $viewData['accounts']),
             'pagination' => $viewData['pagination'],
-            'statuses' => \TinyCat\Core\Identity\Views::statusLabels(),
+            'statuses' => Views::statusLabels(),
             'filters' => $viewData['filters'],
         ];
 
@@ -310,7 +344,7 @@ final class Administration
             'has_filters' => $filters['q'] !== '' || $filters['status'] !== '',
             'per_page' => (int) $pagination['per_page'],
             'clear_api_url' => self::accountsApiUrl(['per_page' => (int) $pagination['per_page'], 'page' => 1], false),
-            'clear_history_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url(\TinyCat\Core\Ui\Admin\Definitions::route('social.bot-creation'), ['per_page' => (int) $pagination['per_page'], 'page' => 1]),
+            'clear_history_url' => \TinyCat\Core\Ui\Admin\Views::admin_list_url(Definitions::route('social.bot-creation'), ['per_page' => (int) $pagination['per_page'], 'page' => 1]),
         ];
     }
 
@@ -335,7 +369,7 @@ final class Administration
             }
         }
 
-        return \TinyCat\Core\Ui\Admin\Views::admin_list_url(\TinyCat\Core\Ui\Admin\Definitions::route('social.bot-creation', 'endpoint'), $query);
+        return \TinyCat\Core\Ui\Admin\Views::admin_list_url(Definitions::route('social.bot-creation', 'endpoint'), $query);
     }
 
     /**
@@ -353,14 +387,188 @@ final class Administration
             'username' => (string) ($account['username'] ?? ''),
             'status' => (string) ($account['status'] ?? ''),
             'bio' => (string) ($account['bio'] ?? ''),
-            'avatar_url' => \TinyCat\Social\Profiles\Profiles::avatarUrl($account),
+            'avatar_url' => Profiles::avatarUrl($account),
             'source_count' => (int) ($account['source_count'] ?? 0),
             'active_source_count' => (int) ($account['active_source_count'] ?? 0),
             'post_count' => (int) ($account['post_count'] ?? 0),
             'run_count' => (int) ($account['run_count'] ?? 0),
-            'created_at' => !empty($account['created_at']) ? \TinyCat\Support\Dates::dateIso($account['created_at']) : '',
-            'updated_at' => !empty($account['updated_at']) ? \TinyCat\Support\Dates::dateIso($account['updated_at']) : '',
+            'created_at' => !empty($account['created_at']) ? Dates::dateIso($account['created_at']) : '',
+            'updated_at' => !empty($account['updated_at']) ? Dates::dateIso($account['updated_at']) : '',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function sourcePayload(?int $sourceId = null): array
+    {
+        $request = Request::current();
+        $existing = $sourceId !== null ? Importer::findSource($sourceId) : [];
+        $input = self::prepareSourceInput($request->payload(), $existing ?? []);
+        Validator::validated(self::sourceRules(), $input);
+        $botUserId = max(0, (int) ($input['bot_user_id'] ?? 0));
+        $bot = $botUserId > 0
+            ? Connection::one('SELECT id, status FROM users WHERE id = ? AND role = ? LIMIT 1', [$botUserId, 'bot'])
+            : null;
+        $name = (string) $input['name'];
+        $feedUrl = (string) $input['feed_url'];
+        $interval = (int) $input['interval_minutes'];
+        $publicationInterval = (int) $input['publication_interval_minutes'];
+        $template = (string) $input['post_template'];
+        $errors = [];
+
+        if ($bot === null) {
+            $errors['bot_user_id'][] = Response::issue('bot_bot', Localization::t('bots.validation.bot'));
+        }
+
+        $feedHash = Importer::feedSourceHash($feedUrl);
+        if (!LinkMetadata::isSafeRemoteUrl($feedUrl) || $feedHash === '') {
+            $errors['feed_url'][] = Response::issue('bot_feed_url', Localization::t('bots.validation.feed_url'));
+        } elseif (Importer::sourceDuplicateExists($feedUrl, max(0, (int) $sourceId))) {
+            $errors['feed_url'][] = Response::issue('bot_feed_duplicate', Localization::t('bots.validation.feed_duplicate'));
+        }
+        if ($errors !== []) {
+            Response::validation($errors);
+        }
+
+        $payload = [
+            'bot_user_id' => $botUserId,
+            'name' => $name,
+            'feed_url' => $feedUrl,
+            'feed_hash' => $feedHash,
+            'interval_minutes' => $interval,
+            'publication_interval_minutes' => $publicationInterval,
+            'post_template' => $template,
+            'next_run_at' => null,
+            'last_error' => null,
+        ];
+        if ($sourceId === null || $request->input('enabled', null) !== null || (string) ($bot['status'] ?? '') !== 'active') {
+            $payload['enabled'] = in_array($request->input('enabled', true), [true, 1, '1', 'true', 'on'], true)
+                && (string) ($bot['status'] ?? '') === 'active' ? 1 : 0;
+        }
+        return $payload;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function sourceForAction(int $sourceId, int $botId = 0): array
+    {
+        $source = Importer::findSource($sourceId);
+
+        if ($source === null || ($botId > 0 && (int) ($source['bot_user_id'] ?? 0) !== $botId)) {
+            Response::error(Localization::t('bots.messages.not_found'), 404, 'bot_source_not_found');
+        }
+
+        $bot = Connection::one(
+            'SELECT id, status FROM users WHERE id = ? AND role = ? LIMIT 1',
+            [(int) ($source['bot_user_id'] ?? 0), 'bot']
+        );
+
+        if ($bot === null) {
+            Response::error(Localization::t('bots.messages.not_found'), 404, 'bot_account_not_found');
+        }
+
+        $source['bot_status'] = (string) ($bot['status'] ?? '');
+
+        return $source;
+    }
+
+    /**
+     * @param array<string, mixed> $source
+     * @return array<string, mixed>
+     */
+    public static function runSource(array $source): array
+    {
+        if ((string) ($source['bot_status'] ?? '') !== 'active') {
+            Response::error(Localization::t('bots.detail_bot_inactive'), 409, 'bot_inactive');
+        }
+
+        if (!(bool) ($source['enabled'] ?? false)) {
+            Response::error(Localization::t('bots.detail_source_disabled'), 409, 'bot_source_disabled');
+        }
+
+        $user = Authentication::auth();
+        return Session::withoutLock(static fn (): array => Execution::run(
+            'feeds', ['source_id' => (int) $source['id']], 'admin', (int) ($user['id'] ?? 0)
+        )['tasks']['feeds']);
+    }
+
+    /**
+     * @param array<string, mixed> $source
+     */
+    public static function toggleSource(array $source): void
+    {
+        $enabled = (bool) ($source['enabled'] ?? false);
+
+        if (!$enabled && (string) ($source['bot_status'] ?? '') !== 'active') {
+            Response::error(Localization::t('bots.detail_bot_inactive'), 409, 'bot_inactive');
+        }
+
+        Connection::update('bot_sources', [
+            'enabled' => $enabled ? 0 : 1,
+            'next_run_at' => $enabled ? null : Dates::dateDb(),
+            'last_error' => null,
+        ], ['id' => (int) ($source['id'] ?? 0)]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function sourcesViewData(): array
+    {
+        $filterBotId = self::filterId();
+        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) Request::current()->query('q', ''));
+        $query = Importer::sourcesQuery($filterBotId > 0 ? $filterBotId : null);
+        if ($q !== '') {
+            $search = '%' . Connection::escapeLike($q) . '%';
+            $query->where("(bs.name LIKE ? ESCAPE '!' OR bs.feed_url LIKE ? ESCAPE '!' OR u.username LIKE ? ESCAPE '!')", $search, $search, $search);
+        }
+        $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
+        $definition = Definitions::get('social.bot-sources');
+        $filters = ['q' => $q, 'bot' => $filterBotId > 0 ? (string) $filterBotId : '', 'per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources']);
+        return [
+            'bots' => self::bots(), 'filter_bot_id' => $filterBotId, 'filters' => $filters, 'pagination' => $pagination,
+            'sources' => $query->order(Query::sortOrder(self::SORTS['sources'], \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources'])))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all(),
+            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['sources'], $filters, $definition),
+            'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $source
+     * @return array<string, mixed>
+     */
+    public static function sourceFormData(?array $source): array
+    {
+        $create = $source === null;
+        $source ??= [];
+        $filterBotId = self::filterId();
+        if ($create && $filterBotId > 0) {
+            $source['bot_user_id'] = $filterBotId;
+        }
+
+        return [
+            'source' => self::prepareSourceInput($source),
+            'constraints' => self::sourceConstraints(),
+            'bots' => self::bots(),
+            'bot_names' => array_column(self::bots(), 'username', 'id'),
+        ];
+    }
+
+    private static function filterId(): int
+    {
+        if (self::$filterBotId !== null) {
+            return self::$filterBotId;
+        }
+
+        $id = max(0, (int) Request::current()->query('bot', 0));
+
+        self::$filterBotId = $id > 0 && (int) Connection::value('SELECT COUNT(*) FROM users WHERE id = ? AND role = ?', [$id, 'bot']) > 0
+            ? $id
+            : 0;
+
+        return self::$filterBotId;
     }
 
     /**
@@ -368,8 +576,8 @@ final class Administration
      */
     private static function accountFilters(): array
     {
-        $query = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
-        $status = (string) \TinyCat\Http\Request::current()->query('status', '');
+        $query = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) Request::current()->query('q', ''));
+        $status = (string) Request::current()->query('status', '');
 
         return [
             'q' => $query,
@@ -399,20 +607,22 @@ final class Administration
     private static function accountsPage(?array $filters = null): array
     {
         $filters ??= self::accountFilters();
-        $query = new \TinyCat\Database\Query('SELECT u.*,
+        $query = new Query('SELECT u.*,
             (SELECT COUNT(*) FROM bot_sources bs WHERE bs.bot_user_id = u.id) AS source_count,
             (SELECT COUNT(*) FROM social_posts c WHERE c.author_id = u.id) AS post_count FROM users u');
         $query->where('u.role = ?', 'bot');
         if ($filters['q'] !== '') {
-            $query->where("u.username LIKE ? ESCAPE '!'", '%' . \TinyCat\Database\Connection::escapeLike($filters['q']) . '%');
+            $query->where("u.username LIKE ? ESCAPE '!'", '%' . Connection::escapeLike($filters['q']) . '%');
         }
-        if ($filters['status'] !== '') { $query->where('u.status = ?', $filters['status']); }
+        if ($filters['status'] !== '') {
+            $query->where('u.status = ?', $filters['status']);
+        }
         $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta(
             $query->count('SELECT u.id FROM users u'),
             \TinyCat\Core\Ui\Admin\Views::admin_page(),
             \TinyCat\Core\Ui\Admin\Views::admin_per_page()
         );
-        $items = $query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['accounts'], $filters))
+        $items = $query->order(Query::sortOrder(self::SORTS['accounts'], $filters))
             ->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all();
 
         return [
@@ -424,170 +634,11 @@ final class Administration
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public static function sourcePayload(?int $sourceId = null): array
-    {
-        $request = \TinyCat\Http\Request::current();
-        $existing = $sourceId !== null ? Importer::findSource($sourceId) : [];
-        $input = self::prepareSourceInput($request->payload(), $existing ?? []);
-        \TinyCat\Http\Validator::validated(self::sourceRules(), $input);
-        $botUserId = max(0, (int) ($input['bot_user_id'] ?? 0));
-        $bot = $botUserId > 0
-            ? \TinyCat\Database\Connection::one('SELECT id, status FROM users WHERE id = ? AND role = ? LIMIT 1', [$botUserId, 'bot'])
-            : null;
-        $name = (string) $input['name'];
-        $feedUrl = (string) $input['feed_url'];
-        $interval = (int) $input['interval_minutes'];
-        $publicationInterval = (int) $input['publication_interval_minutes'];
-        $template = (string) $input['post_template'];
-        $errors = [];
-
-        if ($bot === null) {
-            $errors['bot_user_id'][] = \TinyCat\Http\Response::issue('bot_bot', \TinyCat\Support\Localization::t('bots.validation.bot'));
-        }
-
-        $feedHash = \TinyCat\Social\Bots\Importer::feedSourceHash($feedUrl);
-        if (!\TinyCat\Social\Posts\LinkMetadata::isSafeRemoteUrl($feedUrl) || $feedHash === '') {
-            $errors['feed_url'][] = \TinyCat\Http\Response::issue('bot_feed_url', \TinyCat\Support\Localization::t('bots.validation.feed_url'));
-        } elseif (\TinyCat\Social\Bots\Importer::sourceDuplicateExists($feedUrl, max(0, (int) $sourceId))) {
-            $errors['feed_url'][] = \TinyCat\Http\Response::issue('bot_feed_duplicate', \TinyCat\Support\Localization::t('bots.validation.feed_duplicate'));
-        }
-        if ($errors !== []) {
-            \TinyCat\Http\Response::validation($errors);
-        }
-
-        $payload = [
-            'bot_user_id' => $botUserId,
-            'name' => $name,
-            'feed_url' => $feedUrl,
-            'feed_hash' => $feedHash,
-            'interval_minutes' => $interval,
-            'publication_interval_minutes' => $publicationInterval,
-            'post_template' => $template,
-            'next_run_at' => null,
-            'last_error' => null,
-        ];
-        if ($sourceId === null || $request->input('enabled', null) !== null || (string) ($bot['status'] ?? '') !== 'active') {
-            $payload['enabled'] = in_array($request->input('enabled', true), [true, 1, '1', 'true', 'on'], true)
-                && (string) ($bot['status'] ?? '') === 'active' ? 1 : 0;
-        }
-        return $payload;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function sourceForAction(int $sourceId, int $botId = 0): array
-    {
-        $source = \TinyCat\Social\Bots\Importer::findSource($sourceId);
-
-        if ($source === null || ($botId > 0 && (int) ($source['bot_user_id'] ?? 0) !== $botId)) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.messages.not_found'), 404, 'bot_source_not_found');
-        }
-
-        $bot = \TinyCat\Database\Connection::one(
-            'SELECT id, status FROM users WHERE id = ? AND role = ? LIMIT 1',
-            [(int) ($source['bot_user_id'] ?? 0), 'bot']
-        );
-
-        if ($bot === null) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.messages.not_found'), 404, 'bot_account_not_found');
-        }
-
-        $source['bot_status'] = (string) ($bot['status'] ?? '');
-
-        return $source;
-    }
-
-    /**
-     * @param array<string, mixed> $source
-     * @return array<string, mixed>
-     */
-    public static function runSource(array $source): array
-    {
-        if ((string) ($source['bot_status'] ?? '') !== 'active') {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.detail_bot_inactive'), 409, 'bot_inactive');
-        }
-
-        if (!(bool) ($source['enabled'] ?? false)) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.detail_source_disabled'), 409, 'bot_source_disabled');
-        }
-
-        $user = \TinyCat\Core\Identity\Authentication::auth();
-        return \TinyCat\Http\Session::withoutLock(static fn (): array => \TinyCat\Core\Tasks\Execution::run(
-            'feeds', ['source_id' => (int) $source['id']], 'admin', (int) ($user['id'] ?? 0)
-        )['tasks']['feeds']);
-    }
-
-    /**
-     * @param array<string, mixed> $source
-     */
-    public static function toggleSource(array $source): void
-    {
-        $enabled = (bool) ($source['enabled'] ?? false);
-
-        if (!$enabled && (string) ($source['bot_status'] ?? '') !== 'active') {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.detail_bot_inactive'), 409, 'bot_inactive');
-        }
-
-        \TinyCat\Database\Connection::update('bot_sources', [
-            'enabled' => $enabled ? 0 : 1,
-            'next_run_at' => $enabled ? null : \TinyCat\Support\Dates::dateDb(),
-            'last_error' => null,
-        ], ['id' => (int) ($source['id'] ?? 0)]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public static function sourcesViewData(): array
-    {
-        $filterBotId = self::filterId();
-        $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) \TinyCat\Http\Request::current()->query('q', ''));
-        $query = Importer::sourcesQuery($filterBotId > 0 ? $filterBotId : null);
-        if ($q !== '') {
-            $search = '%' . \TinyCat\Database\Connection::escapeLike($q) . '%';
-            $query->where("(bs.name LIKE ? ESCAPE '!' OR bs.feed_url LIKE ? ESCAPE '!' OR u.username LIKE ? ESCAPE '!')", $search, $search, $search);
-        }
-        $pagination = \TinyCat\Core\Ui\Admin\Views::paginationMeta($query->count(), \TinyCat\Core\Ui\Admin\Views::admin_page(), \TinyCat\Core\Ui\Admin\Views::admin_per_page());
-        $definition = \TinyCat\Core\Ui\Admin\Definitions::get('social.bot-sources');
-        $filters = ['q' => $q, 'bot' => $filterBotId > 0 ? (string) $filterBotId : '', 'per_page' => $pagination['per_page']] + \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources']);
-        return [
-            'bots' => self::bots(), 'filter_bot_id' => $filterBotId, 'filters' => $filters, 'pagination' => $pagination,
-            'sources' => $query->order(\TinyCat\Database\Query::sortOrder(self::SORTS['sources'], \TinyCat\Core\Ui\Admin\Views::sortState(self::SORTS['sources'])))->limit((int) $pagination['per_page'], (int) $pagination['offset'])->all(),
-            'sorting' => \TinyCat\Core\Ui\Admin\Views::sortHeadings(self::SORTS['sources'], $filters, $definition),
-            'navigation' => \TinyCat\Core\Ui\Admin\Views::admin_pagination_view_data($pagination, $definition['endpoint'], $definition['target'], $filters, historyPath: $definition['path']),
-        ];
-    }
-
-    /**
-     * @param array<string, mixed>|null $source
-     * @return array<string, mixed>
-     */
-    public static function sourceFormData(?array $source): array
-    {
-        $create = $source === null;
-        $source ??= [];
-        $filterBotId = self::filterId();
-        if ($create && $filterBotId > 0) {
-            $source['bot_user_id'] = $filterBotId;
-        }
-
-        return [
-            'source' => self::prepareSourceInput($source),
-            'constraints' => self::sourceConstraints(),
-            'bots' => self::bots(),
-            'bot_names' => array_column(self::bots(), 'username', 'id'),
-        ];
-    }
-
-    /**
      * @return array<array<string, mixed>>
      */
     private static function bots(): array
     {
-        return self::$bots ??= \TinyCat\Database\Connection::all(
+        return self::$bots ??= Connection::all(
             'SELECT id, username, status FROM users WHERE role = ? ORDER BY username ASC',
             ['bot']
         );

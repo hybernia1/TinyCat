@@ -10,6 +10,8 @@ final readonly class SchemaMigration
 
     public function __construct(public int $version, public string $id, public ?string $file, public ?string $checksum = null)
     {
-        if ($version < 1 || preg_match('/^[a-z][a-z0-9_.-]+$/D', $id) !== 1 || ($file !== null && $file === '') || ($checksum !== null && preg_match('/^[a-f0-9]{64}$/D', $checksum) !== 1) || ($file === null && $checksum === null)) { throw new \InvalidArgumentException('Invalid migration identity or archived checksum.'); }
+        if ($version < 1 || preg_match('/^[a-z][a-z0-9_.-]+$/D', $id) !== 1 || ($file !== null && $file === '') || ($checksum !== null && preg_match('/^[a-f0-9]{64}$/D', $checksum) !== 1) || ($file === null && $checksum === null)) {
+            throw new \InvalidArgumentException('Invalid migration identity or archived checksum.');
+        }
     }
 }

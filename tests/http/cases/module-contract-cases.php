@@ -142,7 +142,7 @@ foreach ([['settings' => 'invalid'], ['settings' => ['site.name' => []]], ['sett
     $assert($status === 422 && isset($payload['error']['details']['errors']), 'Malformed settings receive the shared validation envelope.');
 }
 $smtpBefore = $seed->query("SELECT setting_value FROM settings WHERE setting_key = 'email.smtp'")->fetchColumn();
-foreach ([['port' => 'invalid'], ['port' => '65536'], ['port' => true], ['port' => []], ['port' => 1.5], ['host' => str_repeat('a', 191)]] as $invalidSmtp) {
+foreach ([['port' => 'invalid'], ['port' => '65536'], ['port' => true], ['port' => []], ['port' => 1.5], ['host' => str_repeat('a', 191)], ['encryption' => 'tlss'], ['encryption' => '']] as $invalidSmtp) {
     [$status, $payload] = $request('PATCH', '/api/settings', ['settings' => ['email.smtp' => $invalidSmtp]], 'admin', $csrf);
     $assert($status === 422 && isset($payload['error']['details']['errors']['settings[email.smtp]']), 'SMTP owner rejects invalid values without coercion or truncation.');
 }

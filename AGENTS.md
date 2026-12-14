@@ -1,436 +1,141 @@
-# TinyCat: práce v repozitáři
+# TinyCat: Working in the Repository
 
-TinyCat je self-hosted modulární aplikace v PHP 8.4 s MySQL/MariaDB,
-serverovým HTML a lehkým JavaScriptem. Produkce nepotřebuje Composer balíčky
-ani npm; Composer slouží vývojovým kontrolám. Frontendové testy používají Node
-a některé také Playwright. Začni [README](README.md),
-[dokumentací](docs/README.md), [přehledem nástrojů](tools/README.md)
-a [testovací sadou](tests/README.md).
+TinyCat is a self-hosted modular application built with PHP 8.4 and MySQL/MariaDB, server-rendered HTML, and lightweight JavaScript. Production does not require Composer packages or npm; Composer is used for development checks. Frontend tests use Node, and some also use Playwright. Start with the [README](README.md), [documentation](docs/README.md), [tools overview](tools/README.md), and [test suite](tests/README.md).
 
-Jediný podporovaný databázový backend je MySQL/MariaDB přes `pdo_mysql`.
-SQLite se nepoužívá v runtime ani v testech; databázové fixture mají vlastní
-dočasné databáze na existující službě MySQL. Publikované migrační soubory
-a historické reporty mohou obsahovat staré větve SQLite a zůstávají neměnné;
-nejsou důvodem k obnovování jeho runtime podpory.
+The only supported database backend is MySQL/MariaDB through `pdo_mysql`. SQLite is used neither at runtime nor in tests; database fixtures have their own temporary databases on an existing MySQL service. Published migration files and historical reports may contain old SQLite branches and remain unchanged; they are not a reason to restore its runtime support.
 
 ## Core / Modules
 
-`App/Core/` poskytuje mechanismy a kontrakty. `App/Modules/<Name>/` vlastní
-konkrétní funkci od registrace po data a UI. Vrstva `Composition` ani
-produktové aplikační starty neexistují. Konfigurace instalace vybírá moduly,
-nikoli PHP adaptéry propojující domény.
+`App/Core/` provides mechanisms and contracts. `App/Modules/<Name>/` owns a specific feature from registration through data and UI. Neither the `Composition` layer nor product application bootstraps exist. Installation configuration selects modules, not PHP adapters connecting domains.
 
-V repozitáři jsou kanonické zdroje referenčních modulů v `modules/<Name>/`,
-Social tedy v `modules/Social/`. `App/Modules/<Name>/` je instalační a runtime
-cesta; zdejší vývojová kopie je ignorovaná Gitem. Upravuj kanonické zdroje,
-ne tuto kopii. `php tools/modules/prepare.php` připraví kopii pro stávající
-loader, testy a nástroje; odmítne přepsat nezávislé lokální změny a nikdy
-nepracuje s instalovaným deploymentem. Testovací runnery a ne-core distribuční
-buildy přípravu provedou samy. Výchozí core build zdroje modulů nepotřebuje.
-Při synchronizaci na lokální web mapuj `modules/<Name>/` na
-`E:/laragon/www/tinycat/App/Modules/<Name>/`. Kořenové zdroje `modules/` ani
-vývojové nástroje nekopíruj do produkční distribuce.
+The repository holds the canonical sources of reference modules in `modules/<Name>/`, so Social is in `modules/Social/`. `App/Modules/<Name>/` is the installation and runtime path; the development copy there is ignored by Git. Edit the canonical sources, not this copy. `php tools/modules/prepare.php` prepares a copy for the existing loader, tests, and tools; it refuses to overwrite independent local changes and never operates on an installed deployment. Test runners and non-core distribution builds perform preparation themselves. The default core build does not need module sources. When syncing to the local web server, map `modules/<Name>/` to `E:/laragon/www/tinycat/App/Modules/<Name>/`. Do not copy the root `modules/` sources or development tools into the production distribution.
 
-- Povinný framework registruje `Core/services.json` přes `Core/Runtime/Framework`
-  bez modulových manifestů a aktivačních přepínačů. Identita, pošta,
-  notifikace, nastavení, plánovač, diagnostika, instalace a aktualizace patří do core.
-- `Modules/Social` je jeden modul, nikoli skupina zapínatelných částí. Jeho jediný
-  manifest a `src/Module.php` vlastní registraci profilů, statusů, moderace,
-  hledání, automatizace a veřejné prezentace. Nové moduly dodržují
-  [kontrakt modulu](docs/contracts/module-contract.md).
-- Dostupnost modulů určuje metadata-only inventář `App/Modules/*/module.json`,
-  společný pro runtime a build. `App/modules.php` vybírá výchozí aktivaci zdrojů;
-  instalace má explicitní aktivační stav. Nalezení složky modul nikdy nezapíná
-  ani nespouští jeho PHP. Loader ověřuje metadata, závislosti a vlastnictví.
-- ZIPy a výslovně aktivované lokální složky eviduje `App/module-packages.json`.
-  Chybějící zdroje nemažou data ani evidenci; runtime pozastaví chybějící moduly
-  a jejich závislé části, správce zůstává použitelný. Instalace a aktualizace používají společný updater, zámek,
-  journal a zálohu; první nahrání modul nezapíná ani nespouští jeho PHP.
-- Blog je odstraněn z aktuálních zdrojů. Nevracej jej jako skrytý modul ani jako
-  testovací aplikaci; obecné kontrakty ověřují malé nezávislé fixture.
-  Publikované releasy a historické audity zůstávají neměnné.
-- Každý funkční modul má `src/`, `templates/`, `lang/`, `assets/`, migrace
-  a registrační vstup v jednom `App/Modules/<Name>/`. Kontrakty jsou
-  v `Core/Modules`, technický start v `Core/Runtime`.
-- Registrace neprovádí SQL, session, DDL ani provozní vedlejší efekty.
-  Provozní callbacky zůstávají lazy; instalace a migrace jsou explicitní.
-- Core/Identity včetně účtového API a prezentace funguje bez sociálních zdrojů
-  a tabulek. Kontrakt rozšíření vlastní Core/Identity, implementaci přispívající
-  modul. Nainstalovaní neaktivní vlastníci
-  dat se dál zapojují do úklidu při odstranění účtu.
-- Core/Discovery hostuje hledání a sitemap; aktivní vlastníci přispívají
-  lazy `SearchSource` a `SitemapSection`. SQL, viditelnost a kanonické URL
-  patří vlastníkovi. Nepřidávej seznam domén do core ani glob discovery.
-- Core/Tasks vlastní registraci, parametry, běh, souběh, zámky, plánování,
-  persistentní historii v `scheduler_runs` a společné API/administraci úloh.
-  Scheduler je vnitřní mechanismus Tasks, nikoli samostatná aplikace.
-  Health vlastní sondy, vyhodnocení a upozornění; diagnostika `site-health`,
-  `cleanup` a modulové importy jsou konkrétní úlohy stejného kontraktu.
-  CLI nesmí obejít runner. Historii čti přes Tasks; výsledky pro společný detail
-  dodává lazy callback definice jako `details` (název, volitelný stav a řádky
-  hodnot). Tasks používá existující společný modal a `ui/detail-table` bez znalosti
-  konkrétní úlohy. Health nemá vlastní komponentový katalog ani assetovou registraci.
-- Core nemá univerzální obsah, komentáře, tagy ani média. Social vlastní
-  `social_posts` a vlastní diskuse,
-  reakce, tagy, odkazy a média. Domény mají nezávislé číselné prostory a FK.
-- `Core/Text`, `Core/Links`, `Core/Feeds` a `Core/Files` poskytují mechanismy
-  bez doménového SQL; `Core/Ui` sdílenou prezentaci. Zachovej atomické zápisy,
-  viditelnost, stabilní kurzory a mazání souborů až po commitu. Reference souborů
-  deklaruje `ProvidesFileReferences`, i pro nainstalované vypnuté vlastníky.
+- The required framework registers `Core/services.json` through `Core/Runtime/Framework` without module manifests or activation switches. Identity, mail, notifications, settings, scheduling, diagnostics, installation, and updates belong to core.
+- `Modules/Social` is one module, not a group of separately enabled parts. Its single manifest and `src/Module.php` own the registration of profiles, statuses, moderation, search, automation, and public presentation. New modules follow the [module contract](docs/contracts/module-contract.md).
+- Module availability is determined by the metadata-only inventory `App/Modules/*/module.json`, shared by runtime and build. `App/modules.php` selects default activation for sources; the installation has an explicit activation state. Discovering a folder never activates a module or executes its PHP. The loader validates metadata, dependencies, and ownership.
+- `App/module-packages.json` tracks ZIPs and explicitly activated local folders. Missing sources do not delete data or records; the runtime suspends missing modules and their dependents, while the admin interface remains usable. Installation and updates use a shared updater, lock, journal, and backup; the initial upload neither activates the module nor executes its PHP.
+- Blog has been removed from the current sources. Do not bring it back as a hidden module or a test application; small independent fixtures verify general contracts. Published releases and historical audits remain unchanged.
+- Every functional module has `src/`, `templates/`, `lang/`, `assets/`, migrations, and a registration entry point together in one `App/Modules/<Name>/`. Contracts are in `Core/Modules`, and the technical bootstrap is in `Core/Runtime`.
+- Registration does not perform SQL, session operations, DDL, or operational side effects. Operational callbacks remain lazy; installation and migrations are explicit.
+- Core/Identity, including the account API and presentation, works without Social sources or tables. Core/Identity owns the extension contract; the contributing module owns the implementation. Installed inactive data owners continue to participate in account deletion cleanup.
+- Core/Discovery hosts search and the sitemap; active owners contribute lazy `SearchSource` and `SitemapSection`. SQL, visibility, and canonical URLs belong to the owner. Do not add a domain list or glob discovery to core.
+- Core/Tasks owns task registration, parameters, execution, concurrency, locks, scheduling, persistent history in `scheduler_runs`, and the shared task API and administration. The scheduler is an internal mechanism of Tasks, not a separate application. Health owns probes, evaluation, and alerts; `site-health` diagnostics, `cleanup`, and module imports are specific tasks under the same contract. The CLI must not bypass the runner. Read history through Tasks; a lazy definition callback supplies results for the shared detail view as `details` (title, optional status, and value rows). Tasks uses the existing shared modal and `ui/detail-table` without knowledge of the specific task. Health has no component catalog or asset registration of its own.
+- Core has no universal content, comments, tags, or media. Social owns `social_posts` and its own discussions, reactions, tags, links, and media. Domains have independent numeric ID spaces and foreign keys.
+- `Core/Text`, `Core/Links`, `Core/Feeds`, and `Core/Files` provide mechanisms without domain SQL; `Core/Ui` provides shared presentation. Preserve atomic writes, visibility, stable cursors, and file deletion only after commit. `ProvidesFileReferences` declares file references, including for installed disabled owners.
 
-- `Core/Modules/Resources` poskytuje tentýž výběr runtime i buildu. Klientské
-  závislosti a překladové kanály deklarují vlastní modulové manifesty.
-- Sdílenou prezentaci poskytuje `Core/Ui/Page`. Moduly vlastní obsah a komponenty,
-  nikoli globální téma. Volitelné veřejné layouty jsou samostatné v `App/Themes/`;
-  bez vybraného tématu se použije core rám. Homepage a dashboardy
-  přispívají pojmenovanými definicemi; `/` a `/admin` vybírá core.
-  Core musí fungovat i po vypnutí všech funkčních modulů.
-- Společný HTML dokument, head, metadata, jazykové a consent UI vlastní Core/Ui;
-  HTTP chyby a fallback Core/Runtime, locale URL Core/Http. Vlastníci deklarují
-  `LocalizedRoute` včetně povolených query parametrů. Informační stránky a technický
-  dashboard hostuje core; moduly připojují lazy `InformationSection` a `DashboardWidget`.
-- Stejné číselné ID v různých doménách není stejný objekt. Dotazy, exporty
-  a údržba používají tabulky příslušného vlastníka.
-- `Core/Feeds/FeedParser` čte RSS, Atom a JSON Feed bez publikačních pravidel.
-  Zachovává obsah a formátová metadata; neodstraňuje odkazy ani redakční dovětky.
-  Importní průchod, zdroje, GUID, přílohy a WordPress obohacování vlastní
-  `Social/Bots`; přípravu sociálního textu vlastní `Social/Posts`.
-  Náhled neclaimuje GUID ani nemění plánování. Zápis publikace a úspěšného GUID
-  je atomický; ruční import používá Core/Tasks.
-- Core poskytuje lexikální práci s textem a URL. Publikační renderování,
-  kontext příspěvku a komentáře i textové politiky vlastní modul.
-  Core URL parser zachovává query data a nezná poskytovatele ani publikační limity.
-  Social vlastní tracking filtry, poskytovatele, přehrávače, hashtagy, emotikony,
-  jejich rozložení a historii komentářů. `Social/Posts/PostCreation` vlastní společnou přípravu textu;
-  importní redakční čištění zůstává v Bots a nepoužívá se na ruční příspěvky
-  ani komentáře. Textové registry ani callbackové politiky se neregistrují.
-  Core avatary přijímají kanonická data identity; mapování doménových SQL projekcí
-  provádí jejich vlastník. Cache náhledů odkazů včetně variant a úklidu vlastní Social.
-  Pravidla URL a UTM vlastní každý modul; core poskytuje parser a aplikaci pravidel.
-  Publikační a diskusní UI v `App/Modules/Social/assets/content` vlastní Social;
-  zachovaná ID `publishing.*` nejsou core služba ani samostatný modul. Core/Ui
-  poskytuje pouze obecné formuláře, dialogy a vykreslovací mechanismy. Výstupní RSS
-  prezentuje `Core/Ui/Rss` včetně HTTP odpovědi; modul dodává finální metadata,
-  absolutní URL a autorizované položky. Vstupní feedy parsuje `Core/Feeds/FeedParser`,
-  oEmbed hostuje `Core/Discovery/Oembed` pro lazy `EmbedSource` vlastníka;
-  JSON/XML odpověď prezentuje `Core/Ui/Oembed`. Modul dodává dostupný objekt,
-  jeho typ a obsah vložení; core nevybírá sociální objekt ani jeho šablonu.
+- `Core/Modules/Resources` provides the same selection for runtime and build. Module manifests declare their own client dependencies and translation channels.
+- `Core/Ui/Page` provides shared presentation. Modules own content and components, not the global theme. Optional public layouts are separate in `App/Themes/`; the core frame is used when no theme is selected. Modules contribute homepage and dashboard definitions by name; core selects `/` and `/admin`. Core must work even when all functional modules are disabled.
+- Core/Ui owns the shared HTML document, head, metadata, language UI, and consent UI; Core/Runtime owns HTTP errors and fallback, and Core/Http owns locale URLs. Owners declare `LocalizedRoute`, including allowed query parameters. Core hosts information pages and the technical dashboard; modules attach lazy `InformationSection` and `DashboardWidget`.
+- The same numeric ID in different domains does not identify the same object. Queries, exports, and maintenance use the respective owner's tables.
+- `Core/Feeds/FeedParser` reads RSS, Atom, and JSON Feed without publication rules. It preserves content and format metadata; it does not remove links or editorial postscripts. `Social/Bots` owns the import pass, sources, GUIDs, attachments, and WordPress enrichment; `Social/Posts` owns social text preparation. Preview does not claim GUIDs or change scheduling. Writing the publication and successful GUID is atomic; manual import uses Core/Tasks.
+- Core provides lexical processing of text and URLs. The module owns publication rendering, post and comment context, and text policies. The core URL parser preserves query data and knows nothing about providers or publication limits. Social owns tracking filters, providers, players, hashtags, emoticons, their layout, and comment history. `Social/Posts/PostCreation` owns shared text preparation; editorial cleanup during import remains in Bots and is not used for manual posts or comments. Text registries and callback policies are not registered. Core avatars accept canonical identity data; their owner maps domain SQL projections. Social owns the link preview cache, including variants and cleanup. Each module owns URL and UTM rules; core provides the parser and rule application. Social owns the publishing and discussion UI in `App/Modules/Social/assets/content`; the retained `publishing.*` IDs are neither a core service nor a separate module. Core/Ui provides only general forms, dialogs, and rendering mechanisms. `Core/Ui/Rss` presents outbound RSS, including the HTTP response; the module supplies final metadata, absolute URLs, and authorized items. `Core/Feeds/FeedParser` parses incoming feeds, and `Core/Discovery/Oembed` hosts oEmbed for the owner's lazy `EmbedSource`; `Core/Ui/Oembed` presents the JSON/XML response. The module supplies the available object, its type, and the embed content; core does not select a social object or its template.
 
-- Nastavení, jejich popisky a `resources.emails` patří vlastníkům.
-  Prezentaci editoru core odvozuje z lazy `SettingsSection`; nepřidávej druhou
-  registraci polí a popisků v JavaScriptu ani seznam modulů do core.
-  Společný renderer pošty je v core. Volitelný detail komponenty připojuj přes
-  `componentExtensions`, ne povinným importem z nepovinného modulu.
-- Distribuční profily jsou data vlastněná manifestem. Core deployment, updater
-  a snapshoty sdílejí zámek, údržbu, journal a obnovu. Publikované migrační
-  soubory a checksumy zůstávají neměnné.
-- `Core/Support/Config` je čistý vstup před DB. Cache a překladač neimportují
-  Settings; Core/Settings přispívá vlastní provozní politiky.
-- Sdílené HTTP, DB a technické služby patří do Core; nevytvářej jejich druhé
-  implementace. Zachovej kanonická aktivační ID, ID úloh a migračních streamů,
-  podporované aktualizace a rollback. Core neobsahuje seznam částí Socialu ani Blogu.
-- Runner, historie, kontext a údržba jsou v `Core/Tasks`, store v
-  `Core/Settings` a SMTP v `Core/Mail`. Používej jejich kanonické názvy;
-  staré modulové názvy jsou kompatibilní aliasy, nikoli další implementace.
-  Doménový detail úlohy, dočasné adresáře, config overrides a definice řazení
-  vlastní příslušná funkce; registrace jejich callbacky nevyhodnocuje.
-- Obecná schránka je v `Core/Notifications`, diagnostika v `Core/Tasks/Health`.
-  Sociální předměty a události vlastní Social/Posts; core nečte tabulky publikací
-  kvůli notifikacím. Typy, hydratace a odkazy jsou lazy příspěvky vlastníků.
-  HTTP tok drží `Core/Runtime/HttpKernel`, `Core/Ui/Platform` jako `tinycat.core` poskytuje úzkou `HttpPolicy`; Social dodává lazy `PlayerOrigins` přes `Contributions/Registries`.
-- Doménové testy patří do `tests/domains/`, helpery do `tests/support/`
-  a fixture/workers do `tests/fixtures/`. Workers nejsou samostatné testy.
+- Settings, their labels, and `resources.emails` belong to their owners. Core derives the editor presentation from lazy `SettingsSection`; do not add a second registration of fields and labels in JavaScript or a module list to core. The shared mail renderer is in core. Attach optional component details through `componentExtensions`, not through a required import from an optional module.
+- Distribution profiles are data owned by the manifest. Core deployment, the updater, and snapshots share a lock, maintenance mode, journal, and recovery. Published migration files and checksums remain unchanged.
+- `Core/Support/Config` is a clean entry point before the database. The cache and translator do not import Settings; Core/Settings contributes its own operational policies.
+- Shared HTTP, database, and technical services belong in Core; do not create second implementations of them. Preserve canonical activation IDs, task and migration stream IDs, supported updates, and rollback. Core contains no list of Social or Blog parts.
+- The runner, history, context, and maintenance are in `Core/Tasks`, the store in `Core/Settings`, and SMTP in `Core/Mail`. Use their canonical names; old module names are compatibility aliases, not additional implementations. The respective feature owns task domain details, temporary directories, config overrides, and sorting definitions; registration does not evaluate their callbacks.
+- The general inbox is in `Core/Notifications`, and diagnostics are in `Core/Tasks/Health`. Social/Posts owns social subjects and events; core does not read publication tables for notifications. Types, hydration, and links are lazy contributions from their owners. `Core/Runtime/HttpKernel` owns the HTTP flow, `Core/Ui/Platform` as `tinycat.core` provides a narrow `HttpPolicy`; Social supplies lazy `PlayerOrigins` through `Contributions/Registries`.
+- Domain tests belong in `tests/domains/`, helpers in `tests/support/`, and fixtures/workers in `tests/fixtures/`. Workers are not standalone tests.
 
-Pro nový modul začni [manuálem tvorby modulů](docs/development/module-authoring.md).
-Podrobnosti: [core a moduly](docs/development/core-and-modules.md),
-[doménová data](docs/development/domain-storage.md),
-[transport](docs/development/modules.md) a [storage](docs/development/storage.md).
+For a new module, start with the [module authoring guide](docs/development/module-authoring.md). Details: [core and modules](docs/development/core-and-modules.md), [domain data](docs/development/domain-storage.md), [transport](docs/development/modules.md), and [storage](docs/development/storage.md).
 
-## Kontrakty změn
+## Change Contracts
 
-- Dodržuj [HTTP API](docs/reference/api.md): společná JSON obálka, serverová
-  autorizace a CSRF, kanonická data a oprávnění. Doménové resources nevracejí
-  HTML, komponentové definice ani překladové identifikátory.
-- Počáteční HTML a AJAX obsah sdílejí komponentové definice; nevytvářej druhou
-  ruční implementaci stejného UI. Platí [UI konvence](docs/contracts/ui-conventions.md)
-  a [pravidla administrace](docs/contracts/admin-ui-conventions.md).
-- Pro všechny dialogy včetně nových záznamů a čtecích detailů platí
-  [kontrakt modalů](docs/contracts/modal-contract.md). Resource načítej na
-  vyžádání společným loaderem z autorizovaného JSON endpointu. Nepřidávej
-  skryté modaly ani formulářové šablony; nevytvářej je při inicializaci,
-  hydrataci či obnově seznamu. Potvrzení a náhledy používají společnou factory.
-  Refresh nesmí přepsat koncept. Rám, historie, validace, fokus a zavírání
-  patří společné vrstvě.
-- Nabídky a filtry dodržují [kontrakt popoverů](docs/contracts/popover-contract.md):
-  `TinyCat.popovers`, povrch `.popover-panel`, společné otevírání, zavírání
-  a pozicování. Rozměry variant nastavuj sdílenými CSS proměnnými.
-- Text příspěvků respektuje [textový kontrakt](docs/contracts/post-text-contract.md);
-  ruční publikování, API a botí import používají společnou přípravu textu.
-- Seznamy a hledání respektují [výběr a stránkování dat](docs/contracts/query-selection-standard.md).
-  Zachovej viditelnost, filtry, stabilní kurzory a query budgets.
-- Překlady vlastní moduly. Zachovej paritu jazyků, parametrů a plurálů i explicitní
-  klientské závislosti podle [překladového kontraktu](docs/contracts/translations.md).
-  Generované katalogy ani assety neupravuj ručně.
+- For the core and all modules, including Social, follow the [consistent PHP style](docs/development/php-style.md).
 
-## Data, migrace a aktualizace
+- Follow the [HTTP API](docs/reference/api.md): a shared JSON envelope, server-side authorization and CSRF protection, canonical data, and permissions. Domain resources do not return HTML, component definitions, or translation identifiers.
+- Initial HTML and AJAX content share component definitions; do not create a second manual implementation of the same UI. The [UI conventions](docs/contracts/ui-conventions.md) and [administration rules](docs/contracts/admin-ui-conventions.md) apply.
+- The [modal contract](docs/contracts/modal-contract.md) applies to all dialogs, including new records and read-only details. Load resources on demand with the shared loader from an authorized JSON endpoint. Do not add hidden modals or form templates; do not create them during initialization, hydration, or list refresh. Confirmations and previews use the shared factory. A refresh must not overwrite a draft. The frame, history, validation, focus, and closing belong to the shared layer.
+- Menus and filters follow the [popover contract](docs/contracts/popover-contract.md): `TinyCat.popovers`, the `.popover-panel` surface, and shared opening, closing, and positioning. Set variant dimensions with shared CSS variables.
+- Post text follows the [text contract](docs/contracts/post-text-contract.md); manual publishing, the API, and bot imports use shared text preparation.
+- Lists and searches follow [data selection and pagination](docs/contracts/query-selection-standard.md). Preserve visibility, filters, stable cursors, and query budgets.
+- Modules own their translations. Preserve parity across languages, parameters, and plurals, as well as explicit client dependencies, according to the [translation contract](docs/contracts/translations.md). Do not edit generated catalogs or assets by hand.
 
-`config.php`, klíče, `storage/` a `uploads/` obsahují lokální
-konfiguraci nebo data. Ignorování Gitem není souhlas k odstranění. Při úklidu
-rozlišuj pracovní artefakty, aktivní závislosti, zálohy a média. Nepoužívej
-plošné mazání ignorovaných souborů. Testovací data a reporty drž odděleně
-od provozní instalace. Tajné hodnoty nevypisuj ani necommituj.
+## Data, migrations, and updates
 
-Publikované migrace a jejich checksumy neměň; změnu schématu řeš novou migrací
-a odpovídajícím aktuálním instalačním schématem. Zachovej podporované aktualizace,
-podpisy, manifesty, zálohy a rollback podle [návodu](docs/operations/updates.md).
-Staré položky mazacího manifestu mohou být nutné pro update podporované verze.
+`config.php`, keys, `storage/`, and `uploads/` contain local configuration or data. Being ignored by Git is not permission to delete them. During cleanup, distinguish working artifacts, active dependencies, backups, and media. Do not bulk-delete ignored files. Keep test data and reports separate from the operational installation. Do not print or commit secret values.
 
-Dokončená podporovaná verze může stále obsahovat migrační historii starších
-vydání. Historické pole verze může být celý název migrace, například
-`20260801_profile_links_and_legacy_cleanup`, nikoli SemVer do 32 znaků.
-Update testuj i s touto historií a původními PHP třídami již načtenými v updateru;
-čerstvá instalace stejné verze není náhradou tohoto scénáře.
-Při změně PHP API modulů nezvyšuj současně API interních metadat frameworku:
-původní updater může po výměně souborů znovu číst `Core/services.json` svým
-již načteným parserem. Funkční manifesty mají API 2, interní metadata frameworku
-ponechávají formát 1 / API 1; evidenci starších balíčků čti bez spouštění jejich PHP.
+Do not change published migrations or their checksums; handle schema changes with a new migration and a corresponding current installation schema. Preserve supported updates, signatures, manifests, backups, and rollback according to the [guide](docs/operations/updates.md). Old deletion manifest entries may be needed to update a supported version.
 
-Současné vývojové zdroje přijímají pouze dokončenou 9.0.5 a novější bez tabulky
-`module_installations`. Samotné číslo 9.0.5 nedokládá dokončený přechod: updater
-mohl držet starší PHP třídy v paměti. Zbylou tabulku nejprve řeš explicitním
-lifecycle původních zdrojů 9.0.5 s databázovým snapshotem; nekonzistentní stav
-obnov, neadoptuj jej a tabulku nemaž ručně. Současný runtime zbytek odmítá
-před změnou schématu a přechod již neprovádí. Čerstvá instalace retirement
-záznam nepotřebuje. Starší weby nejprve projdou neměnným podepsaným řetězcem
-až na 9.0.5. Instalace 6.0.10–8.0.13 nejprve převádí reader bridge 8.0.14, který přijímá nová
-HTTP metadata modulů před jejich vynucením. Starší podporované weby nejprve
-převádí neměnný podepsaný release 6.0.10 přes jeho podporované předchůdce.
-Historické kroky zachovej; bridge 9.3.1 ověřuj z dokončené 9.0.5 a publikovanou
-10.0.1 z dokončené 9.3.1. Nový major ověřuj z dokončené 10.0.1 s aktivním
-publikovaným modulem. Původní asset worker 10.0.0 neumí po změně PHP API modul
-pozastavit; nový major proto vyžaduje 10.0.1 podepsaným minimem ještě před změnou
-souborů. Neobnovuj kvůli tomu legacy parser. Bridge 9.3.1 opravuje původní
-asset worker před změnou modulového kontraktu; současný core legacy manifesty nečte.
-Před historickým updatem z 6.0.10 obnov privátní rescue launcher
-příkazem `php App/Console.php rescue` a ověř jeho `help`; starší launchery ve
-storage mohou stále načítat odstraněné `App/autoload.php`. Publikovaný updater
-tuto podmínku nevynucuje. Externí skripty načítají přímo core runtime loader.
-Archivní SQL slouží ověření historie; nevracej kvůli němu odstraněné runtime adaptéry.
-Archivní migrační prefix může ve formátu 4 nést původní ID, pořadí a checksum
-s explicitním `file: null`. Vyžaduje samostatnou spustitelnou fresh baseline;
-stav pod archivovaným prefixem se odmítá před změnou dat či souborů.
-Historický přechod formátů a jeho aktualizační řetězec zachovává
-[aktualizační postup](docs/operations/updates.md).
-Neměň journalové záznamy. Aktuální fresh baseline neřetěz s historickými datovými převody. Při odstranění
-adaptéru prověř také nepřímá `require` z instalačních snapshotů.
+A completed supported version may still contain migration history from older releases. A historical version field may contain the full migration name, such as `20260801_profile_links_and_legacy_cleanup`, rather than a SemVer string of at most 32 characters. Test updates with this history and with the original PHP classes already loaded in the updater; a fresh installation of the same version is not a substitute for this scenario. When changing the PHP API for modules, do not simultaneously increase the API version of the framework's internal metadata: after replacing the files, the original updater may reread `Core/services.json` using its already loaded parser. Functional manifests use format 2 (currently coreApi 3); internal framework metadata remains format 1 / API 1. Read records of older packages without executing their PHP.
 
-## Lokální prostředí
+The current development sources accept only a completed 9.0.5 or later without the `module_installations` table. The version number 9.0.5 alone does not prove that the transition was completed: the updater may have held older PHP classes in memory. First handle any remaining table through the explicit lifecycle of the original 9.0.5 sources with a database snapshot; restore an inconsistent state, do not adopt it, and do not delete the table manually. The current runtime rejects the remnant before changing the schema and no longer performs the transition. A fresh installation does not need a retirement record. Older sites must first follow the immutable signed chain through to 9.0.5. Installations from 6.0.10 through 8.0.13 are first migrated by the 8.0.14 reader bridge, which accepts the new module HTTP metadata before it is enforced. Older supported sites are first migrated by the immutable signed 6.0.10 release through its supported predecessors. Preserve the historical steps; verify the 9.3.1 bridge from a completed 9.0.5 and the published 10.0.1 from a completed 9.3.1. Verify a new major version from a completed 10.0.1 with an active published module. The original 10.0.0 asset worker cannot suspend a module after its PHP API changes; the new major version therefore requires 10.0.1 as the signed minimum before any files are changed. Do not restore the legacy parser for this. The 9.3.1 bridge fixes the original asset worker before the module contract changes; the current core does not read legacy manifests. Before a historical update from 6.0.10, refresh the private rescue launcher with `php App/Console.php rescue` and verify its `help`; older launchers in storage may still load the removed `App/autoload.php`. The published updater does not enforce this requirement. External scripts load the core runtime loader directly. Archival SQL is used to verify history; do not restore removed runtime adapters for it. In format 4, an archival migration prefix may carry the original ID, order, and checksum with an explicit `file: null`. It requires a separate executable fresh baseline; a state below the archived prefix is rejected before data or files are changed. The [update procedure](docs/operations/updates.md) preserves the historical format transition and its update chain. Do not change journal records. Do not chain the current fresh baseline with historical data migrations. When removing an adapter, also check indirect `require` calls from installation snapshots.
 
-Živá testovací instalace je **https://tinycat.test/** v samostatném adresáři
-`E:/laragon/www/tinycat`, obsluhovaná existujícím Laragonem. Tento repozitář
-obsahuje zdroje, není DocumentRoot webu. Změna zdrojů se na web nepropíše
-automaticky. Během vývoje průběžně synchronizuj odpovídající runtime změny
-z repozitáře přímo do `E:/laragon/www/tinycat`, aby uživatel viděl aktuální
-průběh na `https://tinycat.test/` a mohl jej korigovat. Synchronizuj po každém
-uceleném funkčním kroku, ne až před závěrečným ověřením; jde o trvale schválený
-vývojový postup bez dalšího potvrzování. Přenášej konzistentní související
-soubory a potřebné assety. Změny DB prováděj přes standardní migrace/lifecycle.
-Nepřenášej místní konfiguraci, storage, uploads, testy ani dev závislosti.
-Změna `App/Core/Support/Version.php` mění také identitu assetů. Při její
-synchronizaci ihned přegeneruj assety standardním `php App/Console.php assets`
-v externí instalaci a ověř HTML i JSON; samotné funkční API neodhalí staré assety.
-Nikdy nezrcadli celý repozitář přes živou instalaci s mazáním cíle.
-Živé CLI operace spouštěj v externí instalaci, aby pracovaly s jejími cestami.
-Ignorovaný `config.php` v repozitáři je pouze CLI/test odkaz na externí
-konfiguraci; vývojový cache jde mimo repo a respektuje izolaci testů.
+## Local environment
 
-Pro ruční, browserové a integrační smoke
-ověření instalace používej tuto doménu a stávající Apache/PHP/MySQL.
-Nespouštěj kvůli tomu vlastní Apache, MySQL, paralelní stack ani náhradní
-`php -S`. Při problému nejprve ověř Laragon, vhost, porty a logy.
+The live test installation is **https://tinycat.test/** in the separate directory `E:/laragon/www/tinycat`, served by the existing Laragon installation. This repository contains the sources; it is not the web server's DocumentRoot. Source changes do not appear on the site automatically. During development, continuously synchronize corresponding runtime changes from the repository directly to `E:/laragon/www/tinycat` so the user can see current progress at `https://tinycat.test/` and provide corrections. Synchronize after each complete functional step, not just before final verification; this is a standing approved development procedure requiring no further confirmation. Transfer consistent sets of related files and required assets. Make database changes through standard migrations/lifecycle. Do not transfer local configuration, storage, uploads, tests, or dev dependencies. A change to `App/Core/Support/Version.php` also changes asset identity. When synchronizing it, immediately regenerate assets using the standard `php App/Console.php assets` command in the external installation and verify both HTML and JSON; a working API alone will not reveal stale assets. Never mirror the entire repository over the live installation with destination deletion. Run live CLI operations in the external installation so they use its paths. The ignored `config.php` in the repository is only a CLI/test reference to the external configuration; the development cache is outside the repo and respects test isolation.
 
-MySQL testy používají existující službu a vlastní dočasné databáze. Konkrétní
-izolované testy mohou přes své stávající runnery vytvořit dočasný HTTP worker,
-pokud potřebují oddělený router, zdroje nebo scénář přerušení. To není důvod
-zakládat další serverový stack pro ověření běžné instalace.
+For manual, browser, and integration smoke verification of the installation, use this domain and the existing Apache/PHP/MySQL. Do not start your own Apache, MySQL, parallel stack, or substitute `php -S` for this purpose. If there is a problem, first check Laragon, the vhost, ports, and logs.
 
-Testovací doména neznamená prázdnou databázi. Bez zadání reinstalace nemaž
-její data, konfiguraci ani účty a nespouštěj na ní destruktivní fresh-install
-či rollback scénáře. Postup a ověřené zapojení: [lokální Laragon](docs/development/local-environment.md).
+MySQL tests use the existing service and their own temporary databases. Specific isolated tests may use their existing runners to create a temporary HTTP worker if they need a separate router, resources, or interruption scenario. This is not a reason to set up another server stack to verify the normal installation.
 
-## Ověření
+The test domain does not imply an empty database. Unless reinstallation is requested, do not delete its data, configuration, or accounts, and do not run destructive fresh-install or rollback scenarios against it. Procedure and verified setup: [local Laragon](docs/development/local-environment.md).
 
-Nezávislé cílené kontroly lze spouštět souběžně, lokálně nejvýše čtyři
-procesy najednou včetně jejich vnořených workerů. Před spuštěním ověř izolaci
-databází, cache, pracovních adresářů, reportů a portů. Například čisté čtecí
-kontroly stylu a hranic mohou běžet současně; build a kontrola jeho výstupu
-musí běžet postupně. Při nejasné izolaci použij postupné spuštění.
-Nespouštěj souběžně více úplných preflightů ani testy měnící stejné generované
-assety, balíčky nebo živou instalaci. Existující runnery zůstávají kanonickým
-vstupem. Hlavní PHP runner používá výslovně prověřené procesní rezervace
-v `tests/support/parallel-groups.php`; neprověřené skupiny běží výhradně.
-Výchozí `--jobs=3` se dále omezuje podle rodičů a vnořených workerů do čtyř
-procesů, `--jobs=1` zachovává postupný běh. Nezávislé skupiny mohou měnit
-pořadí startu; vnitřní scénáře skupin a rozsah závěrečných kontrol se nemění.
-Při změně fixture, spawnování workeru či sdíleného zápisu znovu prověř její
-procesní rezervaci; bez doložené izolace skupinu ze souběžného seznamu vyřaď.
+## Verification
 
-Vol odpovídající kontroly podle změny. Hlavní úplná kontrola je `composer preflight`
-po instalaci dev závislostí; nevytvářej alternativní univerzální runner.
+Independent targeted checks may run concurrently, with at most four local processes at a time, including their nested workers. Before starting, verify isolation of databases, cache, working directories, reports, and ports. For example, read-only style and boundary checks can run concurrently; a build and verification of its output must run sequentially. If isolation is unclear, run checks sequentially. Do not run multiple full preflights concurrently or run tests concurrently if they modify the same generated assets, packages, or live installation. Existing runners remain the canonical entry points. The main PHP runner uses explicitly verified process reservations in `tests/support/parallel-groups.php`; unverified groups run exclusively. The default `--jobs=3` is further limited according to parent processes and nested workers to a total of four processes; `--jobs=1` preserves sequential execution. Independent groups may start in a different order; scenarios within groups and the scope of final checks remain unchanged. When changing a fixture, worker spawning, or a shared write, recheck the group's process reservation; remove the group from the concurrent list unless its isolation is demonstrated.
 
-Během ucelené etapy používej cílené kontroly; úplný měřený preflight patří
-na její konec, pokud jej vyžaduje rozsah změny podle pravidel níže.
-Výchozí dokončení běžné vývojové změny je úspěšné cílené ověření. Nespouštěj
-`composer preflight`, `composer test` ani celou frontendovou sadu automaticky
-po editaci, před odpovědí, kvůli čistému svědomí nebo jen proto, že změna leží
-v `App/Core/`. Ani několik dotčených souborů či testovacích skupin samo o sobě
-neznamená změnu společného runtime.
-Současné runnery zaznamenávají časy, výsledky, přeskoky a rozsah
-do `.work/tests/runs/`. Počet assertions není měřítkem pokrytí ani důvodem
-pro přidání další úplné integrační kopie stejného scénáře.
+Choose checks appropriate to the change. The main full check is `composer preflight` after installing dev dependencies; do not create an alternative universal runner.
 
-### Rozsah ověření podle dopadu
+Use targeted checks during a complete stage; a full timed preflight belongs at its end if the scope of the change requires it under the rules below. The default completion criterion for a normal development change is successful targeted verification. Do not run `composer preflight`, `composer test`, or the entire frontend suite automatically after an edit, before responding, for peace of mind, or merely because the change is in `App/Core/`. Even several affected files or test groups do not, by themselves, constitute a shared runtime change. Current runners record timings, results, skips, and scope in `.work/tests/runs/`. The number of assertions is not a measure of coverage or a reason to add another full integration copy of the same scenario.
 
-Rozhoduje dopad na chování a počet konzumentů, nikoli počet změněných řádků
-nebo přípona souboru. Sdílený konzument rozšiřuje kontrolu příslušného chování;
-například společné CSS vyžaduje reprezentativní UI ověření, nikoli automaticky
-databázové, instalační a rollback scénáře. Nejistotu o dopadu nejprve řeš
-prohlédnutím volajících a kontraktů, ne spuštěním nejširší sady.
+### Verification scope by impact
 
-| Rozsah změny | Potřebné ověření | Úplný preflight |
+Behavioral impact and the number of consumers determine the scope, not the number of changed lines or the file extension. A shared consumer broadens verification of the relevant behavior; for example, shared CSS requires representative UI verification, not automatic database, installation, and rollback scenarios. First resolve uncertainty about impact by inspecting callers and contracts, not by running the broadest suite.
+
+| Scope of change | Required verification | Full preflight |
 | --- | --- | --- |
-| Pouze dokumentace | Diff, odkazy a věcná správnost. | Ne. |
-| Lokální vizuální úprava: barva, mezera, typografie nebo rozměr bez změny interakce | Diff, vizuální kontrola dotčené stránky na mobilu a desktopu; při změně CSS/assetů také UI kontrakty a asset report. | Ne; lze dokončit po cíleném ověření. |
-| Sdílené CSS, responzivní layout nebo prezentační šablona | UI kontrakty, asset report, reprezentativní stránky dotčených konzumentů a příslušné frontendové scénáře; u PHP šablon také lint a render-only kontrola. Plošný refaktor prezentace rozšiřuje prezentační a frontendové ověření. | Ne pouze kvůli sdílené prezentaci. |
-| Interakce UI: dialog, popover, filtr, navigace, fokus nebo lifecycle formuláře | Předchozí relevantní kontroly a cílené funkční/nativní regrese podle závazných kontraktů. Změna společného UI mechanismu rozšiřuje související frontendové scénáře. | Ne pouze kvůli sdílenému UI mechanismu. |
-| Izolovaná změna aplikační logiky nebo oprava chyby | Levné kontroly a cílené doménové či HTTP testy včetně regrese opravené chyby. | Ne automaticky, pokud je dopad prokazatelně omezený. |
-| Úprava testů, fixture, seznamu skupin nebo odstranění duplicitních/historických scénářů bez změny produkčního chování | Syntaxe a dotčené skupiny i skuteční konzumenti změněných fixture. Změna seznamu navíc vyžaduje kontrolu ID, cest a zachovaného pokrytí. | Ne; ani když jsou testy ve více doménách. |
-| Změna core, bezpečnostního mechanismu, schématu, instalace/updateru nebo mechanismu assetů s určitelnými konzumenty | Příslušné kontrakty a cílené integrační regrese všech ovlivněných konzumentů; podle dopadu také update, přerušení a rollback. | Ne automaticky; kritičnost oblasti není důvod spouštět nesouvisející sady. |
-| Plošná změna sestavy nebo souběh provázaných změn, jejichž integrační dopad nelze po prohlédnutí kontraktů a volajících pokrýt vymezenou sadou | Průběžně cílené kontroly; jednou na konci ucelené etapy úplné ověření. Uveď konkrétní vazby, kvůli kterým cílený rozsah nestačí. | Ano, výjimečně pro tento doložený rozsah. |
-| Release | Zdrojové kontroly finálního commitu podle skutečného dopadu od poslední ověřené verze a samostatné ověření konkrétních vydávaných artefaktů podle release postupu. | Samotné vydání jej nevyžaduje. Platí stejný výběr podle dopadu jako během vývoje; plný průchod pouze při předchozím plošném rozsahu. |
+| Documentation only | Diff, links, and factual accuracy. | No. |
+| Local visual change: color, spacing, typography, or dimensions without an interaction change | Diff and visual inspection of the affected page on mobile and desktop; for CSS/asset changes, also check UI contracts and the asset report. | No; it can be completed after targeted verification. |
+| Shared CSS, responsive layout, or presentation template | UI contracts, asset report, representative pages of affected consumers, and relevant frontend scenarios; for PHP templates, also lint and render-only checks. A broad presentation refactor expands presentation and frontend verification. | No, not solely because of shared presentation. |
+| UI interaction: dialog, popover, filter, navigation, focus, or form lifecycle | Previous relevant checks and targeted functional/native regression tests according to binding contracts. A change to a shared UI mechanism expands the related frontend scenarios. | No, not solely because of a shared UI mechanism. |
+| Isolated application logic change or bug fix | Low-cost checks and targeted domain or HTTP tests, including a regression test for the fixed bug. | Not automatically, if the impact is demonstrably limited. |
+| Changes to tests, fixtures, the group list, or removal of duplicate or historical scenarios without changing production behavior | Check syntax, affected groups, and actual consumers of the changed fixtures. A list change also requires checking IDs, paths, and retained coverage. | No, even when tests span multiple domains. |
+| Change to core, a security mechanism, schema, installation/updater, or asset mechanism with identifiable consumers | Relevant contracts and targeted integration regression tests for all affected consumers; depending on the impact, also test update, interruption, and rollback. | Not automatically; the criticality of an area is not a reason to run unrelated suites. |
+| A broad change to the build or a combination of interrelated changes whose integration impact cannot be covered by a defined set of checks after reviewing contracts and callers | Run targeted checks throughout; perform full verification once at the end of a completed stage. State the specific dependencies that make targeted coverage insufficient. | Yes, exceptionally, for this documented scope. |
+| Release | Source checks for the final commit based on the actual impact since the last verified version, and separate verification of the specific artifacts being released according to the release procedure. | The release itself does not require it. Select checks based on impact as during development; run a full pass only if the preceding scope was broad. |
 
-Před testováním stručně uveď zvolený rozsah a důvod. Rozšiř ho, pokud se ukáže
-další konzument, změna chování nebo nejasná hranice dopadu; samotná délka
-testovací sady není důvod povinnou kontrolu vynechat. Pro lokální opravu
-nepřidávej nový univerzální testovací profil ani test kopírující hodnoty CSS.
-Před úplným preflightem pojmenuj konkrétní změněný kontrakt a důvod, proč
-cílené kontroly nestačí, nebo uveď výslovný požadavek uživatele.
-Bez takového důvodu dokonči práci po cíleném ověření. Ani oprava autentizace,
-migrace, updateru nebo samotný release nevyžaduje nesouvisející sady;
-vyžaduje důkladné regrese dotčeného chování podle tabulky výše.
+Before testing, briefly state the selected scope and the reason. Expand it if another consumer, a behavior change, or an unclear impact boundary is discovered; the length of a test suite alone is not a reason to skip a mandatory check. For a local fix, do not add a new universal test profile or a test that copies CSS values. Before a full preflight, name the specific changed contract and explain why targeted checks are insufficient, or cite an explicit user request. Without such a reason, finish the work after targeted verification. A fix to authentication, migration, or the updater, or a release itself, does not require unrelated suites; it requires thorough regression tests for the affected behavior according to the table above.
 
-Vizuální kontrolu prováděj na `https://tinycat.test/` po synchronizaci pouze
-dotčených runtime souborů podle pravidel lokálního prostředí. U sdílené
-komponenty zkontroluj skutečně dotčené veřejné/administrační či modulové
-povrchy a relevantní stavy (například dlouhý text, prázdný seznam, otevřený
-dialog). Změna geometrie, overflow nebo `z-index` vyžaduje kontrolu interakce,
-pokud ovlivňuje ovladatelnost, překrytí nebo fokus. Pokud vizuální či nativní
-ověření nebylo dostupné, výslovně to uveď; průchod statické kontroly je nenahrazuje.
+Perform visual checks at `https://tinycat.test/` after synchronizing only the affected runtime files according to the local environment rules. For a shared component, check the public, administration, or module surfaces actually affected and relevant states (for example, long text, an empty list, or an open dialog). A change to geometry, overflow, or `z-index` requires an interaction check if it affects usability, overlap, or focus. If visual or native verification was unavailable, state that explicitly; passing a static check does not replace it.
 
-### Postup testování během práce
+### Testing procedure during development
 
-- Před spuštěním vyber kontroly podle změněného chování a jeho volajících,
-  ne pouze podle adresáře. Zkontroluj poslední reporty a rozlišuj výsledky
-  pro současné zdroje od starších běhů. Úspěšný test neopakuj bez relevantní
-  změny zdrojů, fixture, prostředí nebo nového podezření na regresi.
-- Po úspěchu zvolených kontrol je ověření běžné změny dokončené. Další
-  kontrolu přidej pouze kvůli konkrétnímu novému zjištění nebo závaznému
-  kontraktu; samotná existence dalšího testu či blížící se konec odpovědi
-  není důvod rozšiřovat běh.
-- Nejprve spusť levné dotčené kontroly: syntaxi, styl, statickou analýzu,
-  hranice, čistotu šablon a překlady podle povahy změny. Například nový účetní
-  přehled ověř i přes `tests/quality/render-only-partials.php` ještě před
-  browserovou sadou. Potom spusť cílené doménové, HTTP a nativní UI scénáře.
-- Používej existující výběr `php tests/run.php --only=ID1,ID2` a
-  `php tests/frontend/run.php --only=scenario.cjs`; ID zjistíš přes `--list`.
-  Při úpravě jednoho scénáře nespouštěj automaticky celou frontendovou sadu.
-  Povinné regrese z kontraktů tím nejsou zúžené.
-- Ucelenou etapu určuje dokončené chování nebo refaktor, nikoli každá odpověď
-  v chatu či přesun třídy. Pokud jej vyžaduje rozsah změny, úplný preflight
-  spusť až po dokončení implementace,
-  fixture, dokumentace a cílených kontrol. Nespouštěj před ním `composer test`
-  ani celou frontendovou sadu jen pro jistotu; preflight je obsahuje.
-- Během závěrečného preflightu neměň jeho zdroje, fixture ani generované vstupy
-  a nespouštěj nad nimi jiné zapisující operace, ani v jiném vlákně.
-  Potřebnou opravu nejprve odděl od běhu: nech ho dokončit bez editací,
-  nebo řízeně ukonči pouze příslušný runner a jeho workers. Potom opravuj.
-- Po selhání přečti konkrétní log, oprav příčinu a nejprve zopakuj selhanou
-  skupinu a související levné kontroly. Znovu nespouštěj celý preflight jako
-  prostředek ladění. Je-li úplný preflight vyžadovaný, po dokončení oprav
-  proveď závěrečný úplný běh nad
-  stabilními zdroji; cílem je jeden platný finální průchod, ne zákaz opakování
-  po skutečné opravě. `source_changes_during_run` musí být prázdné, jinak běh
-  nevydávej za úplné ověření finálního stavu.
-- Změní-li dokumentace také spustitelné vstupy nebo kontrakt chování,
-  ověř příslušnou implementaci.
-- Při releasu rozlišuj zdrojový preflight od ověření konkrétního podepsaného
-  artefaktu. ZIP, podpis, podporovaný update a rollback nenahrazuje zelené CI.
-  Již úspěšné CI stejného commitu lze využít pro stejný rozsah a prostředí;
-  další běh kvůli tagu sám o sobě nepřidává pokrytí, pokud se nemění vstupy.
-  Vyžadované release kontroly a pravidla publikace zachovej.
-- Při změně modulových kontraktů ověř skutečný publikovaný pár core/modul,
-  nejen fixture se současným PHP a testovacími čísly verzí. Stávající rollback
-  obnovuje pouze poslední operaci, nikoli zásobník starších záloh. Dílčí obnovy
-  testuj samostatně bez přepisování journalu; pro návrat celé vícekrokové
-  aktualizace musí existovat ověřená úplná záloha aplikace a databáze.
-- Aktivní modul při rehearsal nevypínej jen proto, aby prošel update. Ověř
-  skutečně nabízenou cestu s původními třídami updateru včetně asset workeru.
-  Oprava v novém souboru nenahradí již načtenou starou PHP třídu; nutný bridge
-  vynuť minimální verzí podepsaného následného balíčku před první změnou souborů.
-- U živého webu ověř zachování původních řádků k hranici zálohy a rozlišuj
-  nově přibývající provozní historii plánovače. Aktivační stav kontroluj
-  strukturovaně: verze v `storage/deployment.json` se aktualizací záměrně mění;
-  konfigurace a uživatelské soubory vyžadují samostatné ověření neměnnosti.
-- Malý hotfix se nestává plošnou změnou pouhým zvýšením verze. Projdi celý
-  diff od poslední ověřené verze, zaznamenej dopad a vyber regrese příslušných
-  konzumentů. `composer preflight -- --tests=ID1,ID2` spojuje všechny levné
-  zdrojové kontroly s vybranými PHP skupinami; výsledek je cílené ověření,
-  nikoli plný preflight. Stejný výběr umožňuje ruční quality CI. Ověření
-  skutečných podepsaných artefaktů, podporovaného update a rollbacku zůstává
-  povinné; nezaměňuj je za testování syntetických balíčků ve zdrojové sadě.
-- Ve výsledku uveď rozsah, výsledek a cestu reportu, případné přeskoky
-  a neprovedené kontroly. Časy rodiče a potomků nesčítej. Odhad úspory
-  odděl od měření a počet assertions nepoužívej jako důkaz účinnosti testů.
+- Before running checks, select them based on the changed behavior and its callers, not just the directory. Review the latest reports and distinguish results for the current sources from older runs. Do not repeat a successful test without a relevant change to sources, fixtures, or the environment, or a new suspicion of a regression.
+- Once the selected checks pass, verification of a routine change is complete. Add another check only because of a specific new finding or a binding contract; the mere existence of another test or the approaching end of a response is not a reason to expand the run.
+- First run low-cost affected checks: syntax, style, static analysis, boundaries, template cleanliness, and translations, as appropriate to the change. For example, also verify a new accounting report with `tests/quality/render-only-partials.php` before the browser suite. Then run targeted domain, HTTP, and native UI scenarios.
+- Use the existing selection options `php tests/run.php --only=ID1,ID2` and `php tests/frontend/run.php --only=scenario.cjs`; find IDs using `--list`. When modifying one scenario, do not automatically run the entire frontend suite. This does not narrow the mandatory regression tests required by contracts.
+- A completed stage is defined by completed behavior or a refactor, not by each chat response or class move. If the scope of the change requires it, run the full preflight only after implementation, fixtures, documentation, and targeted checks are complete. Do not run `composer test` or the entire frontend suite beforehand just in case; the preflight includes them.
+- During the final preflight, do not change its sources, fixtures, or generated inputs, and do not run other write operations on them, even in another thread. First separate any necessary fix from the run: let it finish without edits, or deliberately stop only the relevant runner and its workers. Then make the fix.
+- After a failure, read the specific log, fix the cause, and first rerun the failed group and related low-cost checks. Do not rerun the entire preflight as a debugging method. If a full preflight is required, perform a final full run on stable sources after completing the fixes; the goal is one valid final pass, not a ban on rerunning after an actual fix. `source_changes_during_run` must be empty; otherwise, do not present the run as full verification of the final state.
+- If documentation also changes executable inputs or a behavior contract, verify the relevant implementation.
+- For a release, distinguish source preflight from verification of the specific signed artifact. Green CI does not replace verification of the ZIP, signature, supported update, and rollback. A previously successful CI run for the same commit can be used for the same scope and environment; another run solely because of a tag does not add coverage if the inputs have not changed. Preserve the required release checks and publication rules.
+- When changing module contracts, verify the actual published core/module pair, not just fixtures using the current PHP version and test version numbers. The existing rollback restores only the last operation, not a stack of older backups. Test partial restores separately without overwriting the journal; restoring an entire multi-step update requires a verified full backup of the application and database.
+- During a rehearsal, do not disable an active module just to make the update pass. Verify the actual offered path with the original updater classes, including the asset worker. A fix in a new file does not replace an old PHP class that has already been loaded; enforce any required bridge using the minimum version of the subsequent signed package before the first file change.
+- For a live site, verify that the original rows are preserved up to the backup boundary and distinguish newly added scheduler operational history. Check activation state in a structured way: the version in `storage/deployment.json` intentionally changes during an update; configuration and user files require separate verification that they remain unchanged.
+- A small hotfix does not become a broad change merely by increasing the version. Review the entire diff since the last verified version, record the impact, and select regression tests for the relevant consumers. `composer preflight -- --tests=ID1,ID2` combines all low-cost source checks with selected PHP groups; the result is targeted verification, not a full preflight. Manual quality CI supports the same selection. Verification of actual signed artifacts, the supported update, and rollback remains mandatory; do not confuse it with testing synthetic packages in the source suite.
+- In the result, state the scope, outcome, and report path, along with any skips and checks not performed. Do not add parent and child timings together. Separate estimated savings from measurements, and do not use the assertion count as evidence of test effectiveness.
 
-| Změna | Relevantní kontroly |
+| Change | Relevant checks |
 | --- | --- |
-| PHP a doménová logika | `php tools/quality/php-lint.php`, `composer style`, `composer analyse` a příslušné testy v `tests/`. |
-| API a oprávnění | `php tests/http/api-contract.php` a doménové scénáře. |
-| Hranice a šablony | `php tests/quality/module-boundaries.php`, `php tests/quality/dependencies.php`, `php tests/quality/render-only-partials.php`. |
-| UI a assety | `php tests/quality/ui-contracts.php`, příslušné frontendové testy a `php tools/assets/asset-report.php --check`. |
-| Překlady | `php tools/quality/check-translations.php` a testy katalogů v `tests/presentation/`. |
-| Release a updater | Testy balíčků v `tests/release/` a `php tests/release/updater/run.php`. |
+| PHP and domain logic | `php tools/quality/php-lint.php`, `composer style`, `composer analyse`, and relevant tests in `tests/`. |
+| API and permissions | `php tests/http/api-contract.php` and domain scenarios. |
+| Boundaries and templates | `php tests/quality/module-boundaries.php`, `php tests/quality/dependencies.php`, `php tests/quality/render-only-partials.php`. |
+| UI and assets | `php tests/quality/ui-contracts.php`, relevant frontend tests, and `php tools/assets/asset-report.php --check`. |
+| Translations | `php tools/quality/check-translations.php` and catalog tests in `tests/presentation/`. |
+| Release and updater | Package tests in `tests/release/` and `php tests/release/updater/run.php`. |
 
-Zachovej build kontroly `tools/quality/modal-contracts.php` a `tools/quality/ui-contracts.php`.
-Při změnách dialogů, popoverů a filtrů spusť také nativní regresní testy uvedené
-v jejich závazných kontraktech; neobcházej je lokální implementací.
-Browser testy používají `TINYCAT_TEST_PLAYWRIGHT_MODULE`; instalaci ukazuje
-`.github/workflows/quality.yml`. U ověření uveď, co prošlo a co nebylo spuštěno
-nebo vyžadovalo nedostupné prostředí.
+Preserve the build checks `tools/quality/modal-contracts.php` and `tools/quality/ui-contracts.php`. When changing dialogs, popovers, and filters, also run the native regression tests specified in their binding contracts; do not bypass them with a local implementation. Browser tests use `TINYCAT_TEST_PLAYWRIGHT_MODULE`; `.github/workflows/quality.yml` shows the installation. For verification, state what passed and what was not run or required an unavailable environment.
 
-## Dokumentace a nástroje
+## Documentation and tools
 
-Dokumenty zařazuj podle účelu a aktualizuj [rozcestník](docs/README.md).
-Návrhy v `docs/plans/` nejsou popisem implementovaného stavu;
-historické audity zachycují stav k uvedenému datu.
+Organize documents by purpose and update the [index](docs/README.md). Proposals in `docs/plans/` do not describe the implemented state; historical audits capture the state as of the stated date.
 
-Při přesunech aktualizuj společně odkazy a volající, včetně Composeru, CI,
-relativních importů a kopírování nástrojů do testovacích fixture. UI inventář
-obnovuj přes `python tools/assets/ui-inventory.py`.
-Nové nástroje zařaď podle účelu a zdokumentuj jejich vstup. Samotné
-stáří ani chybějící interní volající neprokazují nepotřebnost CLI příkazu.
+When moving files, update links and callers together, including Composer, CI, relative imports, and copying tools into test fixtures. Refresh the UI inventory using `python tools/assets/ui-inventory.py`. Organize new tools by purpose and document their input. Age alone or a lack of internal callers does not prove that a CLI command is unnecessary.
 
-Vývojové výstupy ukládej do `.work/` přes `tools/support/workspace.php`,
-nikoli do runtime `storage/`. Zachovej zdejší klíče, zálohy a stav rozpracovaných
-importů podle [pravidel storage](docs/development/storage.md).
+Store development outputs in `.work/` using `tools/support/workspace.php`, not in runtime `storage/`. Preserve the keys, backups, and state of imports in progress there according to the [storage rules](docs/development/storage.md).
 
 ## Learnings
 
-Při odstraňování konvenčně objevovaných zdrojů modulu (například
-`assets/component-extensions.json`) ověř i výměnu skutečného starého balíčku.
-Modulový lifecycle musí vyřazené soubory nejprve zálohovat a odstranit před
-callbackem, který může sestavovat assety; pozdější mazání ponechá neplatnou
-kombinaci nového katalogu se starými rozšířeními. Ověř také přesnou obnovu
-vyřazeného souboru při rollbacku.
-Fixture dalších modulových upgradů odvozuj od verze převzaté při oddělení core;
-pevné číslo může po zvýšení podporovaného minima nechtěně testovat downgrade.
+When removing conventionally discovered module resources (for example, `assets/component-extensions.json`), also verify replacement of the actual old package. The module lifecycle must first back up and remove retired files before the callback that may build assets; later deletion leaves an invalid combination of the new catalog and old extensions. Also verify exact restoration of the retired file during rollback. Derive fixtures for further module upgrades from the version adopted when core was split out; a fixed number could unintentionally test a downgrade after the supported minimum is raised.

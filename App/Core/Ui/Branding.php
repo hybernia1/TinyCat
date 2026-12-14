@@ -3,10 +3,18 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Ui;
 
-use Throwable;
-use RuntimeException;
 use GdImage;
-use \TinyCat\Support\Cache;
+use RuntimeException;
+use Throwable;
+use TinyCat\Core\Files\References;
+use TinyCat\Core\Runtime\HttpKernel;
+use TinyCat\Core\Runtime\Startup;
+use TinyCat\Core\Settings\Store;
+use TinyCat\Http\Document;
+use TinyCat\Http\Request;
+use TinyCat\Support\FileSweep;
+use TinyCat\Support\Languages;
+use TinyCat\Support\Paths;
 
 if (!defined('TINYCAT')) {
     http_response_code(403);
@@ -116,7 +124,6 @@ final class Branding
                 if (!$saved) {
                     throw new RuntimeException('Could not write site icon variant.');
                 }
-
             }
         } catch (Throwable $exception) {
             foreach ($written as $path) {
@@ -135,20 +142,30 @@ final class Branding
     public static function deleteUnused(array $paths, ?array $onlyFiles = null): int
     {
         $paths = array_values(array_unique(array_filter($paths, static fn (string $path): bool => preg_match('~^[0-9]{4}/[0-9]{2}/[a-z0-9_-]+\.webp$~iD', $path) === 1)));
-        $retained = \TinyCat\Core\Files\References::retained('branding', $paths);
+        $retained = References::retained('branding', $paths);
         $allowed = $onlyFiles === null ? null : array_fill_keys(array_map(static fn (string $file): string => str_replace(DIRECTORY_SEPARATOR, '/', $file), $onlyFiles), true);
         $changed = 0;
         foreach (array_diff($paths, $retained) as $path) {
-            $absolute = \TinyCat\Support\Paths::basePath('uploads/site/' . $path);
-            $base = realpath(\TinyCat\Support\Paths::basePath('uploads/site'));
+            $absolute = Paths::basePath('uploads/site/' . $path);
+            $base = realpath(Paths::basePath('uploads/site'));
             $directory = realpath(dirname($absolute));
-            if ($base === false || $directory === false || !str_starts_with($directory, $base . DIRECTORY_SEPARATOR)) { throw new RuntimeException('Branding path escapes upload storage.'); }
+            if ($base === false || $directory === false || !str_starts_with($directory, $base . DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException('Branding path escapes upload storage.');
+            }
             // Refuse symlinked year/month parents as well as symlinked files.
-            if (is_link(dirname(dirname($absolute))) || is_link(dirname($absolute))) { throw new RuntimeException('Branding directory is a symlink.'); }
+            if (is_link(dirname(dirname($absolute))) || is_link(dirname($absolute))) {
+                throw new RuntimeException('Branding directory is a symlink.');
+            }
             foreach ([$absolute, ...array_map(static fn (array $variant): string => self::variantPath($absolute, $variant['suffix']), self::VARIANTS)] as $file) {
-                if ($allowed !== null && !isset($allowed[str_replace(DIRECTORY_SEPARATOR, '/', $file)])) { continue; }
-                if (is_link($file)) { throw new RuntimeException('Branding file is a symlink.'); }
-                if (\TinyCat\Support\FileSweep::remove($file)) { $changed++; }
+                if ($allowed !== null && !isset($allowed[str_replace(DIRECTORY_SEPARATOR, '/', $file)])) {
+                    continue;
+                }
+                if (is_link($file)) {
+                    throw new RuntimeException('Branding file is a symlink.');
+                }
+                if (FileSweep::remove($file)) {
+                    $changed++;
+                }
             }
         }
         return $changed;
@@ -157,24 +174,34 @@ final class Branding
     /** @return array{changed: int, has_more: bool} */
     public static function cleanupOrphans(int $limit): array
     {
-        $base = \TinyCat\Support\Paths::basePath('uploads/site');
-        return \TinyCat\Support\FileSweep::run($base, $limit, static function (array $files) use ($base): array {
+        $base = Paths::basePath('uploads/site');
+        return FileSweep::run($base, $limit, static function (array $files) use ($base): array {
             $paths = [];
             foreach ($files as $file) {
-                if ($file->getMTime() > time() - 3600) { continue; }
+                if ($file->getMTime() > time() - 3600) {
+                    continue;
+                }
                 $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($base) + 1));
                 if (str_ends_with($relative, '.png')) {
                     $suffix = '';
                     foreach (self::VARIANTS as $variant) {
-                        if (strlen($variant['suffix']) > strlen($suffix) && str_ends_with($relative, $variant['suffix'])) { $suffix = $variant['suffix']; }
+                        if (strlen($variant['suffix']) > strlen($suffix) && str_ends_with($relative, $variant['suffix'])) {
+                            $suffix = $variant['suffix'];
+                        }
                     }
-                    if ($suffix !== '') { $relative = substr($relative, 0, -strlen($suffix)) . '.webp'; }
+                    if ($suffix !== '') {
+                        $relative = substr($relative, 0, -strlen($suffix)) . '.webp';
+                    }
                 }
-                if (preg_match('~^[0-9]{4}/[0-9]{2}/[a-z0-9_-]+\.webp$~iD', $relative) !== 1) { continue; }
+                if (preg_match('~^[0-9]{4}/[0-9]{2}/[a-z0-9_-]+\.webp$~iD', $relative) !== 1) {
+                    continue;
+                }
                 // Protect an active preparation even when the encountered variant is older.
                 $set = $base . '/' . $relative;
                 $members = [$set, ...array_map(static fn (array $variant): string => self::variantPath($set, $variant['suffix']), self::VARIANTS)];
-                if (array_any($members, static fn (string $path): bool => is_file($path) && filemtime($path) > time() - 3600)) { continue; }
+                if (array_any($members, static fn (string $path): bool => is_file($path) && filemtime($path) > time() - 3600)) {
+                    continue;
+                }
                 $paths[$relative] = $relative;
             }
             return ['changed' => self::deleteUnused(array_values($paths), array_map(static fn (\SplFileInfo $file): string => $file->getPathname(), $files)), 'has_more' => false];
@@ -194,7 +221,9 @@ final class Branding
         $etag = '"tinycat-icon-' . $kind . '-' . $version . '"';
         self::cacheHeaders($version, $etag);
         header('Content-Type: image/png');
-        if (\TinyCat\Http\Request::current()->method() === 'HEAD') { exit; }
+        if (Request::current()->method() === 'HEAD') {
+            exit;
+        }
 
         $variantPath = self::variantPath($source['path'], (string) $variant['suffix']);
 
@@ -229,8 +258,8 @@ final class Branding
     {
         $version = self::version();
 
-        $name = trim((string) \TinyCat\Core\Settings\Store::config('site.name', 'TinyCat')) ?: 'TinyCat';
-        $description = trim((string) \TinyCat\Core\Settings\Store::config('site.meta_description', ''));
+        $name = trim((string) Store::config('site.name', 'TinyCat')) ?: 'TinyCat';
+        $description = trim((string) Store::config('site.meta_description', ''));
         $icons = [];
 
         foreach ([
@@ -255,7 +284,7 @@ final class Branding
             'name' => $name,
             'short_name' => self::shortName($name),
             'description' => $description,
-            'lang' => \TinyCat\Support\Languages::language_code((string) \TinyCat\Core\Runtime\Startup::option('i18n.locale', 'en')),
+            'lang' => Languages::language_code((string) Startup::option('i18n.locale', 'en')),
             'start_url' => '/',
             'scope' => '/',
             'display' => 'standalone',
@@ -269,7 +298,7 @@ final class Branding
             JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR
         );
         $immutable = hash_equals($version, trim((string) ($_GET['v'] ?? '')));
-        \TinyCat\Http\Document::respond($body, 'application/manifest+json', $immutable ? 31536000 : 86400, $immutable);
+        Document::respond($body, 'application/manifest+json', $immutable ? 31536000 : 86400, $immutable);
         exit;
     }
 
@@ -286,7 +315,7 @@ final class Branding
      */
     private static function source(): ?array
     {
-        $relativePath = trim(str_replace('\\', '/', (string) \TinyCat\Core\Settings\Store::config('site.favicon_path', '')), '/');
+        $relativePath = trim(str_replace('\\', '/', (string) Store::config('site.favicon_path', '')), '/');
 
         if (
             $relativePath === ''
@@ -296,13 +325,13 @@ final class Branding
             return null;
         }
 
-        $path = \TinyCat\Support\Paths::basePath('uploads/site/' . str_replace('/', DIRECTORY_SEPARATOR, $relativePath));
+        $path = Paths::basePath('uploads/site/' . str_replace('/', DIRECTORY_SEPARATOR, $relativePath));
 
         if (!is_file($path)) {
             return null;
         }
 
-        $url = trim((string) \TinyCat\Core\Settings\Store::config('site.favicon_url', ''));
+        $url = trim((string) Store::config('site.favicon_url', ''));
 
         if ($url === '' || !str_starts_with($url, '/uploads/site/')) {
             $url = '/uploads/site/' . $relativePath;
@@ -332,9 +361,9 @@ final class Branding
         $source = self::source();
         $fingerprint = implode('|', [
             self::CACHE_VERSION,
-            (string) \TinyCat\Core\Settings\Store::config('site.name', 'TinyCat'),
-            (string) \TinyCat\Core\Settings\Store::config('site.meta_description', ''),
-            (string) \TinyCat\Core\Settings\Store::config('i18n.locale', \TinyCat\Core\Settings\Store::config('install.locale', 'en')),
+            (string) Store::config('site.name', 'TinyCat'),
+            (string) Store::config('site.meta_description', ''),
+            (string) Store::config('i18n.locale', Store::config('install.locale', 'en')),
             (string) ($source['url'] ?? ''),
             $source !== null ? (string) filemtime($source['path']) : '',
             $source !== null ? (string) filesize($source['path']) : '',
@@ -369,13 +398,17 @@ final class Branding
         if (is_string($background) && preg_match('/^#([a-f0-9]{6})$/i', $background, $matches)) {
             $rgb = hexdec($matches[1]);
             $color = imagecolorallocate($canvas, ($rgb >> 16) & 255, ($rgb >> 8) & 255, $rgb & 255);
-            if ($color === false) { throw new RuntimeException('Could not allocate icon color.'); }
+            if ($color === false) {
+                throw new RuntimeException('Could not allocate icon color.');
+            }
             imagefilledrectangle($canvas, 0, 0, $size, $size, $color);
         } else {
             imagealphablending($canvas, false);
             imagesavealpha($canvas, true);
             $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
-            if ($transparent === false) { throw new RuntimeException('Could not allocate icon color.'); }
+            if ($transparent === false) {
+                throw new RuntimeException('Could not allocate icon color.');
+            }
             imagefilledrectangle($canvas, 0, 0, $size, $size, $transparent);
             imagealphablending($canvas, true);
         }
@@ -416,15 +449,15 @@ final class Branding
             : 'public, max-age=86400'));
         foreach (explode(',', (string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) as $candidate) {
             if (trim($candidate) === '*' || preg_replace('/^W\//', '', trim($candidate)) === $etag) {
-                http_response_code(304); exit;
+                http_response_code(304);
+                exit;
             }
         }
-
     }
 
     private static function notFound(): never
     {
-        \TinyCat\Core\Runtime\HttpKernel::exception(new \DomainException('Icon not found.', 404));
+        HttpKernel::exception(new \DomainException('Icon not found.', 404));
         exit;
     }
 }

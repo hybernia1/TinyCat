@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Tasks;
+
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Ui\Html;
 
 /** Declarative UI metadata comes exclusively from selected task registrations. */
 final class Presentation
@@ -9,10 +13,10 @@ final class Presentation
     public static function tasks(): array
     {
         $entries = [];
-        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) {
+        foreach (Resources::registries()->entries->tasks as $task) {
             $admin = $task->definition()['admin'];
             $icon = (string) $admin['icon'];
-            \TinyCat\Core\Ui\Html::assertIconName($icon);
+            Html::assertIconName($icon);
             $title = $task->admin['title'] ?? '';
             $schedule = $task->admin['cadence'] ?? $task->admin['schedule'] ?? '';
             $entries[$task->id] = ['icon' => $icon, 'title' => $title === '' ? $task->id : ['t' => $title], 'schedule' => $schedule === '' ? '' : ['t' => $schedule]];
@@ -25,8 +29,10 @@ final class Presentation
     public static function options(): array
     {
         $entries = [];
-        foreach (\TinyCat\Core\Modules\Resources::registries()->entries->tasks as $task) {
-            foreach ($task->optionLabels as $name => $label) { $entries[$task->id . ':' . $name] = ['label' => ['t' => $label]]; }
+        foreach (Resources::registries()->entries->tasks as $task) {
+            foreach ($task->optionLabels as $name => $label) {
+                $entries[$task->id . ':' . $name] = ['label' => ['t' => $label]];
+            }
         }
         return $entries;
     }

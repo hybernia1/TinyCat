@@ -1,5 +1,13 @@
 # Changelog
 
+## 12.2.0 - 2026-12-14
+
+- Preserve refreshed filesystem cache entries during expiry cleanup and preserve existing Memcached values on serialization errors. Reuse health-probe locks, avoid redundant reads and separate availability checks from statistics.
+- Resume scheduler orphan recovery across bounded batches without disturbing live task locks. Normalize CLI options once and keep returned counters consistent with history and durable checkpoints.
+- Validate SMTP encryption before connecting. Check complete writes and replies, distinguish acceptance from rejection, and report transport errors without logging addresses, credentials or message contents.
+- Send a pending-approval welcome message instead of a sign-in invitation to waiting accounts. Honor notification email preferences independently of the message language and omit dead links from moderation mail.
+- Apply a common PHP style across core and Social. Publish English operating guides, contracts and references, with English companion translations for archived reports and plans.
+
 ## 12.1.0 - 2026-12-14
 
 - Restore the exact previous build on core update rollback, including when active modules cause the compiler to create assets not shipped in the core ZIP.

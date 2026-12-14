@@ -59,9 +59,9 @@ final class Roles
 
     public static function profileSchemaType(string $role): string
     {
-    /**
-     * @return array<mixed>
-     */
+        /**
+         * @return array<mixed>
+         */
         $type = (string) (self::$roles[$role]['profile_schema_type'] ?? self::DEFAULTS['profile_schema_type']);
 
         return in_array($type, ['Person', 'Organization'], true) ? $type : 'Person';
@@ -72,10 +72,10 @@ final class Roles
      */
     public static function rolesWith(string $capability): array
     {
-    /**
-     * @param array<mixed> $definition
-     * @return array<mixed>
-     */
+        /**
+         * @param array<mixed> $definition
+         * @return array<mixed>
+         */
         return array_keys(array_filter(
             self::$roles,
             static fn (array $definition): bool => !empty($definition[$capability])

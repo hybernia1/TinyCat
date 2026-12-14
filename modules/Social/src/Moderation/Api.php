@@ -1,32 +1,40 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Moderation;
 
-use \TinyCat\Http\Request;
-use \TinyCat\Http\Result;
+use TinyCat\Core\Identity\Access;
+use TinyCat\Core\Security\RateLimiter;
+use TinyCat\Core\Ui\Admin\Definitions;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Result;
+use TinyCat\Social\Posts\Actions;
+use TinyCat\Social\Posts\Feed;
+use TinyCat\Social\Posts\Repository;
+use TinyCat\Support\Localization;
 
 final class Api
 {
     public static function register(\TinyCat\Http\Api $api): void
     {
-
         $api->get('/social/moderation/report-options', static function (Request $r): array {
             $r->validated(['id' => 'required|integer']);
-            $item = \TinyCat\Social\Posts\Feed::public_status_item((int) $r->input('id'));
-            if ($item === null || !\TinyCat\Social\Posts\Repository::visible($item)) {
-                \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
+            $item = Feed::public_status_item((int) $r->input('id'));
+            if ($item === null || !Repository::visible($item)) {
+                Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
             }
-            return ['reasons' => \TinyCat\Social\Moderation\Reports::REASON_IDS, 'note_max_length' => \TinyCat\Social\Moderation\Reports::REPORT_NOTE_MAX_LENGTH];
+            return ['reasons' => Reports::REASON_IDS, 'note_max_length' => Reports::REPORT_NOTE_MAX_LENGTH];
         }, 'user');
         $api->post('/social/moderation/reports', static function (Request $r): Result {
-            $r->validated(['id' => 'required|integer', 'reason' => 'string', 'note' => 'string|max:' . \TinyCat\Social\Moderation\Reports::REPORT_NOTE_MAX_LENGTH]);
-            \TinyCat\Social\Posts\Actions::status_json_require_session_interval('report');
-            $data = \TinyCat\Social\Posts\Actions::status_json_report((int) $r->input('id'), \TinyCat\Core\Identity\Access::requireAuth());
-            [$key, $intervalMs] = \TinyCat\Social\Moderation\ActionPolicy::cooldown('report');
-            \TinyCat\Core\Security\RateLimiter::session_action_retry_after('status_' . $key, $intervalMs);
+            $r->validated(['id' => 'required|integer', 'reason' => 'string', 'note' => 'string|max:' . Reports::REPORT_NOTE_MAX_LENGTH]);
+            Actions::status_json_require_session_interval('report');
+            $data = Actions::status_json_report((int) $r->input('id'), Access::requireAuth());
+            [$key, $intervalMs] = ActionPolicy::cooldown('report');
+            RateLimiter::session_action_retry_after('status_' . $key, $intervalMs);
             return Result::from($data);
         });
-        $api->get(\TinyCat\Core\Ui\Admin\Definitions::route('social.moderation-reports', 'endpoint'), static fn (): Result => Result::from(Reports::tc_admin_moderation_reports_payload()), 'admin');
+        $api->get(Definitions::route('social.moderation-reports', 'endpoint'), static fn (): Result => Result::from(Reports::tc_admin_moderation_reports_payload()), 'admin');
         $api->get('/social/moderation/reports/{id:[0-9]+}', static fn (Request $r, array $p): Result => Result::from(Reports::detail((int) $p['id'])), 'admin');
         $api->patch('/social/moderation/reports/{id:[0-9]+}', static fn (Request $r, array $p): Result => Result::from(self::adminReportReview((int) $p['id'])), 'admin');
         $api->post('/social/moderation/posts/{id:[0-9]+}/publication', static fn (Request $r, array $p): Result => Result::from(self::adminPostPublish((int) $p['id'])), 'admin', 200);
@@ -37,7 +45,7 @@ final class Api
     {
         Reports::publish($contentId);
         return Reports::tc_admin_moderation_reports_payload() + [
-            'message' => \TinyCat\Support\Localization::t('moderation.messages.content_published'), 'code' => 'content_published',
+            'message' => Localization::t('moderation.messages.content_published'), 'code' => 'content_published',
         ];
     }
 
@@ -46,11 +54,11 @@ final class Api
      */
     private static function adminReportReview(int $reportId): array
     {
-        \TinyCat\Http\Request::current()->validated(['decision' => 'required|string']);
-        \TinyCat\Social\Moderation\Reports::tc_admin_moderation_review_report(
+        Request::current()->validated(['decision' => 'required|string']);
+        Reports::tc_admin_moderation_review_report(
             $reportId,
-            (string) \TinyCat\Http\Request::current()->input('decision', '')
+            (string) Request::current()->input('decision', '')
         );
-        return \TinyCat\Social\Moderation\Reports::tc_admin_moderation_reports_payload() + ['message' => \TinyCat\Support\Localization::t('moderation.messages.report_reviewed'), 'code' => 'report_reviewed'];
+        return Reports::tc_admin_moderation_reports_payload() + ['message' => Localization::t('moderation.messages.report_reviewed'), 'code' => 'report_reviewed'];
     }
 }

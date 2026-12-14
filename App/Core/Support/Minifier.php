@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace TinyCat\Support;
 
-
 if (!defined('TINYCAT')) {
     http_response_code(403);
     exit('Forbidden');
@@ -114,6 +113,47 @@ final class Minifier
         return trim($output);
     }
 
+    public static function minifyHtml(string $html): string
+    {
+        if ($html === '') {
+            return '';
+        }
+
+        // Quoted attributes are opaque. Only whitespace-only text between tags
+        // may be collapsed; protected content never goes through placeholders.
+        $parts = preg_split('~(<!--[\s\S]*?-->|<(?:[^<>"\']++|"[^"]*"|\'[^\']*\')*>)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $html;
+        }
+        $protected = [];
+        $output = '';
+        foreach ($parts as $index => $part) {
+            $tag = $index % 2 !== 0;
+            if ($protected === []) {
+                if ($tag && str_starts_with($part, '<!--') && preg_match('/^<!--\s*\[if\b/i', $part) !== 1 && !str_starts_with($part, '<!--!')) {
+                    continue;
+                }
+                if (!$tag && $part !== '' && strspn($part, " \t\r\n\f") === strlen($part)) {
+                    $part = ' ';
+                }
+            }
+            $output .= $part;
+            if (!$tag || preg_match('~^<(/?)(pre|textarea|script|style|template)\b~i', $part, $match) !== 1) {
+                continue;
+            }
+            $name = strtolower($match[2]);
+            $current = $protected === [] ? null : $protected[array_key_last($protected)];
+            if ($match[1] === '/') {
+                if ($name === $current) {
+                    array_pop($protected);
+                }
+            } elseif (!in_array($current, ['script', 'style', 'textarea'], true)) {
+                $protected[] = $name;
+            }
+        }
+        return trim($output);
+    }
+
     /**
      * @return list<array{type: string, value: string, line_break: bool, line_comment: bool}>
      */
@@ -201,7 +241,9 @@ final class Minifier
                 $property = $previous !== null && in_array($previous['value'], ['.', '?.'], true);
                 // Class bodies need grammatical context, not a slash heuristic. Keep
                 // these sources intact rather than changing a valid regular expression.
-                if ($value === 'class' && !$property) { return [self::javascriptToken('template', $source, false)]; }
+                if ($value === 'class' && !$property) {
+                    return [self::javascriptToken('template', $source, false)];
+                }
                 $token = self::javascriptToken('identifier', $value, $lineBreak);
                 $tokens[] = $token;
                 $previous = $token;
@@ -436,7 +478,10 @@ final class Minifier
                     $index++;
                 }
                 $identifier = substr($source, $identifierStart, $index - $identifierStart);
-                if ($identifier === 'class' && !$property) { $index = $length; return substr($source, $start); }
+                if ($identifier === 'class' && !$property) {
+                    $index = $length;
+                    return substr($source, $start);
+                }
                 $canStartRegex = !$property && in_array($identifier, [
                     'await', 'case', 'delete', 'do', 'else', 'extends', 'in', 'instanceof',
                     'new', 'of', 'return', 'throw', 'typeof', 'void', 'yield',
@@ -668,37 +713,6 @@ final class Minifier
             || preg_match('/^\/\/[!@#]\s*(?:license|preserve|cc_on|sourceMappingURL)\b/i', $comment) === 1;
     }
 
-    public static function minifyHtml(string $html): string
-    {
-        if ($html === '') {
-            return '';
-        }
-
-        // Quoted attributes are opaque. Only whitespace-only text between tags
-        // may be collapsed; protected content never goes through placeholders.
-        $parts = preg_split('~(<!--[\s\S]*?-->|<(?:[^<>"\']++|"[^"]*"|\'[^\']*\')*>)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
-        if ($parts === false) { return $html; }
-        $protected = [];
-        $output = '';
-        foreach ($parts as $index => $part) {
-            $tag = $index % 2 !== 0;
-            if ($protected === []) {
-                if ($tag && str_starts_with($part, '<!--') && preg_match('/^<!--\s*\[if\b/i', $part) !== 1 && !str_starts_with($part, '<!--!')) { continue; }
-                if (!$tag && $part !== '' && strspn($part, " \t\r\n\f") === strlen($part)) { $part = ' '; }
-            }
-            $output .= $part;
-            if (!$tag || preg_match('~^<(/?)(pre|textarea|script|style|template)\b~i', $part, $match) !== 1) { continue; }
-            $name = strtolower($match[2]);
-            $current = $protected === [] ? null : $protected[array_key_last($protected)];
-            if ($match[1] === '/') {
-                if ($name === $current) { array_pop($protected); }
-            } elseif (!in_array($current, ['script', 'style', 'textarea'], true)) {
-                $protected[] = $name;
-            }
-        }
-        return trim($output);
-    }
-
     private static function stripBlockComments(string $source): string
     {
         $output = '';
@@ -747,7 +761,9 @@ final class Minifier
                     // empty comment only where deleting it could join tokens.
                     $before = $output === '' ? '' : $output[strlen($output) - 1];
                     $after = $source[$end + 2] ?? '';
-                    if ($before !== '' && $after !== '' && !str_contains(" \t\r\n\v\f", $before) && !str_contains(" \t\r\n\v\f", $after)) { $output .= '/**/'; }
+                    if ($before !== '' && $after !== '' && !str_contains(" \t\r\n\v\f", $before) && !str_contains(" \t\r\n\v\f", $after)) {
+                        $output .= '/**/';
+                    }
                 }
 
                 $index = $end + 1;
@@ -771,6 +787,4 @@ final class Minifier
         return !str_contains('{}:;,>~(', $previous)
             && !str_contains('{};,>~)', $next);
     }
-
-
 }

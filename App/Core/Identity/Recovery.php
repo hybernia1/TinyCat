@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace TinyCat\Core\Identity;
 
 use RuntimeException;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Transactions;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Localization;
 
 final class Recovery
 {
@@ -11,26 +15,36 @@ final class Recovery
     public static function request(string $email, callable $deliver): void
     {
         $email = Email::normalize($email);
-        if (!Email::valid($email)) { return; }
+        if (!Email::valid($email)) {
+            return;
+        }
         $token = bin2hex(random_bytes(32));
-        $userId = \TinyCat\Database\Transactions::run(static function () use ($email, $token): int {
-            $user = \TinyCat\Database\Connection::one('SELECT id FROM users WHERE email = ? AND status = ? LIMIT 1 FOR UPDATE', [$email, 'active']);
-            if ($user === null) { return 0; }
-            self::replaceToken((int) $user['id'], hash('sha256', $token), \TinyCat\Support\Dates::dateDb('+60 minutes'));
+        $userId = Transactions::run(static function () use ($email, $token): int {
+            $user = Connection::one('SELECT id FROM users WHERE email = ? AND status = ? LIMIT 1 FOR UPDATE', [$email, 'active']);
+            if ($user === null) {
+                return 0;
+            }
+            self::replaceToken((int) $user['id'], hash('sha256', $token), Dates::dateDb('+60 minutes'));
             return (int) $user['id'];
         });
-        if ($userId > 0) { $deliver($userId, $token); }
+        if ($userId > 0) {
+            $deliver($userId, $token);
+        }
     }
 
     /** @return array<string, list<string>> */
     public static function confirm(string $token, string $password, string $confirmation): array
     {
-        $user = \TinyCat\Database\Connection::one('SELECT u.* FROM password_reset_tokens t INNER JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > ? AND u.status = ? LIMIT 1', [hash('sha256', $token), \TinyCat\Support\Dates::dateDb(), 'active']);
+        $user = Connection::one('SELECT u.* FROM password_reset_tokens t INNER JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > ? AND u.status = ? LIMIT 1', [hash('sha256', $token), Dates::dateDb(), 'active']);
         $errors = Passwords::fieldErrors($password, $confirmation);
-        if ($token === '' || $user === null) { $errors['token'] = [\TinyCat\Support\Localization::t('auth.recovery_invalid')]; }
-        if ($errors !== []) { return $errors; }
-        if (!self::consumeToken((int) ($user['id'] ?? 0), hash('sha256', $token), Authentication::authPassword($password), \TinyCat\Support\Dates::dateDb())) {
-            return ['token' => [\TinyCat\Support\Localization::t('auth.recovery_invalid')]];
+        if ($token === '' || $user === null) {
+            $errors['token'] = [Localization::t('auth.recovery_invalid')];
+        }
+        if ($errors !== []) {
+            return $errors;
+        }
+        if (!self::consumeToken((int) ($user['id'] ?? 0), hash('sha256', $token), Authentication::authPassword($password), Dates::dateDb())) {
+            return ['token' => [Localization::t('auth.recovery_invalid')]];
         }
         return [];
     }
@@ -41,11 +55,13 @@ final class Recovery
             return;
         }
 
-        \TinyCat\Database\Transactions::run(static function () use ($userId, $tokenHash, $expiresAt): void {
-            $user = \TinyCat\Database\Connection::one('SELECT id FROM users WHERE id = ? FOR UPDATE', [$userId]);
-            if ($user === null) { return; }
-            \TinyCat\Database\Connection::delete('password_reset_tokens', ['user_id' => $userId]);
-            \TinyCat\Database\Connection::insert('password_reset_tokens', [
+        Transactions::run(static function () use ($userId, $tokenHash, $expiresAt): void {
+            $user = Connection::one('SELECT id FROM users WHERE id = ? FOR UPDATE', [$userId]);
+            if ($user === null) {
+                return;
+            }
+            Connection::delete('password_reset_tokens', ['user_id' => $userId]);
+            Connection::insert('password_reset_tokens', [
                 'user_id' => $userId,
                 'token_hash' => $tokenHash,
                 'expires_at' => $expiresAt,
@@ -63,10 +79,10 @@ final class Recovery
             return false;
         }
 
-        return \TinyCat\Database\Transactions::run(static function () use ($userId, $tokenHash, $passwordHash, $usedAt): bool {
+        return Transactions::run(static function () use ($userId, $tokenHash, $passwordHash, $usedAt): bool {
             // All credential operations lock the account before its reset tokens.
-            $user = \TinyCat\Database\Connection::one('SELECT * FROM users WHERE id = ? FOR UPDATE', [$userId]);
-            $consumed = \TinyCat\Database\Connection::exec(
+            $user = Connection::one('SELECT * FROM users WHERE id = ? FOR UPDATE', [$userId]);
+            $consumed = Connection::exec(
                 'UPDATE password_reset_tokens
                     SET used_at = ?
                     WHERE user_id = ? AND token_hash = ? AND used_at IS NULL AND expires_at > ?',

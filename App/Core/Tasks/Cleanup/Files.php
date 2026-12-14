@@ -1,9 +1,12 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Tasks\Cleanup;
 
-use TinyCat\Support\FileSweep;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Modules\TemporaryDirectory;
 use TinyCat\Support\Cache;
+use TinyCat\Support\FileSweep;
 
 final class Files
 {
@@ -11,7 +14,7 @@ final class Files
      * @return array{changed: int, has_more: bool, inspected: int} */
     public static function temporary(int $limit): array
     {
-        $directories = array_values(array_unique(array_map(static fn (\TinyCat\Core\Modules\TemporaryDirectory $entry): string => ($entry->directory)(), \TinyCat\Core\Modules\Resources::registries()->entries->temporaryDirectories)));
+        $directories = array_values(array_unique(array_map(static fn (TemporaryDirectory $entry): string => ($entry->directory)(), Resources::registries()->entries->temporaryDirectories)));
         $remaining = max(1, $limit);
         $rotationKey = 'temporary-cleanup-directory-' . hash('sha256', implode("\0", $directories));
         $rotate = $remaining < count($directories);
@@ -24,17 +27,26 @@ final class Files
             $round = $pending;
             $pending = [];
             foreach ($round as $index => $directory) {
-                if ($remaining === 0) { $pending = [...$pending, ...array_slice($round, $index)]; break; }
+                if ($remaining === 0) {
+                    $pending = [...$pending, ...array_slice($round, $index)];
+                    break;
+                }
                 // Record the successor before work, including for single-entry budgets.
-                if ($rotate) { Cache::put($rotationKey, ((int) array_search($directory, $directories, true) + 1) % count($directories), 86400, 0); }
+                if ($rotate) {
+                    Cache::put($rotationKey, ((int) array_search($directory, $directories, true) + 1) % count($directories), 86400, 0);
+                }
                 $budget = max(1, intdiv($remaining, count($round) - $index));
                 $result = FileSweep::run($directory, $budget, static function (array $files): array {
                     $changed = 0;
                     foreach ($files as $file) {
-                        if (preg_match('/^\.(?:image-|branding-|tinycat-write-|health-probe-|avatar-(?!backup-))[A-Za-z0-9]+$/D', $file->getFilename()) !== 1) { continue; }
+                        if (preg_match('/^\.(?:image-|branding-|tinycat-write-|health-probe-|avatar-(?!backup-))[A-Za-z0-9]+$/D', $file->getFilename()) !== 1) {
+                            continue;
+                        }
                         clearstatcache(true, $file->getPathname());
                         $modified = @filemtime($file->getPathname());
-                        if ($modified !== false && $modified < time() - 172800 && FileSweep::remove($file->getPathname())) { $changed++; }
+                        if ($modified !== false && $modified < time() - 172800 && FileSweep::remove($file->getPathname())) {
+                            $changed++;
+                        }
                     }
                     return ['changed' => $changed, 'has_more' => false];
                 }, 'temporary');
@@ -43,8 +55,11 @@ final class Files
                 $remaining -= $result['inspected'];
                 if ($result['has_more']) {
                     // A busy cursor gets another invocation, never a spin in this one.
-                    if ($result['inspected'] === 0) { $blocked = true; }
-                    else { $pending[] = $directory; }
+                    if ($result['inspected'] === 0) {
+                        $blocked = true;
+                    } else {
+                        $pending[] = $directory;
+                    }
                 }
             }
         }

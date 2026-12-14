@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Support;
 
 use TinyCat\Core\Modules\DeploymentIdentity;
+use TinyCat\Http\HttpException;
 
 /** Read the single installed build; HTTP never compiles or publishes assets. */
 final class CompiledAssets
@@ -11,7 +12,10 @@ final class CompiledAssets
     private static ?\Closure $option = null;
 
     /** @param \Closure(string): bool $option */
-    public static function configure(\Closure $option): void { self::$option = $option; }
+    public static function configure(\Closure $option): void
+    {
+        self::$option = $option;
+    }
 
     public static function option(string $key): bool
     {
@@ -26,8 +30,10 @@ final class CompiledAssets
         $locale = Localization::locale();
         $minify = self::option('performance.minify_js');
         $compiled = self::client($path, $locale, $minify, self::option('performance.minify_css'));
-        $urls = ($compiled ?? throw new \TinyCat\Http\HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable'))['scripts'];
-        foreach ($extraScripts as $script) { $urls[] = Assets::asset($script); }
+        $urls = ($compiled ?? throw new HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable'))['scripts'];
+        foreach ($extraScripts as $script) {
+            $urls[] = Assets::asset($script);
+        }
         return $urls;
     }
 
@@ -36,21 +42,22 @@ final class CompiledAssets
     {
         $minify = self::option('performance.minify_css');
         $compiled = self::client($path, Localization::locale(), false, $minify);
-        return [($compiled ?? throw new \TinyCat\Http\HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable'))['style']];
-    }
-
-    /** @return array<mixed> */
-    private static function manifest(?string $locale = null, ?string $path = null): array
-    {
-        return DeploymentIdentity::inventory($locale ?? (class_exists(Config::class) ? Localization::locale() : 'en'), $path)['assets'] ?? [];
+        return [($compiled ?? throw new HttpException('Asset build is unavailable. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable'))['style']];
     }
 
     public static function asset(string $path, bool $minify): ?string
     {
         $manifest = self::manifest();
         $url = $manifest['assets'][$path][$minify ? 'min' : 'raw'] ?? null;
-        if (!is_string($url)) { if ($manifest !== []) { DeploymentIdentity::reject(); } return null; }
-        if (!DeploymentIdentity::availableUrl($url)) { DeploymentIdentity::reject(); return null; }
+        if (!is_string($url)) {
+            if ($manifest !== []) {
+                DeploymentIdentity::reject();
+            } return null;
+        }
+        if (!DeploymentIdentity::availableUrl($url)) {
+            DeploymentIdentity::reject();
+            return null;
+        }
         DeploymentIdentity::delivered();
         return $url;
     }
@@ -60,12 +67,22 @@ final class CompiledAssets
     {
         $manifest = self::manifest();
         $name = $manifest['server_components'] ?? null;
-        if ($name === null) { return null; }
-        if (!is_string($name) || preg_match('/^components\.[a-f0-9]{24}\.php$/D', $name) !== 1) { throw new \RuntimeException('Invalid compiled component path.'); }
+        if ($name === null) {
+            return null;
+        }
+        if (!is_string($name) || preg_match('/^components\.[a-f0-9]{24}\.php$/D', $name) !== 1) {
+            throw new \RuntimeException('Invalid compiled component path.');
+        }
         $file = Paths::basePath('App/Core/Support/compiled/' . $name);
-        if (!is_file($file)) { DeploymentIdentity::reject(); return null; }
+        if (!is_file($file)) {
+            DeploymentIdentity::reject();
+            return null;
+        }
         $components = require $file;
-        if (!is_array($components)) { DeploymentIdentity::reject(); return null; }
+        if (!is_array($components)) {
+            DeploymentIdentity::reject();
+            return null;
+        }
         DeploymentIdentity::delivered();
         return $components;
     }
@@ -75,7 +92,9 @@ final class CompiledAssets
     {
         $client = DeploymentIdentity::client(self::manifest($locale, $path)['clients'] ?? [], $path);
         if ($client !== null) {
-            if (!isset($client['catalogs'][$locale])) { return null; }
+            if (!isset($client['catalogs'][$locale])) {
+                return null;
+            }
             $js = $minifyJs ? 'min' : 'raw';
             $key = $js . '-' . ($minifyCss ? 'min' : 'raw');
             $catalog = $client['catalog_variants'][$locale][$key] ?? $client['catalogs'][$locale];
@@ -83,5 +102,11 @@ final class CompiledAssets
             return ['scripts' => [$client['runtime'][$js], $client['components'], $catalog, $client['app'][$js]], 'style' => $client['styles'][$minifyCss ? 'min' : 'raw'], 'deferred' => $client['deferred'][$locale][$key] ?? []];
         }
         return null;
+    }
+
+    /** @return array<mixed> */
+    private static function manifest(?string $locale = null, ?string $path = null): array
+    {
+        return DeploymentIdentity::inventory($locale ?? (class_exists(Config::class) ? Localization::locale() : 'en'), $path)['assets'] ?? [];
     }
 }

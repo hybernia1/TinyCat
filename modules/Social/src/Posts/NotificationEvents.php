@@ -1,9 +1,21 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Posts;
 
-use Throwable;
+use TinyCat\Core\Mail\Templates;
+use TinyCat\Core\Notifications\Delivery;
+use TinyCat\Core\Notifications\Types;
+use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Database\Transactions;
+use TinyCat\Http\LocalUrls;
+use TinyCat\Social\Discussion\Comments;
+use TinyCat\Social\Profiles\Roles;
+use TinyCat\Support\Localization;
 
+/** Records social notifications and requests email only after a new inbox entry commits. */
 final class NotificationEvents
 {
     /** @var array<int, string> */
@@ -17,23 +29,25 @@ final class NotificationEvents
         int $commentId = 0,
         string $key = ''
     ): void {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if (
             $userId < 1
             || $actorId < 1
             || $userId === $actorId
-            || !\TinyCat\Social\Profiles\Roles::receivesNotifications(self::recipientRole($userId))
+            || !Roles::receivesNotifications(self::recipientRole($userId))
         ) {
             return;
         }
 
-        $type = \TinyCat\Core\Text\Text::plain_text_limit($type, 40);
+        $type = Text::plain_text_limit($type, 40);
 
         if ($type === '') {
             return;
         }
 
-        $key = \TinyCat\Core\Text\Text::plain_text_limit(
+        $key = Text::plain_text_limit(
             $key !== '' ? $key : $type . ':' . $contentId . ':' . $commentId . ':' . $actorId,
             190
         );
@@ -42,21 +56,22 @@ final class NotificationEvents
             'content_comment', 'comment_like', 'comment_mention' => $commentId > 0 ? $commentId : null,
             default => $contentId > 0 ? $contentId : null,
         };
-        $record = \TinyCat\Core\Notifications\Delivery::record($userId, $type, $key, $actorId, subjectId: $subjectId);
-        $created = $record['created'];
+        $record = Delivery::record($userId, $type, $key, $actorId, subjectId: $subjectId);
 
-        if ($created) {
-            \TinyCat\Database\Transactions::afterCommit(static function () use ($type, $userId, $actorId, $contentId): void { self::sendEmail($type, $userId, $actorId, $contentId); });
+        if ($record['created']) {
+            Transactions::afterCommit(static function () use ($type, $userId, $actorId, $contentId): void {
+                self::sendEmail($type, $userId, $actorId, $contentId);
+            });
         }
     }
 
-    /**
-     * @return array<mixed>
-     */
+    /** @return list<int> */
     public static function mentionedUserIds(string $text): array
     {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return []; }
-        if ($text === '' || !preg_match_all(\TinyCat\Social\Posts\Mentions::mention_id_pattern(), \TinyCat\Core\Text\InlineText::withoutLinks($text), $matches)) {
+        if (!Delivery::available()) {
+            return [];
+        }
+        if ($text === '' || !preg_match_all(Mentions::mention_id_pattern(), InlineText::withoutLinks($text), $matches)) {
             return [];
         }
 
@@ -64,7 +79,7 @@ final class NotificationEvents
             array_map('intval', (array) ($matches[1] ?? [])),
             static fn (int $id): bool => $id > 0
         )));
-        $users = \TinyCat\Social\Posts\Mentions::author_mention_users_by_ids($candidateIds);
+        $users = Mentions::author_mention_users_by_ids($candidateIds);
         $ids = [];
 
         foreach ($candidateIds as $id) {
@@ -77,7 +92,7 @@ final class NotificationEvents
     }
 
     /**
-     * @param array<mixed> $actor
+     * @param array<string, mixed> $actor
      * @param array<mixed> $skipUserIds
      */
     public static function notifyMentions(
@@ -87,14 +102,16 @@ final class NotificationEvents
         int $commentId = 0,
         array $skipUserIds = []
     ): void {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if ($body === '' || $contentId < 1) {
             return;
         }
 
         $actorId = (int) ($actor['id'] ?? 0);
 
-        if ($actorId < 1 || !\TinyCat\Social\Profiles\Roles::receivesNotifications((string) ($actor['role'] ?? ''))) {
+        if ($actorId < 1 || !Roles::receivesNotifications((string) ($actor['role'] ?? ''))) {
             return;
         }
 
@@ -124,21 +141,21 @@ final class NotificationEvents
         }
     }
 
-    /**
-     * @param array<mixed> $actor
-     */
+    /** @param array<string, mixed> $actor */
     public static function notifyContentOwner(
         string $type,
         int $contentId,
         array $actor,
         int $commentId = 0
     ): void {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if ($contentId < 1) {
             return;
         }
 
-        $status = \TinyCat\Social\Posts\Repository::find($contentId);
+        $status = Repository::find($contentId);
         $ownerId = (int) ($status['author_id'] ?? 0);
         $actorId = (int) ($actor['id'] ?? 0);
 
@@ -155,12 +172,12 @@ final class NotificationEvents
         self::create($ownerId, $type, $actorId, $contentId, $commentId, $key);
     }
 
-    /**
-     * @param array<mixed> $actor
-     */
+    /** @param array<string, mixed> $actor */
     public static function notifyFollowedUser(int $userId, array $actor): void
     {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         $actorId = (int) ($actor['id'] ?? 0);
 
         if ($userId < 1 || $actorId < 1 || $userId === $actorId) {
@@ -170,17 +187,17 @@ final class NotificationEvents
         self::create($userId, 'follow', $actorId, 0, 0, 'follow:' . $userId . ':' . $actorId);
     }
 
-    /**
-     * @param array<mixed> $actor
-     */
+    /** @param array<string, mixed> $actor */
     public static function notifyCommentOwner(int $commentId, array $actor): void
     {
-        if (!\TinyCat\Core\Notifications\Delivery::available()) { return; }
+        if (!Delivery::available()) {
+            return;
+        }
         if ($commentId < 1) {
             return;
         }
 
-        $comment = \TinyCat\Social\Discussion\Comments::status_comment_find($commentId);
+        $comment = Comments::status_comment_find($commentId);
         $ownerId = (int) ($comment['user_id'] ?? 0);
         $actorId = (int) ($actor['id'] ?? 0);
         $contentId = (int) ($comment['content_id'] ?? 0);
@@ -202,7 +219,7 @@ final class NotificationEvents
     private static function recipientRole(int $userId): string
     {
         if (!array_key_exists($userId, self::$recipientRoles)) {
-            self::$recipientRoles[$userId] = (string) \TinyCat\Database\Connection::value(
+            self::$recipientRoles[$userId] = (string) Connection::value(
                 'SELECT role FROM users WHERE id = ? LIMIT 1',
                 [$userId]
             );
@@ -213,18 +230,22 @@ final class NotificationEvents
 
     private static function sendEmail(string $type, int $userId, int $actorId, int $contentId): void
     {
-        if (!class_exists(\TinyCat\Core\Mail\Templates::class)) { return; }
-        $template = NotificationHistory::TYPES[$type]['email'] ?? '';
+        if (!class_exists(Templates::class)) {
+            return;
+        }
+        $template = Types::find($type)?->emailTemplate;
 
-        if ($template === '') {
+        if ($template === null) {
             return;
         }
 
-        $actor = \TinyCat\Core\Mail\Templates::email_user($actorId);
-        \TinyCat\Core\Mail\Templates::email_template_send($template, $userId, [
-            'actor' => (string) ($actor['username'] ?? \TinyCat\Support\Localization::t('notifications.someone')),
-            'actor_url' => \TinyCat\Http\LocalUrls::absolute('/author/' . $actorId),
-            'content_url' => \TinyCat\Http\LocalUrls::absolute('/status/' . $contentId),
-        ]);
+        Templates::email_template_send($template, $userId, static function () use ($actorId, $contentId): array {
+            $actor = Templates::email_user($actorId);
+            return [
+                'actor' => (string) ($actor['username'] ?? Localization::t('notifications.someone')),
+                'actor_url' => LocalUrls::absolute('/author/' . $actorId),
+                'content_url' => $contentId > 0 ? LocalUrls::absolute('/status/' . $contentId) : '',
+            ];
+        });
     }
 }

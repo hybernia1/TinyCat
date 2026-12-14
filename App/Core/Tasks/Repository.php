@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Tasks;
 
 use TinyCat\Database\Connection;
@@ -23,14 +24,16 @@ final class Repository
             $selection->where("task LIKE ? ESCAPE '!' OR error LIKE ? ESCAPE '!' OR mode LIKE ? ESCAPE '!'" . $extra, $pattern, $pattern, $pattern, $taskAliases);
         }
         foreach (['task', 'status'] as $key) {
-            if (($filters[$key] ?? '') !== '') { $selection->where($key . ' = ?', $filters[$key]); }
+            if (($filters[$key] ?? '') !== '') {
+                $selection->where($key . ' = ?', $filters[$key]);
+            }
         }
         $total = $selection->count();
         $perPage = max(1, min(200, $perPage));
         $last = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($last, $page));
         return [
-            'runs' => $selection->order(\TinyCat\Database\Query::sortOrder(\TinyCat\Core\Tasks\Repository::SORT, $filters))->limit($perPage, ($page - 1) * $perPage)->all(),
+            'runs' => $selection->order(Query::sortOrder(Repository::SORT, $filters))->limit($perPage, ($page - 1) * $perPage)->all(),
             'pagination' => ['page' => $page, 'last_page' => $last, 'total' => $total, 'per_page' => $perPage, 'from' => $total > 0 ? ($page - 1) * $perPage + 1 : 0, 'to' => min($total, $page * $perPage)],
         ];
     }

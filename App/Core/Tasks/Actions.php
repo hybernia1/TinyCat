@@ -1,9 +1,12 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Tasks;
 
-use TinyCat\Http\Result;
+use TinyCat\Core\Identity\Authentication;
 use TinyCat\Http\Response;
+use TinyCat\Http\Result;
+use TinyCat\Http\Session;
 use TinyCat\Support\Localization;
 
 final class Actions
@@ -17,7 +20,9 @@ final class Actions
     public static function detail(int $id): array
     {
         $item = Administration::runDetail($id);
-        if ($item === null) { Response::error(Localization::t('cron.run_not_found'), 404, 'scheduler_run_not_found'); }
+        if ($item === null) {
+            Response::error(Localization::t('cron.run_not_found'), 404, 'scheduler_run_not_found');
+        }
         return ['item' => $item];
     }
 
@@ -39,9 +44,11 @@ final class Actions
     public static function execute(string $task): array
     {
         $definition = Tasks::definitions()[$task] ?? null;
-        if ($definition === null) { Response::error(Localization::t('cron.unknown_task'), 404, 'scheduler_unknown_task'); }
-        $user = \TinyCat\Core\Identity\Authentication::auth();
-        return \TinyCat\Http\Session::withoutLock(static fn (): array => Execution::run($task, [], 'admin', (int) ($user['id'] ?? 0)));
+        if ($definition === null) {
+            Response::error(Localization::t('cron.unknown_task'), 404, 'scheduler_unknown_task');
+        }
+        $user = Authentication::auth();
+        return Session::withoutLock(static fn (): array => Execution::run($task, [], 'admin', (int) ($user['id'] ?? 0)));
     }
 
     public static function rotateToken(): Result

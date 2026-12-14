@@ -1,8 +1,19 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Social\Bots;
 
 use Throwable;
+use TinyCat\Core\Identity\Avatars;
+use TinyCat\Core\Identity\Lifecycle;
+use TinyCat\Core\Identity\Participants;
+use TinyCat\Core\Text\Text;
+use TinyCat\Database\Connection;
+use TinyCat\Http\Request;
+use TinyCat\Http\Response;
+use TinyCat\Http\Result;
+use TinyCat\Support\Dates;
+use TinyCat\Support\Localization;
 
 final class Actions
 {
@@ -11,8 +22,8 @@ final class Actions
      */
     public static function adminBotAccountCreate(): array
     {
-        $id = (int) \TinyCat\Database\Connection::insert('users', \TinyCat\Social\Bots\Administration::accountCreatePayload());
-        return \TinyCat\Social\Bots\Administration::accountsPayload($id) + ['message' => \TinyCat\Support\Localization::t('bots.messages.account_created'), 'code' => 'bot_account_created'];
+        $id = (int) Connection::insert('users', Administration::accountCreatePayload());
+        return Administration::accountsPayload($id) + ['message' => Localization::t('bots.messages.account_created'), 'code' => 'bot_account_created'];
     }
 
     /**
@@ -20,32 +31,34 @@ final class Actions
      */
     public static function adminBotAccountUpdate(int $id): array
     {
-        \TinyCat\Http\Request::current()->validated(['status' => 'string', 'bio' => 'string']);
-        $account = \TinyCat\Social\Bots\Administration::accountById($id);
+        Request::current()->validated(['status' => 'string', 'bio' => 'string']);
+        $account = Administration::accountById($id);
 
         if ($account === null) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.messages.account_not_found'), 404, 'bot_account_not_found');
+            Response::error(Localization::t('bots.messages.account_not_found'), 404, 'bot_account_not_found');
         }
 
-        $status = (string) \TinyCat\Http\Request::current()->input('status', $account['status']);
+        $status = (string) Request::current()->input('status', $account['status']);
         if (!in_array($status, \TinyCat\Core\Identity\Administration::statuses(), true)) {
-            \TinyCat\Http\Response::validation(['status' => [\TinyCat\Http\Response::issue('user_status_invalid', \TinyCat\Support\Localization::t('users.validation.status_invalid'))]]);
+            Response::validation(['status' => [Response::issue('user_status_invalid', Localization::t('users.validation.status_invalid'))]]);
         }
 
         $payload = [
-            'bio' => \TinyCat\Core\Text\Text::plain_text_limit((string) \TinyCat\Http\Request::current()->input('bio', ''), 500),
+            'bio' => Text::plain_text_limit((string) Request::current()->input('bio', ''), 500),
         ];
-        $statusProvided = \TinyCat\Http\Request::current()->input('status', null) !== null;
-        if ($statusProvided) { $payload['status'] = $status; }
-        \TinyCat\Core\Identity\Avatars::admin_user_avatar_save($account, $payload, static function () use ($id, $status, $statusProvided): void {
+        $statusProvided = Request::current()->input('status', null) !== null;
+        if ($statusProvided) {
+            $payload['status'] = $status;
+        }
+        Avatars::admin_user_avatar_save($account, $payload, static function () use ($id, $status, $statusProvided): void {
             if ($statusProvided && $status !== 'active') {
-                \TinyCat\Database\Connection::update('bot_sources', ['enabled' => 0], ['bot_user_id' => $id]);
+                Connection::update('bot_sources', ['enabled' => 0], ['bot_user_id' => $id]);
             }
         });
 
-        $response = \TinyCat\Social\Bots\Administration::accountsPayload($id);
+        $response = Administration::accountsPayload($id);
 
-        return $response + ['message' => \TinyCat\Support\Localization::t('bots.messages.saved'), 'code' => 'bot_saved'];
+        return $response + ['message' => Localization::t('bots.messages.saved'), 'code' => 'bot_saved'];
     }
 
     /**
@@ -53,14 +66,14 @@ final class Actions
      */
     public static function adminBotAccountDelete(int $id): array
     {
-        $account = \TinyCat\Social\Bots\Administration::accountById($id);
+        $account = Administration::accountById($id);
 
         if ($account === null) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.messages.account_not_found'), 404, 'bot_account_not_found');
+            Response::error(Localization::t('bots.messages.account_not_found'), 404, 'bot_account_not_found');
         }
 
-        \TinyCat\Core\Identity\Lifecycle::delete($id, \TinyCat\Core\Identity\Participants::current(true));
-        return \TinyCat\Social\Bots\Administration::accountsPayload() + ['message' => \TinyCat\Support\Localization::t('bots.messages.account_deleted'), 'code' => 'bot_account_deleted'];
+        Lifecycle::delete($id, Participants::current(true));
+        return Administration::accountsPayload() + ['message' => Localization::t('bots.messages.account_deleted'), 'code' => 'bot_account_deleted'];
     }
 
     /**
@@ -84,30 +97,29 @@ final class Actions
      */
     public static function adminBotSourceDelete(int $id): array
     {
-
-        if (\TinyCat\Social\Bots\Importer::findSource($id) === null) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.messages.not_found'), 404, 'bot_source_not_found');
+        if (Importer::findSource($id) === null) {
+            Response::error(Localization::t('bots.messages.not_found'), 404, 'bot_source_not_found');
         }
 
-        \TinyCat\Social\Bots\Importer::deleteSource($id);
-        return \TinyCat\Social\Bots\Administration::payload() + ['message' => \TinyCat\Support\Localization::t('bots.messages.deleted'), 'code' => 'bot_deleted'];
+        Importer::deleteSource($id);
+        return Administration::payload() + ['message' => Localization::t('bots.messages.deleted'), 'code' => 'bot_deleted'];
     }
 
-    public static function adminBotSourceAction(int $sourceId): \TinyCat\Http\Result
+    public static function adminBotSourceAction(int $sourceId): Result
     {
-        $source = \TinyCat\Social\Bots\Administration::sourceForAction($sourceId, max(0, (int) \TinyCat\Http\Request::current()->input('bot_id', 0)));
+        $source = Administration::sourceForAction($sourceId, max(0, (int) Request::current()->input('bot_id', 0)));
 
-        $result = \TinyCat\Social\Bots\Administration::runSource($source);
+        $result = Administration::runSource($source);
         if (($result['status'] ?? '') === 'already_running') {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('cron.already_running'), 409, 'scheduler_already_running');
+            Response::error(Localization::t('cron.already_running'), 409, 'scheduler_already_running');
         }
         $failed = empty($result['ok']);
-        $message = \TinyCat\Support\Localization::t($failed ? 'bots.detail_run_failed' : 'bots.detail_run_finished');
+        $message = Localization::t($failed ? 'bots.detail_run_failed' : 'bots.detail_run_finished');
         $code = $failed ? 'bot_run_failed' : 'bot_run_completed';
 
-        $payload = \TinyCat\Social\Bots\Administration::payload($sourceId);
+        $payload = Administration::payload($sourceId);
 
-        return new \TinyCat\Http\Result($payload + ['execution' => $result], $message, ['type' => $failed ? 'danger' : 'success'], $code);
+        return new Result($payload + ['execution' => $result], $message, ['type' => $failed ? 'danger' : 'success'], $code);
     }
 
     /**
@@ -115,34 +127,33 @@ final class Actions
      */
     private static function saveBotSource(?int $id): array
     {
-        if ($id !== null && \TinyCat\Social\Bots\Importer::findSource($id) === null) {
-            \TinyCat\Http\Response::error(\TinyCat\Support\Localization::t('bots.messages.not_found'), 404, 'bot_source_not_found');
+        if ($id !== null && Importer::findSource($id) === null) {
+            Response::error(Localization::t('bots.messages.not_found'), 404, 'bot_source_not_found');
         }
 
-        $payload = \TinyCat\Social\Bots\Administration::sourcePayload($id);
+        $payload = Administration::sourcePayload($id);
 
         try {
             if ($id === null) {
-                $id = (int) \TinyCat\Database\Connection::insert('bot_sources', $payload + ['created_at' => \TinyCat\Support\Dates::dateDb()]);
-                $message = \TinyCat\Support\Localization::t('bots.messages.created');
+                $id = (int) Connection::insert('bot_sources', $payload + ['created_at' => Dates::dateDb()]);
+                $message = Localization::t('bots.messages.created');
                 $code = 'bot_created';
             } else {
-                \TinyCat\Database\Connection::update('bot_sources', $payload, ['id' => $id]);
-                $message = \TinyCat\Support\Localization::t('bots.messages.saved');
+                Connection::update('bot_sources', $payload, ['id' => $id]);
+                $message = Localization::t('bots.messages.saved');
                 $code = 'bot_saved';
             }
         } catch (Throwable $exception) {
             if (
-                \TinyCat\Social\Bots\Importer::isDuplicateSourceException($exception)
-                && \TinyCat\Social\Bots\Importer::sourceDuplicateExists((string) ($payload['feed_url'] ?? ''), (int) $id)
+                Importer::isDuplicateSourceException($exception)
+                && Importer::sourceDuplicateExists((string) ($payload['feed_url'] ?? ''), (int) $id)
             ) {
-                \TinyCat\Http\Response::validation(['feed_url' => [\TinyCat\Http\Response::issue('bot_feed_duplicate', \TinyCat\Support\Localization::t('bots.validation.feed_duplicate'))]]);
+                Response::validation(['feed_url' => [Response::issue('bot_feed_duplicate', Localization::t('bots.validation.feed_duplicate'))]]);
             }
 
             throw $exception;
         }
 
-        return \TinyCat\Social\Bots\Administration::payload($id) + ['message' => $message, 'code' => $code];
+        return Administration::payload($id) + ['message' => $message, 'code' => $code];
     }
-
 }

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+
 namespace TinyCat\Core\Modules;
 
 /** The owner resolves its temporary directory only when cleanup runs. */

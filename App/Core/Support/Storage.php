@@ -32,17 +32,31 @@ final class Storage
     public static function write(string $target, string $content, int $mode = 0600, bool $replaceDisposable = false): bool
     {
         $directory = dirname($target);
-        if (!self::ensureDirectory($directory)) { return false; }
+        if (!self::ensureDirectory($directory)) {
+            return false;
+        }
         $temporary = @tempnam($directory, '.tinycat-write-');
-        if ($temporary === false) { return false; }
+        if ($temporary === false) {
+            return false;
+        }
         try {
-            if (@file_put_contents($temporary, $content, LOCK_EX) !== strlen($content)) { return false; }
-            if (!@chmod($temporary, $mode)) { return false; }
-            if (@rename($temporary, $target)) { return true; }
-            if (is_file($target) && @file_get_contents($target) === $content) { return true; }
+            if (@file_put_contents($temporary, $content, LOCK_EX) !== strlen($content)) {
+                return false;
+            }
+            if (!@chmod($temporary, $mode)) {
+                return false;
+            }
+            if (@rename($temporary, $target)) {
+                return true;
+            }
+            if (is_file($target) && @file_get_contents($target) === $content) {
+                return true;
+            }
             return $replaceDisposable && is_file($target) && @unlink($target) && @rename($temporary, $target);
         } finally {
-            if (is_file($temporary)) { @unlink($temporary); }
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
         }
     }
 }

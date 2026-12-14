@@ -21,11 +21,13 @@ $assert = static function (bool $value, string $message) use (&$checks): void {
 Cache::put('expired', ['old' => true], 300, 0);
 Cache::put('fresh', ['new' => true], 3600, 0);
 Cache::put('stale', ['previous' => true], 300, 3600);
-touch(Cache::file(hash('sha256', 'expired') . '.json'), time() - 301);
-touch(Cache::file(hash('sha256', 'stale') . '.json'), time() - 301);
-Cache::writeFile(hash('sha256', 'legacy') . '.json', '{"legacy":true}');
-Cache::writeFile(hash('sha256', 'legacy-old') . '.json', '{"legacy":true}');
-touch(Cache::file(hash('sha256', 'legacy-old') . '.json'), time() - 604801);
+foreach (['expired', 'stale'] as $key) {
+    $file = Cache::file(hash('sha256', $key) . '.json');
+    $entry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    $entry['written_at'] = time() - 301;
+    file_put_contents($file, json_encode($entry, JSON_THROW_ON_ERROR));
+}
+Cache::writeFile(hash('sha256', 'invalid') . '.json', '{"legacy":true}');
 Cache::writeFile('app.js', 'legacy-generated', 'assets');
 Cache::writeFile('active.lock', 'lock', 'locks');
 $removed = 0;
@@ -36,9 +38,11 @@ for ($attempt = 0; $attempt < 20; $attempt++) {
     if (!$result['has_more']) { break; }
 }
 $assert($removed === 2 && !$result['has_more'], 'Resumable cache cleanup completes and removes only expired entries.');
-$assert(!is_file(Cache::file(hash('sha256', 'expired') . '.json')) && !is_file(Cache::file(hash('sha256', 'legacy-old') . '.json')), 'Expired entries and old legacy cache files are removed.');
-$assert(Cache::read('fresh') === ['new' => true] && Cache::read('stale') === ['previous' => true], 'Fresh data and the stale refresh window survive cleanup.');
-$assert(Cache::read('legacy') === ['legacy' => true], 'Legacy raw JSON remains readable during rollout.');
+foreach (['expired', 'invalid'] as $key) {
+    $assert(!is_file(Cache::file(hash('sha256', $key) . '.json')), 'Cleanup removes the specific expired or invalid file: ' . $key);
+}
+$assert(Cache::get('fresh', 3600) === ['new' => true], 'Fresh data survives cleanup.');
+$assert(Cache::get('stale', 300) === null && Cache::read('stale') === ['previous' => true], 'Only stale reads see the retained fallback.');
 $assert(is_file(Cache::file('app.js', 'assets')) && is_file(Cache::file('active.lock', 'locks')), 'Cache cleanup preserves generated assets and active lock files.');
 $result = \TinyCat\Core\Tasks\Cleanup\Task::runTask('expired_cache_files', 500);
 $assert($result['done'] && $result['changed'] === 0, 'The scheduler dispatches file cache cleanup.');
@@ -385,6 +389,13 @@ $liveId = \TinyCat\Core\Tasks\History::start('fixture.live', []);
 $database->exec("UPDATE scheduler_runs SET started_at = '2000-01-01 00:00:00' WHERE id = " . $liveId);
 \TinyCat\Core\Tasks\History::recover(500);
 $assert(\TinyCat\Core\Tasks\History::latest('fixture.live')['status'] === 'running', 'Recovery never interrupts or reentrantly acquires its own live lock.');
+\TinyCat\Core\Tasks\History::start('fixture.orphan', []);
+$recoverPage = \TinyCat\Core\Tasks\History::retention()->run;
+$page = $recoverPage(1, []);
+$assert($page['has_more'] && $page['checkpoint'] === ['after_task' => 'fixture.live'], 'A live first task leaves a resumable recovery cursor.');
+$page = $recoverPage(1, $page['checkpoint']);
+$assert($page['checkpoint'] === [] && \TinyCat\Core\Tasks\History::latest('fixture.orphan')['status'] === 'interrupted'
+    && \TinyCat\Core\Tasks\History::latest('fixture.live')['status'] === 'running', 'A batch of one reaches the orphan without disturbing the live owner and resets at the end.');
 \TinyCat\Database\Connection::value('SELECT RELEASE_LOCK(?)', [$ownLock]);
 $assert(\TinyCat\Database\Connection::value('SELECT IS_USED_LOCK(?)', [$ownLock]) === null, 'Recovery did not increment the reentrant lock reference count.');
 $database->advisoryLock = static fn (): int => 0;

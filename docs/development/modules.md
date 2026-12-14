@@ -1,184 +1,204 @@
-# Moduly a HTTP transport
+# Modules and HTTP transport
 
-Praktický začátek nabízí [manuál tvorby modulu](module-authoring.md).
+Start with the practical [module authoring guide](module-authoring.md).
 
-Aktuální architekturu a registrační fáze popisuje
-[Core a funkční moduly](core-and-modules.md). Funkční vlastníci sídlí
-v instalační cestě `App/Modules/`, společné mechanismy v `App/Core/`.
-Kanonické zdroje v checkoutu upravuj v `modules/<Name>/`; přípravu runtime
-kopie popisuje [manuál autora](module-authoring.md).
+[Core and functional modules](core-and-modules.md) describes the current
+architecture and registration phases. Functional owners are installed under
+`App/Modules/` and shared mechanisms live under `App/Core/`. Edit canonical
+checkout sources in `modules/<Name>/`; see the
+[authoring guide](module-authoring.md) for preparing the runtime copy.
 
-## Data a prezentace
+## Data and presentation
 
-Modul vlastní své entity, dotazy, FK, oprávnění a transakce. Core nemá univerzální
-`content` ani společné komentáře; přesný inventář a migrační historii popisují
-[doménová data](domain-storage.md). Social vlastní statusy a sociální politiku.
-Nevolej repository jiného vlastníka jen
-kvůli sdílenému editoru nebo stejnému číselnému ID.
+A module owns its entities, queries, foreign keys, permissions, and
+transactions. Core has no universal `content` or shared comments. See
+[domain data](domain-storage.md) for the exact inventory and migration history.
+Social owns posts and social policy. Do not call another owner's repository
+just because you share an editor or have the same numeric ID.
 
-`Social/Discussion/InteractionTarget`, `Interactions`, `ThreadTree` a
-`Social/Posts/TextResource` vlastní sociální resource a prezentaci. Social ověří cíl a načte
-autorizované přílohy, komentáře a stav reakcí. Zápis zamkne vlastní agregát,
-ověří rodiče komentáře i jeho vazbu a atomicky zapíše změnu a limiter.
-`Social/Discussion/Comments` vlastní formát historie komentáře včetně aktéra
-a změn těla. Čtení a zápis historie jsou přímo součástí tohoto vlastníka;
-tabulku vlastní Social.
+`Social/Discussion/InteractionTarget`, `Interactions`, `ThreadTree`, and
+`Social/Posts/TextResource` own the social resource and presentation. Social
+validates the target and loads authorized attachments, comments, and reaction
+state. Writes lock the owner aggregate, check the parent comment and its
+relationship, and record the change and rate limiter atomically.
+`Social/Discussion/Comments` owns the comment history format, including the
+actor and body changes. History reads and writes live in that owner directly;
+Social owns the table.
 
-`Database/Transactions::afterCommit` odkládá vedlejší efekty po vnějším
-spravovaném commitu. Při rollbacku se zahodí. Vnější transakce s takovými efekty
-musí použít `Transactions::run`; samotné PDO `beginTransaction` neslibuje jejich
-doručení. Soubor neodstraňuj před commitem a neukládej nepotvrzené čtení do cache.
+`Database/Transactions::afterCommit` defers side effects until after the
+outer managed transaction commits. Rollback discards them. An outer
+transaction using these effects must use `Transactions::run`; PDO
+`beginTransaction` alone does not guarantee their delivery. Do not delete
+files before committing or cache uncommitted reads.
 
-Po úspěšném commitu se vyhodnotí celá fronta efektů, i když některé selžou.
-`Transactions::run` pak vyhodí `TinyCat\Database\AfterCommitFailed` se seznamem
-`failures` a první příčinou v `getPrevious()`. Tato výjimka znamená, že databáze
-už změny potvrdila; neopakuj kvůli ní celý zápis ani nemaž jeho uložené přílohy
-jako při rollbacku. Výjimka je definována společně s runnerem v
-`App/Core/Database/Transactions.php`. Mazání účtu používá stejnou frontu pro
-úklid všech vlastníků. Efekty mimo transakci se provádějí ihned a jejich
-výjimky se předávají přímo. Fronta není persistentní outbox: pád procesu
-po commitu nezaručuje doručení. Vnořené `run` sdílí vnější transakci bez savepointů.
+After a successful commit, the entire effect queue runs even if some effects
+fail. `Transactions::run` then throws `TinyCat\Database\AfterCommitFailed`
+with a `failures` list and the first cause in `getPrevious()`. This exception
+means the database has already committed. Do not retry the whole write or
+delete stored attachments as you would after a rollback. The exception is
+defined with the runner in `App/Core/Database/Transactions.php`. Account
+deletion uses the same queue for cleanup by all owners. Outside a transaction,
+effects run immediately and their exceptions propagate directly. The queue
+is not a persistent outbox: a process crash after commit can prevent delivery.
+Nested `run` calls share the outer transaction without savepoints.
 
-Volitelný druhý parametr `afterCommit($callback, $key)` sloučí opakovaný efekt:
-první callback se stejným namespacovaným klíčem v dané vnější transakci vyhraje.
-Klíče se zahodí při commitu i rollbacku a neovlivňují další transakce. Mimo
-transakci se callback nadále provede ihned. Používej jej pro společnou invalidaci,
-nikoli pro různé e-maily či soubory, které se musí zpracovat jednotlivě.
+The optional second parameter to `afterCommit($callback, $key)` deduplicates
+an effect. The first callback with the same namespaced key in a given outer
+transaction wins. Commit and rollback both discard the keys; later
+transactions are unaffected. Outside a transaction, callbacks still run
+immediately. Use keys for shared invalidation, not for distinct emails or
+files that must be processed individually.
 
-Sociální prezentace je v `App/Modules/Social/assets/content/`; její feature ID
-`publishing.discussion-base` patří Socialu a poskytuje jeho jedinou komentářovou větev.
-Core nabízí obecné formuláře a dialogy, nikoli univerzální komentářovou doménu.
-Sociální nabídku přímo skládá vlastní komentářový katalog.
-Jiný modul si definuje své entity, resource a komponenty bez závislosti na Socialu.
+Social presentation lives in `App/Modules/Social/assets/content/`. Its
+`publishing.discussion-base` feature ID belongs to Social and provides its
+only comment implementation. Core offers generic forms and dialogs, not a
+universal comment domain. The Social menu composes its own comment catalog
+directly. Other modules define their own entities, resources, and components
+without depending on Social.
 
-HTTP i počáteční HTML používají stejné komponentové definice. Doménové endpointy
-vracejí kanonická data a oprávnění, nikoli HTML či definice komponent. Autorizační
-kontrola, CSRF a JSON obálka jsou povinné také pro AJAX a multipart `_method`.
-Společné rozhraní nevytváří druhý ruční renderer modalů či seznamů.
+HTTP and initial HTML use the same component definitions. Domain endpoints
+return canonical data and permissions, not HTML or component definitions.
+Authorization, CSRF, and the JSON envelope also apply to AJAX and multipart
+`_method`. The shared UI does not create a second hand-written renderer for
+modals or lists.
 
-## Veřejný dokument a příspěvky UI
+## Public document and UI contributions
 
-### Hranice cest a společná prezentace
+### Path boundaries and shared presentation
 
-`Request::path()` dekóduje cestu z HTTP URL právě jednou. Totéž platí pro explicitní
-zakódovanou cestu přijatou resource endpointem. Interní již dekódovaná cesta
-prochází pouze idempotentním `Request::normalizePath()`. `Router::dispatch($path)`,
-`pageResource()` a `isApiPath()` přijímají tuto interní podobu; router parametry
-po shodě znovu nedekóduje. Doslovné `%2F` vzniklé z URL `%252F` tak nezmění
-význam na oddělovač segmentů. Deklarace tras jsou struktura, nikoli zakódovaná
-URL; zachovávají regexové escape sekvence. GET registrace obsahuje také implicitní
-HEAD, včetně metadat a hlavičky `Allow` při HTTP 405.
+`Request::path()` decodes the path from an HTTP URL exactly once. The same
+holds for an explicitly encoded path received by a resource endpoint.
+An already decoded internal path goes only through the idempotent
+`Request::normalizePath()`. `Router::dispatch($path)`, `pageResource()`, and
+`isApiPath()` take this internal form. The router does not decode parameters
+again after matching. A literal `%2F` decoded from `%252F` therefore does not
+become a segment separator. Route declarations are structural patterns, not
+encoded URLs, and preserve regex escapes. A GET registration includes
+implicit HEAD, including metadata and the `Allow` header for HTTP 405.
 
-Pravidla komponent sdílí server i klient; zápis, skalární převody a operátory
-určuje [reference katalogů](../reference/component-catalog.md). Praktické
-zapojení popisuje [sdílené vykreslování](partials.md).
+Server and client share component rules. See the
+[catalog reference](../reference/component-catalog.md) for syntax, scalar
+conversions, and operators, and [shared rendering](partials.md) for
+practical integration.
 
-Volitelný třetí argument `Page::render($page, $content, $document)` předá již
-připravený výstup `Metadata::document()` pro stejnou stránku. Core i místní téma
-ho použijí místo druhého výpočtu. Nejde o místo pro libovolný JSON od klienta.
-Administrace si zachovává vlastní metadata a robots politiku. Veřejné stránky
-Socialu skládají query parametry společným mechanismem pro URL a zachovávají
-`compact` při změně nebo vyčištění mediálního filtru, v SSR i při AJAX navigaci.
+The optional third parameter to `Page::render($page, $content, $document)`
+passes the prepared `Metadata::document()` output for the same page. Core and
+the local theme reuse it instead of computing it again. It is not a place for
+arbitrary client JSON. Administration retains its own metadata and robots
+policy. Social public pages compose query parameters using the shared URL
+mechanism and retain `compact` when changing or clearing the media filter in
+both SSR and AJAX navigation.
 
-Chybové HTML připravuje `Core/Runtime/Errors` s názvem, stavem a dostupnými
-akcemi. Běžná šablona `Core/Ui/templates/error.php` používá společný veřejný
-rám; hledání nabízí pouze při registrovaném zdroji. Samostatný
-`errorFallback.php` zůstává použitelný bez databáze, tématu a externích assetů.
-Obě šablony dostávají připravené URL a popisky, nikoli pevnou cestu či značku.
-Nouzový bootstrap může vrátit prostý text. Chybové dokumenty sdílejí
-`Http/Document::error`, který zachovává status, neposílá ETag, zakazuje cache
-a neposílá tělo při HEAD. Aplikační API dál používá vlastní společnou JSON obálku.
+`Core/Runtime/Errors` prepares error HTML with a title, status, and available
+actions. The normal `Core/Ui/templates/error.php` template uses the shared
+public shell and offers search only if a source is registered. The separate
+`errorFallback.php` remains usable without the database, theme, or external
+assets. Both templates receive prepared URLs and labels, not hard-coded paths
+or branding. The emergency bootstrap can return plain text. Error documents
+share `Http/Document::error`, which preserves status, omits ETag, disallows
+caching, and sends no body on HEAD. The application API retains its shared
+JSON envelope.
 
-XML/TXT/SVG serializace je oddělená od doručení přes `Http/Document`.
-`Support/Xml` poskytuje escapování, CDATA a ploché skalární elementy s ověřenými
-názvy. RSS renderer přijímá metadata enclosure (`url`, `length`, `type`) od
-vlastníka; nepředpokládá typ sociální přílohy. SVG avatar má vlastní verzovanou
-geometrii a CSP, ale sdílí HTTP validátory a HEAD. TXT příspěvky vlastníka
-vracejí řetězec bez výstupního bufferu a neopakují společné discovery odkazy.
-HTTP responder přijímá také gzip variantu svého ETag, protože Apache
+XML, TXT, and SVG serialization is separate from delivery through
+`Http/Document`. `Support/Xml` provides escaping, CDATA, and flat scalar
+elements with validated names. The RSS renderer accepts enclosure metadata
+(`url`, `length`, `type`) from the owner without assuming a Social attachment
+type. The SVG avatar has its own versioned geometry and CSP but shares HTTP
+validators and HEAD behavior. Owner contributions to TXT return a string
+without output buffering and do not duplicate shared discovery links. The
+HTTP responder also accepts the gzip variant of its ETag, because Apache's
 [`mod_deflate`](https://httpd.apache.org/docs/2.4/mod/mod_deflate.html#deflatealteretag)
-přidává příponu až za PHP. Změna těla zneplatní obě varianty. Aplikace kvůli
-tomu nevyžaduje změnu serverového vhostu ani vlastní implementaci komprese.
+appends a suffix after PHP runs. Changing the body invalidates both variants.
+The application requires no server vhost change or custom compression.
 
-Stránka volá `Core/Ui/Page::render()` s obsahem a metadaty. Core připraví dokument,
-head, jazykové menu, uživatelské menu a consent UI. Volitelné
-[samostatné téma](themes.md) dodává veřejné rozložení nad stejným dokumentem.
-Funkční moduly včetně Socialu poskytují obsah; bez tématu používají core rám.
+A page calls `Core/Ui/Page::render()` with content and metadata. Core prepares
+the document, head, language menu, user menu, and consent UI. An optional
+[separate theme](themes.md) supplies a public layout on top of the same
+document. Functional modules such as Social supply content; without a theme,
+they use the core shell.
 
-`ProvidesContributions::contributions()` může vrátit tyto lazy příspěvky:
+`ProvidesContributions::contributions()` can return these lazy contributions:
 
-| Položka `Contributions` | Kontrakt | Význam |
+| `Contributions` entry | Contract | Purpose |
 | --- | --- | --- |
-| `localizedRoutes` | `LocalizedRoute` | Přenos jazykového prefixu pro vlastní veřejné cesty; explicitní allowlist query parametrů. |
-| `information` | `InformationSection` | Obsah vlastníka pro `privacy`, `llms` nebo doplňkový `llms-full`. |
-| `widgets` | `DashboardWidget` | HTML widgetu pro společný administrátorský dashboard. |
-| `embeds` | `EmbedSource` | Lazy výběr veřejného obsahu pro společný oEmbed podle lokální kanonické cesty. |
+| `localizedRoutes` | `LocalizedRoute` | Carries the language prefix for the owner's public paths, with an explicit query parameter allowlist. |
+| `information` | `InformationSection` | Owner content for `privacy`, `llms`, or supplemental `llms-full`. |
+| `widgets` | `DashboardWidget` | Widget HTML for the shared administration dashboard. |
+| `embeds` | `EmbedSource` | Lazily selects public content for shared oEmbed using a local canonical path. |
 
-Příklad deklarace cesty: `new LocalizedRoute('notes.detail', '^/notes/[1-9][0-9]*$')`.
-Vzor neobsahuje regex oddělovače; musí být použitelný v PHP i JavaScriptu.
-Obsah článku se přepnutím jazyka nepřekládá a canonical zůstává bez prefixu.
-`translatedDocument: true` používej pro překládaný dokument, například privacy;
-core mu vytvoří jazykový canonical a alternativy. Query povoluj jen pro skutečný
-veřejný stav stránky, nikdy pro koncepty nebo tajné hodnoty.
+Example route declaration: `new LocalizedRoute('notes.detail', '^/notes/[1-9][0-9]*$')`.
+The pattern has no regex delimiters and must work in PHP and JavaScript.
+Changing the language does not translate article content, and its canonical
+URL remains unprefixed. Use `translatedDocument: true` for a translated
+document such as the privacy page; core then creates a localized canonical
+URL and alternatives. Allow query parameters only for actual public page
+state, never for drafts or secret values.
 
-Příspěvky mají unikátní ID a pořadí, registry hlídají vlastníka a konflikty.
-Render callbacky se při registraci nevolají. Widget používá společné komponenty
-administrace; serverová autorizace jeho dat stále patří vlastníkovi. Vypnutý modul
-nepřispívá cestami, informačním obsahem ani widgety.
+Contributions have unique IDs and an ordering; registries check ownership
+and conflicts. Render callbacks do not run during registration. Widgets use
+shared admin components, but server authorization still belongs to the data
+owner. A disabled module contributes no routes, information content, or widgets.
 
-`Social/Posts/PostCreation` připravuje sociální text přímo bez registru politik.
-Core nemá kontrakt pro přípravu nebo vykreslování příspěvků; normalizaci,
-validaci a prezentaci doménového textu určuje jeho vlastník.
+`Social/Posts/PostCreation` prepares social text directly, without a policy
+registry. Core has no contract for preparing or rendering posts. The domain
+owner determines text normalization, validation, and presentation.
 
-Blokování URL a UTM má každý modul samostatné. Social zachovává historické klíče
-`moderation.blocked_urls` a `content_links.*`; další modul deklaruje své klíče.
-Normalizaci poskytuje `Core/Security/UrlRules` a `Core/Links/Tracking`.
+Each module has its own URL blocking and UTM rules. Social retains the
+historical keys `moderation.blocked_urls` and `content_links.*`; other
+modules declare their own. `Core/Security/UrlRules` and
+`Core/Links/Tracking` provide normalization.
 
-`Core/Text/LinkParser` zachovává query parametry a neklasifikuje poskytovatele.
-`Core/Links/Metadata` čte obecné HTML, Open Graph, audio a obrázky přes společný
-HTTP klient. Konkrétní služby a jejich metadata vlastní `Social/Posts/Providers`
-a `LinkMetadata`; obecný parser ani síťovou vrstvu nekopírují.
-`Core/Text/InlineText::parts()` poskytuje společné rozdělení textu a doslovných URL;
-`map()` a `withoutLinks()` používají tentýž průchod. Sociální resource nad ním
-připravuje segmenty bez druhého vlastního URL scanneru.
-Social vlastní celý renderer `TextResource`, hashtagy, emotikony,
-rozložení tagů a přehrávače. `Social/Posts/ContentLinks` přijímá autorizovaný
-text a lazy přístup k přílohám.
-Social přispívá povolené originy přehrávačů lazy přes typované `PlayerOrigins` v `Contributions/Registries` (sloučení, kontrola kolizí ID a validace HTTPS originů před CSP);
-core bez modulu žádné externí přehrávače nepovoluje.
-Výstupní RSS prezentuje `Core/Ui/Rss::respond`, které používá společnou HTTP
-odpověď včetně ETag, podmíněného GET a HEAD. Modul vlastní routu, výběr a viditelnost
-řádků; předává finální titulek, popis, absolutní URL, jazyk a položky.
-Renderer nečte nastavení instalace ani nezná druh entity. Položky mají `title`,
-`url` a volitelně `html`, `published_date` (RSS datum), `creator`, `creator_url`,
-`categories`, `image_url`, `image_type` a `enclosure`. `html` připravuje vlastník;
-pro prostý text může použít bezpečný helper `Rss::html`.
-oEmbed hostuje `Core/Discovery/Oembed` pro aktivní `EmbedSource`;
-cizí origin odmítne bez stahování a vlastník ověřuje veřejnou viditelnost.
-Discovery URL vytváří `Core/Discovery/Oembed::discoveryUrl` z kanonické URL
-vlastníka. `Core/Ui/Oembed` serializuje a odesílá standardní JSON/XML přes
-společný HTTP dokument, bez aplikační JSON obálky. Modul dodává typ (`link`,
-`photo`, `video` nebo `rich`), metadata a případné HTML vložení; endpoint zachová
-jeho typ a doplní výchozí údaje instalace. Tato podpora nevyžaduje Social ani
-jeho modal pro sdílení.
+`Core/Text/LinkParser` retains query parameters and does not classify
+providers. `Core/Links/Metadata` reads generic HTML, Open Graph, audio, and
+images through the shared HTTP client. `Social/Posts/Providers` and
+`LinkMetadata` own specific services and their metadata without copying the
+generic parser or network layer.
+`Core/Text/InlineText::parts()` provides a shared tokenizer for text and
+literal URLs. `map()` and `withoutLinks()` use the same pass. The Social
+resource builds segments on top of it without a second URL scanner.
+Social owns the entire `TextResource` renderer, hashtags, emoji, tag layout,
+and players. `Social/Posts/ContentLinks` receives authorized text and lazy
+access to attachments. Social contributes allowed player origins lazily
+through typed `PlayerOrigins` in `Contributions/Registries`, which merges
+contributions, checks ID collisions, and validates HTTPS origins before CSP
+assembly. Without the module, core allows no external players.
 
-Botí výjimku pro operaci `post` vlastní pouze publikační kvóty Socialu.
-Společné ochrany požadavků, CAPTCHA a cooldown tím nejsou vypnuté.
+`Core/Ui/Rss::respond` presents outgoing RSS using the shared HTTP response,
+including ETag, conditional GET, and HEAD. The module owns the route, row
+selection, and visibility. It supplies the final title, description, absolute
+URL, language, and items. The renderer does not read installation settings
+or know the entity type. Items have `title` and `url`, and optionally
+`html`, `published_date` (an RSS date), `creator`, `creator_url`,
+`categories`, `image_url`, `image_type`, and `enclosure`. The owner prepares
+`html`; it can use the safe `Rss::html` helper for plain text.
 
-## Ověření změn
+`Core/Discovery/Oembed` hosts oEmbed for active `EmbedSource` contributions.
+It rejects a foreign origin without fetching it, and the owner verifies public
+visibility. `Core/Discovery/Oembed::discoveryUrl` builds the discovery URL from
+the owner's canonical URL. `Core/Ui/Oembed` serializes and sends standard
+JSON/XML through the shared HTTP document mechanism without an application
+JSON envelope. The module supplies the type (`link`, `photo`, `video`, or
+`rich`), metadata, and optional embed HTML. The endpoint preserves the type
+and adds installation defaults. This does not require Social or its sharing
+modal.
 
-- `php tests/quality/module-boundaries.php` a `php tests/quality/dependencies.php`.
-- `php tests/quality/module-catalog.php` pro offline katalog, manifesty a registrační kontrakty.
-- `php tests/quality/module-resources.php` pro jednotný výběr zdrojů, cache a shodu buildu.
-- `php tests/quality/runtime-registries.php` pro čisté registry, minimální start a výběr poskytovatelů.
-- `php tests/http/api-contract.php` pro transport, oprávnění a datové kontrakty.
-- `php tests/quality/render-only-partials.php` pro šablony bez doménové logiky.
+Only Social's publication quotas own the bot exception for the `post`
+operation. Shared request protections, CAPTCHA, and cooldown still apply.
 
-Výběr spouštěj přes [existující runnery](../../tests/README.md), například
-`php tests/run.php --only=tests/quality/module-catalog.php`.
-Rozsah určují dotčení konzumenti podle [pravidel ověření](../../AGENTS.md#ověření);
-plný `composer preflight` patří pouze změnám, jejichž integrační dopad nelze
-pokrýt vymezenými kontrolami.
+## Verifying changes
+
+- `php tests/quality/module-boundaries.php` and `php tests/quality/dependencies.php`.
+- `php tests/quality/module-catalog.php` for the offline catalog, manifests, and registration contracts.
+- `php tests/quality/module-resources.php` for shared source selection, cache, and build parity.
+- `php tests/quality/runtime-registries.php` for side-effect-free registries, minimal startup, and provider selection.
+- `php tests/http/api-contract.php` for transport, permissions, and data contracts.
+- `php tests/quality/render-only-partials.php` for templates without domain logic.
+
+Select checks through the [existing runners](../../tests/README.md), for example
+`php tests/run.php --only=tests/quality/module-catalog.php`. Scope follows the
+affected consumers under the [verification rules](../../AGENTS.md#verification).
+Run a full `composer preflight` only if targeted checks cannot cover the
+integration impact.
 
 ## HTTP transport boundaries
 

@@ -4,21 +4,14 @@ declare(strict_types=1);
 namespace TinyCat\Support;
 
 use RuntimeException;
+use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Ui\Theme;
 
 /** Dependency graph for local, side-effect-only ES module sources. */
 final class AssetGraph
 {
     public const array TYPES = ['css', 'js', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'woff', 'woff2', 'ttf', 'otf'];
     private static int $selection = -1;
-
-    private static function synchronize(): void
-    {
-        $revision = \TinyCat\Core\Modules\Resources::revision();
-        if (self::$selection === $revision) { return; }
-        if (self::$buildSources !== null) { self::$buildSources = []; }
-        if (self::$buildImports !== null) { self::$buildImports = []; }
-        self::$selection = $revision;
-    }
     /** @var array<string, string>|null */
     private static ?array $buildSources = null;
     /** @var array<string, list<string>>|null */
@@ -31,10 +24,18 @@ final class AssetGraph
      */
     public static function withSnapshot(callable $build): mixed
     {
-        $sources = self::$buildSources; $imports = self::$buildImports; $selection = self::$selection;
-        self::$buildSources = []; self::$buildImports = [];
-        try { return $build(); }
-        finally { self::$buildSources = $sources; self::$buildImports = $imports; self::$selection = $selection; }
+        $sources = self::$buildSources;
+        $imports = self::$buildImports;
+        $selection = self::$selection;
+        self::$buildSources = [];
+        self::$buildImports = [];
+        try {
+            return $build();
+        } finally {
+            self::$buildSources = $sources;
+            self::$buildImports = $imports;
+            self::$selection = $selection;
+        }
     }
 
     public static function resolve(string $importer, string $relative): string
@@ -44,25 +45,20 @@ final class AssetGraph
         return $path;
     }
 
-    private static function relativePath(string $importer, string $relative): string
-    {
-        if (!str_starts_with($relative, '.')) { throw new RuntimeException('Asset imports must be relative: ' . $relative); }
-        $parts = [];
-        foreach (explode('/', dirname($importer) . '/' . $relative) as $part) {
-            if ($part === '' || $part === '.') { continue; }
-            if ($part === '..') { array_pop($parts); } else { $parts[] = $part; }
-        }
-        return implode('/', $parts);
-    }
-
     public static function read(string $path): string
     {
         self::synchronize();
-        if (self::$buildSources !== null && isset(self::$buildSources[$path])) { return self::$buildSources[$path]; }
+        if (self::$buildSources !== null && isset(self::$buildSources[$path])) {
+            return self::$buildSources[$path];
+        }
         $absolute = self::validate($path);
         $source = (string) file_get_contents($absolute);
-        if (in_array(pathinfo($absolute, PATHINFO_EXTENSION), ['js', 'css', 'svg'], true)) { $source = str_replace(["\r\n", "\r"], "\n", $source); }
-        if (self::$buildSources !== null) { self::$buildSources[$path] = $source; }
+        if (in_array(pathinfo($absolute, PATHINFO_EXTENSION), ['js', 'css', 'svg'], true)) {
+            $source = str_replace(["\r\n", "\r"], "\n", $source);
+        }
+        if (self::$buildSources !== null) {
+            self::$buildSources[$path] = $source;
+        }
         return $source;
     }
 
@@ -74,10 +70,10 @@ final class AssetGraph
             throw new RuntimeException('Missing or invalid asset: ' . $path);
         }
         $theme = preg_match('~^App/Themes/([a-z][a-z0-9-]*)/assets/~D', $path, $match) === 1
-            && \TinyCat\Core\Ui\Theme::load($match[1]) !== null
+            && Theme::load($match[1]) !== null
             && str_starts_with(str_replace('\\', '/', $absolute), str_replace('\\', '/', (string) realpath(Paths::basePath('App/Themes/' . $match[1] . '/assets'))) . '/');
         if (!in_array(pathinfo($absolute, PATHINFO_EXTENSION), AssetGraph::TYPES, true)
-            || (!$theme && !\TinyCat\Core\Modules\Resources::ownsModuleAsset($absolute))) {
+            || (!$theme && !Resources::ownsModuleAsset($absolute))) {
             throw new RuntimeException('Missing or invalid module asset: ' . $path);
         }
         return $absolute;
@@ -87,10 +83,14 @@ final class AssetGraph
     public static function imports(string $path): array
     {
         self::synchronize();
-        if (self::$buildImports !== null && isset(self::$buildImports[$path])) { return self::$buildImports[$path]; }
+        if (self::$buildImports !== null && isset(self::$buildImports[$path])) {
+            return self::$buildImports[$path];
+        }
         preg_match_all('/^import\s+["\']([^"\']+)["\'];[ \t]*$/m', self::read($path), $matches);
         $imports = array_map(static fn (string $relative): string => self::resolve($path, $relative), $matches[1]);
-        if (self::$buildImports !== null) { self::$buildImports[$path] = $imports; }
+        if (self::$buildImports !== null) {
+            self::$buildImports[$path] = $imports;
+        }
         return $imports;
     }
 
@@ -100,15 +100,27 @@ final class AssetGraph
      */
     public static function order(array $roots, array $exclude = []): array
     {
-        $seen = array_fill_keys($exclude, true); $active = []; $ordered = [];
+        $seen = array_fill_keys($exclude, true);
+        $active = [];
+        $ordered = [];
         $visit = static function (string $path) use (&$visit, &$seen, &$active, &$ordered): void {
-            if (isset($seen[$path])) { return; }
-            if (isset($active[$path])) { throw new RuntimeException('Cyclic asset dependency: ' . implode(' -> ', [...array_keys($active), $path])); }
+            if (isset($seen[$path])) {
+                return;
+            }
+            if (isset($active[$path])) {
+                throw new RuntimeException('Cyclic asset dependency: ' . implode(' -> ', [...array_keys($active), $path]));
+            }
             $active[$path] = true;
-            foreach (self::imports($path) as $dependency) { $visit($dependency); }
-            unset($active[$path]); $seen[$path] = true; $ordered[] = $path;
+            foreach (self::imports($path) as $dependency) {
+                $visit($dependency);
+            }
+            unset($active[$path]);
+            $seen[$path] = true;
+            $ordered[] = $path;
         };
-        foreach ($roots as $root) { $visit($root); }
+        foreach ($roots as $root) {
+            $visit($root);
+        }
         return $ordered;
     }
 
@@ -118,7 +130,9 @@ final class AssetGraph
         $sources = [];
         foreach ($ordered as $path) {
             $source = (string) preg_replace('/^import\s+["\'][^"\']+["\'];[ \t]*\n?/m', '', self::read($path));
-            if (preg_match('/^\s*(?:import|export)\b/m', $source)) { throw new RuntimeException('Unsupported asset module syntax: ' . $path); }
+            if (preg_match('/^\s*(?:import|export)\b/m', $source)) {
+                throw new RuntimeException('Unsupported asset module syntax: ' . $path);
+            }
             $sources[] = '/* ' . $path . " */\n" . $source;
         }
         return implode("\n;\n", $sources);
@@ -129,8 +143,44 @@ final class AssetGraph
     public static function stylesheet(array $selected, ?callable $asset = null): string
     {
         $sources = [];
-        foreach (array_unique($selected) as $path) { $sources[] = self::styleSource($path, $asset ?? Assets::asset(...)); }
+        foreach (array_unique($selected) as $path) {
+            $sources[] = self::styleSource($path, $asset ?? Assets::asset(...));
+        }
         return implode("\n", $sources);
+    }
+
+    private static function synchronize(): void
+    {
+        $revision = Resources::revision();
+        if (self::$selection === $revision) {
+            return;
+        }
+        if (self::$buildSources !== null) {
+            self::$buildSources = [];
+        }
+        if (self::$buildImports !== null) {
+            self::$buildImports = [];
+        }
+        self::$selection = $revision;
+    }
+
+    private static function relativePath(string $importer, string $relative): string
+    {
+        if (!str_starts_with($relative, '.')) {
+            throw new RuntimeException('Asset imports must be relative: ' . $relative);
+        }
+        $parts = [];
+        foreach (explode('/', dirname($importer) . '/' . $relative) as $part) {
+            if ($part === '' || $part === '.') {
+                continue;
+            }
+            if ($part === '..') {
+                array_pop($parts);
+            } else {
+                $parts[] = $part;
+            }
+        }
+        return implode('/', $parts);
     }
 
     /** @param callable(string): string $asset */
@@ -143,7 +193,9 @@ final class AssetGraph
         }
         return (string) preg_replace_callback('~url\(\s*(["\']?)([^)"\']+)\1\s*\)~i', static function (array $match) use ($path, $asset): string {
             $url = trim($match[2]);
-            if ($url === '' || preg_match('~^(?:[a-z][a-z0-9+.-]*:|/|\#)~i', $url)) { return $match[0]; }
+            if ($url === '' || preg_match('~^(?:[a-z][a-z0-9+.-]*:|/|\#)~i', $url)) {
+                return $match[0];
+            }
             $parts = explode('#', $url, 2);
             $file = self::resolve($path, './' . $parts[0]);
             return 'url("' . $asset($file) . (isset($parts[1]) ? '#' . $parts[1] : '') . '")';

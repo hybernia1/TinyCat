@@ -92,7 +92,9 @@ final class DemoImporter
     public function run(): array
     {
         $this->schema->validate($this->options->uiFixtures);
-        if ($this->options->uiFixtures && !function_exists('imagewebp')) { throw new RuntimeException('UI fixtures require GD with WebP support.'); }
+        if ($this->options->uiFixtures && !function_exists('imagewebp')) {
+            throw new RuntimeException('UI fixtures require GD with WebP support.');
+        }
         $configuration = ['database' => $this->databaseName, ...$this->options->fingerprintData()];
         $fingerprint = hash('sha256', json_encode($configuration, JSON_THROW_ON_ERROR));
         $state = $this->checkpoints->load(
@@ -957,7 +959,9 @@ final class DemoImporter
                 continue;
             }
             $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($cache) + 1));
-            if ($entry->isLink() || $relative === 'assets' || str_starts_with($relative, 'assets/')) { continue; }
+            if ($entry->isLink() || $relative === 'assets' || str_starts_with($relative, 'assets/')) {
+                continue;
+            }
             if (in_array($entry->getFilename(), ['.gitkeep', '.htaccess'], true)) {
                 continue;
             }
