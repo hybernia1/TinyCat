@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "Search was unlocked.",
     "search_all": "Search all",
     "search_min": "Type at least 2 characters.",
-    "search_empty": "Nothing found.",
     "search_length": "Use {min}-{max} characters.",
-    "search_suggest_placeholder": "Search",
     "not_found_title": "Page not found",
     "not_found_intro": "This address does not lead to a page. Check the URL or continue from the homepage.",
     "not_found_home": "Go to homepage",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} does not use analytics or advertising cookies on this website.",
     "cookie_consent_title": "Cookies",
     "cookie_consent_text": "We use necessary cookies. You can allow analytics.",
-    "cookie_consent_text_captcha": "We use necessary cookies. You can allow analytics.",
     "cookie_consent_accept": "Allow analytics",
     "cookie_consent_necessary": "Necessary only"
   },

@@ -554,6 +554,28 @@ by a normal release applying pending migrations; it must never permanently skip
 application migrations. Published releases, manifests, signatures and migration
 checksums remain immutable.
 
+### Next-release cleanup
+
+Before publishing each release, update the list below in the release sources.
+Record temporary adapters, aliases and other compatibility code introduced or
+retained by that release. For each item, state what should go, who owns it, which
+consumer still needs it, and how the next release can verify it is safe to remove.
+If there are no pending items, record that explicitly.
+
+The next release reviews every item. Remove it if its condition is met; otherwise
+record the concrete blocker and carry it forward for the following release. A
+core upgrade alone does not prove that independently installed modules have been
+upgraded. Check the actual supported core/module pair and update path, including
+rollback where affected. When retiring a managed file, add its path under the
+removal version in [the deletion manifest](../../tools/release/update-deletions.json).
+Removing individual methods does not require a file deletion entry.
+
+| Pending removal | Owner | Remaining consumer and removal condition |
+| --- | --- | --- |
+| [Legacy link parser](../../App/Core/Text/LinkParser.php) and [inline text wrapper](../../App/Core/Text/InlineText.php) | Core/Text | Published Social 12.2.0 uses both PHP classes. Remove once supported installations cannot load a module that still uses them. Exercise the update with the published module active. |
+| Avatar editor ID and URL helpers in [Avatars](../../App/Core/Identity/Avatars.php) | Core/Identity | Published Social 12.2.0 calls them when preparing public profiles; current Social does not. Use the same module compatibility check and verify that the profile renders after updating. |
+| Legacy `cron.status` and `notifications.load_more` labels | Core/Tasks and Core/Support | Published Social 12.2.0 and older packages reference them in their assets. Remove only when supported active packages no longer request them; verify compiled assets with the published module active. |
+
 ### Source verification for a small hotfix
 
 Choose source checks from the complete diff against the last verified release.

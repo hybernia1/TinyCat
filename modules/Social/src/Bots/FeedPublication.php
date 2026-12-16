@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Bots;
 
+use TinyCat\Core\Text\TextLinks;
 use RuntimeException;
 use TinyCat\Core\Settings\Store;
 use TinyCat\Core\Text\Text;
@@ -150,9 +151,9 @@ final class FeedPublication
         ) ?? $value;
         $value = Text::htmlText($value);
         $value = preg_replace_callback(
-            LinkParser::pattern(),
+            TextLinks::pattern(),
             static function (array $match): string {
-                [$url, $tail] = LinkParser::splitTail((string) ($match[0] ?? ''));
+                [$url, $tail] = TextLinks::splitTail((string) ($match[0] ?? ''));
                 $videoUrl = self::supportedVideoUrl($url);
                 return ($videoUrl !== '' ? $videoUrl : '') . $tail;
             },

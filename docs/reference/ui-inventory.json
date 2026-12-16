@@ -1287,7 +1287,6 @@
       "source": "App/Core/Ui/assets/components.json",
       "dependencies": [],
       "inputs": [
-        "captchaEnabled",
         "googleMeasurementId",
         "privacyUrl",
         "show"
@@ -2572,17 +2571,8 @@
     {
       "name": "site/privacy-section",
       "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/table-head"
-      ],
+      "dependencies": [],
       "inputs": [
-        "privacyLimitRows",
-        "row.comment",
-        "row.label",
-        "row.like",
-        "row.post",
-        "row.report",
-        "row.search",
         "siteName"
       ]
     },
@@ -10257,7 +10247,7 @@
     "topic-name": [
       {
         "source": "modules/Social/assets/site/styles/sidebar-lists.css",
-        "line": 6,
+        "line": 7,
         "context": [],
         "selector": ".topic-name"
       }

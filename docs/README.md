@@ -37,7 +37,6 @@ defines their scope and relationship to references, operational guides and histo
 - [Domain data](development/domain-storage.md).
 - [Shared rendering and partials](development/partials.md). Shared document preparation and UI lifecycle.
 - [Filesystem storage and development outputs](development/storage.md).
-- [Public theme authoring](development/themes.md).
 - [Local installation and Laragon](development/local-environment.md).
 - [Development and release tools](../tools/README.md).
 - [Test suite and environment](../tests/README.md).

@@ -6,7 +6,7 @@ namespace TinyCat\Social\Posts;
 use TinyCat\Core\Mail\Templates;
 use TinyCat\Core\Notifications\Delivery;
 use TinyCat\Core\Notifications\Types;
-use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Core\Text\Text;
 use TinyCat\Database\Connection;
 use TinyCat\Database\Transactions;
@@ -71,7 +71,7 @@ final class NotificationEvents
         if (!Delivery::available()) {
             return [];
         }
-        if ($text === '' || !preg_match_all(Mentions::mention_id_pattern(), InlineText::withoutLinks($text), $matches)) {
+        if ($text === '' || !preg_match_all(Mentions::mention_id_pattern(), TextLinks::withoutLinks($text), $matches)) {
             return [];
         }
 

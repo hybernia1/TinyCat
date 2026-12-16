@@ -1735,8 +1735,7 @@
     "data": {
       "show": true,
       "privacyUrl": "/cs/privacy",
-      "googleMeasurementId": "G-TEST",
-      "captchaEnabled": true
+      "googleMeasurementId": "G-TEST"
     }
   },
   {

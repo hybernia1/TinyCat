@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Stato",
     "execution_details": "Dettagli tecnici",
     "access_title": "Accesso e token",
     "access_help": "Endpoint condiviso e autenticazione utilizzati da ogni attività pianificata.",
@@ -25,7 +26,6 @@
     "latest": "Ultima esecuzione",
     "run_now": "Esegui",
     "history": "Esegui cronologia",
-    "status": "Stato",
     "started": "Avviato",
     "duration": "Durata",
     "result": "Risultato",

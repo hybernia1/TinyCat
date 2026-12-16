@@ -10,9 +10,9 @@ if (!defined('TINYCAT')) {
 }
 require_once __DIR__ . '/../../App/Core/Runtime/autoload.php';
 
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Database\Connection;
 use TinyCat\Social\Bots\FeedPublication;
-use TinyCat\Social\Posts\LinkParser;
 use TinyCat\Social\Posts\Tags;
 
 /** A saved plan is also the exact before/after backup. No metadata is rewritten. */
@@ -20,8 +20,8 @@ final class PostTextCleanup
 {
     public static function safe(string $before, string $after): bool
     {
-        preg_match_all(LinkParser::pattern(), $before, $oldLinks);
-        preg_match_all(LinkParser::pattern(), $after, $newLinks);
+        preg_match_all(TextLinks::pattern(), $before, $oldLinks);
+        preg_match_all(TextLinks::pattern(), $after, $newLinks);
         preg_match_all('/(?<![\p{L}\p{N}_])@[\p{L}\p{N}_-]+/u', $before, $oldMentions);
         preg_match_all('/(?<![\p{L}\p{N}_])@[\p{L}\p{N}_-]+/u', $after, $newMentions);
         return $after !== '' && $oldLinks === $newLinks && $oldMentions === $newMentions

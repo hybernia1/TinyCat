@@ -1,6 +1,5 @@
 {
   "settings": {
-    "meta_title": "Ustawienia",
     "title": "Ustawienia",
     "enabled": "Włączone",
     "sections": {
@@ -35,7 +34,6 @@
       "google_measurement_id_help": "Opcjonalnie, na przykład G-XXXXXXXXXXXX.",
       "site_url": "Website URL",
       "homepage": "Home page",
-      "theme": "Page theme",
       "automatic": "Automatic",
       "public_enabled": "Publiczna witryna",
       "public_enabled_help": "Włącza publiczne strony, wyszukiwanie, kanały i osadzone treści. Logowanie, konto i administracja pozostają dostępne po wyłączeniu."
@@ -104,8 +102,6 @@
       "invalid_language": "Wybrany język jest niedostępny.",
       "invalid_database": "Nazwa bazy danych może zawierać wyłącznie litery, cyfry i podkreślenia.",
       "required_fields": "Wypełnij wszystkie wymagane pola.",
-      "invalid_username": "Użyj 2–32 liter (łącznie z akcentami), cyfr, kropek, łączników i podkreśleń. Zacznij od litery lub cyfry; nie kończ się kropką ani łącznikiem. Nazwa nie może zawierać samych cyfr.",
-      "password_length": "Hasło musi mieć co najmniej {min} bajtów UTF-8.",
       "password_mismatch": "Hasła nie są zgodne.",
       "config_write_failed": "Nie można zapisać pliku config.php.",
       "db_failed": "Połączenie z bazą danych nie powiodło się: {message}"

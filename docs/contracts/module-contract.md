@@ -120,11 +120,8 @@ This list cannot bypass reserved core roots.
   the module root. The manifest, not a list of domains in core, is their source.
 - Server HTML and AJAX share component definitions. Modals, popovers, forms,
   navigation, tokens, and both responsive modes follow the shared UI contracts.
-- Pass pages to `Core/Ui/Page::render()`, which selects the admin frame and theme.
-  The module provides content and metadata, not theme registration or its own
-  global renderer selection. Core selects the public shell. An optional
-  [local public layout](../development/themes.md) does not require a functional
-  module or override owner components or sign-in pages.
+- Pass pages to `Core/Ui/Page::render()`. Core selects the public, access or
+  administration shell. Modules supply content and metadata, not a global layout.
 - Build admin listings with `Core/Ui/Admin/Definitions::page()`. The owner may
   supply its own trusted action HTML as the third argument; do not copy the title,
   list, and frame into a module page just to add a button.

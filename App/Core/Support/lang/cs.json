@@ -3,6 +3,7 @@
     "name": "Čeština"
   },
   "common": {
+    "load_more": "Načíst další",
     "help": "Nápověda",
     "sort": "Řazení",
     "refresh": "Obnovit",
@@ -17,7 +18,6 @@
     "previous": "Předchozí",
     "next": "Další",
     "finish": "Dokončit",
-    "open": "Otevřít",
     "video": "Video",
     "menu": "Menu",
     "close": "Zavřít",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Uložit",
-    "cancel": "Zrušit",
-    "delete": "Smazat"
-  },
-  "message": {
-    "welcome": "Vítej v {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Vybraný jazyk není dostupný."
@@ -199,8 +191,8 @@
     "author_not_found": "Autor nebyl nalezen."
   },
   "notifications": {
-    "loading": "Načítání...",
-    "load_more": "Načíst další"
+    "load_more": "Načíst další",
+    "loading": "Načítání..."
   },
   "moderation": {
     "messages": {

@@ -10,6 +10,7 @@ use TinyCat\Core\Files\Images;
 use TinyCat\Core\Files\InvalidFile;
 use TinyCat\Core\Runtime\Failure;
 use TinyCat\Database\Connection;
+use TinyCat\Support\Dates;
 use TinyCat\Support\FileSweep;
 use TinyCat\Support\Paths;
 use TinyCat\Support\Storage;
@@ -185,7 +186,7 @@ final class Avatar
             }
             $updated = $persist($user);
             if ($prepared !== null || $remove) {
-                $changes = ['avatar_exists' => $prepared !== null ? 1 : 0, 'avatar_version' => $version, 'updated_at' => Avatars::user_avatar_updated_at($user)];
+                $changes = ['avatar_exists' => $prepared !== null ? 1 : 0, 'avatar_version' => $version, 'updated_at' => self::nextUpdatedAt((string) ($user['updated_at'] ?? ''))];
                 Connection::update('users', $changes, ['id' => $userId]);
                 $updated = array_replace($updated, $changes);
                 $oldVersion = $user['avatar_version'] ?? null;
@@ -265,6 +266,12 @@ final class Avatar
     private static function retains(?array $user, ?string $version): bool
     {
         return $user !== null && (int) $user['avatar_exists'] === 1 && ($user['avatar_version'] ?? null) === $version;
+    }
+
+    private static function nextUpdatedAt(string $previous): string
+    {
+        $now = Dates::dateDb();
+        return $now > $previous ? $now : Dates::dateDb((new \DateTimeImmutable($previous, Dates::timezone()))->modify('+1 second'));
     }
 
     private static function removeFile(string $path): void

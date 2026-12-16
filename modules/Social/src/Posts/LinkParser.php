@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use TinyCat\Core\Links\Audio;
+use TinyCat\Core\Text\TextLinks;
 
-final class LinkParser extends \TinyCat\Core\Text\LinkParser
+final class LinkParser
 {
     private const MAX_LINKS = 5;
     private const TRACKING_PARAMS = [
@@ -40,14 +41,41 @@ final class LinkParser extends \TinyCat\Core\Text\LinkParser
         'yclid',
     ];
 
+    /** @return list<array<mixed>> */
     public static function extract(string $text, int $limit = self::MAX_LINKS): array
     {
-        return parent::extract($text, max(1, min(10, $limit)));
+        $limit = max(1, min(10, $limit));
+
+        $links = [];
+        $seen = [];
+        $parsed = [];
+
+        foreach (TextLinks::matches($text) as [$raw]) {
+            [$url] = TextLinks::splitTail($raw);
+            if (!array_key_exists($url, $parsed)) {
+                $parsed[$url] = self::fromRaw($url);
+            }
+            $link = $parsed[$url];
+
+            if ($link === null || isset($seen[$link['url_hash']])) {
+                continue;
+            }
+
+            $seen[$link['url_hash']] = true;
+            $links[] = $link;
+
+            if (count($links) >= $limit) {
+                break;
+            }
+        }
+
+        return $links;
     }
 
+    /** @return array<mixed>|null */
     public static function fromRaw(string $raw): ?array
     {
-        $link = parent::fromRaw($raw);
+        $link = self::webLink($raw);
         if ($link === null) {
             return null;
         }
@@ -56,7 +84,7 @@ final class LinkParser extends \TinyCat\Core\Text\LinkParser
         $query = self::cleanQuery((string) parse_url($parts[0], PHP_URL_QUERY));
         $url = explode('?', $parts[0], 2)[0] . ($query !== '' ? '?' . $query : '') . (isset($parts[1]) ? '#' . $parts[1] : '');
         if ($url !== $link['normalized_url']) {
-            $link = parent::fromRaw($url);
+            $link = self::webLink($url);
             if ($link === null) {
                 return null;
             }
@@ -64,7 +92,7 @@ final class LinkParser extends \TinyCat\Core\Text\LinkParser
         $provider = Providers::classify($url);
         if ($provider !== null) {
             $url = $provider['normalized_url'];
-            $parsed = parent::fromRaw($url);
+            $parsed = self::webLink($url);
             return ['normalized_url' => $url, 'url_hash' => hash('sha256', $url),
                 'provider' => $provider['provider'], 'link_type' => $provider['link_type'] ?? 'video',
                 'title' => $provider['title'], 'description' => $provider['description'],
@@ -76,6 +104,38 @@ final class LinkParser extends \TinyCat\Core\Text\LinkParser
             $link['audio_url'] = $url;
         }
         return $link;
+    }
+
+    /** @return array<mixed>|null */
+    private static function webLink(string $raw): ?array
+    {
+        $parsed = TextLinks::parseUrl($raw);
+        if ($parsed === null) {
+            return null;
+        }
+        $display = $parsed['host'] . ($parsed['path'] !== '/' ? $parsed['path'] : '');
+
+        return [
+            'normalized_url' => $parsed['url'],
+            'url_hash' => hash('sha256', $parsed['url']),
+            'link_type' => 'web',
+            'title' => self::title($parsed['host'], $parsed['path']),
+            'description' => $display,
+            'display_url' => $display,
+        ];
+    }
+
+    private static function title(string $host, string $path): string
+    {
+        $path = trim($path, '/');
+        if ($path === '') {
+            return $host;
+        }
+
+        $last = basename($path);
+        $last = trim(str_replace(['-', '_', '+'], ' ', rawurldecode($last)));
+
+        return $last !== '' ? $last : $host;
     }
 
     private static function cleanQuery(string $query): string

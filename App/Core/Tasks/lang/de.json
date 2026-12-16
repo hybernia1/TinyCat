@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Status",
     "execution_details": "Technische Details",
     "access_title": "Zugriff und Token",
     "access_help": "Gemeinsamer Endpunkt und Authentifizierung, die von jeder geplanten Aufgabe verwendet werden.",
@@ -25,7 +26,6 @@
     "latest": "Letzter Lauf",
     "run_now": "Ausführen",
     "history": "Laufverlauf",
-    "status": "Status",
     "started": "Begonnen",
     "duration": "Dauer",
     "result": "Ergebnis",

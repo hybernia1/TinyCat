@@ -22,7 +22,7 @@
       "App/Modules/Social/assets/users/styles/profile-main-desktop.css"
     ],
     "translations": [
-      "notifications.load_more",
+      "common.load_more",
       "notifications.loading",
       "public.follow",
       "public.following",
@@ -97,7 +97,7 @@
       "moderation.report_reasons.spam",
       "moderation.report_submit",
       "moderation.report_reason",
-      "moderation.report_note",
+      "common.note",
       "public.feed_empty",
       "public.feed_empty_following",
       "account.status_embed_code"
@@ -179,7 +179,7 @@
       "common.stay",
       "common.unsaved_message",
       "common.unsaved_title",
-      "moderation.report_note",
+      "common.note",
       "moderation.report_reason",
       "moderation.report_reasons.abuse",
       "moderation.report_reasons.illegal",
@@ -270,7 +270,7 @@
       "moderation.report_reasons.spam",
       "moderation.report_submit",
       "moderation.report_reason",
-      "moderation.report_note",
+      "common.note",
       "public.feed_empty",
       "public.feed_empty_following",
       "account.status_embed_code"

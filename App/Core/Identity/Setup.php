@@ -23,10 +23,10 @@ final class Setup
             return ['username' => 'install.messages.required_fields'];
         }
         if (!Usernames::valid($username)) {
-            return ['username' => 'install.messages.invalid_username'];
+            return ['username' => 'users.messages.username_invalid'];
         }
         if (strlen($input['password']) < Passwords::minLength()) {
-            return ['password' => 'install.messages.password_length'];
+            return ['password' => 'users.validation.password_min'];
         }
         if (Passwords::tooLong($input['password'])) {
             return ['password' => 'account.messages.password_too_long'];

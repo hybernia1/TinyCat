@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
+use TinyCat\Core\Text\TextLinks;
 use Throwable;
 use TinyCat\Core\Links\Audio;
 
@@ -497,7 +498,7 @@ class Links extends Urls
         }
 
         $text = (string) preg_replace_callback(self::status_external_url_pattern(), static function (array $match): string {
-            [$url, $tail] = LinkParser::splitTail((string) ($match[0] ?? ''));
+            [$url, $tail] = TextLinks::splitTail((string) ($match[0] ?? ''));
 
             if (self::isInternal($url)) {
                 return $url . $tail;

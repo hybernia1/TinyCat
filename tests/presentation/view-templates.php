@@ -32,7 +32,7 @@ $assert = static function (bool $condition, string $message) use (&$checks, &$fa
 
 $privacy = \TinyCat\Core\Ui\Components::render('ui/privacy-page', [
     'siteName' => 'Fixture', 'siteCaptchaEnabled' => false, 'siteGoogleAnalyticsConfigured' => false,
-    'sections' => new \TinyCat\Core\Ui\Markup(\TinyCat\Core\Ui\Components::render('site/privacy-section', ['siteName' => 'Fixture', 'privacyLimitRows' => []])),
+    'sections' => new \TinyCat\Core\Ui\Markup(\TinyCat\Core\Ui\Components::render('site/privacy-section', ['siteName' => 'Fixture'])),
 ]);
 $intro = \TinyCat\Support\Localization::t('privacy.intro', ['site' => 'Fixture']);
 $assert($intro !== 'privacy.intro' && substr_count(html_entity_decode(strip_tags($privacy)), $intro) === 1, 'The Social privacy introduction appears once inside the core information page.');
@@ -41,6 +41,7 @@ $privacyHeadings = array_map(static fn (string $heading): string => trim(html_en
 foreach (['data_title', 'recovery_title'] as $section) {
     $assert(count(array_keys($privacyHeadings, \TinyCat\Support\Localization::t('privacy.' . $section), true)) === 1, 'Shared privacy sections appear once with Social enabled: ' . $section);
 }
+$assert(!str_contains($privacy, '<table'), 'The privacy page does not render the action limits table.');
 $socialData = \TinyCat\Support\Localization::t('privacy.data_content', ['site' => 'Fixture']);
 $assert(substr_count(html_entity_decode(strip_tags($privacy)), $socialData) === 1, 'Social retains its own data disclosure without duplicating core account and recovery sections.');
 $sidebar = \TinyCat\Social\Site\Sidebar::resource(['tags' => [], 'authors' => [], 'site_footer_html' => '<strong>Retired custom footer</strong>']);
@@ -234,54 +235,16 @@ try {
     } finally {
         \TinyCat\Core\Runtime\Startup::$options = $originalOptions;
     }
-    // Social page composition must honor the same selected theme as core pages.
-    $themeRoot = $root . '/tests/fixtures/themes';
-    $localTheme = \TinyCat\Core\Ui\Theme::load('example', $themeRoot);
-    $assert($localTheme !== null && \TinyCat\Core\Ui\Theme::choices($themeRoot) === ['example' => 'Example theme'], 'Theme metadata is discovered without a functional module.');
-    $assert(\TinyCat\Core\Ui\Theme::load('../example', $themeRoot) === null && \TinyCat\Core\Ui\Theme::load('missing', $themeRoot) === null, 'Theme selection rejects traversal and tolerates a removed theme.');
-    ob_start();
-    $localTheme?->render(['title' => 'Local theme', 'public' => true, 'current' => '/example'], '<p data-owner-content>Owner content</p>');
-    $localLayout = (string) ob_get_clean();
-    $assert(str_contains($localLayout, 'data-example-theme') && str_contains($localLayout, 'data-owner-content') && substr_count($localLayout, '<!doctype html>') === 1, 'A local PHP layout preserves owner content inside the shared document.');
-    $assert(str_contains($localLayout, 'name="csrf-token"'), 'A local layout uses common assets and document security metadata.');
-    $themePage = ['title' => 'Local theme', 'public' => true, 'current' => '/example'];
-    $themeMetadata = \TinyCat\Core\Ui\Metadata::document($themePage);
-    $themeMetadata['meta_title'] = 'Prepared theme <metadata>';
-    ob_start();
-    $localTheme?->render($themePage, '<p data-owner-content>Owner content</p>', $themeMetadata);
-    $assert(str_contains((string) ob_get_clean(), 'property="og:title" content="Prepared theme &lt;metadata&gt;"'), 'Local themes forward prepared metadata through the same common document.');
-
-    require_once $root . '/tools/support/workspace.php';
-    $manifestRoot = \TinyCat\Tools\Workspace::directory('tests/theme-' . bin2hex(random_bytes(6)));
-    $manifestDirectory = $manifestRoot . '/App/Themes/example';
-    mkdir($manifestDirectory, 0700, true);
-    file_put_contents($manifestDirectory . '/public.php', '<?php throw new RuntimeException("Theme PHP executed during discovery.");');
-    $manifest = ['id' => 'example', 'label' => 'Metadata only', 'layout' => 'public.php'];
-    try {
-        file_put_contents($manifestDirectory . '/theme.json', json_encode($manifest, JSON_THROW_ON_ERROR));
-        $assert(\TinyCat\Core\Ui\Theme::choices($manifestRoot) === ['example' => 'Metadata only'], 'Reading theme choices does not execute layout PHP.');
-        foreach ([['layout' => '../outside.php'], ['id' => 'another'], ['unknown' => true], ['styles' => ['../escape.css']], ['scripts' => 'invalid']] as $invalid) {
-            file_put_contents($manifestDirectory . '/theme.json', json_encode(array_replace($manifest, $invalid), JSON_THROW_ON_ERROR));
-            $rejected = false;
-            try { \TinyCat\Core\Ui\Theme::load('example', $manifestRoot); }
-            catch (\InvalidArgumentException) { $rejected = true; }
-            $assert($rejected, 'Invalid theme declarations are rejected before rendering: ' . (string) array_key_first($invalid));
-        }
-    } finally {
-        unlink($manifestDirectory . '/theme.json');
-        unlink($manifestDirectory . '/public.php');
-        rmdir($manifestDirectory); rmdir(dirname($manifestDirectory)); rmdir(dirname($manifestDirectory, 2)); rmdir($manifestRoot);
-    }
     $originalOptions = \TinyCat\Core\Runtime\Startup::$options;
     try {
         \TinyCat\Core\Runtime\Startup::$options = static fn (string $key, mixed $default = null): mixed => $key === 'site.theme' ? 'tinycat.site.theme' : ($originalOptions !== null ? $originalOptions($key, $default) : $default);
         ob_start();
         \TinyCat\Social\Site\PublicPages::render(\TinyCat\Social\Site\PublicPages::resource('home', ['title' => 'Core layout', 'current' => '/social', 'meta' => ['url' => '/social']]));
         $selectedLayout = (string) ob_get_clean();
-        $assert(str_contains($selectedLayout, 'data-public-page="home"') && substr_count($selectedLayout, '<!doctype html>') === 1, 'A retired module theme selection falls back to the common document with Social content.');
+        $assert(str_contains($selectedLayout, 'data-public-page="home"') && substr_count($selectedLayout, '<!doctype html>') === 1, 'A saved legacy theme ID does not alter the common document or Social content.');
         $assert(!str_contains($selectedLayout, '<h1 class="m-0">'), 'The public shell does not duplicate the module page heading.');
         $themeFields = array_values(array_filter(\TinyCat\Core\Settings\Settings::section_site()['fields'], static fn (array $field): bool => $field['key'] === 'site.theme'));
-        $assert(isset($themeFields[0]['options']['tinycat.site.theme']), 'A retired saved theme is shown as unavailable without registering a module theme.');
+        $assert($themeFields === [], 'A legacy setting does not restore the retired theme editor field.');
         ob_start();
         \TinyCat\Core\Ui\Page::render(['title' => 'Login', 'current' => '/login', 'surface' => 'access'], '<p data-auth-content>Login</p>');
         $assert(str_contains((string) ob_get_clean(), 'data-auth-content'), 'Authentication retains its common core presentation.');
@@ -331,9 +294,6 @@ try {
 } catch (\InvalidArgumentException) {
     $assert(true, 'Cross-surface explicit asset profiles are rejected.');
 }
-
-$privacyLimits = (new ReflectionMethod(\TinyCat\Social\Site\Pages::class, 'privacyLimitRows'))->invoke(null);
-$assert(count($privacyLimits) === 3 && count(array_unique(array_column($privacyLimits, 'search'))) === 1 && str_contains($privacyLimits[0]['search'], (string) \TinyCat\Core\Discovery\Search::ACCOUNT_MAX), 'Privacy presents the common search budget for every social reputation tier.');
 
 $metadata = \TinyCat\Core\Ui\Metadata::document(['title' => 'Head fixture', 'current' => '/privacy', 'meta' => ['prev' => '/before', 'next' => '/after']]);
 $assert(str_ends_with($metadata['prev'], '/before') && str_ends_with($metadata['next'], '/after') && $metadata['alternatives'] !== [], 'Canonical metadata retains pagination and language alternatives for HTML and navigation.');

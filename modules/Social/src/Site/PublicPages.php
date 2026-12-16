@@ -110,7 +110,7 @@ final class PublicPages
             'viewer_profile_url' => $viewer !== null ? Views::accountEditorUrl((int) $viewer['id'], 'email') : '',
             'email_missing' => $viewer !== null && trim((string) ($viewer['email'] ?? '')) === '',
             'images_enabled' => !empty($data['composer']) && ImageStorage::current()->policy->enabled,
-            'profile_edit_url' => '', 'profile_edit_id' => '', 'avatar_edit_url' => '', 'avatar_edit_id' => '', 'following_url' => '', 'following_id' => '',
+            'profile_edit_url' => '', 'profile_edit_id' => '', 'following_url' => '', 'following_id' => '',
             'all_feed_url' => $append(Feed::homePath(), $compactQuery + ($archive !== '' ? ['media' => $archive] : [])),
             'following_feed_url' => $append(Feed::homePath(), ['feed' => 'following'] + $compactQuery + ($archive !== '' ? ['media' => $archive] : [])),
             'clear_filter_url' => $append($base, $compactQuery), 'archive_options' => $options, 'archive_type' => $archive, 'rss_url' => '',

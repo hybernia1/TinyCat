@@ -7,7 +7,6 @@ use RuntimeException;
 use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Ui\Admin\Definitions;
 use TinyCat\Core\Ui\Components;
-use TinyCat\Core\Ui\Theme;
 use TinyCat\Core\Updates\Cleanup;
 use TinyCat\Core\Updates\Manager;
 
@@ -175,12 +174,6 @@ final class AssetCompiler
             };
             foreach (ClientAssets::standalone() as $path) {
                 $asset($path);
-            }
-            foreach (array_keys(Theme::choices()) as $id) {
-                $theme = Theme::load($id);
-                foreach ($theme?->assets() ?? [] as $path) {
-                    $asset($path);
-                }
             }
             foreach (ClientAssets::scopes() as $path) {
                 $dependencies = [];

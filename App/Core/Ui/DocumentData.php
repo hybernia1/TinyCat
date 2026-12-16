@@ -13,7 +13,6 @@ use TinyCat\Core\Notifications\Inbox;
 use TinyCat\Core\Notifications\Views;
 use TinyCat\Core\Runtime\EntryPages;
 use TinyCat\Core\Runtime\Startup;
-use TinyCat\Core\Security\Captcha;
 use TinyCat\Core\Security\Csrf;
 use TinyCat\Http\LocaleRouting;
 use TinyCat\Http\LocalUrls;
@@ -139,7 +138,6 @@ final class DocumentData
         $googleMeasurementId = Site::analyticsId();
         $analyticsConsent = (string) ($_COOKIE['tinycat_analytics_consent'] ?? '');
         $analyticsConfigured = $googleMeasurementId !== '';
-        $captchaEnabled = Captcha::isActive();
         $profileUrl = $authUser !== null ? (Integration::profileUrl((int) $authUser['id']) ?? '') : '';
         $profileNeedsEmail = $authUser !== null && trim((string) ($authUser['email'] ?? '')) === '';
         $userMenu = $authUser !== null ? \TinyCat\Core\Identity\Views::userMenu([
@@ -159,7 +157,6 @@ final class DocumentData
         $consent = Components::render('ui/consent', [
             'show' => $analyticsConfigured && !in_array($analyticsConsent, ['granted', 'denied'], true),
             'googleMeasurementId' => $googleMeasurementId, 'privacyUrl' => $pageUrls['/privacy'],
-            'captchaEnabled' => $captchaEnabled,
         ]);
         $publicFooter = ($data['privacyFooter'] ?? true) ? View::render('public-footer', ['privacyUrl' => $privacyUrl], __DIR__ . '/templates') : '';
         return compact('document', 'title', 'actions', 'current', 'siteFaviconUrl', 'siteIdentity', 'privacyUrl',

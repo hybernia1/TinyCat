@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use TinyCat\Core\Identity\Login;
-use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\TextLinks;
 
 use TinyCat\Core\Text\Text;
 use TinyCat\Core\Ui\Site;
@@ -118,7 +118,7 @@ final class Resource
      */
     public static function preloadComments(array $comments, ?array $user): void
     {
-        preg_match_all(Mentions::mention_id_pattern(), InlineText::withoutLinks(implode("\n", array_column(ThreadTree::flatten($comments), 'body'))), $matches);
+        preg_match_all(Mentions::mention_id_pattern(), TextLinks::withoutLinks(implode("\n", array_column(ThreadTree::flatten($comments), 'body'))), $matches);
         Mentions::author_mention_users_by_ids($matches[1]);
         if ($user !== null) {
             Comments::status_preload_comment_tree_user_likes($comments, (int) $user['id']);
@@ -153,7 +153,7 @@ final class Resource
             return;
         }
 
-        preg_match_all(Mentions::mention_id_pattern(), InlineText::withoutLinks(implode("\n", array_column($items, 'body'))), $matches);
+        preg_match_all(Mentions::mention_id_pattern(), TextLinks::withoutLinks(implode("\n", array_column($items, 'body'))), $matches);
         Mentions::author_mention_users_by_ids($matches[1]);
 
         $userId = (int) ($user['id'] ?? 0);

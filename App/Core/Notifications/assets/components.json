@@ -156,7 +156,7 @@
               "data-method": "GET",
               "data-ajax-target": "#notifications-list"
             },
-            "label": {"t": "notifications.load_more"},
+            "label": {"t": "common.load_more"},
             "loading_label": {"t": "notifications.loading"}
           },
           "when": {"get": "next_url"}

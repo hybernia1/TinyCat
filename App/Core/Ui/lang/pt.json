@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "A pesquisa foi desbloqueada.",
     "search_all": "Pesquisar tudo",
     "search_min": "Digite pelo menos 2 caracteres.",
-    "search_empty": "Nada encontrado.",
     "search_length": "Introduza entre {min} e {max} caracteres.",
-    "search_suggest_placeholder": "Procurar",
     "not_found_title": "Página não encontrada",
     "not_found_intro": "Este endereço não leva a uma página. Verifique o URL ou continue na página inicial.",
     "not_found_home": "Ir para a página inicial",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} não utiliza cookies analíticos ou publicitários neste site.",
     "cookie_consent_title": "Biscoitos",
     "cookie_consent_text": "Usamos cookies necessários. Você pode permitir análises.",
-    "cookie_consent_text_captcha": "Usamos cookies necessários. Você pode permitir análises.",
     "cookie_consent_accept": "Permitir análises",
     "cookie_consent_necessary": "Apenas necessário"
   },

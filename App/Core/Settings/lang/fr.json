@@ -1,6 +1,5 @@
 {
   "settings": {
-    "meta_title": "Paramètres",
     "title": "Paramètres",
     "enabled": "Activé",
     "sections": {
@@ -35,7 +34,6 @@
       "google_measurement_id_help": "Facultatif, par exemple G-XXXXXXXXXX.",
       "site_url": "Website URL",
       "homepage": "Home page",
-      "theme": "Page theme",
       "automatic": "Automatic",
       "public_enabled": "Site web public",
       "public_enabled_help": "Active les pages publiques, la recherche, les flux et les contenus intégrés. La connexion, le compte et l’administration restent accessibles après désactivation."
@@ -104,8 +102,6 @@
       "invalid_language": "La langue sélectionnée n'est pas disponible.",
       "invalid_database": "Le nom de la base de données ne peut contenir que des lettres, des chiffres et des traits de soulignement.",
       "required_fields": "Remplissez tous les champs obligatoires.",
-      "invalid_username": "Utilisez 2 à 32 lettres (y compris les accents), des chiffres, des points, des traits d'union ou des traits de soulignement. Commencez par une lettre ou un chiffre ; ne terminez pas par un point ou un trait d’union. Le nom ne peut pas contenir uniquement des chiffres.",
-      "password_length": "Le mot de passe doit comporter au moins {min} octets UTF-8.",
       "password_mismatch": "Les mots de passe ne correspondent pas.",
       "config_write_failed": "Impossible d'écrire config.php.",
       "db_failed": "Échec de la connexion à la base de données : {message}"

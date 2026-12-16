@@ -1,6 +1,5 @@
 # Shared UI rendering
 
-See [minimal public themes](themes.md) for optional public layouts.
 
 Components shown on initial load and through AJAX share one source for their
 HTML structure: `App/Modules/<Name>/assets/components.json` or
@@ -50,8 +49,8 @@ consent. Sign-in, recovery, and account pages use `Core/Ui/AccessLayout`
 without public-surface data. Authentication has its own client module without
 the account or avatar editor. See the [public surface contract](../contracts/public-surface.md)
 for availability and asset selection. `DocumentData` prepares the public
-header, footer, and consent from explicit inputs. Core and the public theme
-receive prepared fragments, not the whole PHP context.
+header, footer, and consent from explicit inputs. The public shell receives
+prepared fragments.
 
 New form and content structures belong to the owner's catalog. Do not retain
 a PHP template as a pass-through wrapper that only calls another renderer.

@@ -3,6 +3,7 @@
     "name": "Українська"
   },
   "common": {
+    "load_more": "Завантажити більше",
     "help": "Довідка",
     "sort": "Сортування",
     "refresh": "Оновити",
@@ -17,7 +18,6 @@
     "previous": "Назад",
     "next": "Далі",
     "finish": "Завершити",
-    "open": "Відкрити",
     "video": "Відео",
     "menu": "Меню",
     "close": "Закрити",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Зберегти",
-    "cancel": "Скасування",
-    "delete": "Видалити"
-  },
-  "message": {
-    "welcome": "Ласкаво просимо до {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Вибрана мова недоступна."
@@ -199,8 +191,8 @@
     "author_not_found": "Автора не знайдено."
   },
   "notifications": {
-    "loading": "Завантаження...",
-    "load_more": "Завантажити більше"
+    "load_more": "Завантажити більше",
+    "loading": "Завантаження..."
   },
   "moderation": {
     "messages": {

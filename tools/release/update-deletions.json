@@ -2568,5 +2568,8 @@
     "App/Core/Ui/assets/runtime/dom-scope.js",
     "App/Core/Ui/assets/styles/modal-layout.css",
     "App/Core/Ui/assets/styles/modal-confirm-buttons.css"
+  ],
+  "12.2.1": [
+    "App/Core/Ui/Theme.php"
   ]
 }

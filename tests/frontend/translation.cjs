@@ -71,7 +71,7 @@ async function run() {
   bodies.push(polishView); T.publishing.controllers.translation.hydrate({}); await flush();
   assert.equal(polishView.controls.children[2].lang, "pl", "A prefixed Polish interface selects Polish output");
   assert.ok(pairs.some(pair => pair.sourceLanguage === "en" && pair.targetLanguage === "pl"), "Browser translation availability is checked for the URL-selected language");
-  const tagged = node("English prose #original-tag # +99");
+  const tagged = node("English prose #original-tag +99");
   tagged.cloneNode = () => {
     const copy = { textContent: tagged.textContent };
     copy.querySelectorAll = selector => {

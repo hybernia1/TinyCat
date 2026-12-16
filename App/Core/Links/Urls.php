@@ -9,15 +9,6 @@ use TinyCat\Http\Request;
 /** Local/external URL classification independent of domain storage. */
 class Urls
 {
-    /** @var \Closure(): string|null */
-    private static ?\Closure $base = null;
-
-    /** @param \Closure(): string|null $base */
-    public static function configure(?\Closure $base): void
-    {
-        self::$base = $base;
-    }
-
     public static function hostKey(string $url): string
     {
         $parts = parse_url($url);
@@ -51,7 +42,7 @@ class Urls
             return false;
         }
 
-        $currentHost = self::hostKey(self::baseUrl());
+        $currentHost = self::hostKey(LocalUrls::absolute('/'));
         $urlHost = self::hostKey($url);
 
         return $currentHost !== '' && $urlHost !== '' && $currentHost === $urlHost;
@@ -74,10 +65,5 @@ class Urls
         }
 
         return Request::current()->path((string) (parse_url($url, PHP_URL_PATH) ?: '/'));
-    }
-
-    private static function baseUrl(): string
-    {
-        return self::$base !== null ? (self::$base)() : LocalUrls::absolute('/');
     }
 }

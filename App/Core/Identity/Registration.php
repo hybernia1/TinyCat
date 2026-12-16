@@ -18,7 +18,7 @@ final class Registration
         $fieldErrors = [];
 
         if (!Usernames::valid($username)) {
-            $fieldErrors['username'][] = Localization::t('account.messages.username_invalid');
+            $fieldErrors['username'][] = Localization::t('users.messages.username_invalid');
         } elseif (Usernames::taken($username)) {
             $fieldErrors['username'][] = Localization::t('account.messages.username_taken');
         }

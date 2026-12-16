@@ -157,8 +157,7 @@ from active definitions. Disabling one module does not remove another
 module's accounts or data.
 
 Social public pages pass shared component content to `Core/Ui/Page`, which
-selects a [separate theme](themes.md) or uses the core shell. Core handles
-administration before public theme selection. Bot lists use the shared
+uses the shared core public shell. Bot lists use the shared
 `Admin/Definitions::page()` and supply only their own actions, such as
 passing a bot ID to the new-source form. The module does not assemble a
 second copy of the shell.

@@ -15,17 +15,11 @@ final class Document
         $prepared = DocumentData::prepare($page, $document);
         $prepared['content'] = $content;
         $prepared['public'] = (bool) ($page['public'] ?? false);
-        self::renderPrepared($prepared, View::render('public-shell', $prepared, __DIR__ . '/templates'));
-    }
-
-    /** @param array<string, mixed> $prepared */
-    public static function renderPrepared(array $prepared, string $shell): void
-    {
         $frame = $prepared['frame'];
         $frame['title'] = $prepared['document']['title'];
         $frame['metadata'] = new Markup(View::render('head', $prepared, __DIR__ . '/templates'));
         $frame['analyticsMeasurementId'] = $prepared['analyticsConfigured'] && $prepared['analyticsConsent'] === 'granted' ? $prepared['googleMeasurementId'] : '';
-        self::respond($frame, new Markup($shell));
+        self::respond($frame, new Markup(View::render('public-shell', $prepared, __DIR__ . '/templates')));
     }
 
     /** The only final HTML response, shared by every surface.

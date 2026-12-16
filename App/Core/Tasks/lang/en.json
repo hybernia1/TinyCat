@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Status",
     "execution_details": "Technical details",
     "access_title": "Access and token",
     "access_help": "Shared endpoint and authentication used by every scheduled task.",
@@ -25,7 +26,6 @@
     "latest": "Latest run",
     "run_now": "Run",
     "history": "Run history",
-    "status": "Status",
     "started": "Started",
     "duration": "Duration",
     "result": "Result",

@@ -58,10 +58,11 @@ try {
         $assert(count($files) === 1 && $files[0] === $currentFile, 'Repeated bounded cleanup recovers precommit or postcommit file leftovers');
     }
 } finally { if (is_resource($worker)) { proc_terminate($worker); proc_close($worker); } }
+$oldTime = TinyCat\Support\Dates::dateDb('+10 seconds');
+Connection::update('users', ['updated_at' => $oldTime], ['id' => 1]);
 $updated = Avatar::replace(1, null, true, static fn (array $user): array => $user);
 $assert($updated['avatar_exists'] === 0 && $updated['avatar_version'] === null && (glob($root . '/uploads/avatars/*.webp') ?: []) === [], 'Removal switches the database reference before deleting the old immutable file');
-$oldTime = TinyCat\Support\Dates::dateDb('+10 seconds');
-$assert(Avatars::user_avatar_updated_at(['updated_at' => $oldTime]) > $oldTime, 'Avatar metadata timestamps remain monotonic even ahead of the clock');
+$assert($updated['updated_at'] > $oldTime && Connection::find('users', ['id' => 1])['updated_at'] === $updated['updated_at'], 'Avatar writes persist a monotonic timestamp even ahead of the clock');
 // Real concurrent replacement on the current schema in a disposable MySQL database.
 $configFile = getenv('TINYCAT_TEST_MYSQL_CONFIG') ?: $source . '/config.php';
 if (is_file($configFile) && in_array('mysql', PDO::getAvailableDrivers(), true)) {

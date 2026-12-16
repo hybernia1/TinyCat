@@ -6,7 +6,7 @@ namespace TinyCat\Core\Ui;
 use TinyCat\Core\Runtime\Startup;
 use TinyCat\Core\Settings\Store;
 
-/** Runtime availability is independent of module activation and public themes. */
+/** Runtime availability is independent of module activation. */
 final class PublicWeb
 {
     public static function seed(): void

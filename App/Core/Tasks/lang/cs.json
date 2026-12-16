@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Stav",
     "execution_details": "Technické podrobnosti",
     "access_title": "Přístup a token",
     "access_help": "Společný endpoint a ověření používané všemi plánovanými úlohami.",
@@ -25,7 +26,6 @@
     "latest": "Poslední běh",
     "run_now": "Spustit",
     "history": "Historie běhů",
-    "status": "Stav",
     "started": "Spuštěno",
     "duration": "Doba běhu",
     "result": "Výsledek",

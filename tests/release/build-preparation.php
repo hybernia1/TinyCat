@@ -21,6 +21,7 @@ try {
     file_put_contents($directory . '/components.json', json_encode(['probe/snapshot' => ['tag' => 'span', 'children' => ['first']]], JSON_THROW_ON_ERROR));
     $plan = \TinyCat\Core\Modules\Distribution::describe($root, 'tinycat.social', require $root . '/App/modules.php');
     $assert(!\TinyCat\Core\Modules\Distribution::includes($path, $plan), 'Unregistered asset probes cannot enter a signed package');
+    $assert(!\TinyCat\Core\Modules\Distribution::includes('App/Themes/local/layouts/public.php', $plan), 'Retired local layouts cannot enter a signed package');
     $assert(\TinyCat\Core\Modules\Distribution::includes('App/Core/Ui/assets/admin/index.js', $plan), 'Explicit core-owned administration assets remain distributable');
     $catalog = new \TinyCat\Core\Modules\Catalog([
         ...\TinyCat\Core\Modules\Resources::catalog()->definitions(),

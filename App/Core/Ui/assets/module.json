@@ -311,7 +311,7 @@
       "public.search_captcha_title",
       "public.search_all",
       "public.search_min",
-      "public.search_empty",
+      "common.search_empty",
       "public.search_length",
       "public.language_available",
       "public.language_switch"

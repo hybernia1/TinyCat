@@ -5,7 +5,6 @@ namespace TinyCat\Support;
 
 use RuntimeException;
 use TinyCat\Core\Modules\Resources;
-use TinyCat\Core\Ui\Theme;
 
 /** Dependency graph for local, side-effect-only ES module sources. */
 final class AssetGraph
@@ -69,11 +68,8 @@ final class AssetGraph
         if (!is_string($absolute) || !is_file($absolute)) {
             throw new RuntimeException('Missing or invalid asset: ' . $path);
         }
-        $theme = preg_match('~^App/Themes/([a-z][a-z0-9-]*)/assets/~D', $path, $match) === 1
-            && Theme::load($match[1]) !== null
-            && str_starts_with(str_replace('\\', '/', $absolute), str_replace('\\', '/', (string) realpath(Paths::basePath('App/Themes/' . $match[1] . '/assets'))) . '/');
         if (!in_array(pathinfo($absolute, PATHINFO_EXTENSION), AssetGraph::TYPES, true)
-            || (!$theme && !Resources::ownsModuleAsset($absolute))) {
+            || !Resources::ownsModuleAsset($absolute)) {
             throw new RuntimeException('Missing or invalid module asset: ' . $path);
         }
         return $absolute;

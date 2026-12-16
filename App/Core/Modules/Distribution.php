@@ -394,7 +394,7 @@ final class Distribution
      * @param array{directories: list<string>, files: array<string, true>}|null $migrationSources */
     public static function includes(string $relative, array $plan, ?array $migrationSources = null): bool
     {
-        if ($relative === PackageRegistry::FILE) {
+        if ($relative === PackageRegistry::FILE || str_starts_with($relative, 'App/Themes/')) {
             return false;
         }
         foreach ($migrationSources['directories'] ?? [] as $directory) {

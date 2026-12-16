@@ -108,7 +108,7 @@ final class Queries
                 'excerpt' => '',
                 'url' => Tags::tag_url($name),
                 'posts_count' => (int) $tag['posts_count'],
-                'summary' => Localization::plural('public.search_tag_posts', (int) $tag['posts_count'], ['count' => (int) $tag['posts_count']]),
+                'summary' => Localization::plural('public.active_user_posts', (int) $tag['posts_count'], ['count' => (int) $tag['posts_count']]),
             ];
         }
 

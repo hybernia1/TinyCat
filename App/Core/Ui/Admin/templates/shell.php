@@ -13,7 +13,7 @@ declare(strict_types=1);
 /** @var string $notificationMenu */
 ?>
         <div class="admin-shell" data-admin-shell>
-            <aside class="admin-sidebar" id="admin-sidebar" data-admin-sidebar data-theme="dark">
+            <aside class="admin-sidebar" id="admin-sidebar" data-admin-sidebar>
                 <div class="admin-sidebar-header">
                     <div class="admin-sidebar-tools">
                     <a class="admin-brand nav-link nav-link-icon" href="/" aria-label="<?= \TinyCat\Core\Ui\Html::e($appName) ?>">

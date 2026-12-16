@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use InvalidArgumentException;
-use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Core\Text\Text;
 use TinyCat\Database\Connection;
 use TinyCat\Database\Transactions;
@@ -55,7 +55,7 @@ final readonly class PostCreation
         $lines = explode("\n", $body);
         foreach ($lines as &$line) {
             $line = trim($line);
-            $line = InlineText::map($line, static function (string $part): string {
+            $line = TextLinks::map($line, static function (string $part): string {
                 $part = preg_replace('/[\x{200B}\x{FEFF}]/u', '', $part) ?? $part;
                 $part = preg_replace('/[^\S\n]+/u', ' ', $part) ?? $part;
                 return preg_replace('/\[\s*(?:\.{3}|\x{2026})\s*\]/u', "\u{2026}", $part) ?? $part;

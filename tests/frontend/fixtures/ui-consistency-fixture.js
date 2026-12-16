@@ -128,6 +128,19 @@
     T.search.close(form);
     const sidebar = T.components.render('site/sidebar', { tags: [], authors: [] }); document.body.append(sidebar);
     check(sidebar.querySelectorAll('.empty-state-compact').length === 2, 'Both empty sidebar lists reuse the shared compact state');
+    const longTopic = 'long-topic-'.repeat(12);
+    const topicUrl = '/social/tags/' + longTopic;
+    const topicSidebar = T.components.render('site/sidebar', {tags:[{name:longTopic,url:topicUrl,posts_count:123}],authors:[]});
+    topicSidebar.style.inlineSize = 'min(100%, 300px)';
+    document.body.append(topicSidebar);
+    const topicLink = topicSidebar.querySelector('[data-topic-link]');
+    const topicName = topicLink.querySelector('.topic-name');
+    const topicCount = topicLink.querySelector('.badge');
+    const topicCard = topicLink.closest('.card').getBoundingClientRect();
+    check(topicName.scrollWidth > topicName.clientWidth && getComputedStyle(topicName).textOverflow === 'ellipsis', 'Long sidebar topics display an ellipsis');
+    check(topicCount.getBoundingClientRect().right <= topicCard.right && topicLink.getBoundingClientRect().right <= topicCard.right, 'A long topic keeps its count and link inside the sidebar card');
+    check(topicName.textContent === '#' + longTopic && topicLink.getAttribute('href') === topicUrl, 'Visual truncation preserves the full topic name and destination');
+    topicSidebar.remove();
     const preview = empty(true), page = empty(false);
     check(preview.querySelector('.empty-state[role="status"]') && preview.innerHTML === page.innerHTML, 'Notification preview and page render the same shared empty component');
     const tableWrap = document.createElement('div'); tableWrap.className = 'table-wrap';
@@ -354,16 +367,11 @@
     socialFeed.remove();
     const informationHost = document.createElement('div');
     informationHost.className = 'container stack stack-gap-16';
-    const privacySection = T.components.render('site/privacy-section', {siteName:'TinyCat',privacyLimitRows:[{label:'Trusted account',post:'60 / hour',comment:'200 / hour',like:'1000 / hour',report:'30 / hour',search:'3000 / hour'}]});
+    const privacySection = T.components.render('site/privacy-section', {siteName:'TinyCat'});
     const information = T.components.render('ui/privacy-page', {siteName:'TinyCat',siteCaptchaEnabled:false,siteGoogleAnalyticsConfigured:false,sections:privacySection});
     informationHost.append(information); document.body.append(informationHost);
-    check(information.getBoundingClientRect().width <= informationHost.getBoundingClientRect().width + 1, 'Privacy content and action limits remain within the page container');
+    check(information.getBoundingClientRect().width <= informationHost.getBoundingClientRect().width + 1, 'Privacy content remains within the page container');
     check(Math.abs(information.getBoundingClientRect().width - informationHost.getBoundingClientRect().width) < 1, 'Privacy uses the complete standard container without its own width cap');
-    const limits = information.querySelector('.table-wrap');
-    if (limits.scrollWidth > limits.clientWidth) {
-      limits.scrollLeft = 40;
-      check(limits.scrollLeft > 0, 'Wide action limits scroll inside their table instead of expanding the page');
-    }
     informationHost.remove();
     delete document.documentElement.dataset.theme;
     document.getElementById('results').textContent = JSON.stringify({ ok: true, checks });

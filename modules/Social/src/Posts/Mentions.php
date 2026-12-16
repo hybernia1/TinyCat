@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use TinyCat\Core\Identity\Usernames;
-use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Database\Query;
 use TinyCat\Http\LocaleRouting;
 use TinyCat\Support\Values;
@@ -79,7 +79,7 @@ final class Mentions
 
         return (string) preg_replace_callback($pattern, static function (array $match): string {
             $raw = (string) $match[1];
-            [$url, $tail] = LinkParser::splitTail($raw);
+            [$url, $tail] = TextLinks::splitTail($raw);
             $mention = Mentions::status_author_url_mention($url);
 
             return $mention !== '' ? $mention . $tail : $raw;
@@ -91,7 +91,7 @@ final class Mentions
         $text = Mentions::normalize_author_urls_for_storage($text);
         $pattern = '/(?<![\p{L}\p{N}\p{M}_.@#-])@([\p{L}\p{N}](?:[\p{L}\p{N}\p{M}_.-]{0,30}[\p{L}\p{N}\p{M}_])?)(?![\p{L}\p{N}\p{M}_-]|\.[\p{L}\p{N}\p{M}_.-])/u';
 
-        if (!preg_match_all($pattern, InlineText::withoutLinks($text), $matches)) {
+        if (!preg_match_all($pattern, TextLinks::withoutLinks($text), $matches)) {
             return $text;
         }
 
@@ -133,7 +133,7 @@ final class Mentions
             }
         }
 
-        return InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback($pattern, static function (array $match) use ($map, $users): string {
+        return TextLinks::map($text, static fn (string $part): string => (string) preg_replace_callback($pattern, static function (array $match) use ($map, $users): string {
             $token = Usernames::key((string) $match[1]);
 
             if (ctype_digit($token) && isset($users[(int) $token])) {
@@ -155,14 +155,14 @@ final class Mentions
 
     public static function mentions_for_editing(string $text): string
     {
-        if ($text === '' || !preg_match_all(Mentions::mention_id_pattern(), InlineText::withoutLinks($text), $matches)) {
+        if ($text === '' || !preg_match_all(Mentions::mention_id_pattern(), TextLinks::withoutLinks($text), $matches)) {
             return $text;
         }
 
         $ids = Values::positive_int_ids($matches[1]);
         $users = Mentions::author_mention_users_by_ids($ids);
 
-        return InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback(
+        return TextLinks::map($text, static fn (string $part): string => (string) preg_replace_callback(
             Mentions::mention_id_pattern(),
             static function (array $match) use ($users): string {
                 $id = (int) $match[1];

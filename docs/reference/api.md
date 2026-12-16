@@ -278,8 +278,7 @@ history recording are shared with manual administration and CLI. Health returns
 
 `php scheduled-tasks.php` is a CLI adapter for the same execution service. It uses
 the same JSON envelope, with exit codes 0 (success), 1 (execution failure) and
-2 (invalid arguments). Its former HTTP endpoint only delegates to the front
-controller and returns 410 `endpoint_retired`, pointing to the canonical API.
+2 (invalid arguments). The CLI script has no HTTP endpoint; use the scheduler API for HTTP calls.
 
 Public pages, images, RSS/XML, robots, sitemap and embeds remain registered
 read-only representations through the shared router. Their established URLs,

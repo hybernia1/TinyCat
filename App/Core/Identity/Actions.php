@@ -278,7 +278,7 @@ final class Actions
                     };
                     $params = match ($key) {
                         'users.validation.password_max' => ['max' => (string) Passwords::maxLength()],
-                        'users.validation.password_min', 'account.messages.password_short' => ['min' => (string) Passwords::minLength()],
+                        'users.validation.password_min' => ['min' => (string) Passwords::minLength()],
                         default => [],
                     };
                     $errors[$field][] = Response::issue($code, Localization::t($key, $params), $params);
@@ -331,7 +331,7 @@ final class Actions
     {
         return [
             'username.required' => Localization::t('users.validation.username_required'),
-            'username.string' => Localization::t('users.validation.username_invalid'),
+            'username.string' => Localization::t('users.messages.username_invalid'),
             'username.max' => Localization::t('users.validation.username_max'),
             'password.required' => Localization::t('users.validation.password_required'),
             'password.string' => Localization::t('users.validation.password_required'),

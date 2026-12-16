@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "Vyhledávání bylo odemčeno.",
     "search_all": "Hledat vše",
     "search_min": "Zadej alespoň 2 znaky.",
-    "search_empty": "Nic nenalezeno.",
     "search_length": "Zadejte {min}-{max} znaků.",
-    "search_suggest_placeholder": "Hledat",
     "not_found_title": "Stránka nenalezena",
     "not_found_intro": "Tato adresa nevede na žádnou stránku. Zkontroluj URL nebo pokračuj z úvodní stránky.",
     "not_found_home": "Na úvodní stránku",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} na tomto webu nepoužívá analytické ani reklamní cookies.",
     "cookie_consent_title": "Cookies",
     "cookie_consent_text": "Používáme nezbytné cookies. Analytiku můžete povolit.",
-    "cookie_consent_text_captcha": "Používáme nezbytné cookies. Analytiku můžete povolit.",
     "cookie_consent_accept": "Povolit analytiku",
     "cookie_consent_necessary": "Jen nezbytné"
   },

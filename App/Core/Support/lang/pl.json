@@ -3,6 +3,7 @@
     "name": "Polski"
   },
   "common": {
+    "load_more": "Załaduj więcej",
     "help": "Pomoc",
     "sort": "Sortowanie",
     "refresh": "Odśwież",
@@ -17,7 +18,6 @@
     "previous": "Poprzedni",
     "next": "Dalej",
     "finish": "Zakończ",
-    "open": "Otwórz",
     "video": "Wideo",
     "menu": "Menu",
     "close": "Zamknij",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Zapisz",
-    "cancel": "Anuluj",
-    "delete": "Usuń"
-  },
-  "message": {
-    "welcome": "Witamy w {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Wybrany język jest niedostępny."
@@ -199,8 +191,8 @@
     "author_not_found": "Nie odnaleziono autora."
   },
   "notifications": {
-    "loading": "Ładowanie...",
-    "load_more": "Załaduj więcej"
+    "load_more": "Załaduj więcej",
+    "loading": "Ładowanie..."
   },
   "moderation": {
     "messages": {

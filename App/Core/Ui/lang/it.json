@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "La ricerca è stata sbloccata.",
     "search_all": "Cerca ovunque",
     "search_min": "Digitare almeno 2 caratteri.",
-    "search_empty": "Non è stato trovato nulla.",
     "search_length": "Inserisci da {min} a {max} caratteri.",
-    "search_suggest_placeholder": "Cerca",
     "not_found_title": "Pagina non trovata",
     "not_found_intro": "Questo indirizzo non porta ad una pagina. Controlla il URL o continua dalla home page.",
     "not_found_home": "Vai alla home page",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} non utilizza cookie analitici o pubblicitari su questo sito web.",
     "cookie_consent_title": "Biscotti",
     "cookie_consent_text": "Utilizziamo i cookie necessari. Puoi consentire l'analisi.",
-    "cookie_consent_text_captcha": "Utilizziamo i cookie necessari. Puoi consentire l'analisi.",
     "cookie_consent_accept": "Consenti analisi",
     "cookie_consent_necessary": "Solo necessario"
   },

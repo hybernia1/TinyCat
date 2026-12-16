@@ -3,6 +3,7 @@
     "name": "Русский"
   },
   "common": {
+    "load_more": "Загрузить больше",
     "help": "Справка",
     "sort": "Сортировка",
     "refresh": "Обновить",
@@ -17,7 +18,6 @@
     "previous": "Назад",
     "next": "Далее",
     "finish": "Завершить",
-    "open": "Открыть",
     "video": "Видео",
     "menu": "Меню",
     "close": "Закрыть",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Сохранить",
-    "cancel": "Отмена",
-    "delete": "Удалить"
-  },
-  "message": {
-    "welcome": "Добро пожаловать в {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Выбранный язык недоступен."
@@ -199,8 +191,8 @@
     "author_not_found": "Автор не найден."
   },
   "notifications": {
-    "loading": "Загрузка...",
-    "load_more": "Загрузить больше"
+    "load_more": "Загрузить больше",
+    "loading": "Загрузка..."
   },
   "moderation": {
     "messages": {

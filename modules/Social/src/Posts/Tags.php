@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use Throwable;
-use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Core\Text\Text;
 use TinyCat\Database\Connection;
 use TinyCat\Database\Query;
@@ -234,7 +234,7 @@ final class Tags
     /** @return list<string> */
     public static function tagTokens(string $text): array
     {
-        if (!preg_match_all(self::TAG_PATTERN, InlineText::withoutLinks($text), $matches)) {
+        if (!preg_match_all(self::TAG_PATTERN, TextLinks::withoutLinks($text), $matches)) {
             return [];
         }
         return array_values(array_filter($matches[1], static fn (string $tag): bool => preg_match('/^\p{N}+$/u', $tag) !== 1));
@@ -255,7 +255,7 @@ final class Tags
 
     public static function normalizeTagText(string $text): string
     {
-        return InlineText::map($text, static fn (string $part): string => (string) preg_replace_callback(self::TAG_PATTERN, static function (array $match): string {
+        return TextLinks::map($text, static fn (string $part): string => (string) preg_replace_callback(self::TAG_PATTERN, static function (array $match): string {
             $tag = self::normalizeTag($match[1]);
             return $tag !== '' ? '#' . $tag : $match[0];
         }, $part));

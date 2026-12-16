@@ -3,6 +3,7 @@
     "name": "Türkçe"
   },
   "common": {
+    "load_more": "Daha fazlasını yükle",
     "help": "Yardım",
     "sort": "Sıralama",
     "refresh": "Yenile",
@@ -17,7 +18,6 @@
     "previous": "Önceki",
     "next": "Sonraki",
     "finish": "Kaplama",
-    "open": "Aç",
     "video": "Videosu",
     "menu": "Menü",
     "close": "Kapat",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Kaydet",
-    "cancel": "İptal",
-    "delete": "Sil"
-  },
-  "message": {
-    "welcome": "{app} uygulamasına hoş geldiniz."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Seçilen dil mevcut değil."
@@ -199,8 +191,8 @@
     "author_not_found": "Yazar bulunamadı."
   },
   "notifications": {
-    "loading": "Yükleniyor...",
-    "load_more": "Daha fazlasını yükle"
+    "load_more": "Daha fazlasını yükle",
+    "loading": "Yükleniyor..."
   },
   "moderation": {
     "messages": {

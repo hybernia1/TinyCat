@@ -311,8 +311,7 @@ still takes precedence.
 
 The module's own route remains separate. Declare language prefixes for its
 public URLs through `LocalizedRoute`, including allowed query parameters.
-Core selects the public layout from [themes](themes.md); functional modules
-do not register themes.
+Core supplies the shared public layout; functional modules supply its content.
 
 ## 3. Components, assets, and translations
 

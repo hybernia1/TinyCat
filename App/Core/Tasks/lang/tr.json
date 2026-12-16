@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Durumu",
     "execution_details": "Teknik ayrıntılar",
     "access_title": "Erişim ve belirteç",
     "access_help": "Zamanlanmış her görev tarafından kullanılan paylaşılan uç nokta ve kimlik doğrulama.",
@@ -25,7 +26,6 @@
     "latest": "En son çalışma",
     "run_now": "Çalıştır",
     "history": "Çalıştırma geçmişi",
-    "status": "Durumu",
     "started": "Başlatıldı",
     "duration": "Süre",
     "result": "Sonuç",

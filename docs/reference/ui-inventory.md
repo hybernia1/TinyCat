@@ -173,7 +173,7 @@ This is not a visual audit or a complete accessibility assessment. The CSS scann
 | `users/following-dialog` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/load-more, users/following-profiles |
 | `users/follow-label` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `bots/source-preview-state` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `site/privacy-section` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/table-head |
+| `site/privacy-section` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
 | `search/posts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/card |
 | `publishing/segments` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/segments |
 | `publishing/link` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/link-image, publishing/link-summary |

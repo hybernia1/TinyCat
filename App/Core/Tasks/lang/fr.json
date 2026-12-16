@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Statut",
     "execution_details": "Détails techniques",
     "access_title": "Accès et jeton",
     "access_help": "Point de terminaison partagé et authentification utilisés par chaque tâche planifiée.",
@@ -25,7 +26,6 @@
     "latest": "Dernière course",
     "run_now": "Exécuter",
     "history": "Historique d'exécution",
-    "status": "Statut",
     "started": "Commencé",
     "duration": "Durée",
     "result": "Résultat",

@@ -3,6 +3,7 @@
     "name": "English"
   },
   "common": {
+    "load_more": "Load more",
     "help": "Help",
     "sort": "Sort",
     "refresh": "Refresh",
@@ -17,7 +18,6 @@
     "previous": "Previous",
     "next": "Next",
     "finish": "Finish",
-    "open": "Open",
     "video": "Video",
     "menu": "Menu",
     "close": "Close",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Save",
-    "cancel": "Cancel",
-    "delete": "Delete"
-  },
-  "message": {
-    "welcome": "Welcome to {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Selected language is not available."
@@ -199,8 +191,8 @@
     "author_not_found": "Author was not found."
   },
   "notifications": {
-    "loading": "Loading...",
-    "load_more": "Load more"
+    "load_more": "Load more",
+    "loading": "Loading..."
   },
   "moderation": {
     "messages": {

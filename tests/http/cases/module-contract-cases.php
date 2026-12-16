@@ -75,7 +75,8 @@ foreach (['en' => 'Automatic', 'cs' => 'Automaticky'] as $editorLocale => $autom
     [$editorStatus, $editorResource] = $request('GET', '/api/settings/editor', null, 'admin', ['X-TinyCat-Locale' => $editorLocale]);
     $siteFields = [];
     foreach ($editorResource['data']['sections'] as $editorSection) { if ($editorSection['key'] === 'site') { $siteFields = array_column($editorSection['fields'], null, 'key'); } }
-    $assert($editorStatus === 200 && $siteFields['site.homepage']['options'][0]['name'] === $automaticLabel && $siteFields['site.theme']['options'][0]['name'] === $automaticLabel, 'Settings option names respect the administration interface language.');
+    $assert($editorStatus === 200 && $siteFields['site.homepage']['options'][0]['name'] === $automaticLabel, 'Homepage option names respect the administration interface language.');
+    $assert(!isset($siteFields['site.theme']), 'The settings editor does not expose a local layout option.');
 }
 $assert(is_string($settingsHostPage) && str_contains($settingsHostPage, 'data-modal-open="modal-settings-editor"') && str_contains($settingsHostPage, 'data-modal-url="/api/settings/editor"') && !str_contains($settingsHostPage, 'data-settings-editor') && !str_contains($settingsHostPage, 'href="/admin/settings"'), 'Admin navigation opens the shared settings modal without a standalone page.');
 $assert(!str_contains($settingsHostPage, 'name="settings[') && !str_contains($settingsHostPage, 'id="modal-settings-editor"') && !str_contains($settingsHostPage, 'href="/admin/social/moderation/blocking"'), 'Settings fields and editor DOM are absent from the initial page and blocked websites have no separate navigation page.');

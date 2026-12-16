@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "Поиск был разблокирован.",
     "search_all": "Искать везде",
     "search_min": "Введите не менее 2 символов.",
-    "search_empty": "Ничего не найдено.",
     "search_length": "Введите от {min} до {max} символов.",
-    "search_suggest_placeholder": "Поиск",
     "not_found_title": "Страница не найдена",
     "not_found_intro": "Этот адрес не ведет на страницу. Проверьте URL или продолжите с домашней страницы.",
     "not_found_home": "Перейти на домашнюю страницу",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} не использует аналитические или рекламные файлы cookie на этом веб-сайте.",
     "cookie_consent_title": "Файлы cookie",
     "cookie_consent_text": "Мы используем необходимые файлы cookie. Вы можете разрешить аналитику.",
-    "cookie_consent_text_captcha": "Мы используем необходимые файлы cookie. Вы можете разрешить аналитику.",
     "cookie_consent_accept": "Разрешить аналитику",
     "cookie_consent_necessary": "Только необходимо"
   },

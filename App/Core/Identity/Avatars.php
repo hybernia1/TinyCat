@@ -9,7 +9,6 @@ use TinyCat\Database\Connection;
 use TinyCat\Http\HttpException;
 use TinyCat\Http\Request;
 use TinyCat\Http\Response;
-use TinyCat\Support\Dates;
 use TinyCat\Support\Localization;
 
 final class Avatars
@@ -25,16 +24,6 @@ final class Avatars
 
         return Avatar::url((int) ($user['id'] ?? 0), (int) ($user['avatar_exists'] ?? 0) === 1,
             $user['updated_at'] ?? null, $user['username'] ?? null, $user['avatar_version'] ?? null);
-    }
-
-    /**
-     * @param array<string, mixed> $user
-     */
-    public static function user_avatar_updated_at(array $user): string
-    {
-        $updatedAt = Dates::dateDb();
-
-        return $updatedAt > (string) ($user['updated_at'] ?? '') ? $updatedAt : Dates::dateDb((new \DateTimeImmutable((string) $user['updated_at'], Dates::timezone()))->modify('+1 second'));
     }
 
     /**

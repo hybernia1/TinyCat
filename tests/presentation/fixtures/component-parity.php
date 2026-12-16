@@ -36,7 +36,7 @@ if (($argv[1] ?? '') === '--translation-fixtures') {
     $cases = [];
     foreach ([...array_keys(\TinyCat\Support\Languages::language_packages()), 'cs-CZ', 'pl-PL', 'pt-BR', 'pt-PT', 'ru-RU', 'uk-UA'] as $locale) {
         foreach ([0, 0.5, 1, 1.5, 2, 4, 5, 11, 12, 14, 21, 22, 25, -1, -3, -21, 101, 111, 1000000] as $count) {
-            foreach (['bots.sources_count', 'bots.active_sources_count', 'bots.every_minutes', 'public.active_user_posts', 'public.search_tag_posts', 'moderation.report_count', 'notifications.new_count'] as $key) {
+            foreach (['bots.sources_count', 'bots.active_sources_count', 'bots.every_minutes', 'public.active_user_posts', 'moderation.report_count', 'notifications.new_count'] as $key) {
                 $cases[] = ['locale' => $locale, 'key' => $key, 'count' => $count, 'category' => \TinyCat\Support\Localization::pluralCategory($count, $locale), 'expected' => \TinyCat\Support\Localization::plural($key, $count, [], $locale)];
             }
         }

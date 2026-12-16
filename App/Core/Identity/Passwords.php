@@ -46,7 +46,7 @@ final class Passwords
     public static function issueKeys(string $password, string $passwordConfirm): array
     {
         if (strlen($password) < self::minLength()) {
-            return ['password' => ['account.messages.password_short']];
+            return ['password' => ['users.validation.password_min']];
         }
 
         if (self::tooLong($password)) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 12.2.1 - 2026-12-16
+
+- Use the shared core shell for public pages instead of local PHP themes. Preserve user theme preferences and leave local files untouched.
+- Share common UI translations and account validation messages. Keep the compatibility keys still required by published Social packages.
+- Centralize URL tokenization and keep Social link records, tracking rules and hashes in Social. Reuse avatar URL construction and keep avatar timestamps in the storage write.
+- Improve Social tag presentation and remove the action-limits card from the privacy page. Stop exposing the scheduler CLI script over HTTP.
+
 ## 12.2.0 - 2026-12-14
 
 - Preserve refreshed filesystem cache entries during expiry cleanup and preserve existing Memcached values on serialization errors. Reuse health-probe locks, avoid redundant reads and separate availability checks from statistics.

@@ -27,9 +27,9 @@ $optimize = static function (PDO $database, bool $apply = false, ?string $backup
                 $contentId = (int) $reference['content_id'];
                 if (!isset($bodyLinks[$contentId])) {
                     $bodyLinks[$contentId] = [];
-                    preg_match_all(\TinyCat\Social\Posts\LinkParser::pattern(), (string) $reference['optimizer_body'], $matches);
+                    preg_match_all(\TinyCat\Core\Text\TextLinks::pattern(), (string) $reference['optimizer_body'], $matches);
                     foreach ($matches[0] as $raw) {
-                        [$rawUrl] = \TinyCat\Social\Posts\LinkParser::splitTail($raw);
+                        [$rawUrl] = \TinyCat\Core\Text\TextLinks::splitTail($raw);
                         $parsed = \TinyCat\Social\Posts\LinkParser::fromRaw($rawUrl);
                         if ($parsed !== null) { $bodyLinks[$contentId][$parsed['normalized_url']] = $parsed; }
                     }

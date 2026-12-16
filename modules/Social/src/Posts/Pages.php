@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace TinyCat\Social\Posts;
 
 use TinyCat\Core\Identity\Authentication;
-use TinyCat\Core\Identity\Avatars;
 use TinyCat\Core\Identity\Profile;
 use TinyCat\Core\Identity\Views;
 use TinyCat\Core\Ui\Site as Presentation;
@@ -232,7 +231,6 @@ final class Pages
             'bio' => $bio, 'member_since' => $memberSince !== '' ? Dates::dateIso($memberSince) : '', 'follow_counts' => $followCounts, 'activity' => $activityStats,
             'can_edit' => $canEditProfile, 'can_follow' => $canFollow, 'following' => $isFollowing, 'composer' => $canPost && $mutedUntil === '', 'muted_until' => $canSeeMute ? $mutedUntil : '',
             'profile_edit_id' => Views::accountEditorId($authorId), 'profile_edit_url' => Views::accountEditorUrl($authorId, 'bio'),
-            'avatar_edit_id' => Avatars::avatarEditModalId($authorId), 'avatar_edit_url' => Avatars::avatarEditModalUrl($authorId),
             'following_id' => Following::author_following_modal_id($authorId), 'following_url' => Following::author_following_api_url($authorId), 'rss_url' => $authorFeedUrl]);
     }
 

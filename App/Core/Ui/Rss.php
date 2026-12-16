@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Ui;
 
-use TinyCat\Core\Text\LinkParser;
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Http\Document;
 use TinyCat\Support\Xml;
 
@@ -63,17 +63,16 @@ final class Rss
     public static function html(string $text): string
     {
         $escape = Html::e(...);
-        preg_match_all(LinkParser::pattern(), $text, $matches, PREG_OFFSET_CAPTURE);
         $html = '';
-        $offset = 0;
-        foreach ($matches[0] as [$raw, $position]) {
-            $html .= $escape(substr($text, $offset, $position - $offset));
-            [$url, $tail] = LinkParser::splitTail($raw);
+        foreach (TextLinks::parts($text) as [$type, $raw]) {
+            if ($type === 'text') {
+                $html .= $escape($raw);
+                continue;
+            }
+            [$url, $tail] = TextLinks::splitTail($raw);
             $href = preg_match('~^https?://~i', $url) ? $url : 'https://' . $url;
             $html .= '<a href="' . $escape($href) . '">' . $escape($url) . '</a>' . $escape($tail);
-            $offset = $position + strlen($raw);
         }
-        $html .= $escape(substr($text, $offset));
         return $html !== '' ? '<p>' . nl2br($html, false) . '</p>' : '';
     }
 }

@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "Die Suche wurde entsperrt.",
     "search_all": "Alle durchsuchen",
     "search_min": "Geben Sie mindestens 2 Zeichen ein.",
-    "search_empty": "Nichts gefunden.",
     "search_length": "{min}-{max} Zeichen eingeben.",
-    "search_suggest_placeholder": "Suchen",
     "not_found_title": "Seite nicht gefunden",
     "not_found_intro": "Diese Adresse führt nicht zu einer Seite. Überprüfen Sie den URL oder fahren Sie von der Homepage fort.",
     "not_found_home": "Gehen Sie zur Startseite",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} verwendet auf dieser Website keine Analyse- oder Werbecookies.",
     "cookie_consent_title": "Kekse",
     "cookie_consent_text": "Wir verwenden notwendige Cookies. Sie können Analysen zulassen.",
-    "cookie_consent_text_captcha": "Wir verwenden notwendige Cookies. Sie können Analysen zulassen.",
     "cookie_consent_accept": "Analysen zulassen",
     "cookie_consent_necessary": "Nur notwendig"
   },

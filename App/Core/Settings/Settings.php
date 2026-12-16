@@ -6,7 +6,6 @@ namespace TinyCat\Core\Settings;
 use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Modules\SettingsSection;
 use TinyCat\Core\Runtime\Startup;
-use TinyCat\Core\Ui\Theme;
 use TinyCat\Support\Localization;
 
 /** Settings owned by this capability; definitions are evaluated only for the editor. */
@@ -27,8 +26,7 @@ final class Settings
                 'fields' => [
                     ['key' => 'site.name', 'label' => ['t' => 'settings.fields.site_name'], 'type' => 'text', 'default' => 'TinyCat', 'max' => 120, 'span' => true],
                     ['key' => 'site.public_enabled', 'label' => ['t' => 'settings.fields.public_enabled'], 'type' => 'bool', 'default' => true, 'help' => ['t' => 'settings.fields.public_enabled_help']],
-                    ['key' => 'site.homepage', 'label' => ['t' => 'settings.fields.homepage'], 'type' => 'select', 'optional' => true, 'default' => '', 'options' => self::choices('homepages')],
-                    ['key' => 'site.theme', 'label' => ['t' => 'settings.fields.theme'], 'type' => 'select', 'optional' => true, 'default' => '', 'options' => self::choices('themes')],
+                    ['key' => 'site.homepage', 'label' => ['t' => 'settings.fields.homepage'], 'type' => 'select', 'optional' => true, 'default' => '', 'options' => self::homepageChoices()],
                     ['key' => 'app.url', 'label' => ['t' => 'settings.fields.site_url'], 'type' => 'site_url', 'default' => '', 'max' => 2048, 'span' => true],
                     ['key' => 'site.home_title', 'label' => ['t' => 'settings.fields.site_home_title'], 'type' => 'optional_text', 'default' => '', 'max' => 160, 'span' => true],
                     ['key' => 'site.meta_description', 'label' => ['t' => 'settings.fields.site_meta_description'], 'type' => 'textarea', 'default' => '', 'max' => 500, 'span' => true, 'placeholder' => ['t' => 'settings.fields.site_meta_description_placeholder'], 'help' => ['t' => 'settings.fields.site_meta_description_help']],
@@ -82,17 +80,13 @@ final class Settings
     }
 
     /** @return array<string, string> */
-    private static function choices(string $kind): array
+    private static function homepageChoices(): array
     {
         $options = ['' => Localization::t('settings.fields.automatic')];
-        if ($kind === 'themes') {
-            $options += Theme::choices();
-        } else {
-            foreach (Resources::registries()->entries->homepages as $entry) {
-                $options[$entry->id] = ($entry->label)();
-            }
+        foreach (Resources::registries()->entries->homepages as $entry) {
+            $options[$entry->id] = ($entry->label)();
         }
-        $selected = (string) Startup::option($kind === 'themes' ? 'site.theme' : 'site.homepage', '');
+        $selected = (string) Startup::option('site.homepage', '');
         if ($selected !== '' && !isset($options[$selected])) {
             $options[$selected] = $selected . ' (' . Localization::t('common.not_found') . ')';
         }

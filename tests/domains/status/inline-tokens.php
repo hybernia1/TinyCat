@@ -66,7 +66,7 @@ $assert(TinyCat\Social\Posts\TextResource::compactTags($sentence) === $sentence,
 $short = TinyCat\Social\Posts\TextResource::text('#one #two #three #four');
 $assert(TinyCat\Social\Posts\TextResource::compactTags($short) === $short, 'Short tag runs stay visible');
 $html = TinyCat\Core\Ui\Components::render('publishing/segments', ['segments' => $compact]);
-$assert(str_contains($html, '<details class="status-tags-overflow">') && str_contains($html, '# +3') && str_contains($html, '/tag/six'), 'Shared rendering exposes all overflow links through native disclosure');
+$assert(str_contains($html, '<details class="status-tags-overflow">') && str_contains($html, '>+3</summary>') && str_contains($html, '/tag/six'), 'Shared rendering exposes all overflow links through native disclosure');
 $parts = TinyCat\Social\Posts\TextResource::splitTags($compact);
 $assert(count($parts['text_segments']) === 1 && count($parts['tag_segments']) > 0, 'Trailing tags are separated from the translatable text');
 $bodyHtml = TinyCat\Core\Ui\Components::render('status/body', ['item' => $parts]);

@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "Aramanın kilidi açıldı.",
     "search_all": "Tümünü ara",
     "search_min": "En az 2 karakter yazın.",
-    "search_empty": "Hiçbir şey bulunamadı.",
     "search_length": "{min}-{max} karakter girin.",
-    "search_suggest_placeholder": "Arama",
     "not_found_title": "Sayfa bulunamadı",
     "not_found_intro": "Bu adres bir sayfaya yönlendirmez. URL'yi kontrol edin veya ana sayfadan devam edin.",
     "not_found_home": "Ana sayfaya git",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} bu web sitesinde analiz veya reklam çerezleri kullanmaz.",
     "cookie_consent_title": "Çerezler",
     "cookie_consent_text": "Gerekli çerezleri kullanıyoruz. Analitiklere izin verebilirsiniz.",
-    "cookie_consent_text_captcha": "Gerekli çerezleri kullanıyoruz. Analitiklere izin verebilirsiniz.",
     "cookie_consent_accept": "Analitiklere izin ver",
     "cookie_consent_necessary": "Yalnızca gerekli"
   },

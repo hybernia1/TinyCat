@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../support/cache-isolation.php';
 define('TINYCAT', true);
 require_once __DIR__ . '/../../../App/Core/Runtime/autoload.php';
 
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Social\Posts\LinkParser;
 
 $checks = 0;
@@ -34,7 +35,7 @@ foreach ([
     ['https://example.com/path?!', 'https://example.com/path', '?!'],
     ['https://example.com/a%29).', 'https://example.com/a%29', ').'],
 ] as [$raw, $url, $tail]) {
-    $assert(LinkParser::splitTail($raw) === [$url, $tail], 'URL punctuation split failed: ' . $raw);
+    $assert(TextLinks::splitTail($raw) === [$url, $tail], 'URL punctuation split failed: ' . $raw);
     $assert((LinkParser::extract('See (' . $raw)[0]['normalized_url'] ?? '') === $url, 'Text extraction lost URL brackets: ' . $raw);
 }
 $links = LinkParser::extract(str_repeat('https://example.com/a?tag=1&tag=2 ', 1000) . 'https://example.com/b', 2);

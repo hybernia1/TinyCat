@@ -19,10 +19,10 @@ if (($argv[1] ?? '') === '--framework') {
     $feed = \TinyCat\Core\Feeds\FeedParser::parse('<rss><channel><item><guid>core-only</guid><title>Story</title><description>Read more https://93.184.216.34/story</description></item></channel></rss>');
     if (($feed[0]['description'] ?? '') !== 'Read more https://93.184.216.34/story') { throw new RuntimeException('Core feed parsing must preserve editorial text without Social.'); }
     $url = 'https://youtu.be/abc123?utm_source=keep&fbclid=keep#part';
-    $parsed = \TinyCat\Core\Text\LinkParser::fromRaw($url);
-    if (($parsed['normalized_url'] ?? '') !== $url || isset($parsed['provider'])) { throw new RuntimeException('Core URL parsing must preserve query data without a provider policy.'); }
-    if (count(\TinyCat\Core\Text\LinkParser::extract(implode(' ', array_map(static fn (int $n): string => 'https://example.com/' . $n, range(1, 12))))) !== 12) { throw new RuntimeException('Core URL extraction must not impose the Social link budget.'); }
-    if (\TinyCat\Core\Text\InlineText::map(':) #tag @12', static fn (string $text): string => $text) !== ':) #tag @12') { throw new RuntimeException('Core text must not apply Social inline syntax.'); }
+    $parsed = \TinyCat\Core\Text\TextLinks::parseUrl($url);
+    if ($parsed !== ['url' => $url, 'host' => 'youtu.be', 'path' => '/abc123']) { throw new RuntimeException('Core URL parsing must preserve query data without a provider policy.'); }
+    if (count(\TinyCat\Core\Text\TextLinks::matches(implode(' ', array_map(static fn (int $n): string => 'https://example.com/' . $n, range(1, 12))))) !== 12) { throw new RuntimeException('Core URL extraction must not impose the Social link budget.'); }
+    if (\TinyCat\Core\Text\TextLinks::map(':) #tag @12', static fn (string $text): string => $text) !== ':) #tag @12') { throw new RuntimeException('Core text must not apply Social inline syntax.'); }
     $metadata = (new ReflectionMethod(\TinyCat\Core\Links\Metadata::class, 'parseHtml'))->invoke(null, '<title>Generic page</title><meta name="description" content="Read more">', 'https://93.184.216.34/');
     if ($metadata !== ['title' => 'Generic page', 'description' => 'Read more']) { throw new RuntimeException('Core metadata parsing must not apply provider or editorial rules.'); }
     foreach (get_included_files() as $included) {
@@ -58,7 +58,7 @@ $assert(\TinyCat\Support\Localization::locale() === 'cs', 'Locale uses the suppl
 $assert((new ReflectionMethod(\TinyCat\Support\Cache::class, 'driver'))->invoke(null) === 'filesystem', 'Cache uses supplied technical configuration.');
 $assert(\TinyCat\Database\Schema::ready() && $readyCalls === 1, 'Readiness uses the supplied callback and in-memory DSN.');
 $assert((int) \TinyCat\Database\Connection::value("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'") === 0, 'The configured database contains no social or account tables.');
-$assert(\TinyCat\Core\Text\InlineText::map('#tag @user', static fn (string $text): string => $text) === '#tag @user', 'Core renders an explicit neutral text kind without any functional owner or domain tables.');
+$assert(\TinyCat\Core\Text\TextLinks::map('#tag @user', static fn (string $text): string => $text) === '#tag @user', 'Core renders an explicit neutral text kind without any functional owner or domain tables.');
 \TinyCat\Http\Router::route('GET', '/_kernel-probe', static function (): void { echo 'kernel'; });
 ob_start();
 $matched = \TinyCat\Http\Router::dispatch('/_kernel-probe', 'GET');

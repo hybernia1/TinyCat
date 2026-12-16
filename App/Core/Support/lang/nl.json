@@ -3,6 +3,7 @@
     "name": "Nederlands"
   },
   "common": {
+    "load_more": "Laad meer",
     "help": "Help",
     "sort": "Sorteren",
     "refresh": "Vernieuwen",
@@ -17,7 +18,6 @@
     "previous": "Vorige",
     "next": "Volgende",
     "finish": "Afwerking",
-    "open": "Openen",
     "video": "-video",
     "menu": "-menu",
     "close": "Sluiten",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Opslaan",
-    "cancel": "Annuleren",
-    "delete": "Verwijderen"
-  },
-  "message": {
-    "welcome": "Welkom bij {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "Geselecteerde taal is niet beschikbaar."
@@ -199,8 +191,8 @@
     "author_not_found": "Auteur is niet gevonden."
   },
   "notifications": {
-    "loading": "Bezig met laden...",
-    "load_more": "Laad meer"
+    "load_more": "Laad meer",
+    "loading": "Bezig met laden..."
   },
   "moderation": {
     "messages": {

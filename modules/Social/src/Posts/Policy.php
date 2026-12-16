@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Core\Runtime\Startup;
 use TinyCat\Core\Security\UrlRules;
 use TinyCat\Http\Response;
@@ -13,7 +14,7 @@ final class Policy
 {
     public static function blockedHost(string $text): string
     {
-        return UrlRules::match($text, UrlRules::rules((string) Startup::option('moderation.blocked_urls', '')), LinkParser::pattern());
+        return UrlRules::match($text, UrlRules::rules((string) Startup::option('moderation.blocked_urls', '')), TextLinks::pattern());
     }
 
     public static function requireAllowedUrls(string $text): void

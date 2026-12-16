@@ -82,8 +82,8 @@ conversions, and operators, and [shared rendering](partials.md) for
 practical integration.
 
 The optional third parameter to `Page::render($page, $content, $document)`
-passes the prepared `Metadata::document()` output for the same page. Core and
-the local theme reuse it instead of computing it again. It is not a place for
+passes the prepared `Metadata::document()` output for the same page. Core
+reuses it instead of computing it again. It is not a place for
 arbitrary client JSON. Administration retains its own metadata and robots
 policy. Social public pages compose query parameters using the shared URL
 mechanism and retain `compact` when changing or clearing the media filter in
@@ -112,10 +112,8 @@ appends a suffix after PHP runs. Changing the body invalidates both variants.
 The application requires no server vhost change or custom compression.
 
 A page calls `Core/Ui/Page::render()` with content and metadata. Core prepares
-the document, head, language menu, user menu, and consent UI. An optional
-[separate theme](themes.md) supplies a public layout on top of the same
-document. Functional modules such as Social supply content; without a theme,
-they use the core shell.
+the document, head, language menu, user menu, consent UI and public shell.
+Functional modules such as Social supply content.
 
 `ProvidesContributions::contributions()` can return these lazy contributions:
 
@@ -148,12 +146,12 @@ historical keys `moderation.blocked_urls` and `content_links.*`; other
 modules declare their own. `Core/Security/UrlRules` and
 `Core/Links/Tracking` provide normalization.
 
-`Core/Text/LinkParser` retains query parameters and does not classify
+`Core/Text/TextLinks` retains query parameters and does not classify
 providers. `Core/Links/Metadata` reads generic HTML, Open Graph, audio, and
 images through the shared HTTP client. `Social/Posts/Providers` and
 `LinkMetadata` own specific services and their metadata without copying the
 generic parser or network layer.
-`Core/Text/InlineText::parts()` provides a shared tokenizer for text and
+`Core/Text/TextLinks::parts()` provides a shared tokenizer for text and
 literal URLs. `map()` and `withoutLinks()` use the same pass. The Social
 resource builds segments on top of it without a second URL scanner.
 Social owns the entire `TextResource` renderer, hashtags, emoji, tag layout,

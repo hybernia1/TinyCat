@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "-status",
     "execution_details": "Technische details",
     "access_title": "Toegang en token",
     "access_help": "Gedeeld eindpunt en authenticatie gebruikt voor elke geplande taak.",
@@ -25,7 +26,6 @@
     "latest": "Laatste run",
     "run_now": "Uitvoeren",
     "history": "Rungeschiedenis",
-    "status": "-status",
     "started": "gestart",
     "duration": "Duur",
     "result": "-resultaat",

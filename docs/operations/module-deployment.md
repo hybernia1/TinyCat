@@ -75,7 +75,7 @@ php App/Console.php activate tinycat.social
 
 `tinycat.social` is one module with its own initialization and internal components for profiles, statuses, moderation, search, automation, and public pages. Disabling it preserves the entire framework, including identity, settings, the scheduler, diagnostics, the general mailbox, and mail delivery. It does not delete statuses or relationships.
 
-Social has `/social` and the existing `/status/{id}`. At the root `/`, core selects from the `homepages` contributions: the `site.homepage` setting selects, for example, `tinycat.status.home`. An empty value selects the first active option; if the selected option is disabled, an active fallback is used. `site.theme` selects a [standalone theme](../development/themes.md); modules do not register themes. Without a selected theme, the shared core layout is used. Both options are in the site settings editor. Only active owners contribute settings, their client-side labels, and email templates.
+Social has `/social` and the existing `/status/{id}`. At the root `/`, core selects from the `homepages` contributions: the `site.homepage` setting selects, for example, `tinycat.status.home`. An empty value selects the first active option; if an explicitly selected option is unavailable, the root shows a core notice and preserves the saved ID. The homepage option is in the site settings editor. Public pages use the shared core layout. Only active owners contribute settings, their client-side labels, and email templates.
 
 ### Asset, component and translation build
 

@@ -75,7 +75,7 @@ $empty = Profile::update($row(2), $member, ['email_notifications' => '1'], ['en'
 $assert($empty['email_notifications'] === 0, 'Profile cannot enable email notifications without an address');
 $invalid(static fn () => Profile::email($row(2), $member, ['email' => 'broken']), ['email' => ['account.messages.email_invalid']]);
 $invalid(static fn () => Profile::email($row(2), $member, ['email' => 'other@example.test']), ['email' => ['account.messages.email_taken']]);
-$invalid(static fn () => Profile::password($row(2), $member, ['current_password' => 'wrong', 'password' => 'short', 'password_confirm' => 'short']), ['current_password' => ['account.messages.current_password_invalid'], 'password' => ['account.messages.password_short']]);
+$invalid(static fn () => Profile::password($row(2), $member, ['current_password' => 'wrong', 'password' => 'short', 'password_confirm' => 'short']), ['current_password' => ['account.messages.current_password_invalid'], 'password' => ['users.validation.password_min']]);
 $invalid(static fn () => Profile::password($row(2), $member, ['current_password' => str_repeat('x', 1025), 'password' => 'New-fixture-43', 'password_confirm' => 'New-fixture-43']), ['current_password' => ['account.messages.current_password_invalid']]);
 $invalid(static fn () => Profile::password($row(2), $member, ['current_password' => $password, 'password' => 'New-fixture-43', 'password_confirm' => 'different']), ['password_confirm' => ['account.messages.password_mismatch']]);
 $assert($row(2)['password'] === $hash, 'Invalid password input leaves stored credentials unchanged');

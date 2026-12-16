@@ -58,8 +58,15 @@ $assert($status === 400 && (int) $systemDb->query('SELECT COUNT(*) FROM schedule
 $assert($status === 422, 'Malformed task options use standard validation errors.');
 [$status, $execution] = $request('POST', '/api/scheduler/executions', ['task' => 'all'], '', $bearer + ['X-Test-Scheduler-Lock' => '0']);
 $assert($status === 200 && $execution['code'] === 'scheduler_run_finished' && $execution['data']['tasks']['feeds']['status'] === 'already_running' && $execution['data']['tasks']['cleanup']['status'] === 'already_running', 'Bearer execution shares task locks and requires no browser CSRF token.');
-[$status, $retired] = $request('POST', '/scheduled-tasks.php', [], '', $bearer);
-$assert($status === 410 && $retired['code'] === 'endpoint_retired' && $retired['error']['details']['endpoint'] === '/api/scheduler/executions', 'The legacy HTTP script retires through the shared front controller without running work.');
+$beforeLegacyRequest = (int) $systemDb->query('SELECT COUNT(*) FROM scheduler_runs')->fetchColumn();
+$legacyContext = stream_context_create(['http' => [
+    'method' => 'POST', 'header' => "Accept: text/html\r\nAuthorization: Bearer {$token}\r\n",
+    'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 10,
+]]);
+file_get_contents('http://' . $address . '/scheduled-tasks.php', false, $legacyContext);
+$legacyHeaders = http_get_last_response_headers() ?? [];
+$assert(preg_match('/\s404\s/', $legacyHeaders[0] ?? '') === 1
+    && (int) $systemDb->query('SELECT COUNT(*) FROM scheduler_runs')->fetchColumn() === $beforeLegacyRequest, 'The CLI script is not an HTTP task endpoint.');
 [$status] = $request('GET', '/api/scheduler/executions', null, '', $bearer);
 $assert($status === 405, 'Scheduler runs cannot mutate state over GET.');
 $basic = ['Authorization' => 'Basic ' . base64_encode('scheduler:' . $token), 'X-Forwarded-Proto' => 'https'];

@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Core\Ui;
 
-use TinyCat\Core\Runtime\Startup;
-
-/** One page surface: core administration/authentication or a selected local public theme. */
+/** One page surface: core administration, access or public presentation. */
 final class Page
 {
     /** @param array<string, mixed> $page
@@ -23,12 +21,6 @@ final class Page
         }
         if (isset($page['navigation'])) {
             $content = Components::render('ui/public-workspace', ['title' => $page['title'] ?? '', 'navigation' => $page['navigation'], 'content' => new Markup($content)]);
-        }
-        $selected = (string) Startup::option('site.theme', '');
-        $local = Theme::load($selected);
-        if ($local !== null) {
-            $local->render($page, $content, $document);
-            return;
         }
         Document::render($page, $content, $document);
     }

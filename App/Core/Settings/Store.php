@@ -228,7 +228,6 @@ final class Store
             'site.name' => true,
             'site.homepage' => true,
             'site.public_enabled' => true,
-            'site.theme' => true,
             'site.home_title' => true,
             'site.meta_description' => true,
             'site.logo_url' => true,

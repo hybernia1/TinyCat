@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Status",
     "execution_details": "Szczegóły techniczne",
     "access_title": "Dostęp i token",
     "access_help": "Współdzielony punkt końcowy i uwierzytelnianie używane przez każde zaplanowane zadanie.",
@@ -25,7 +26,6 @@
     "latest": "Najnowsze uruchomienie",
     "run_now": "Uruchom",
     "history": "Historia uruchamiania",
-    "status": "Status",
     "started": "Rozpoczęto",
     "duration": "Czas trwania",
     "result": "Wynik",

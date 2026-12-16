@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Core\Links\Tracking;
 use TinyCat\Core\Links\Urls;
 use TinyCat\Core\Runtime\Startup;
@@ -78,9 +79,8 @@ final class ContentLinks
         if (preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
             return null;
         }
-        preg_match_all(LinkParser::pattern(), $body, $matches);
-        foreach ($matches[0] as $raw) {
-            [$raw] = LinkParser::splitTail($raw);
+        foreach (TextLinks::matches($body) as [$raw]) {
+            [$raw] = TextLinks::splitTail($raw);
             $link = LinkParser::fromRaw($raw);
             if ($link !== null && hash_equals((string) $link['url_hash'], $hash)) {
                 return self::destination($raw, $tagged);

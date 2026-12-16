@@ -1,5 +1,6 @@
 {
   "cron": {
+    "status": "Status",
     "execution_details": "Detalhes técnicos",
     "access_title": "Acesso e token",
     "access_help": "Endpoint compartilhado e autenticação usada por cada tarefa agendada.",
@@ -25,7 +26,6 @@
     "latest": "Última execução",
     "run_now": "Executar",
     "history": "Histórico de execução",
-    "status": "Status",
     "started": "Iniciado",
     "duration": "Duração",
     "result": "Resultado",

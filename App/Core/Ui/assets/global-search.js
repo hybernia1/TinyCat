@@ -123,7 +123,7 @@ import "./popovers.js";
     box.replaceChildren();
 
     if (groups.every(function (group) { return !(payload[group.id] || []).length; })) {
-      box.appendChild(TinyCat.components.render("ui/empty-state", { label: root.dataset.searchEmpty || TinyCat.i18n.t("public.search_empty"), icon: "search", compact: true }));
+      box.appendChild(TinyCat.components.render("ui/empty-state", { label: root.dataset.searchEmpty || TinyCat.i18n.t("common.search_empty"), icon: "search", compact: true }));
       renderGlobalSearchAll(root, box, query);
       TinyCat.popovers.open(box.parentElement);
       return;

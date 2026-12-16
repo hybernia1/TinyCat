@@ -8,7 +8,7 @@ security and shared technical services. Functional modules supply their own data
 routes and UI and are installed and activated separately. The optional
 [Social module](modules/Social/README.md) provides a social publishing application.
 
-Current core release: **12.2.0**. See the [changelog](CHANGELOG.md) for release
+Current core release: **12.2.1**. See the [changelog](CHANGELOG.md) for release
 changes and the [update guide](docs/operations/updates.md) for supported paths.
 TinyCat uses [Semantic Versioning](https://semver.org/).
 
@@ -181,7 +181,6 @@ See [repository instructions](AGENTS.md), the [documentation index](docs/README.
 | `App/Core/` | Framework services, runtime and shared UI |
 | `App/Modules/` | Installed modules; ignored prepared copies in a source checkout |
 | `modules/` | Canonical reference module sources and signed download catalog |
-| `App/Themes/` | Optional public layouts |
 | `index.php` | HTTP front controller |
 | `scheduled-tasks.php` | CLI entry for the shared task runner |
 | `assets/build/` | Generated public assets and manifest |

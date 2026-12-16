@@ -44,7 +44,7 @@ const scripts = ["App/Core/Ui/assets/runtime/urls.js", "App/Core/Ui/assets/runti
         for (const mode of ["server", "client"]) {
           const section = page.locator("#" + mode + "0"), summary = section.locator("summary");
           assert.equal(await section.locator(".tag-link:visible").count(), 3); checks++;
-          assert.equal(await summary.textContent(), "# +99"); checks++;
+          assert.equal(await summary.textContent(), "+99"); checks++;
           const layout = await section.evaluate(node => {
             const tags = node.querySelector(".status-tags"), summary = tags.querySelector("summary"), first = tags.querySelector("a");
             return {marker:getComputedStyle(summary).listStyleType, display:getComputedStyle(summary).display, sameRow:Math.abs(first.getBoundingClientRect().top - summary.getBoundingClientRect().top) < 2,

@@ -912,7 +912,7 @@
               "data-global-search": "",
               "data-search-api": "/api/search",
               "data-search-all": {"t": "public.search_all"},
-              "data-search-empty": {"t": "public.search_empty"},
+              "data-search-empty": {"t": "common.search_empty"},
               "data-search-min": {"t": "public.search_min"},
               "data-search-captcha-title": {"t": "public.search_captcha_title"},
               "data-search-captcha-required": {"t": "public.search_captcha_required"},
@@ -944,7 +944,7 @@
                       "type": "search",
                       "name": "q",
                       "value": {"get": "searchQuery"},
-                      "placeholder": {"t": "public.search_suggest_placeholder"},
+                      "placeholder": {"t": "common.search"},
                       "minlength": "2",
                       "maxlength": "80",
                       "data-global-search-input": "",
@@ -1175,7 +1175,7 @@
               "tag": "a",
               "attrs": {"class": "btn btn-secondary", "href": {"get": "group.next_url"}},
               "when": {"get": "group.next_url"},
-              "children": {"t": "notifications.load_more"}
+              "children": {"t": "common.load_more"}
             }
           ]
         }
@@ -1197,16 +1197,7 @@
         "attrs": {"class": "cookie-consent-copy"},
         "children": [
           {"tag": "strong", "attrs": {"id": "cookie-consent-title"}, "children": {"t": "privacy.cookie_consent_title"}},
-          {
-            "tag": "span",
-            "children": {
-              "if": [
-                {"get": "captchaEnabled"},
-                {"t": "privacy.cookie_consent_text_captcha"},
-                {"t": "privacy.cookie_consent_text"}
-              ]
-            }
-          },
+          {"tag": "span", "children": {"t": "privacy.cookie_consent_text"}},
           {
             "tag": "a",
             "attrs": {"href": {"get": "privacyUrl"}, "rel": "privacy-policy"},

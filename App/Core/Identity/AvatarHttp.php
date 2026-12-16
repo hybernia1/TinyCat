@@ -22,7 +22,7 @@ final class AvatarHttp
             Failure::report($failure);
             $user = null;
         }
-        $url = Avatar::url((int) ($user['id'] ?? 0), (int) ($user['avatar_exists'] ?? 0) === 1, $user['updated_at'] ?? null, $user['username'] ?? null, $user['avatar_version'] ?? null);
+        $url = Avatars::user_avatar_url($user);
         return $url !== '' ? $url : null;
     }
 

@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "Пошук розблоковано.",
     "search_all": "Шукати всюди",
     "search_min": "Введіть принаймні 2 символи.",
-    "search_empty": "Нічого не знайдено.",
     "search_length": "Введіть від {min} до {max} символів.",
-    "search_suggest_placeholder": "Пошук",
     "not_found_title": "Сторінка не знайдена",
     "not_found_intro": "Ця адреса не веде на сторінку. Перевірте URL або продовжте з домашньої сторінки.",
     "not_found_home": "Перейти на домашню сторінку",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} не використовує аналітичні та рекламні файли cookie на цьому веб-сайті.",
     "cookie_consent_title": "Печиво",
     "cookie_consent_text": "Ми використовуємо необхідні файли cookie. Ви можете дозволити аналітику.",
-    "cookie_consent_text_captcha": "Ми використовуємо необхідні файли cookie. Ви можете дозволити аналітику.",
     "cookie_consent_accept": "Дозволити аналітику",
     "cookie_consent_necessary": "Тільки необхідно"
   },

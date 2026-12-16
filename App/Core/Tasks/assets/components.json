@@ -59,7 +59,7 @@
                 "columns": [
                   {"label": {"t": "cron.task"}, "attributes": {"scope": "col"}},
                   {"label": {"t": "cron.latest"}, "attributes": {"scope": "col"}},
-                  {"label": {"t": "cron.status"}, "attributes": {"scope": "col"}},
+                  {"label": {"t": "common.status"}, "attributes": {"scope": "col"}},
                   {"label": {"t": "cron.duration"}, "attributes": {"scope": "col"}},
                   {"label": {"t": "common.actions"}, "attributes": {"scope": "col"}}
                 ]
@@ -120,7 +120,7 @@
                           "columns": [
                             {"label": {"t": "cron.task"}, "order": {"get": "sorting.task"}},
                             {"label": {"t": "cron.started"}, "order": {"get": "sorting.started_at"}},
-                            {"label": {"t": "cron.status"}, "order": {"get": "sorting.status"}},
+                            {"label": {"t": "common.status"}, "order": {"get": "sorting.status"}},
                             {"label": {"t": "cron.duration"}, "order": {"get": "sorting.duration_ms"}},
                             {"label": {"t": "cron.result"}, "attributes": {"scope": "col"}},
                             {
@@ -305,7 +305,7 @@
       {
         "component": "ui/select",
         "data": {
-          "label": {"t": "cron.status"},
+          "label": {"t": "common.status"},
           "choices": {
             "options": {"get": "status_choices"},
             "cases": {

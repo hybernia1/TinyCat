@@ -78,7 +78,7 @@ function runScenario(string $scenario): void
     require_once $root . '/App/Core/Runtime/autoload.php';
     require_once $root . '/App/Core/Identity/Avatar.php';
     require_once $root . '/App/Modules/Social/src/Posts/ImageStorage.php';
-    require_once $root . '/App/Core/Text/LinkParser.php';
+    require_once $root . '/App/Core/Text/TextLinks.php';
     require_once $root . '/App/Core/Links/Metadata.php';
     require_once $root . '/App/Modules/Social/src/Profiles/Roles.php';
 

@@ -8,7 +8,6 @@ use TinyCat\Core\Security\Captcha;
 use TinyCat\Http\{Document as ResponseDocument, Router};
 use TinyCat\Http\LocaleRouting;
 use TinyCat\Http\LocalUrls;
-use TinyCat\Http\Response;
 use TinyCat\Support\Languages;
 use TinyCat\Support\Localization;
 
@@ -43,9 +42,6 @@ final class Information
             Router::route(['GET', 'HEAD'], $path, self::llms(...), 'text/plain', publicWeb: true);
         }
         Router::route(['GET', 'HEAD'], '/llms-full.txt', static fn () => self::llms(true), 'text/plain', publicWeb: true);
-        Router::route(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '/scheduled-tasks.php', static function (): never {
-            Response::error('Use the scheduler API.', 410, 'endpoint_retired', ['endpoint' => '/api/scheduler/executions', 'health_endpoint' => '/api/scheduler/health']);
-        });
     }
 
     public static function privacy(): void

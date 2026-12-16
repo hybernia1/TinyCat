@@ -19,9 +19,7 @@
     "search_captcha_unlocked": "La búsqueda fue desbloqueada.",
     "search_all": "Buscar todo",
     "search_min": "Escriba al menos 2 caracteres.",
-    "search_empty": "No se encontró nada.",
     "search_length": "Introduce entre {min} y {max} caracteres.",
-    "search_suggest_placeholder": "Buscar",
     "not_found_title": "Página no encontrada",
     "not_found_intro": "Esta dirección no lleva a ninguna página. Marque URL o continúe desde la página de inicio.",
     "not_found_home": "Ir a la página de inicio",
@@ -47,7 +45,6 @@
     "cookies_no_analytics": "{site} no utiliza cookies analíticas ni publicitarias en este sitio web.",
     "cookie_consent_title": "Galletas",
     "cookie_consent_text": "Utilizamos las cookies necesarias. Puedes permitir análisis.",
-    "cookie_consent_text_captcha": "Utilizamos las cookies necesarias. Puedes permitir análisis.",
     "cookie_consent_accept": "Permitir análisis",
     "cookie_consent_necessary": "Sólo necesario"
   },

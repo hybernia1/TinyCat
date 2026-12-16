@@ -47,7 +47,7 @@ not safe HTML; the output destination still escapes it. For manually entered tex
 `plain_text_limit()` does not decode entities and preserves `<3` and comparisons.
 `excerpt()` uses HTML-to-text conversion while keeping its existing truncation suffix.
 
-`Core/Text/InlineText::map()` separates literal URLs from editable prose.
+`Core/Text/TextLinks::map()` separates literal URLs from editable prose.
 Social uses it for text normalization and emoticons. This pass does not rewrite
 the query, fragment, or punctuation inside a recognized URL.
 

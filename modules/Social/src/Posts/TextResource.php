@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Social\Posts;
 
-use TinyCat\Core\Text\InlineText;
+use TinyCat\Core\Text\TextLinks;
 use TinyCat\Social\Bots\FeedPublication;
 use TinyCat\Social\Posts\Links as Links;
 use TinyCat\Social\Profiles\Profiles;
@@ -154,7 +154,7 @@ final class TextResource
 
     public static function emoticons(string $text): string
     {
-        return InlineText::map($text, self::emoticonSegment(...));
+        return TextLinks::map($text, self::emoticonSegment(...));
     }
 
     /**
@@ -164,12 +164,12 @@ final class TextResource
     public static function text(string $text, array $hiddenHashes = [], int $contentId = 0, int $commentId = 0): array
     {
         $segments = [];
-        foreach (InlineText::parts($text) as [$type, $raw]) {
+        foreach (TextLinks::parts($text) as [$type, $raw]) {
             if ($type === 'text') {
                 array_push($segments, ...self::segments($raw));
                 continue;
             }
-            [$url, $tail] = LinkParser::splitTail($raw);
+            [$url, $tail] = TextLinks::splitTail($raw);
             $link = LinkParser::fromRaw($url);
             $internal = Links::isInternal($url);
             if ($internal || $link === null || !in_array((string) ($link['url_hash'] ?? ''), $hiddenHashes, true)) {

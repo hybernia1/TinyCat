@@ -3,6 +3,7 @@
     "name": "Português"
   },
   "common": {
+    "load_more": "Carregar mais",
     "help": "Ajuda",
     "sort": "Ordenar",
     "refresh": "Atualizar",
@@ -17,7 +18,6 @@
     "previous": "Anterior",
     "next": "Próximo",
     "finish": "Terminar",
-    "open": "Abrir",
     "video": "Vídeo",
     "menu": "Menu",
     "close": "Fechar",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Salvar",
-    "cancel": "Cancelar",
-    "delete": "Excluir"
-  },
-  "message": {
-    "welcome": "Bem-vindo ao {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "O idioma selecionado não está disponível."
@@ -199,8 +191,8 @@
     "author_not_found": "O autor não foi encontrado."
   },
   "notifications": {
-    "loading": "Carregando...",
-    "load_more": "Carregar mais"
+    "load_more": "Carregar mais",
+    "loading": "Carregando..."
   },
   "moderation": {
     "messages": {

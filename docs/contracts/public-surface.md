@@ -1,7 +1,7 @@
 # Public website and presentation surfaces
 
 The runtime setting `site.public_enabled` controls the public website independently
-of module activation, the selected homepage, and the public theme. New installations
+of module activation and the selected homepage. New installations
 save `false`; existing installations without a saved value retain their existing
 public availability. Toggling it requires no installation, migration, or asset rebuild.
 
@@ -31,7 +31,7 @@ Robots does not advertise sitemaps or crawler hints when the website is closed.
 The switch does not protect previously public files in uploads or revoke already
 downloaded copies. Private media require separate authorization at delivery.
 
-## Presentation and themes
+## Presentation
 
 The page passes `surface` to `Page::render()`: `access`, `admin`, or `public`.
 If omitted, it uses the same path classification as assets. The former switches
@@ -40,15 +40,13 @@ a permission.
 
 `access` uses a minimal core frame without public navigation, search, inbox
 preview, or analytics. `admin` retains a separate administration frame.
-`public` selects a local theme or the default core public frame. All use the
-shared `Document::frame()` and the same component catalogs.
+`public` uses the core public shell. All surfaces use the shared
+`Document::frame()` and the same component catalogs.
 
-A public theme owns the area around content, not endpoint availability or domain
-data. It receives prepared `publicHeader`, `content`, `consent`, and
-`publicFooter` fragments. It must retain one `main-content` and the required
-consent UI. The public layout owns the footer; the shared HTML document does not
-add it. A page with its own footer sets `privacyFooter=false`. Do not infer the
-presence of a sidebar from rendered HTML. A missing theme falls back to the core frame.
+The public shell renders the prepared header, content, consent UI and footer.
+A page with its own footer sets `privacyFooter=false`. Do not infer the
+presence of a sidebar from rendered HTML. Legacy `site.theme` settings and
+local layout files no longer affect rendering; they are not deleted.
 
 An unavailable explicitly selected homepage does not fall back to another module.
 The root displays a core message and preserves the saved ID. An empty selection

@@ -3,6 +3,7 @@
     "name": "Français"
   },
   "common": {
+    "load_more": "Charger plus",
     "help": "Aide",
     "sort": "Trier",
     "refresh": "Rafraîchir",
@@ -17,7 +18,6 @@
     "previous": "Précédent",
     "next": "Suivant",
     "finish": "Terminer",
-    "open": "Ouvrir",
     "video": "Vidéo",
     "menu": "Menu",
     "close": "Fermer",
@@ -179,14 +179,6 @@
       }
     }
   },
-  "action": {
-    "save": "Sauvegarder",
-    "cancel": "Annuler",
-    "delete": "Supprimer"
-  },
-  "message": {
-    "welcome": "Bienvenue sur {app}."
-  },
   "settings": {
     "messages": {
       "invalid_language": "La langue sélectionnée n'est pas disponible."
@@ -199,8 +191,8 @@
     "author_not_found": "L'auteur n'a pas été trouvé."
   },
   "notifications": {
-    "loading": "Chargement...",
-    "load_more": "Charger plus"
+    "load_more": "Charger plus",
+    "loading": "Chargement..."
   },
   "moderation": {
     "messages": {
