@@ -12,7 +12,7 @@ $modules = \TinyCat\Core\Modules\Loader::fromSelection($root, $selection);
 $context = new \TinyCat\Core\Runtime\Context(new \TinyCat\Core\Runtime\Configuration(['database' => $database, 'i18n' => ['locale' => 'en']]),
     identity: static fn (): ?array => ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Bearer pilot-admin' ? ['id' => 7, 'role' => 'admin'] : null);
 $api = \TinyCat\Core\Runtime\Application::boot($context, $modules);
-\TinyCat\Core\Settings\Api::register($api);
+\TinyCat\Core\Settings\ServiceProvider::register($api);
 $mode = PHP_SAPI === 'cli' ? ($argv[1] ?? '') : '';
 if (PHP_SAPI === 'cli') { set_exception_handler(static function (\Throwable $error): never { fwrite(STDERR, (string) $error . PHP_EOL); exit(1); }); }
 $pdo = \TinyCat\Database\Connection::get();

@@ -41,6 +41,13 @@ For example, poll sources every two minutes:
 */2 * * * * php /path/to/tinycat/scheduled-tasks.php --task=feeds --bot-limit=20
 ```
 
+A recognized feed with an empty entry collection completes as current. A failed
+download, unsupported document or collection with no usable entries remains an error.
+After successive failures the next check uses 2, 4 and then 8 times the configured
+interval, capped at one day without shortening longer intervals. The first failure
+and the first check after recovery use the normal interval. Manual imports can still
+run immediately. This affects fetching, not the publication timeline.
+
 Bot source check intervals decide which feeds are due. Each run imports all new usable items returned by the bounded feed parser (up to 100 entries), retaining GUID history to prevent duplicates. The separate publication interval defaults to 30 minutes. Posts append to the RSS source’s own publication timeline; sources sharing a bot account do not delay each other. The first post appears immediately if that source’s timeline is empty or its previous interval has elapsed. Future posts stay hidden until their publication time. Changing the interval affects subsequent imports only.
 
 Bot duplicate housekeeping inspects up to 1000 eligible posts per invocation and merges at most 500 copies. A lightweight text fingerprint prefilter avoids repeating the historical keeper search for unique texts; exact text bytes, author, links, tags and image metadata still decide every match, with a transactional recheck before merging. The run detail reports inspected candidates even when nothing was merged.

@@ -17,6 +17,7 @@ use TinyCat\Core\Runtime\InitializesModule;
 use TinyCat\Core\Runtime\Startup;
 use TinyCat\Core\Ui\Branding;
 use TinyCat\Database\Connection;
+use TinyCat\Http\Result;
 use TinyCat\Http\Router;
 use TinyCat\Support\Config;
 use TinyCat\Support\Localization;
@@ -58,7 +59,12 @@ final class ServiceProvider implements ProvidesFileReferences, ProvidesSchemas, 
 
     public static function register(\TinyCat\Http\Api $api): void
     {
-        Api::register($api);
+        $api->get('/settings', static fn (): array => ['items' => Resource::items()], 'admin');
+        $api->get('/settings/editor', static fn (): array => Resource::editor(), 'admin');
+        $api->patch('/settings', static function (): Result {
+            Administration::save();
+            return new Result(Resource::editor(), Localization::t('settings.messages.saved'), [], 'settings_saved');
+        }, 'admin');
         Router::route(['GET', 'HEAD'], '/site.webmanifest', static function (): void {
             Branding::respondManifest();
         });

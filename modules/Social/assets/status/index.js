@@ -1,11 +1,11 @@
 import "../../../../Core/Ui/assets/list-navigation.js";
-import "../content/index.js";
+import "../content/presentation.js";
 import "./media-navigation.js";
 import "../../../../Core/Ui/assets/runtime/dom.js";
 import "../../../../Core/Ui/assets/runtime/modules.js";
 import "../../../../Core/Ui/assets/runtime/navigation.js";
 import "./form-actions.js";
-import "./comments.js";
+import "../content/comments.js";
 import "./feed-loader.js";
 import "./form-context.js";
 import "../content/media.js";
@@ -22,7 +22,8 @@ import "../content/translation.js";
   TinyCat.status.dispose = function (root) { C.feed.dispose(root); };
 
   TinyCat.status.init = function () {
-    C.comments.initCommentReplies(); if (C.comments.initCommentPagination) C.comments.initCommentPagination(); C.actions.initStatusForms();
+    var comments = TinyCat.publishing.controllers.comments;
+    comments.initCommentReplies(); if (comments.initCommentPagination) comments.initCommentPagination(); C.actions.initStatusForms();
   };
   var feedResult = TinyCat.status.result;
   TinyCat.status.result = function (source, response, target) {

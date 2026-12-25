@@ -19,7 +19,7 @@ final class Api
     public static function register(Registrar $api): void
     {
         $api->get('/users/authentication', self::authentication(...));
-        $api->post('/users/sessions', static fn (): Result => self::result(Login::auth_login_request()), 'public', 200);
+        $api->post('/users/sessions', static fn (): Result => Result::from(Login::auth_login_request()), 'public', 200);
         $api->post('/users/registrations/email-checks', static function (): array {
             if (!(bool) Startup::option('auth.registration.enabled', false)) {
                 Response::error(Localization::t('auth.registration_disabled'), 403, 'registration_disabled');
@@ -28,7 +28,7 @@ final class Api
         }, 'public', 200);
         $api->post('/users/me/email-checks', static fn (): array => self::emailAvailability((int) self::actor()['id']), 'user', 200);
         $api->post('/users/{id:[0-9]+}/email-checks', static fn (Request $r, array $p): array => self::emailAvailability((int) self::target((int) $p['id'])['id']), 'user', 200);
-        $api->post('/users/registrations', static fn (): Result => self::result(Actions::registration_request()), 'public');
+        $api->post('/users/registrations', static fn (): Result => Result::from(Actions::registration_request()), 'public');
         $api->post('/users/password-resets', static function (Request $request): Result {
             RequestLimits::requireAllowed('recovery');
             self::recoveryCaptcha();
@@ -50,11 +50,11 @@ final class Api
         });
         $api->get('/users/me', static fn (): array => self::editable(self::actor()));
         $api->patch('/users/me', static fn (): Result => self::profile(self::actor()));
-        $api->patch('/users/me/email', static fn (): Result => self::result(Actions::user_email_update_request(self::actor())));
-        $api->put('/users/me/password', static fn (): Result => self::result(Actions::user_password_update_request(self::actor())));
+        $api->patch('/users/me/email', static fn (): Result => Result::from(Actions::user_email_update_request(self::actor())));
+        $api->put('/users/me/password', static fn (): Result => Result::from(Actions::user_password_update_request(self::actor())));
         $api->get(substr(Definitions::route('core.users', 'endpoint'), 4), self::listing(...), 'admin');
         $api->get('/users/creation', static fn (): array => Resource::creation(), 'admin');
-        $api->post('/users', static fn (): Result => self::result(self::adminCreate()), 'admin');
+        $api->post('/users', static fn (): Result => Result::from(self::adminCreate()), 'admin');
         $api->put('/users/{id:[0-9]+}/activation', static function (Request $r, array $p): Result {
             $user = ReadModel::tc_admin_user_by_id((int) $p['id']);
             if ($user === null || !Roles::managedByCoreAdmin((string) ($user['role'] ?? ''))) {
@@ -72,7 +72,7 @@ final class Api
             $target = self::target((int) $p['id']);
             if ((string) $r->input('scope', '') === 'administration') {
                 Access::require_admin();
-                return self::result(self::adminUpdate($target));
+                return Result::from(self::adminUpdate($target));
             }
             return self::profile($target);
         });
@@ -89,7 +89,7 @@ final class Api
         $api->get('/users/{id:[0-9]+}/avatar', static fn (Request $r, array $p): array => ['user' => self::avatarProfile((int) $p['id'])], 'user');
         foreach (['put', 'delete'] as $method) {
             $api->$method('/users/{id:[0-9]+}/avatar', static function (Request $r, array $p): Result {
-                return self::result(Avatars::user_avatar_update_request(self::target((int) $p['id'])));
+                return Result::from(Avatars::user_avatar_update_request(self::target((int) $p['id'])));
             });
         }
     }
@@ -168,14 +168,6 @@ final class Api
             Response::error(Localization::t('auth.already_authenticated'), 409, 'already_authenticated');
         }
         return Resource::authenticationForm($mode, Login::auth_request_next_url(), trim((string) $request->input('token', '')));
-    }
-
-    /**
-     * @param array<mixed> $data
-     */
-    private static function result(array $data): Result
-    {
-        return Result::from($data);
     }
 
     /**

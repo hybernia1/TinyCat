@@ -22,7 +22,7 @@ $loader = \TinyCat\Core\Modules\Loader::fromSelection($root, $selection);
 \TinyCat\Core\Modules\Providers::validateAll($loader->catalog);
 $loader->registries();
 \TinyCat\Core\Modules\Resources::configure($loader->catalog);
-$compile = require $root . '/tools/assets/compile-assets.php'; $compile();
+$compile = require $root . '/tools/assets/compile-assets.php'; $compile(validateOnly: true);
 $package = \TinyCat\Core\Modules\PackageRegistry::capture($root, $definition->id, $selection,
     (string) ($options['version'] ?? ''), (string) ($options['minimum-core'] ?? \TinyCat\Support\Version::CURRENT), (string) ($options['minimum-php'] ?? '8.4.0'));
 $sources = []; $hashes = [];

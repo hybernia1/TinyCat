@@ -28,7 +28,7 @@ final class FeedParser
         return $document['items'];
     }
 
-    /** @return array{format: string, url: string, title: string, items: list<array<string, mixed>>, sources: list<array<string, string>>} */
+    /** @return array{empty: bool, format: string, url: string, title: string, items: list<array<string, mixed>>, sources: list<array<string, string>>} */
     public static function inspect(string $url): array
     {
         $response = Client::get($url, self::MAX_BYTES, [
@@ -40,7 +40,7 @@ final class FeedParser
         return self::document($response['body'], $response['url']);
     }
 
-    /** @return array{format: string, url: string, title: string, items: list<array<string, mixed>>, sources: list<array<string, string>>} */
+    /** @return array{empty: bool, format: string, url: string, title: string, items: list<array<string, mixed>>, sources: list<array<string, string>>} */
     public static function document(string $body, string $url = ''): array
     {
         return Client::withHostChecks(static function () use ($body, $url): array {
@@ -63,8 +63,10 @@ final class FeedParser
                     $format = 'discovery';
                 }
             }
-            $items = is_array($feed) ? self::jsonItems($feed, $url) : ($feed instanceof SimpleXMLElement ? self::items($feed, $url) : []);
-            return ['format' => $format, 'url' => $url, 'title' => $title, 'items' => $items, 'sources' => $sources];
+            // An empty collection is distinct from a malformed document or discarded entries.
+            $empty = false;
+            $items = is_array($feed) ? self::jsonItems($feed, $url, $empty) : ($feed instanceof SimpleXMLElement ? self::items($feed, $url, $empty) : []);
+            return ['empty' => $empty, 'format' => $format, 'url' => $url, 'title' => $title, 'items' => $items, 'sources' => $sources];
         });
     }
 
@@ -123,7 +125,7 @@ final class FeedParser
     }
 
     /** @return list<array<string, mixed>> */
-    private static function items(SimpleXMLElement $feed, string $baseUrl): array
+    private static function items(SimpleXMLElement $feed, string $baseUrl, bool &$empty = false): array
     {
         $atom = $feed->getName() === 'feed';
         $rdf = $feed->getName() === 'RDF' && isset($feed->children('http://purl.org/rss/1.0/')->channel);
@@ -146,6 +148,7 @@ final class FeedParser
             }
         }
         $nodes = $atom ? $feed->children(self::ATOM)->entry : ($rdf ? $feed->children('http://purl.org/rss/1.0/')->item : $channel->item);
+        $empty = count($nodes) === 0 && (!$atom || in_array(self::ATOM, $feed->getDocNamespaces() ?: [], true));
         $items = [];
         $seen = 0;
         foreach ($nodes as $node) {
@@ -258,12 +261,13 @@ final class FeedParser
 
     /** @param array<mixed> $feed
      * @return list<array<string, mixed>> */
-    private static function jsonItems(array $feed, string $base): array
+    private static function jsonItems(array $feed, string $base, bool &$empty = false): array
     {
         if (!in_array($feed['version'] ?? '', ['https://jsonfeed.org/version/1', 'https://jsonfeed.org/version/1.1'], true)
             || !is_string($feed['title'] ?? null) || !is_array($feed['items'] ?? null) || !array_is_list($feed['items'])) {
             return [];
         }
+        $empty = $feed['items'] === [];
         $items = [];
         foreach (array_slice($feed['items'], 0, self::MAX_ITEMS) as $item) {
             if (!is_array($item) || !is_string($item['id'] ?? null) || $item['id'] === '' || strlen($item['id']) > 8192

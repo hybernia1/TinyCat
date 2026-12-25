@@ -1,10 +1,9 @@
 import "../../../../Core/Ui/assets/page-load.js";
-import "./comments.js";
+import "../content/comments.js";
 (function () {
   "use strict";
   var TinyCat = window.TinyCat, qs = TinyCat.dom.find, qsa = TinyCat.dom.all;
-  var comments = TinyCat.status.controllers.comments, remove = comments.removeStatusComment;
-  function ensureCommentReplies(root) { return comments.ensureCommentReplies(root); }
+  var comments = TinyCat.publishing.controllers.comments, remove = comments.removeStatusComment;
   function insertComment(list, item, context, viewer) {
     var thread = list.closest(".status-comments-thread"), id = String(item.id);
     if (!thread || (thread.__removedComments && thread.__removedComments.has(id)) || qs('.status-comment[data-comment-id="' + Number(id) + '"]', thread)) return;
@@ -33,7 +32,7 @@ import "./comments.js";
           return thread.isConnected && button.dataset.commentPage === url && (!root || root.isConnected) && (!modal || modal.dataset.open === "true");
         },
         append: function (response) {
-          list = parent ? ensureCommentReplies(root) : qs("[data-status-comment-list]", thread);
+          list = parent ? comments.ensureCommentReplies(root) : qs("[data-status-comment-list]", thread);
           if (!list) return false;
           (response.data.items || []).forEach(function (item) { var node = insertComment(list, item, thread.closest(".modal") ? "modal" : "", response.data.viewer); if (node) TinyCat.lifecycle.hydrate(node); });
         },

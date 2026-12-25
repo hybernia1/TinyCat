@@ -15,13 +15,14 @@ use TinyCat\Support\Dates;
 final class FeedStore
 {
     /** @param array<string, mixed> $source */
-    public function claim(array $source, bool $force): bool
+    public function claim(array $source, bool $force): ?string
     {
         $id = (int) ($source['id'] ?? 0);
         $now = Dates::dateDb();
         $next = date('Y-m-d H:i:s', time() + max(5, min(43200, (int) ($source['interval_minutes'] ?? 60))) * 60);
         $where = $force ? '' : ' AND (next_run_at IS NULL OR next_run_at <= ?)';
-        return $id > 0 && Connection::exec('UPDATE bot_sources SET next_run_at = ?, last_checked_at = ?, last_error = NULL WHERE id = ? AND enabled = 1' . $where, $force ? [$next, $now, $id] : [$next, $now, $id, $now]) > 0;
+        $claimed = $id > 0 && Connection::exec('UPDATE bot_sources SET next_run_at = ?, last_checked_at = ?, last_error = NULL WHERE id = ? AND enabled = 1' . $where, $force ? [$next, $now, $id] : [$next, $now, $id, $now]) > 0;
+        return $claimed ? $next : null;
     }
 
     /** @param array<string, mixed> $source
@@ -85,7 +86,25 @@ final class FeedStore
     public function finish(array $source, int $runId, string $status, int $itemsSeen, string $error): void
     {
         if ($error !== '') {
-            Connection::update('bot_sources', ['last_error' => $error], ['id' => (int) $source['id']]);
+            $id = (int) $source['id'];
+            $changes = ['last_error' => $error];
+            if ($runId > 0 && !empty($source['last_error'])) {
+                // A claim clears last_error. Only a previously failing source needs history.
+                $previous = Connection::all('SELECT status FROM bot_source_runs WHERE source_id = ? AND id < ? ORDER BY id DESC LIMIT 3', [$id, $runId]);
+                $factor = 1;
+                foreach ($previous as $run) {
+                    if ($run['status'] !== 'error') { break; }
+                    $factor *= 2;
+                }
+                $minutes = max(5, min(43200, (int) ($source['interval_minutes'] ?? 60)));
+                if ($factor > 1 && $minutes < 1440) {
+                    $changes['next_run_at'] = date('Y-m-d H:i:s', time() + min(1440, $minutes * $factor) * 60);
+                }
+            }
+            // Editing a source clears its schedule; a late failure must not undo the edit.
+            $where = ['id' => $id];
+            if (isset($source['claimed_until'])) { $where['next_run_at'] = $source['claimed_until']; }
+            Connection::update('bot_sources', $changes, $where);
         }
         self::finishSourceRun($runId, $status, $itemsSeen, $error);
     }

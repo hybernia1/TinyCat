@@ -124,7 +124,7 @@
       "/account"
     ],
     "entries": [
-      "App/Core/Identity/assets/public.js"
+      "App/Core/Identity/assets/index.js"
     ],
     "components": [],
     "styles": [],

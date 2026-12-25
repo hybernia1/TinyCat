@@ -10,7 +10,6 @@ use TinyCat\Social\Moderation\ActionPolicy;
 use TinyCat\Social\Moderation\Restrictions;
 use TinyCat\Social\Posts\Actions;
 use TinyCat\Social\Posts\NotificationEvents;
-use TinyCat\Social\Posts\NotificationHistory;
 use TinyCat\Social\Posts\Repository;
 
 /** Social authorization, quotas and notification semantics remain owned by Social. */
@@ -53,10 +52,6 @@ final class Policy
         if (($data['explicit'] ?? false) && in_array($action, ['react', 'comment_like'], true)) {
             [$key, $interval] = ActionPolicy::cooldown($action);
             Transactions::afterCommit(static function () use ($key, $interval): void { RateLimiter::session_action_retry_after('status_' . $key, $interval); });
-        }
-        if ($action === 'comment_removed') {
-            NotificationHistory::removeForComment($commentId);
-            return;
         }
         if ($action === 'comment') {
             Restrictions::moderation_record_action($actor, 'comment');

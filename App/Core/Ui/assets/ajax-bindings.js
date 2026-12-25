@@ -81,15 +81,10 @@ import "./toasts.js";
   function beginRequest(source, target, method) {
     var read = method === "GET" || method === "HEAD";
     var request = TinyCat.requests.begin(read ? target || source : source, read);
-    var generation = null;
-    if (!read && target && target !== source) {
-      TinyCat.requests.cancel(target);
-      generation = Number(target.dataset.apiGeneration || 0) + 1;
-      target.dataset.apiGeneration = String(generation);
-    }
+    var targetCurrent = !read && target && target !== source ? TinyCat.requests.invalidate(target) : null;
     return {
       signal: request.signal,
-      current: function () { return request.current() && connected(source, target) && (generation === null || Number(target.dataset.apiGeneration) === generation); },
+      current: function () { return request.current() && connected(source, target) && (!targetCurrent || targetCurrent()); },
       finish: request.finish
     };
   }

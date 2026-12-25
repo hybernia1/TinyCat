@@ -54,6 +54,12 @@ into empty results without diagnostics. Minimal emergency attempts to render the
 page itself are the exception: the page must not depend on the database, translator,
 or a working main layout.
 
+For MySQL transport errors (2002, 2003, 2006, 2013, 2055) the HTTP boundary
+returns 503. JSON retains the standard envelope with code `service_unavailable`.
+The HTML fallback bypasses settings, locale resolution and page layout. HEAD
+has no body. SQL syntax and constraint errors do not imply an outage.
+The isolated debug workers exercise these paths without stopping MySQL.
+
 Identity retains `ValidationException` as internal diagnostics for specific fields.
 A single HTTP adapter, `Actions::accountWrite`, translates its keys, public codes,
 and parameters and handles known account activation and deletion rejections. It

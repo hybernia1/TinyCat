@@ -6,10 +6,10 @@ with MySQL/MariaDB, server-rendered HTML and lightweight JavaScript.
 **Core is the default distribution.** It provides identity, administration,
 security and shared technical services. Functional modules supply their own data,
 routes and UI and are installed and activated separately. The optional
-[Social module](modules/Social/README.md) provides a social publishing application.
+[Social module](https://github.com/hybernia1/TinyCat/blob/main/modules/Social/README.md) provides a social publishing application.
 
-Current core release: **12.2.1**. See the [changelog](CHANGELOG.md) for release
-changes and the [update guide](docs/operations/updates.md) for supported paths.
+Current core release: **12.2.2**. See the [changelog](https://github.com/hybernia1/TinyCat/blob/main/CHANGELOG.md) for release
+changes and the [update guide](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/updates.md) for supported paths.
 TinyCat uses [Semantic Versioning](https://semver.org/).
 
 ## Core capabilities
@@ -26,8 +26,8 @@ TinyCat uses [Semantic Versioning](https://semver.org/).
 
 Core works without functional modules. Modules own their domain tables and
 publication rules; mechanisms such as notifications, feeds and exports accept
-owner-provided data. See [core and modules](docs/development/core-and-modules.md)
-and the [module contract](docs/contracts/module-contract.md).
+owner-provided data. See [core and modules](https://github.com/hybernia1/TinyCat/blob/main/docs/development/core-and-modules.md)
+and the [module contract](https://github.com/hybernia1/TinyCat/blob/main/docs/contracts/module-contract.md).
 
 Production requires neither Composer packages nor npm or Node.js. Signed release
 packages include compiled assets. Explicit source deployments and installation
@@ -65,7 +65,7 @@ web servers. The root needs write access again when web updates are enabled.
 The bundled HSTS header includes subdomains. Enable that policy only when all
 subdomains support HTTPS; configure it at the proxy if TLS terminates there.
 
-See [module installation and lifecycle](docs/operations/module-deployment.md)
+See [module installation and lifecycle](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/module-deployment.md)
 for module packages, activation and recovery.
 
 ## Updates
@@ -76,12 +76,12 @@ maintenance with a journal and rollback snapshot.
 
 Direct updates require completed **9.0.5 or newer** without a remaining
 `module_installations` table. Older or incomplete installations must follow the
-[supported update procedure](docs/operations/updates.md#supported-update-baseline).
+[supported update procedure](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/updates.md#supported-update-baseline).
 Existing combined Social distributions require the signed bridge and explicit
 handoff before switching to the independent core channel.
 
 Core and functional module versions are independent. See the
-[update and recovery guide](docs/operations/updates.md) for signing, backups,
+[update and recovery guide](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/updates.md) for signing, backups,
 retention, supported transitions and rollback.
 
 ## Scheduled tasks
@@ -95,7 +95,7 @@ php scheduled-tasks.php --task=site-health
 
 Schedule cleanup hourly and site health daily. The administration shows task
 history and authenticated HTTP trigger instructions. Modules can contribute
-additional tasks. See the [scheduled task guide](docs/operations/scheduled-tasks.md)
+additional tasks. See the [scheduled task guide](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/scheduled-tasks.md)
 for cron examples, HTTP authentication, cleanup and health configuration.
 
 ## Runtime configuration
@@ -105,7 +105,7 @@ administration. SMTP and external web-cron services are optional integrations.
 The `/privacy` page describes the installed site's data and cookie policy.
 
 For diagnostics, `app.debug` accepts `'on'`, `'off'` and `'log'`. See the
-[configuration example](config.example.php) and [debugging guide](docs/operations/debugging.md).
+[configuration example](https://github.com/hybernia1/TinyCat/blob/main/config.example.php) and [debugging guide](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/debugging.md).
 
 ### Recommended PHP OPcache
 
@@ -167,12 +167,12 @@ Canonical test runners and non-core builds prepare module sources automatically.
 The default core build does not require them. Composer installs development tools
 only; keep `composer.lock` so local and CI checks use the same versions.
 Frontend tests require Node.js 24; native browser scenarios have additional
-requirements described in the [test guide](tests/README.md).
+requirements described in the [test guide](https://github.com/hybernia1/TinyCat/blob/main/tests/README.md).
 
 Choose targeted checks according to the affected behavior. Full
 `composer preflight` is available for changes requiring complete verification.
-See [repository instructions](AGENTS.md), the [documentation index](docs/README.md),
-[development tools](tools/README.md) and [module authoring](docs/development/module-authoring.md).
+See [repository instructions](https://github.com/hybernia1/TinyCat/blob/main/AGENTS.md), the [documentation index](https://github.com/hybernia1/TinyCat/blob/main/docs/README.md),
+[development tools](https://github.com/hybernia1/TinyCat/blob/main/tools/README.md) and [module authoring](https://github.com/hybernia1/TinyCat/blob/main/docs/development/module-authoring.md).
 
 ## Project layout
 
@@ -189,7 +189,7 @@ See [repository instructions](AGENTS.md), the [documentation index](docs/README.
 | `docs/`, `tests/`, `tools/` | Documentation and development resources |
 
 Tests, development tools and Composer dependencies are excluded from signed
-production packages. The [module catalog guide](modules/README.md) explains
+production packages. The [module catalog guide](https://github.com/hybernia1/TinyCat/blob/main/modules/README.md) explains
 source preparation and package publishing.
 
 ## License

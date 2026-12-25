@@ -8,6 +8,8 @@ use TinyCat\Core\Identity\Access;
 use TinyCat\Core\Modules as Core;
 use TinyCat\Core\Runtime\InitializesModule;
 use TinyCat\Core\Ui\Admin\Definitions;
+use TinyCat\Core\Ui\Components;
+use TinyCat\Core\Ui\Site as SiteUi;
 use TinyCat\Database;
 use TinyCat\Http\Api;
 use TinyCat\Http\LocalUrls;
@@ -151,7 +153,7 @@ final class Module implements
                 new Core\InformationSection(
                     'social.privacy',
                     'privacy',
-                    static fn (): string => Site\Pages::privacySection(),
+                    static fn (): string => Components::render('site/privacy-section', ['siteName' => SiteUi::site_name()]),
                 ),
                 new Core\InformationSection(
                     'social.llms',

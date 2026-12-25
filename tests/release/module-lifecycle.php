@@ -212,13 +212,23 @@ try {
     // Update inactive data, then activate and update again with the old provider already cached in PHP.
     $makeModule('notes', 2, ['tinycat.accounts']);
     $retired = ['App/Core/obsolete-fixture.php', 'App/Modules/Notes/obsolete.php', 'App/Modules/Addon/obsolete.php', 'App/Modules/Addon/missing.php'];
-    file_put_contents($candidate . '/tools/release/update-deletions.json', json_encode([$versions[1] => $retired], JSON_THROW_ON_ERROR));
+    // Exercise the real retired guides using the fixture's supported transition.
+    $deletions = json_decode((string) file_get_contents($source . '/tools/release/update-deletions.json'), true, flags: JSON_THROW_ON_ERROR);
+    $guides = array_values(array_filter($deletions['12.2.2'], static fn (string $path): bool => str_starts_with($path, 'docs/')));
+    sort($guides, SORT_STRING);
+    foreach ($guides as $guide) {
+        $path = $root . '/' . $guide;
+        if (!is_dir(dirname($path))) { mkdir(dirname($path), 0700, true); }
+        file_put_contents($path, 'Previous release: ' . $guide);
+    }
+    file_put_contents($root . '/docs/local.md', 'Local notes');
+    file_put_contents($candidate . '/tools/release/update-deletions.json', json_encode([$versions[1] => [...$retired, ...$guides]], JSON_THROW_ON_ERROR));
     foreach (array_slice($retired, 0, 3) as $path) { file_put_contents($root . '/' . $path, '<?php // historical fixture'); }
     $versionFile = $candidate . '/App/Core/Support/Version.php'; $versionSource = (string) file_get_contents($versionFile);
     file_put_contents($versionFile, str_replace("CURRENT = '" . $versions[0] . "'", "CURRENT = '" . $versions[1] . "'", $versionSource));
     $build($versions[1], $workspace . '/v2');
     $cleanupManifest = json_decode((string) file_get_contents($workspace . '/v2/update/fixture.lifecycle-update.json'), true, 512, JSON_THROW_ON_ERROR);
-    $assert($cleanupManifest['delete'] === array_slice($retired, 0, 2), 'Builder retires core and owned inactive module files, excluding existing and absent independent module paths');
+    $assert($cleanupManifest['delete'] === [$retired[0], $retired[1], ...$guides], 'Builder retires core and owned inactive module files, excluding existing and absent independent module paths');
     $foreignCleanup = $cleanupManifest; $foreignCleanup['delete'][] = $retired[3];
     $foreignCleanupJson = json_encode($foreignCleanup, JSON_THROW_ON_ERROR);
     file_put_contents($workspace . '/foreign-cleanup.json', $foreignCleanupJson);
@@ -231,6 +241,14 @@ try {
     };
     [$exit, $text, $error] = $update($workspace . '/v2/update'); $assert($exit === 0, 'Signed inactive-module update: ' . $text . $error);
     $assert(!is_file($root . '/' . $retired[0]) && !is_file($root . '/' . $retired[1]) && is_file($root . '/' . $retired[2]), 'Update cleans its owned legacy files and preserves independent module files');
+    foreach ($guides as $guide) { $assert(!is_file($root . '/' . $guide), 'Overlay retires ' . $guide); }
+    $assert(file_get_contents($root . '/docs/local.md') === 'Local notes', 'Unmanaged documentation survives the overlay.');
+    $operation = json_decode((string) file_get_contents($root . '/storage/updates/operation.json'), true, flags: JSON_THROW_ON_ERROR);
+    [$exit, $text, $error] = $console(['rollback', $operation['backup']]);
+    $assert($exit === 0, 'Rollback of documentation retirement: ' . $text . $error);
+    foreach ($guides as $guide) { $assert(file_get_contents($root . '/' . $guide) === 'Previous release: ' . $guide, 'Rollback restores ' . $guide); }
+    [$exit, $text, $error] = $update($workspace . '/v2/update');
+    $assert($exit === 0, 'Reapply signed update after rollback: ' . $text . $error);
     $packagePhase = 'after-core-update'; require $fixture . '/package-cases.php';
     $assert((int) $pdo->query("SELECT MAX(sequence) FROM migrations WHERE kind='schema' AND stream='fixture.notes'")->fetchColumn() === 2 && $pdo->query('SELECT body FROM lifecycle_notes')->fetchColumn() === $body, 'Inactive module migrates without losing data');
     [$exit, $text, $error] = $console(['activate', 'fixture.notes']); $assert($exit === 0, 'Updated inactive module can be activated: ' . $text . $error);

@@ -114,8 +114,7 @@ try {
             if ($variant === 'install') {
                 if ($combined['migrations'] !== [] || $combined['delete'] !== []) { throw new RuntimeException('Combined installer includes update operations.'); }
                 $update = json_decode((string) file_get_contents($bothOutput . '/update/tinycat-update.json'), true, 512, JSON_THROW_ON_ERROR);
-                $expected = array_filter($update['files'], static fn (string $path): bool => !str_starts_with($path, 'migrations/') && $path !== 'App/Support/Cache.php', ARRAY_FILTER_USE_KEY);
-                if ($combined['files'] !== $expected) { throw new RuntimeException('Combined installer file hashes differ.'); }
+                if ($combined['files'] !== $update['files']) { throw new RuntimeException('Combined installer file hashes differ.'); }
             }
         }
     }
@@ -187,6 +186,10 @@ try {
 
     if (!in_array('--fresh-install', $argv, true)) {
         $retiredFiles = json_decode((string) file_get_contents($root . '/tools/release/update-deletions.json'), true, 512, JSON_THROW_ON_ERROR);
+        // Independent of the iteration below: a missing manifest entry must also fail.
+        foreach (['docs/reference/api.md', 'docs/operations/updates.md', 'docs/operations/module-deployment.md', 'docs/operations/debugging.md', 'docs/contracts/error-handling.md'] as $guide) {
+            if (!in_array($guide, $retiredFiles['12.2.2'] ?? [], true)) { $failures[] = 'Missing guide retirement: ' . $guide; }
+        }
         foreach ($retiredFiles as $release => $paths) {
             if (version_compare((string) $release, $manifest['minimum_version'], '<=') || version_compare((string) $release, $version, '>')) { continue; }
             foreach ($paths as $path) {
@@ -230,10 +233,8 @@ try {
     }
 
     sort($names, SORT_STRING);
-    if ($manifest['distribution']['legacy'] && !in_array('--fresh-install', $argv, true)
-        && !in_array('migrations/20261026_003_scheduler_runs.php', $names, true)
-    ) {
-        $failures[] = 'Updater bridge must retain authenticated migration files.';
+    if ($manifest['distribution']['legacy'] !== false || $manifest['migrations'] !== []) {
+        $failures[] = 'Current packages must use only owner-selected schema operations.';
     }
     if (in_array($manifest['distribution']['format'], [3, 4], true)) {
         foreach ($manifest['distribution']['schemas'] as $schema) {
@@ -245,6 +246,10 @@ try {
                 if (!in_array($migration['file'], $names, true) || ($manifest['files'][$migration['file']] ?? '') !== $migration['checksum']) { $failures[] = 'Owner migration or schema operation is missing from the signed artifact: ' . $migration['file']; }
             }
         }
+    }
+    preg_match_all('~\]\((?!https?://|#)([^)]+)\)~', $archive['README.md']->getContent(), $links);
+    foreach ($links[1] as $link) {
+        if (!in_array($link, $names, true)) { $failures[] = 'Unresolved packaged README link: ' . $link; }
     }
     $manifestNames = array_keys((array) ($manifest['files'] ?? []));
     sort($manifestNames, SORT_STRING);
@@ -260,12 +265,12 @@ try {
     }
 
     foreach ($names as $name) {
-        if (str_starts_with($name, 'docs/') && !in_array($name, ['docs/reference/api.md', 'docs/operations/updates.md', 'docs/operations/module-deployment.md', 'docs/operations/debugging.md', 'docs/contracts/error-handling.md'], true)) {
-            $failures[] = "Internal release evidence in artifact: {$name}";
+        if ($name === 'docs' || str_starts_with($name, 'docs/')) {
+            $failures[] = "Repository documentation in artifact: {$name}";
         }
     }
 
-    foreach (['App/Core/Support/Version.php', 'App/Core/Support/Localization.php', 'App/Core/Updates/Manager.php', 'App/Modules/Social/src/Bots/Importer.php', 'App/Modules/Social/src/Bots/Administration.php', 'App/Modules/Social/src/Bots/Resource.php', 'index.php', 'scheduled-tasks.php', 'docs/reference/api.md', 'docs/operations/updates.md'] as $required) {
+    foreach (['App/Core/Support/Version.php', 'App/Core/Support/Localization.php', 'App/Core/Updates/Manager.php', 'App/Modules/Social/src/Bots/Importer.php', 'App/Modules/Social/src/Bots/Administration.php', 'App/Modules/Social/src/Bots/Resource.php', 'index.php', 'scheduled-tasks.php', 'README.md', 'LICENSE'] as $required) {
         if (!in_array($required, $names, true)) {
             $failures[] = "Required modular runtime file missing from artifact: {$required}";
         }

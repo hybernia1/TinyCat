@@ -14,7 +14,6 @@ use TinyCat\Social\Discussion\Policy as InteractionPolicy;
 use TinyCat\Social\Posts\Links;
 use TinyCat\Social\Posts\Policy;
 use TinyCat\Social\Posts\PostCreation;
-use TinyCat\Social\Posts\Repository;
 use TinyCat\Support\Dates;
 use TinyCat\Support\Localization;
 
@@ -162,20 +161,6 @@ final class Interactions
         $likes = [];
         $commentLikes =& Reactions::status_comment_user_liked_cache();
         $commentLikes = [];
-    }
-
-    public static function removedComment(int $id): void
-    {
-        $comment = Comments::status_comment_find($id);
-        if ($comment === null) {
-            return;
-        }
-        $publication = Repository::find((int) $comment['content_id']);
-        if ($publication === null) {
-            return;
-        }
-        // Cleanup does not grant access; an inactive owner never resolves public targets.
-        InteractionPolicy::event('comment_removed', ['id' => (int) $comment['content_id'], 'read' => false, 'interact' => false, 'manage' => false], [], ['comment_id' => $id]);
     }
 
     private static function fail(string $code, int $status): never

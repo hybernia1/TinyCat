@@ -12,6 +12,7 @@ use TinyCat\Support\Xml;
 /** XML and pagination only; active owners provide visibility and canonical URLs. */
 final class Sitemap
 {
+    private const int PAGE_SIZE = 1000;
     public const FILE_PATTERN = 'sitemap-[a-z][a-z0-9_-]{0,63}-[1-9][0-9]*[.]xml';
 
     /** @return list<string> */
@@ -30,9 +31,14 @@ final class Sitemap
         return max(0, (self::section($id)->count)());
     }
 
-    public static function pageCount(string $id, int $size = 1000): int
+    public static function pageCount(string $id, int $size = self::PAGE_SIZE): int
     {
-        return (int) ceil(self::count($id) / max(1, min(1000, $size)));
+        return self::pages(self::count($id), $size);
+    }
+
+    private static function pages(int $count, int $size = self::PAGE_SIZE): int
+    {
+        return (int) ceil(max(0, $count) / max(1, min(self::PAGE_SIZE, $size)));
     }
 
     /** @return array<string, int> */
@@ -41,7 +47,7 @@ final class Sitemap
         return Cache::rememberArray('sitemap-page-counts-v2-' . Resources::fingerprint(), 60, static function (): array {
             $result = [];
             foreach (Resources::registries()->entries->sitemaps as $section) {
-                $result[$section->id] = (int) ceil(max(0, ($section->count)()) / 1000);
+                $result[$section->id] = self::pages(($section->count)());
             } return $result;
         });
     }
@@ -49,7 +55,7 @@ final class Sitemap
     /** @return list<array{url: string, last_modified: ?string, image_url?: string}> */
     public static function entries(string $id, int $limit, int $offset): array
     {
-        return (self::section($id)->entries)(max(1, min(1000, $limit)), max(0, $offset));
+        return (self::section($id)->entries)(max(1, min(self::PAGE_SIZE, $limit)), max(0, $offset));
     }
 
     public static function url(string $id = 'index', int $page = 1): string
@@ -75,11 +81,11 @@ final class Sitemap
             }
             $body .= '</sitemapindex>';
         } else {
-            if ($page < 1 || $page > intdiv(PHP_INT_MAX, 1000) || !self::hasSection($section)) {
+            if ($page < 1 || $page > intdiv(PHP_INT_MAX, self::PAGE_SIZE) || !self::hasSection($section)) {
                 Document::notFound('Sitemap not found.');
                 return;
             }
-            $rows = self::entries($section, 1000, ($page - 1) * 1000);
+            $rows = self::entries($section, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE);
             if ($rows === []) {
                 Document::notFound('Sitemap page not found.');
                 return;

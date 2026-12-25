@@ -29,7 +29,7 @@ $fails = static function (callable $operation, string $class) use ($assert): Thr
     throw new RuntimeException('Failure was silently converted to a successful result.');
 };
 
-foreach ([new RuntimeException('private database details', 404), new InvalidArgumentException('bad internal call'), new LogicException('broken definition')] as $error) {
+foreach ([new PDOException('SQL syntax', 1064), new PDOException('duplicate key', 1062), new RuntimeException('private database details', 404), new InvalidArgumentException('bad internal call'), new LogicException('broken definition')] as $error) {
     $assert(Failure::status($error) === 500 && Failure::code($error) === 'server_error', 'Only explicit public failures can set HTTP status');
     $assert(Failure::message($error) === 'Server error.', 'Technical details stay private in log mode');
 }

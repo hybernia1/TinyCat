@@ -40,10 +40,10 @@ final class Errors
             Document::error(Debug::describe($exception), $status, 'text/plain');
             return;
         }
-        self::respond($status);
+        self::respond($status, Failure::databaseUnavailable($exception));
     }
 
-    public static function respond(int $status): void
+    public static function respond(int $status, bool $offline = false): void
     {
         $status = $status >= 400 && $status <= 599 ? $status : 500;
         Document::errorHeaders($status);
@@ -56,12 +56,14 @@ final class Errors
             404 => 'Page not found', 403 => 'Access denied', 405 => 'Method not allowed', 503 => 'Service temporarily unavailable', default => $status >= 500 ? 'Server error' : 'Request failed'
         };
         $title = $fallback;
-        try {
-            $title = Localization::t('errors.' . $code);
-        } catch (Throwable) {
-        }
-        if ($title === 'errors.' . $code) {
-            $title = $fallback;
+        $errorPath = $path;
+        if (!$offline) {
+            try {
+                $translated = Localization::t('errors.' . $code);
+                if ($translated !== 'errors.' . $code) { $title = $translated; }
+            } catch (Throwable $error) {
+                $offline = Failure::databaseUnavailable($error);
+            }
         }
         if (Router::isApiPath($path) || (!self::isAsset($path) && $request->wantsJson())) {
             Response::error($title, $status, $code);
@@ -73,7 +75,16 @@ final class Errors
             Document::error($body, $status, $image ? 'image/svg+xml' : 'text/plain');
             return;
         }
-        if (Router::responseType(LocaleRouting::split($path)['path']) !== 'text/html' || preg_match('~[.](?:txt|xml|json)$~D', $path) === 1) {
+        // Localized home resolution reads settings. Never repeat a failed DB lookup.
+        if (!$offline) {
+            try {
+                $errorPath = LocaleRouting::split($path)['path'];
+            } catch (Throwable $error) {
+                Failure::report($error);
+                $offline = true;
+            }
+        }
+        if (Router::responseType($errorPath) !== 'text/html' || preg_match('~[.](?:txt|xml|json)$~D', $path) === 1) {
             Document::error($title, $status);
             return;
         }
@@ -81,12 +92,11 @@ final class Errors
         if ($request->method() === 'HEAD') {
             return;
         }
-        $data = self::presentation($status, $title);
-        if ($status !== 503) {
+        $data = self::presentation($status, $title, $offline);
+        if (!$offline && $status !== 503) {
             $level = ob_get_level();
             ob_start();
             try {
-                $errorPath = LocaleRouting::split($path)['path'];
                 $surface = Surface::forPath($errorPath) ?? Surface::Access;
                 if ($surface === Surface::Administration && !Roles::isAdmin(Authentication::auth())) {
                     $surface = Surface::Access;
@@ -111,9 +121,10 @@ final class Errors
 
     /** Best-effort metadata only; the emergency document must not depend on DB reads.
      * @return array<string, int|string> */
-    private static function presentation(int $status, string $title): array
+    private static function presentation(int $status, string $title, bool $offline): array
     {
         $data = ['status' => $status, 'title' => $title, 'intro' => 'Please try again later.', 'locale' => 'en', 'homeUrl' => '/', 'homeLabel' => 'Home', 'searchUrl' => '', 'searchLabel' => 'Search'];
+        if ($offline) { return $data; }
         try {
             $data['homeUrl'] = rtrim((string) Config::get('app.url', ''), '/') . '/';
         } catch (Throwable) {

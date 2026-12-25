@@ -276,7 +276,7 @@ foreach ([0, 1] as $authorId) {
     }
 }
 
-$database->exec('CREATE TABLE bot_sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, last_imported_at TEXT, last_error TEXT, bot_user_id INT UNSIGNED DEFAULT 1, feed_hash CHAR(64), enabled INTEGER DEFAULT 1)');
+$database->exec('CREATE TABLE bot_sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, last_imported_at TEXT, last_error TEXT, next_run_at DATETIME, last_checked_at DATETIME, bot_user_id INT UNSIGNED DEFAULT 1, feed_hash CHAR(64), enabled INTEGER DEFAULT 1)');
 
 $database->exec('CREATE TABLE bot_source_posts (content_id INT UNSIGNED PRIMARY KEY REFERENCES social_posts(id) ON DELETE CASCADE, source_id INT UNSIGNED NOT NULL)');
 $database->exec('CREATE TABLE bot_feed_history (bot_user_id INT UNSIGNED, feed_hash CHAR(64), item_hash CHAR(64), created_at DATETIME, UNIQUE (bot_user_id, feed_hash, item_hash))');
@@ -319,7 +319,7 @@ try {
 
 // Feed validation must reject content without swallowing technical failures.
 $database->exec('INSERT INTO bot_sources (id) VALUES (2)');
-$database->exec('CREATE TABLE bot_source_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)');
+$database->exec('CREATE TABLE bot_source_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)');
 $database->exec("INSERT INTO bot_source_runs (id, source_id, status) VALUES (1, 2, 'running')");
 $database->exec('CREATE TABLE scheduler_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, status VARCHAR(24), finished_at DATETIME, duration_ms INTEGER, summary_json TEXT, error TEXT)');
 $database->exec("INSERT INTO scheduler_runs (id, status) VALUES (1, 'running')");

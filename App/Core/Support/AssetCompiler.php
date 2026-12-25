@@ -76,12 +76,10 @@ final class AssetCompiler
      * Deployments exclude cleanup through the common updater lock. */
     public static function publish(): void
     {
-        $build = self::compile();
+        $files = self::compile();
         $index = 'assets/build/manifest.json';
-        $files = $build['files'];
         $manifest = $files[$index];
-        unset($files[$index]);
-        foreach (array_keys($build['files']) as $relative) {
+        foreach (array_keys($files) as $relative) {
             $target = Paths::basePath($relative);
             for ($parent = $target; $parent !== dirname($parent); $parent = dirname($parent)) {
                 if (is_link($parent)) {
@@ -89,6 +87,7 @@ final class AssetCompiler
                 }
             }
         }
+        unset($files[$index]);
         Manager::recordPackageBuildOutputs(array_keys($files));
         foreach ($files as $relative => $content) {
             $target = Paths::basePath($relative);
@@ -105,10 +104,23 @@ final class AssetCompiler
     }
 
     /** @param array<string, array<string, array<string, string>>>|null $catalogs
-     * @return array{files: array<string, string>, manifest: array<mixed>, server: array<mixed>, components: array<string, mixed>, catalogs: array<string, array<mixed>>} */
+     * @return array<string, string> */
     public static function compile(?array $catalogs = null): array
     {
-        $compile = static function () use ($catalogs): array {
+        return self::assemble($catalogs, true);
+    }
+
+    /** @param array<string, array<string, array<string, string>>> $catalogs */
+    public static function validate(array $catalogs): void
+    {
+        self::assemble($catalogs, false);
+    }
+
+    /** @param array<string, array<string, array<string, string>>>|null $catalogs
+     * @return array<string, string> */
+    private static function assemble(?array $catalogs, bool $output): array
+    {
+        $compile = static function () use ($catalogs, $output): array {
             $languages = TranslationSources::packages();
             if ($catalogs === null) {
                 $catalogs = [];
@@ -124,6 +136,7 @@ final class AssetCompiler
             foreach ($catalogs as $locale => $catalog) {
                 // Preserve template order as well as content; all sources were validated above.
                 $emails = TranslationSources::channel('emails', $locale);
+                if (!$output) { continue; }
                 $source = "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export(['app' => $catalog['app'], 'emails' => $emails], true) . ";\n";
                 $runtimeCatalogs[$locale] = ['app' => $catalog['app'], 'emails' => $emails];
                 $name = $locale . '.' . substr(hash('sha256', $source), 0, 24) . '.php';
@@ -132,18 +145,25 @@ final class AssetCompiler
             }
             $manifest = ['selection' => Resources::fingerprint(), 'assets' => [], 'clients' => []];
             $templates = Components::templates();
-            $components = "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($templates, true) . ";\n";
-            $componentName = 'components.' . substr(hash('sha256', $components), 0, 24) . '.php';
-            $files['App/Core/Support/compiled/' . $componentName] = $components;
-            $manifest['server_components'] = $componentName;
+            if ($output) {
+                $components = "<?php\ndeclare(strict_types=1);\n\nreturn " . var_export($templates, true) . ";\n";
+                $componentName = 'components.' . substr(hash('sha256', $components), 0, 24) . '.php';
+                $files['App/Core/Support/compiled/' . $componentName] = $components;
+                $manifest['server_components'] = $componentName;
+            }
             $manifest['server_components_packages'] = $packageRevision;
-            $emit = static function (string $prefix, string $source, string $type = 'js') use (&$files): string {
+            $emit = static function (string $prefix, string $source, string $type = 'js') use (&$files, $output): string {
+                if (!$output) { return '/assets/build/' . $prefix . '.' . $type; }
                 $relative = 'assets/build/' . $prefix . '.' . substr(hash('sha256', $source), 0, 24) . '.' . $type;
                 $files[$relative] = $source;
                 return '/' . $relative;
             };
             $minified = [];
-            $variants = static function (string $prefix, string $source, string $type = 'js') use ($emit, &$minified): array {
+            $variants = static function (string $prefix, string $source, string $type = 'js') use ($emit, &$minified, $output): array {
+                if (!$output) {
+                    $url = $emit($prefix, $source, $type);
+                    return ['raw' => $url, 'min' => $url];
+                }
                 $key = $type . ':' . hash('sha256', $source);
                 $minified[$key] ??= $type === 'js' ? Minifier::minifyJavaScript($source) : Minifier::minifyCss($source);
                 return ['raw' => $emit($prefix, $source, $type), 'min' => $emit($prefix . '-min', $minified[$key], $type)];
@@ -213,6 +233,7 @@ final class AssetCompiler
                 $client['dependencies'] = array_keys($dependencies);
                 $manifest['clients'][$path] = $client;
             }
+            if (!$output) { return []; }
             // Hash one canonical build before its generation is added to either index.
             $generation = hash('sha256', serialize([$files, $manifest, $templates, $runtimeCatalogs, $languages, $server['selection'], $packageRevision]));
             $manifest['generation'] = $server['generation'] = $generation;
@@ -220,7 +241,7 @@ final class AssetCompiler
             $manifest['translations'] = $server;
             $files['assets/build/manifest.json'] = self::encode($manifest);
             ksort($files);
-            return ['files' => $files, 'manifest' => $manifest, 'server' => $server, 'components' => $templates, 'catalogs' => $runtimeCatalogs];
+            return $files;
         };
         $clients = static fn (): array => ClientAssets::withBuildCache($compile);
         $assets = static fn (): array => AssetGraph::withSnapshot($clients);

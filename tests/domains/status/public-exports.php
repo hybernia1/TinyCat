@@ -36,6 +36,7 @@ $assert(array_column(Export::posts(), 'id') === [2, 1], 'Public exports exclude 
 $assert(count($db->queries) === 2 && !str_contains(implode(' ', array_column($db->queries, 'sql')), 'COUNT('), 'Public exports use two bounded queries without per-post reaction or comment counts.');
 $assert(count(Export::posts(1)) === 1 && Export::posts(100, 2) === [], 'Limits and author filtering are applied in SQL.');
 $assert(array_column(Export::posts(50, null, 1), 'id') === [1], 'Tag exports use the requested public tag only.');
+$assert(Sitemap::pageCount('status', 1) === 2 && Sitemap::pageCount('status') === 1, 'Single-section pagination respects the requested page size.');
 $assert(Sitemap::count('tags') === 1 && array_column(Sitemap::entries('tags', 1000, 0), 'url') === ['/tag/public'], 'Sitemap counts and entries exclude orphan, hidden-only and future-only tags.');
 $assert(Sitemap::count('status') === 2 && count(Sitemap::entries('status', 1000, 0)) === 2, 'Sitemap and export visibility agree.');
 $assert(Sitemap::count('pages') === 2 + count(\TinyCat\Support\Languages::language_packages()) && Sitemap::entries('pages', 1, 1)[0]['url'] === '/privacy', 'Public static pages and their translated policies share count and pagination rules.');

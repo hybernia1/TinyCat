@@ -68,11 +68,32 @@ $database->exec("INSERT INTO users VALUES (1, 'fixture-bot', 'bot', 'active')");
 $database->exec("INSERT INTO bot_sources (id, bot_user_id, enabled, feed_url, interval_minutes) VALUES (1, 1, 1, 'http://127.0.0.1/blocked-feed', 60)");
 (new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, ['bots.cleanup_last_run' => time()]);
 $feedTask = \TinyCat\Social\Bots\Importer::scheduledTask()->runner;
+$feedLogs = \TinyCat\Tools\Workspace::directory('tests/feed-log-' . bin2hex(random_bytes(6)));
+\TinyCat\Core\Runtime\Debug::configure('log', $feedLogs);
 $result = $feedTask(['options' => ['bot_limit' => 1]]);
 $assert(!$result['ok'] && $result['status'] === 'failed' && $result['summary']['summary']['error'] === 1, 'A failed feed import makes the cron result fail instead of claiming success.');
 $result = $feedTask(['options' => ['bot_limit' => 1]]);
 $assert($result['ok'] && $result['count'] === 0 && $result['status'] === 'not_due', 'A feed whose retry is scheduled in the future is not imported again.');
 
+$log = file_get_contents($feedLogs . '/debug.log');
+$assert(str_contains($log, 'Feed source=1 run=1 stage=fetch') && !str_contains($log, 'blocked-feed'), 'Technical feed diagnostics identify the source without its URL.');
+\TinyCat\Core\Runtime\Debug::configure('off');
+foreach ([120, 240, 480, 480] as $minutes) {
+    $database->exec('UPDATE bot_sources SET next_run_at = NULL WHERE id = 1');
+    $result = $feedTask(['options' => ['bot_limit' => 1]]);
+    $next = $database->query('SELECT next_run_at FROM bot_sources WHERE id = 1')->fetchColumn();
+    $assert(!$result['ok'] && abs(strtotime($next) - time() - $minutes * 60) < 10, 'Consecutive failures back off to a bounded retry interval.');
+}
+$database->exec("UPDATE bot_source_runs SET status = 'current' ORDER BY id DESC LIMIT 1");
+$database->exec("UPDATE bot_sources SET next_run_at = NULL, last_error = NULL");
+$feedTask(['options' => ['bot_limit' => 1]]);
+$assert(abs(strtotime($database->query('SELECT next_run_at FROM bot_sources WHERE id = 1')->fetchColumn()) - time() - 3600) < 10, 'A successful check resets backoff.');
+$store = new \TinyCat\Social\Bots\FeedStore();
+$stale = $database->query('SELECT * FROM bot_sources WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
+$stale['claimed_until'] = $stale['next_run_at'];
+$database->exec('UPDATE bot_sources SET next_run_at = NULL, last_error = NULL WHERE id = 1');
+$store->finish($stale, 0, 'error', 0, 'obsolete');
+$assert($database->query('SELECT COUNT(*) FROM bot_sources WHERE next_run_at IS NULL AND last_error IS NULL')->fetchColumn() === 1, 'An edited source keeps its new schedule and error state.');
 $database->exec("INSERT INTO bot_sources (id, bot_user_id, enabled, feed_url, interval_minutes) VALUES (2, 1, 1, 'http://127.0.0.1/blocked-feed', 60)");
 $database->exec('UPDATE bot_sources SET next_run_at = NULL');
 $database->exec('CREATE TRIGGER lose_feed_claim BEFORE UPDATE ON bot_sources FOR EACH ROW SET NEW.next_run_at=OLD.next_run_at, NEW.last_checked_at=OLD.last_checked_at, NEW.last_error=OLD.last_error');

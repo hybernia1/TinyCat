@@ -11854,19 +11854,19 @@
       "methods": [
         {
           "name": "current",
-          "line": 92
+          "line": 87
         },
         {
           "name": "current",
-          "line": 106
+          "line": 101
         },
         {
           "name": "error",
-          "line": 119
+          "line": 114
         },
         {
           "name": "finish",
-          "line": 125
+          "line": 120
         }
       ]
     },
@@ -11893,10 +11893,6 @@
         {
           "name": "hydrate",
           "line": 33
-        },
-        {
-          "name": "dispose",
-          "line": 37
         }
       ]
     },
@@ -13629,16 +13625,7 @@
             "admin",
             "/account"
           ]
-        }
-      ],
-      "standalone": false
-    },
-    {
-      "source": "App/Core/Identity/assets/public.js",
-      "imports": [
-        "App/Core/Identity/assets/index.js"
-      ],
-      "entries": [
+        },
         {
           "manifest": "App/Core/Identity/assets/module.json",
           "routes": [
@@ -13925,7 +13912,7 @@
     {
       "source": "App/Core/Ui/assets/cache-inspection.js",
       "imports": [
-        "App/Core/Ui/assets/runtime/lifecycle.js",
+        "App/Core/Ui/assets/runtime/request-lifecycle.js",
         "App/Core/Ui/assets/runtime/i18n.js"
       ],
       "entries": [
@@ -14519,14 +14506,6 @@
       "standalone": false
     },
     {
-      "source": "modules/Social/assets/content/index.js",
-      "imports": [
-        "modules/Social/assets/content/presentation.js"
-      ],
-      "entries": [],
-      "standalone": false
-    },
-    {
       "source": "modules/Social/assets/content/media-preview.js",
       "imports": [
         "App/Core/Ui/assets/runtime/modules.js",
@@ -14714,7 +14693,7 @@
       "source": "modules/Social/assets/status/comment-pagination.js",
       "imports": [
         "App/Core/Ui/assets/page-load.js",
-        "modules/Social/assets/status/comments.js"
+        "modules/Social/assets/content/comments.js"
       ],
       "entries": [
         {
@@ -14729,15 +14708,6 @@
           ]
         }
       ],
-      "standalone": false
-    },
-    {
-      "source": "modules/Social/assets/status/comments.js",
-      "imports": [
-        "modules/Social/assets/content/comments.js",
-        "modules/Social/assets/status/controller.js"
-      ],
-      "entries": [],
       "standalone": false
     },
     {
@@ -14817,7 +14787,7 @@
         "App/Core/Ui/assets/runtime/i18n.js",
         "App/Core/Ui/assets/runtime/lifecycle.js",
         "App/Core/Ui/assets/runtime/navigation.js",
-        "modules/Social/assets/status/comments.js",
+        "modules/Social/assets/content/comments.js",
         "modules/Social/assets/status/feed-loader.js",
         "modules/Social/assets/status/form-context.js",
         "modules/Social/assets/status/controller.js",
@@ -14843,13 +14813,13 @@
       "source": "modules/Social/assets/status/index.js",
       "imports": [
         "App/Core/Ui/assets/list-navigation.js",
-        "modules/Social/assets/content/index.js",
+        "modules/Social/assets/content/presentation.js",
         "modules/Social/assets/status/media-navigation.js",
         "App/Core/Ui/assets/runtime/dom.js",
         "App/Core/Ui/assets/runtime/modules.js",
         "App/Core/Ui/assets/runtime/navigation.js",
         "modules/Social/assets/status/form-actions.js",
-        "modules/Social/assets/status/comments.js",
+        "modules/Social/assets/content/comments.js",
         "modules/Social/assets/status/feed-loader.js",
         "modules/Social/assets/status/form-context.js",
         "modules/Social/assets/content/media.js",

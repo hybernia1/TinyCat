@@ -98,16 +98,6 @@ final class NotificationHistory
         }
     }
 
-    public static function removeForComment(int $commentId): void
-    {
-        if (!Delivery::available()) {
-            return;
-        }
-        if ($commentId > 0) {
-            Delivery::remove($commentId, ['content_comment', 'comment_like', 'comment_mention']);
-        }
-    }
-
     /** Match the same parent plus direct replies removed by Discussion; IDs remain type-scoped. */
     public static function removeForCommentTree(int $commentId): void
     {

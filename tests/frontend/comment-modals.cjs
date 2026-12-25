@@ -84,7 +84,7 @@ const html = '<!doctype html><html lang="cs"><head><meta name="viewport" content
     assert.equal(replyDraft.focused, true); checks++;
     await page.evaluate(() => {
       document.querySelector('[data-comment-parent="1"]').click();
-      TinyCat.status.controllers.comments.removeStatusComment(1);
+      TinyCat.publishing.controllers.comments.removeStatusComment(1);
       window.finishCommentRequest({data:{items:[commentFixture.make(5,1)],viewer:commentFixture.viewer},meta:{pagination:{next_url:'',done:true}}});
     });
     await page.waitForTimeout(50);

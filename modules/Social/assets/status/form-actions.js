@@ -5,7 +5,7 @@ import "../../../../Core/Ui/assets/runtime/api-client.js";
 import "../../../../Core/Ui/assets/runtime/i18n.js";
 import "../../../../Core/Ui/assets/runtime/lifecycle.js";
 import "../../../../Core/Ui/assets/runtime/navigation.js";
-import "./comments.js";
+import "../content/comments.js";
 import "./feed-loader.js";
 import "./form-context.js";
 import "./controller.js";
@@ -71,12 +71,12 @@ import "../../../../Core/Ui/assets/toasts.js";
     if (hiddenItem) { removeStatusCard(payload.item.id, form); }
     var refreshFilteredHome = payload.item && !hiddenItem && ["create", "update"].indexOf(action) !== -1 && qs(".home-feed-toolbar") && new URL(window.location.href).searchParams.has("media");
     if (payload.status) { updateStatusSummary(payload.status); }
-    if (payload.comment_like) { TinyCat.status.controllers.comments.updateCommentLike(payload.comment_like); }
+    if (payload.comment_like) { TinyCat.publishing.controllers.comments.updateCommentLike(payload.comment_like); }
     if (payload.comment) {
       var scope = modal || document;
       var list = payload.comment.parent_id ? qs('[data-comment-replies][data-comment-id="' + Number(payload.comment.parent_id) + '"]', scope) : qs('[data-status-comment-list][data-status-id="' + Number(payload.comment.content_id) + '"]', scope);
-      if (!list && payload.comment.parent_id) { var parent = qs('.status-comment[data-comment-id="' + Number(payload.comment.parent_id) + '"] .status-comment-main', scope); if (parent) { list = TinyCat.status.controllers.comments.ensureCommentReplies(parent.closest(".status-comment")); } }
-      if (list) { var insert = TinyCat.status.controllers.comments.insertComment; var node = insert ? insert(list, payload.comment, modal ? "modal" : "", payload.comment.author) : list.appendChild(TinyCat.status.comment(payload.comment, modal ? "modal" : "", payload.comment.author)); if (node) roots.push(node); }
+      if (!list && payload.comment.parent_id) { var parent = qs('.status-comment[data-comment-id="' + Number(payload.comment.parent_id) + '"] .status-comment-main', scope); if (parent) { list = TinyCat.publishing.controllers.comments.ensureCommentReplies(parent.closest(".status-comment")); } }
+      if (list) { var insert = TinyCat.publishing.controllers.comments.insertComment; var node = insert ? insert(list, payload.comment, modal ? "modal" : "", payload.comment.author) : list.appendChild(TinyCat.status.comment(payload.comment, modal ? "modal" : "", payload.comment.author)); if (node) roots.push(node); }
     }
     if (payload.updated_comment) {
       qsa('.status-comment[data-comment-id="' + Number(payload.updated_comment.id) + '"]').forEach(function (node) {
@@ -88,7 +88,7 @@ import "../../../../Core/Ui/assets/toasts.js";
       else if (!refreshFilteredHome) { qsa('.status-card[data-status-id="' + Number(payload.item.id) + '"]').forEach(function (card) { var inModal = Boolean(card.closest(".status-post-modal")); if (TinyCat.dialog.current()) { detachModalFromCard(TinyCat.dialog.current(), card); } var next = TinyCat.status.card(payload.item, Boolean(card.id), !inModal); TinyCat.content.replaceNode(card, next); roots.push(next); }); }
     }
     if (payload.deleted_status_id) { removeStatusCard(payload.deleted_status_id, form); }
-    if (payload.deleted_comment_id) { TinyCat.status.controllers.comments.removeStatusComment(payload.deleted_comment_id); }
+    if (payload.deleted_comment_id) { TinyCat.publishing.controllers.comments.removeStatusComment(payload.deleted_comment_id); }
     if (refreshFilteredHome) { TinyCat.forms.markClean(form); await TinyCat.navigation.restore({ state: Object.assign({}, window.history.state, { scroll: [window.scrollX, window.scrollY] }) }); }
     return roots;
   }

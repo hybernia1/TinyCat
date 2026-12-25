@@ -12,7 +12,7 @@ function lifecycle() {
   }}, status:{result() {}, navigation:{}, controllers:{feed:{initStatusFeedLazy() {}, dispose() {}},actions:{prepareForms() {}},comments:{}}}};
   const context = vm.createContext({window:{TinyCat:T,clearTimeout,setTimeout},document:{}});
   domHelpers(context);
-  for (const file of ['App/Core/Ui/assets/runtime/lifecycle.js','App/Core/Ui/assets/runtime/modules.js','App/Modules/Social/assets/content/presentation.js','App/Modules/Social/assets/content/editor-entry.js','App/Modules/Social/assets/content/index.js','App/Modules/Social/assets/status/index.js']) load(context,file);
+  for (const file of ['App/Core/Ui/assets/runtime/lifecycle.js','App/Core/Ui/assets/runtime/modules.js','App/Modules/Social/assets/content/presentation.js','App/Modules/Social/assets/content/editor-entry.js','App/Modules/Social/assets/status/index.js']) load(context,file);
   T.modules.hydrate({}); T.modules.dispose({});
   assert.deepEqual(calls,{hydrate:1,editorDispose:1,imageDispose:1,mediaDispose:1},'Each shared capability has exactly one lifecycle owner');
 }

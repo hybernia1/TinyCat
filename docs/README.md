@@ -60,6 +60,7 @@ defines their scope and relationship to references, operational guides and histo
 
 ## Historical material
 
+- [TinyCat architecture and simplification audit, 25 December 2026](audits/architecture-2026-12-25.en.md).
 - [Audits and verification results by topic](audits/README.md).
 - [Release 10.0.0 and lessons for the release process](audits/release-10.0.0-2026-11-30.en.md).
 - [Release 10.0.1 and verified production transition](audits/release-10.0.1-2026-11-30.en.md).
@@ -90,6 +91,4 @@ how to verify it. A runbook should explain when to use it, what it changes and h
 confirm success. Link to the authoritative rule instead of copying it into every guide.
 Keep quoted examples, protocol values and user-facing translations in their actual language.
 
-Release packages include the [API reference](reference/api.md), [update guide](operations/updates.md),
-[module deployment guide](operations/module-deployment.md), [diagnostics guide](operations/debugging.md)
-and [error-handling contract](contracts/error-handling.md). The other guides stay in the source repository.
+Release packages include the root README and license. The guides in this directory stay in the source repository.

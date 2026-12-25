@@ -26,6 +26,7 @@ For the current implementation, use the [current documentation](../README.md). T
 
 ## Architecture and modules
 
+- [TinyCat architecture and simplification audit, 25 December 2026](architecture-2026-12-25.en.md).
 - [Core legacy cleanup after 6.0.6](core-legacy-2026-11-17.md).
 - [Core and module boundaries audit](core-module-boundaries-2026-11-12.en.md).
 - [Platform services: stage 1A](core-services-stage-1a-2026-11-12.en.md).

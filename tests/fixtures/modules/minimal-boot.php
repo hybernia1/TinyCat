@@ -34,7 +34,7 @@ if (($argv[1] ?? '') === '--framework') {
 if (($argv[1] ?? '') === '--social') {
     $loader = \TinyCat\Core\Modules\Loader::fromSelection(dirname(__DIR__, 3), ['tinycat.social' => 'App/Modules/Social/module.json']);
     \TinyCat\Core\Runtime\Application::start(new \TinyCat\Core\Runtime\Configuration(['database' => ['driver' => 'mysql']]), $loader);
-    foreach ([\TinyCat\Social\Bots\Administration::class, \TinyCat\Social\Bots\Resource::class, \TinyCat\Social\Profiles\Repository::class, \TinyCat\Social\Posts\Pages::class, \TinyCat\Social\Posts\Embed::class, \TinyCat\Social\Site\Pages::class, \TinyCat\Social\Site\Discovery::class] as $class) {
+    foreach ([\TinyCat\Social\Bots\Administration::class, \TinyCat\Social\Bots\Resource::class, \TinyCat\Social\Profiles\Repository::class, \TinyCat\Social\Posts\Pages::class, \TinyCat\Social\Posts\Embed::class, \TinyCat\Social\Site\Discovery::class] as $class) {
         if (class_exists($class, false)) { throw new RuntimeException('Social registration eagerly loaded ' . $class); }
     }
     if (session_status() !== PHP_SESSION_NONE || class_exists(\TinyCat\Database\Connection::class, false)) { throw new RuntimeException('Social registration opened runtime state.'); }

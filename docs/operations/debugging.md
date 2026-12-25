@@ -31,6 +31,18 @@ data; keep this private file protected. At 5 MiB the writer rotates it under
 after 30 days, preserving the current log, lock and unrelated files. Include
 rotation files in any host-specific retention or incident-preservation policy.
 
+For offline analysis, run `php tools/maintenance/debug-summary.php <local-debug.log>`
+on one local copy. It reports counts and first/last UTC timestamps per exact
+diagnostic and origin, ignoring only the run ID in feed prefixes. Invalid rows
+are counted separately. Messages and full filesystem paths stay out of the
+summary. Counts describe records, not unique requests or outage duration.
+
+Social feed failures prefix the technical message with numeric source and run
+IDs and a stage (fetch, unsupported, unusable or publish). Match the IDs with
+the source run history. The prefix contains no feed URL or response body.
+The HTTP transport may return no response; a fetch failure alone does not
+identify a remote status code. Group by source and stage rather than run ID.
+
 Core owns the handlers; modules do not register debug modes. Existing technical
 catch boundaries call `TinyCat\Core\Runtime\Debug::report($exception)` when
 recovering from an unexpected failure. Expected validation and business errors

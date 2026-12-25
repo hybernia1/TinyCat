@@ -134,12 +134,8 @@ try {
 
     foreach (array_keys($inventory) as $relative) {
         $assert(
-            preg_match('~^(?:storage|uploads|tests|tools|vendor)(?:/|$)~', $relative) !== 1,
+            preg_match('~^(?:storage|uploads|tests|tools|vendor|docs)(?:/|$)~', $relative) !== 1,
             'Artifact excludes development and runtime-private path: ' . $relative
-        );
-        $assert(
-            !str_starts_with($relative, 'docs/') || in_array($relative, ['docs/reference/api.md', 'docs/operations/updates.md', 'docs/operations/module-deployment.md', 'docs/operations/debugging.md', 'docs/contracts/error-handling.md'], true),
-            'Artifact excludes internal release evidence: ' . $relative
         );
     }
 

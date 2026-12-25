@@ -16,6 +16,13 @@ try {
     $GLOBALS['sourceImageFixtures'][$rssUrl] = '<rss><channel><item><guid>adapter</guid><enclosure type="image/png" url="' . $imageUrl . '"/></item></channel></rss>';
     $adapterItems = \TinyCat\Core\Feeds\FeedParser::fetch($rssUrl);
     $assert(count($adapterItems) === 1 && $adapterItems[0]['image_url'] === $imageUrl, 'The Unified feed parser downloads and normalizes image-only entries through the shared client.');
+    $GLOBALS['sourceImageFixtures'][$rssUrl] = '<rss><channel><title>Empty</title></channel></rss>';
+    $checkSource = array_replace($source, ['feed_url' => $rssUrl]);
+    $emptyRun = $importItems->run($checkSource, true);
+    $assert($emptyRun['status'] === 'current' && $emptyRun['imported_count'] === 0, 'An empty channel completes without importing or failing.');
+    $database->exec('UPDATE bot_sources SET next_run_at = NULL WHERE id = 2');
+    $GLOBALS['sourceImageFixtures'][$rssUrl] = '<html/>';
+    $assert($importItems->run($checkSource, true)['status'] === 'error', 'A non-feed still fails and can be retried.');
     $imageResult = $importItems->import($imageSource, [$imageItem], 1);
     $imageId = (int) ($imageResult['content_id'] ?? 0);
     $imageRecord = \TinyCat\Database\Connection::one('SELECT * FROM social_post_images WHERE content_id = ?', [$imageId]);

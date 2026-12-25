@@ -5,23 +5,10 @@ require_once __DIR__ . '/../../support/mysql.php';
 require_once __DIR__ . '/../../support/cache-isolation.php';
 
 if (($argv[1] ?? '') !== '--isolated') {
-    $root = sys_get_temp_dir() . '/tinycat-health-' . bin2hex(random_bytes(10));
-    mkdir($root . '/App', 0700, true);
-    $source = __DIR__ . '/../../../App';
-    try {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $entry) {
-            $target = $root . '/App/' . substr($entry->getPathname(), strlen($source) + 1);
-            if ($entry->isDir()) { mkdir($target, 0700, true); } else { copy($entry->getPathname(), $target); }
-        }
-        passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --isolated ' . escapeshellarg($root), $exitCode);
-    } finally {
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $entry) {
-            if ($entry->isLink() || $entry->isFile()) { unlink($entry->getPathname()); } else { rmdir($entry->getPathname()); }
-        }
-        rmdir($root);
-    }
-    exit($exitCode);
+    require_once __DIR__ . '/../../support/isolated-app.php';
+    tinycat_run_isolated_app(__FILE__, 'health');
 }
+
 define('TINYCAT', true);
 $root = $argv[2];
 require $root . '/App/Core/Runtime/autoload.php';

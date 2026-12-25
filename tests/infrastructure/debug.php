@@ -46,4 +46,35 @@ foreach (['on', 'off', 'log', 'true', 'false', 'unknown'] as $mode) {
         }
     }
 }
-echo "Runtime debug modes passed (72 isolated scenarios).\n";
+foreach ([['/cs/', 'GET', '<!doctype html>'], ['/', 'GET', '<!doctype html>'], ['/cs/', 'HEAD', ''], ['/api/users', 'GET', 'json'], ['/avatar/7', 'GET', '<svg'], ['/app.js', 'GET', 'Service temporarily unavailable']] as $id => [$url, $method, $expected]) {
+    $path = $directory . '/outage-' . $id;
+    $process = proc_open([PHP_BINARY, __DIR__ . '/../fixtures/debug-worker.php', 'log', $path, 'outage', $url, $method], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if (!is_resource($process)) { throw new RuntimeException('Cannot start outage worker.'); }
+    $body = stream_get_contents($pipes[1]);
+    $status = stream_get_contents($pipes[2]);
+    fclose($pipes[1]); fclose($pipes[2]);
+    $assert(proc_close($process) === 0 && $status === '503', "Unavailable database: $method $url ($status)");
+    $assert(!str_contains($body, 'private connection') && !str_contains($body, 'SQLSTATE'), 'Transport details stay private.');
+    $assert(count(file($path . '/debug.log')) === 1, 'Report the original outage once without re-entering settings.');
+    if ($expected === 'json') {
+        $json = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+        $assert(!$json['ok'] && $json['status'] === 503 && $json['code'] === 'service_unavailable', 'Outage keeps the JSON envelope.');
+    } else {
+        $assert($expected === '' ? $body === '' : substr_count(strtolower($body), strtolower($expected)) === 1, "Emergency body: $method $url");
+    }
+}
+$input = $directory . '/grouping.log';
+$sample = ['file' => '/private/Importer.php', 'line' => 42, 'level' => 'error', 'exception' => 'RuntimeException'];
+foreach ([[3, 10, '12'], [3, 11, '10'], [4, 12, '11']] as [$source, $run, $hour]) {
+    file_put_contents($input, json_encode($sample + ['time' => "2026-01-01T{$hour}:00:00Z", 'message' => "Feed source=$source run=$run stage=fetch: private detail"], JSON_THROW_ON_ERROR) . "\n", FILE_APPEND);
+}
+file_put_contents($input, 'truncated', FILE_APPEND);
+$before = hash_file('sha256', $input);
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 2) . '/tools/maintenance/debug-summary.php') . ' ' . escapeshellarg($input), $summaryLines, $exit);
+$summary = implode("\n", $summaryLines);
+$report = json_decode($summary, true, flags: JSON_THROW_ON_ERROR);
+$assert($exit === 0 && hash_file('sha256', $input) === $before && !str_contains($summary, 'private'), 'Grouping is read-only and omits messages and directories.');
+$assert($report['records'] === 3 && $report['invalid'] === 1 && count($report['groups']) === 2, 'Only feed run IDs are ignored, not source IDs.');
+$group = $report['groups'][0];
+$assert($group['count'] === 2 && $group['first'] === '2026-01-01T10:00:00Z' && $group['last'] === '2026-01-01T12:00:00Z', 'Groups include exact counts and unordered time bounds.');
+echo "Runtime debug modes and database outage responses passed.\n";

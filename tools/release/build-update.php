@@ -26,8 +26,6 @@ $freshInstall = array_key_exists('fresh-install', $options);
 $both = array_key_exists('both', $options);
 if (array_key_exists('legacy-upgrade', $options)) { throw new InvalidArgumentException('Legacy upgrades are no longer supported. Update the installation to TinyCat ' . \TinyCat\Support\Version::MINIMUM_UPDATE . ' first.'); }
 if ($both && $freshInstall) { throw new InvalidArgumentException('Use --both or --fresh-install, not both.'); }
-$withoutMigrations = $freshInstall || array_key_exists('without-migrations', $options);
-
 $validVersion = static fn (string $value): bool => preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/', $value) === 1;
 
 if (!$validVersion($version) || !$validVersion($minimumVersion) || !$validVersion($minimumPhp)) {
@@ -77,7 +75,7 @@ if (!is_string($secretKey) || strlen($secretKey) !== SODIUM_CRYPTO_SIGN_SECRETKE
     exit(1);
 }
 
-$allowedRoots = ['App', 'Public', 'assets', 'docs', 'lang'];
+$allowedRoots = ['App', 'Public', 'assets', 'lang'];
 if (!defined('TINYCAT')) { define('TINYCAT', true); }
 require_once $root . '/App/Core/Runtime/autoload.php';
 $assembly = (string) ($options['assembly'] ?? 'core');
@@ -102,10 +100,6 @@ if ($distribution['format'] === 4) {
 }
 \TinyCat\Core\Modules\Resources::configure(\TinyCat\Core\Modules\Loader::fromSelection($root, \TinyCat\Core\Modules\Distribution::selection($distribution, $distribution['active']))->catalog);
 $rootFiles = ['index.php', 'scheduled-tasks.php', '.htaccess', 'LICENSE', 'README.md'];
-$includedDocumentation = ['docs/reference/api.md', 'docs/operations/updates.md', 'docs/operations/module-deployment.md', 'docs/operations/debugging.md', 'docs/contracts/error-handling.md'];
-if ($freshInstall) {
-    $allowedRoots = array_values(array_diff($allowedRoots, ['migrations']));
-}
 $migrationSources = \TinyCat\Core\Modules\Distribution::migrationSources($distribution, $root);
 $files = [];
 
@@ -142,10 +136,6 @@ foreach ($allowedRoots as $directory) {
             exit(1);
         }
 
-        if (str_starts_with($relative, 'docs/') && !in_array($relative, $includedDocumentation, true)) {
-            continue;
-        }
-
         $files[$relative] = $entry->getPathname();
     }
 }
@@ -154,13 +144,7 @@ foreach ($migrationSources['files'] as $path => $_) {
     if (!isset($files[$path])) { throw new RuntimeException('Declared schema source is missing from the package: ' . $path); }
 }
 ksort($files, SORT_STRING);
-$hashes = [];
-$normalizedContents = [];
-$moduleMigrationFiles = [];
-foreach ($distribution['schemas'] as $schema) {
-    foreach ([...$schema['migrations'], ...(isset($schema['fresh']) ? [$schema['fresh']] : []), ...(isset($schema['legacy']) ? [$schema['legacy']] : [])] as $migration) { if ($migration['file'] !== null) { $moduleMigrationFiles[$migration['file']] = true; } }
-}
-
+$contents = [];
 foreach ($files as $relative => $path) {
     $content = file_get_contents($path);
     if (!is_string($content)) { throw new RuntimeException('Unable to read ' . $relative); }
@@ -172,39 +156,23 @@ foreach ($files as $relative => $path) {
             $content = json_encode($metadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
         }
     }
-    if ((str_starts_with($relative, 'migrations/') && str_ends_with($relative, '.php')) || isset($moduleMigrationFiles[$relative])) {
+    if (isset($migrationSources['files'][$relative])) {
         $content = str_replace(["\r\n", "\r"], "\n", $content);
     }
-    $normalizedContents[$relative] = $content;
-    $hashes[$relative] = hash('sha256', $content);
+    $contents[$relative] = $content;
 }
 $descriptor = json_encode($distribution, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-$files['App/distribution.json'] = '';
-$normalizedContents['App/distribution.json'] = $descriptor;
-$hashes['App/distribution.json'] = hash('sha256', $descriptor);
+$contents['App/distribution.json'] = $descriptor;
 $selectionSource = "<?php\ndeclare(strict_types=1);\nreturn " . var_export($selection, true) . ";\n";
-$normalizedContents['App/modules.php'] = $selectionSource;
-$hashes['App/modules.php'] = hash('sha256', $selectionSource);
+$contents['App/modules.php'] = $selectionSource;
 
 $compileAssets = require __DIR__ . '/../assets/compile-assets.php';
-foreach ($compileAssets() as $relative => $content) {
-    $files[$relative] = '';
-    $normalizedContents[$relative] = $content;
-    $hashes[$relative] = hash('sha256', $content);
-}
-ksort($files, SORT_STRING);
-ksort($hashes, SORT_STRING);
+$contents = array_replace($contents, $compileAssets());
+ksort($contents, SORT_STRING);
+// Both variants ship the same owner-selected schema sources. Only their manifests differ.
+$hashes = array_map(static fn (string $content): string => hash('sha256', $content), $contents);
 
-$baseFiles = $files; $baseContents = $normalizedContents; $baseHashes = $hashes;
 foreach ($both ? [false, true] : [$freshInstall] as $freshInstall) {
-    $files = $baseFiles; $normalizedContents = $baseContents; $hashes = $baseHashes;
-    $variantDistribution = $distribution; $variantMinimum = $minimumVersion;
-    $withoutMigrations = $freshInstall || array_key_exists('without-migrations', $options);
-    if ($freshInstall) {
-        foreach (array_keys($files) as $relative) {
-            if (str_starts_with($relative, 'migrations/')) { unset($files[$relative], $normalizedContents[$relative], $hashes[$relative]); }
-        }
-    }
     $variantOutput = $both ? $output . ($freshInstall ? '/install' : '/update') : $output;
     $deletionsFile = __DIR__ . '/update-deletions.json';
     $deletions = [];
@@ -218,7 +186,7 @@ foreach ($both ? [false, true] : [$freshInstall] as $freshInstall) {
         }
 
         foreach ((array) $allDeletions as $deletionVersion => $paths) {
-            if (version_compare((string) $deletionVersion, $variantMinimum, '>') && version_compare((string) $deletionVersion, $version, '<=')) {
+            if (version_compare((string) $deletionVersion, $minimumVersion, '>') && version_compare((string) $deletionVersion, $version, '<=')) {
                 foreach ((array) $paths as $path) {
                     // A distribution only retires files inside module roots it owns.
                     // Keep legacy non-module paths: supported upgrades may still need them.
@@ -231,14 +199,6 @@ foreach ($both ? [false, true] : [$freshInstall] as $freshInstall) {
 
     $deletions = array_values(array_unique($deletions));
     sort($deletions, SORT_STRING);
-    $migrations = ($withoutMigrations || !$distribution['legacy'])
-        ? []
-        : array_values(array_filter(
-            array_keys($files),
-            static fn (string $path): bool => str_starts_with($path, 'migrations/') && str_ends_with($path, '.php')
-        ));
-    ksort($files, SORT_STRING); ksort($hashes, SORT_STRING);
-
     if (!is_dir($variantOutput) && !mkdir($variantOutput, 0775, true) && !is_dir($variantOutput)) {
         fwrite(STDERR, "Unable to create output directory.\n");
         exit(1);
@@ -280,14 +240,7 @@ foreach ($both ? [false, true] : [$freshInstall] as $freshInstall) {
             exit(1);
         }
 
-        foreach ($files as $relative => $path) {
-            $content = $normalizedContents[$relative] ?? file_get_contents($path);
-
-            if (!is_string($content)) {
-                fwrite(STDERR, "Unable to read {$relative} for the update archive.\n");
-                exit(1);
-            }
-
+        foreach ($contents as $relative => $content) {
             $added = $archive->addFromString($relative, $content);
 
             if (!$added) {
@@ -306,13 +259,7 @@ foreach ($both ? [false, true] : [$freshInstall] as $freshInstall) {
         try {
             $archive = new PharData($packagePath, 0, null, Phar::ZIP);
 
-            foreach ($files as $relative => $path) {
-                $content = $normalizedContents[$relative] ?? file_get_contents($path);
-
-                if (!is_string($content)) {
-                    throw new RuntimeException("Unable to read {$relative} for the update archive.");
-                }
-
+            foreach ($contents as $relative => $content) {
                 $archive->addFromString($relative, $content);
             }
 
@@ -340,16 +287,16 @@ foreach ($both ? [false, true] : [$freshInstall] as $freshInstall) {
 
     $manifest = [
         'kind' => $freshInstall ? 'install' : 'update',
-        'distribution' => $variantDistribution,
+        'distribution' => $distribution,
         'version' => $version,
-        'minimum_version' => $variantMinimum,
+        'minimum_version' => $minimumVersion,
         'minimum_php' => $minimumPhp,
         'package' => $packageName,
         'sha256' => $packageHash,
         'size' => $packageSize,
         'files' => $hashes,
         'delete' => $deletions,
-        'migrations' => $migrations,
+        'migrations' => [],
     ];
     $manifestJson = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
     $signature = sodium_crypto_sign_detached($manifestJson, $secretKey);

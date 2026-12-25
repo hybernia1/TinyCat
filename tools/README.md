@@ -1,5 +1,7 @@
 # TinyCat tools
 
+Run `php tools/maintenance/debug-summary.php <local-debug.log>` on a private log copy for a read-only JSON summary. [Grouping and privacy](../docs/operations/debugging.md).
+
 ## Reference module sources
 
 `php tools/modules/module.php create Notes` creates a minimal inactive module in `modules/Notes/`: a format 2 manifest and `src/Module.php` with a public page. It does not overwrite an existing directory. Replace the ID `example.notes` with your own stable ID. `php tools/modules/module.php check Notes` first prepares ignored runtime copies using the same safe procedure as `prepare.php`, then checks metadata, providers, registries, routes, admin callbacks, and asset references against the sources, including canonical dependencies. It does not perform initialization, installation, migrations, or operational callbacks. The check loads PHP declarations from the selected module; use it only with trusted sources.

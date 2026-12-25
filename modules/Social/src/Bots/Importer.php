@@ -180,17 +180,25 @@ final class Importer
     public function run(array $source, bool $force = false, int $schedulerRunId = 0): array
     {
         return Client::withConnectionReuse(function () use ($source, $force, $schedulerRunId): array {
-            if (!$this->store->claim($source, $force)) {
+            $source['claimed_until'] = $this->store->claim($source, $force);
+            if ($source['claimed_until'] === null) {
                 return ['source_id' => (int) $source['id'], 'status' => 'skipped'];
             }
             $runId = FeedStore::createSourceRun((int) $source['id'], $schedulerRunId);
+            $stage = 'fetch';
             try {
-                $items = Session::withoutLock(static fn (): array => FeedParser::fetch((string) $source['feed_url']));
-                if ($items === []) {
+                // Older API 3 cores cannot distinguish empty feeds from unusable ones.
+                $document = Session::withoutLock(static fn (): array => FeedParser::inspect((string) $source['feed_url'])) + ['empty' => false];
+                $items = $document['items'];
+                if ($items === [] && !$document['empty']) {
+                    $stage = in_array($document['format'], ['unknown', 'discovery'], true) ? 'unsupported' : 'unusable';
                     throw new RuntimeException('Source contains no usable items.');
                 }
             } catch (Throwable $error) {
-                return $this->complete($source, $runId, 0, [], [], $error);
+                return $this->complete($source, $runId, 0, [], [], $error, $stage);
+            }
+            if ($items === []) {
+                return $this->complete($source, $runId, 0, [], []);
             }
             return $this->import($source, $items, $runId);
         });
@@ -377,10 +385,10 @@ final class Importer
      * @param list<int> $ids
      * @param list<array<string, mixed>> $skipped
      * @return array<string, mixed> */
-    private function complete(array $source, int $runId, int $seen, array $ids, array $skipped, ?Throwable $error = null): array
+    private function complete(array $source, int $runId, int $seen, array $ids, array $skipped, ?Throwable $error = null, string $stage = 'publish'): array
     {
         if ($error !== null) {
-            Failure::report($error);
+            Failure::report($error, sprintf('Feed source=%d run=%d stage=%s', $source['id'], $runId, $stage));
         }
         $status = $error !== null ? 'error' : ($ids !== [] ? 'posted' : 'current');
         $message = $error !== null ? Text::htmlText(Failure::message($error, 'Feed import failed.'), 500) : '';

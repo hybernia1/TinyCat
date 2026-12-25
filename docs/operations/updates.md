@@ -540,8 +540,9 @@ archives. A `.build.lock` coordinates output replacement. Failed publication may
 retain `.build-*` directories with `.previous` recovery copies; these are not
 release assets.
 
-Packages contain managed application files and selected end-user documentation.
-Configuration, storage, uploads, tools, tests, keys and internal reports are excluded.
+Packages contain managed application files, the root README and the license.
+The `docs/` tree stays in the source repository and is not shipped in new packages.
+Configuration, storage, uploads, tools, tests and keys are also excluded.
 Fresh packages include owner-declared fresh schema sources, without replaying
 historical migrations. Removed managed files are declared in
 `tools/release/update-deletions.json`; do not remove historical entries merely
@@ -549,9 +550,10 @@ because their source paths no longer exist.
 
 A new managed top-level directory requires a prior signed updater bridge that
 updates the allowlist before a successor populates that directory.
-`--without-migrations` is reserved for an updater compatibility bridge, followed
-by a normal release applying pending migrations; it must never permanently skip
-application migrations. Published releases, manifests, signatures and migration
+`--without-migrations` remains accepted for older scripts. Current packages
+always carry an empty top-level migration list; owner schema sources are
+selected by the distribution and are not disabled by this option.
+Published releases, manifests, signatures and migration
 checksums remain immutable.
 
 ### Next-release cleanup
@@ -570,8 +572,11 @@ rollback where affected. When retiring a managed file, add its path under the
 removal version in [the deletion manifest](../../tools/release/update-deletions.json).
 Removing individual methods does not require a file deletion entry.
 
+Reviewed for 12.2.2: retain the following paths. Independently installed Social 12.2.0 may still be active after the core update.
+
 | Pending removal | Owner | Remaining consumer and removal condition |
 | --- | --- | --- |
+| Missing empty-feed metadata in [Social imports](../../modules/Social/src/Bots/Importer.php) | Social/Bots | Older API 3 cores return no empty flag. Keep the prior failure behavior there until all supported cores distinguish an empty collection from invalid items. |
 | [Legacy link parser](../../App/Core/Text/LinkParser.php) and [inline text wrapper](../../App/Core/Text/InlineText.php) | Core/Text | Published Social 12.2.0 uses both PHP classes. Remove once supported installations cannot load a module that still uses them. Exercise the update with the published module active. |
 | Avatar editor ID and URL helpers in [Avatars](../../App/Core/Identity/Avatars.php) | Core/Identity | Published Social 12.2.0 calls them when preparing public profiles; current Social does not. Use the same module compatibility check and verify that the profile renders after updating. |
 | Legacy `cron.status` and `notifications.load_more` labels | Core/Tasks and Core/Support | Published Social 12.2.0 and older packages reference them in their assets. Remove only when supported active packages no longer request them; verify compiled assets with the published module active. |

@@ -2571,5 +2571,19 @@
   ],
   "12.2.1": [
     "App/Core/Ui/Theme.php"
+  ],
+  "12.2.2": [
+    "App/Core/Settings/Api.php",
+    "App/Core/Identity/assets/public.js",
+    "App/Modules/Social/assets/content/index.js",
+    "docs/reference/api.md",
+    "docs/operations/updates.md",
+    "docs/operations/module-deployment.md",
+    "docs/operations/debugging.md",
+    "docs/contracts/error-handling.md",
+
+    "App/Core/Installation/Api.php",
+    "App/Modules/Social/assets/status/comments.js",
+    "App/Modules/Social/src/Site/Pages.php"
   ]
 }

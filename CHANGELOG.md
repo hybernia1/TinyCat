@@ -1,5 +1,13 @@
 # Changelog
 
+## 12.2.2 - 2026-12-25
+
+- Return HTTP 503 for MySQL transport failures without relying on database-backed error pages. Preserve JSON errors and empty HEAD responses.
+- Treat empty supported feeds as current, back off after repeated import failures and record source, run and stage in technical diagnostics. Keep manual imports available.
+- Simplify account, settings and installation handlers, comment updates and cache inspection. Share asset validation and avoid duplicate packaging work.
+- Keep documentation in the source repository and retire the five previously packaged guides. Back up any local edits before updating.
+- Update Core first, then Social 12.2.2 through the signed catalog. No schema migration or module API change.
+
 ## 12.2.1 - 2026-12-16
 
 - Use the shared core shell for public pages instead of local PHP themes. Preserve user theme preferences and leave local files untouched.

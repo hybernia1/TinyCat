@@ -68,14 +68,14 @@ final class Debug
         return self::$mode === 'on';
     }
 
-    public static function report(Throwable $error): void
+    public static function report(Throwable $error, string $context = ''): void
     {
         self::$reported ??= new \WeakMap();
         if (isset(self::$reported[$error])) {
             return;
         }
         self::$reported[$error] = true;
-        self::write('error', $error->getMessage(), $error->getFile(), $error->getLine(), $error::class);
+        self::write('error', ($context === '' ? '' : $context . ': ') . $error->getMessage(), $error->getFile(), $error->getLine(), $error::class);
     }
 
     public static function describe(Throwable $error): string

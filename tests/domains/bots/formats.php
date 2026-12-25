@@ -43,5 +43,12 @@ $assert($rdfDoc['format'] === 'rss_1' && $rdfDoc['title'] === 'RDF feed' && $rdf
 $assert($rdfDoc['items'] === \TinyCat\Core\Feeds\FeedParser::parse($rdf), 'RDF metadata and standalone parsing return identical items.');
 $invalidJson = \TinyCat\Core\Feeds\FeedParser::document('{"version":"https://jsonfeed.org/version/1.1","title":"Incomplete"}');
 $assert($invalidJson['format'] === 'json_feed_1_1' && $invalidJson['title'] === 'Incomplete' && $invalidJson['items'] === [], 'Recognized incomplete JSON retains metadata without producing items.');
+$assert(!$invalidJson['empty'], 'A missing JSON item collection is not a successful empty feed.');
+foreach (['<rss><channel><title>Empty</title></channel></rss>', '<feed xmlns="http://www.w3.org/2005/Atom"/>', '{"version":"https://jsonfeed.org/version/1","title":"Empty","items":[]}'] as $emptyBody) {
+    $assert(\TinyCat\Core\Feeds\FeedParser::document($emptyBody)['empty'], 'Empty supported collections are distinct from invalid items.');
+}
+foreach (['<rss/>', '<rss><channel><item/></channel></rss>', '<html/>', '{"version":"https://jsonfeed.org/version/1","title":"Bad","items":[{}]}'] as $invalidBody) {
+    $assert(!\TinyCat\Core\Feeds\FeedParser::document($invalidBody)['empty'], 'Invalid documents and discarded entries remain failures.');
+}
 $discovery = \TinyCat\Core\Feeds\FeedParser::document('<!DOCTYPE html><html><head><link rel="alternate" type="application/feed+json" title="JSON" href="/feed.json"><link rel="alternate" type="application/rss+xml" href="http://127.0.0.1/private"></head></html>', 'https://93.184.216.34/blog');
 $assert($discovery['format'] === 'discovery' && $discovery['sources'] === [['name' => 'JSON', 'feed_url' => 'https://93.184.216.34/feed.json']], 'Website discovery advertises only supported, safe alternate feeds.');

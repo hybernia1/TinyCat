@@ -8,6 +8,21 @@ $mode = match ($argv[1]) { 'true' => true, 'false' => false, default => $argv[1]
 \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration(['app' => ['debug' => $mode]]));
 \TinyCat\Core\Runtime\Debug::configure($mode, $argv[2]);
 switch ($argv[3]) {
+    case 'outage':
+        $_SERVER['REQUEST_URI'] = $argv[4];
+        $_SERVER['REQUEST_METHOD'] = $argv[5];
+        \TinyCat\Core\Runtime\Startup::$exception = \TinyCat\Core\Runtime\Errors::exception(...);
+        \TinyCat\Core\Runtime\Startup::$options = static function (): never { throw new LogicException('Unexpected settings read'); };
+        $failure = new PDOException('private connection details', 2006);
+        if ($argv[4] === '/cs/') {
+            \TinyCat\Support\Config::configure(new \TinyCat\Core\Runtime\Configuration(['database' => ['dsn' => 'mysql:host=127.0.0.1;port=1', 'options' => [PDO::ATTR_TIMEOUT => 1]]]));
+            \TinyCat\Core\Runtime\Debug::configure($mode, $argv[2]);
+            try { \TinyCat\Database\Connection::get(); throw new LogicException('Expected connection refusal'); }
+            catch (PDOException $error) { $failure = $error; }
+        }
+        register_shutdown_function(static function (): void { fwrite(STDERR, (string) http_response_code()); });
+        \TinyCat\Core\Runtime\HttpKernel::exception($failure);
+        break;
     case 'warning':
         trigger_error("diagnostic\nsecond line", E_USER_WARNING);
         @trigger_error('suppressed', E_USER_WARNING);
