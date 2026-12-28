@@ -8,6 +8,33 @@ use TinyCat\Database\{Migrations, ModuleSchemas};
 return static function (PDO $pdo, callable $assert) use ($root): void {
     $plan = Distribution::describe($root, 'tinycat.social', SourceModules::selection($root), []);
     $schemas = Distribution::schemas($plan, $root, array_keys($plan['selection']));
+    $stream = 'tinycat.publishing';
+    $v5 = $schemas;
+    $v5[$stream] = new ModuleSchema(5, [...$schemas[$stream]->tables, 'social_post_redirects'],
+        array_slice($schemas[$stream]->migrations, 0, 5),
+        new SchemaMigration(5, 'tinycat.publishing.fresh-v5', $root . '/modules/Social/migrations/publishing/fresh-v5.php'));
+    $bots = $schemas['tinycat.bots'];
+    $v5['tinycat.bots'] = new ModuleSchema(1, $bots->tables, [$bots->migrations[0]],
+        new SchemaMigration(1, 'tinycat.bots.fresh-v1', $root . '/modules/Social/migrations/bots/fresh-v1.php'));
+    $upgrade = tinycat_test_database();
+    ModuleSchemas::synchronize($upgrade, $v5);
+    $upgrade->exec("INSERT INTO users(id, username) VALUES (1, 'redirect-fixture')");
+    $upgrade->exec("INSERT INTO social_posts(id, body, author_id, published_at) VALUES (1, 'keeper', 1, NOW())");
+    $upgrade->exec('INSERT INTO social_post_redirects VALUES (2, 1)');
+    $upgrade->exec("INSERT INTO bot_sources (id, bot_user_id, name, feed_url, feed_hash, post_template, last_error) VALUES (1, 1, 'Fixture', 'https://example.test', 'abc', '', 'failure')");
+    $upgrade->exec("INSERT INTO scheduler_runs (id, task, mode, status, started_at, options_json) VALUES (1, 'feeds', 'cli', 'failed', NOW(), '{}')");
+    $upgrade->exec("INSERT INTO bot_source_runs (source_id, scheduler_run_id, status, started_at) VALUES (1, 99, 'error', NOW()), (1, 1, 'posted', NOW()), (1, 1, 'error', NOW()), (1, 1, 'error', NOW())");
+    ModuleSchemas::synchronize($upgrade, $schemas);
+    $assert((int) $upgrade->query('SELECT consecutive_errors FROM bot_sources')->fetchColumn() === 2
+        && (int) $upgrade->query('SELECT COUNT(*) FROM bot_source_runs WHERE scheduler_run_id IS NULL')->fetchColumn() === 1, 'Upgrade initializes only the current failure streak and detaches expired runs.');
+    $upgrade->exec('DELETE FROM bot_sources WHERE id=1');
+    $assert((int) $upgrade->query("SELECT COUNT(*) FROM bot_source_runs WHERE source_id IS NULL AND source_name='Fixture' AND scheduler_run_id=1")->fetchColumn() === 3, 'Source deletion preserves linked run diagnostics.');
+    $upgrade->exec('DELETE FROM scheduler_runs WHERE id=1');
+    $assert((int) $upgrade->query('SELECT COUNT(*) FROM bot_source_runs WHERE scheduler_run_id IS NOT NULL')->fetchColumn() === 0, 'Parent expiration releases the retention protection.');
+    $assert($upgrade->query("SHOW TABLES LIKE 'social_post_redirects'")->fetchColumn() === false
+        && $upgrade->query('SELECT body FROM social_posts WHERE id=1')->fetchColumn() === 'keeper'
+        && !ModuleSchemas::pending($upgrade, $schemas), 'Publishing v6 removes only the redirect table on upgrade.');
+
     $archive = $root . '/tests/fixtures/migrations/';
     $checksums = json_decode((string) file_get_contents($archive . 'checksums.json'), true, 512, JSON_THROW_ON_ERROR);
     foreach ($checksums as $path => $checksum) {
@@ -22,6 +49,7 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     $old = tinycat_test_database();
     ModuleSchemas::synchronize($old, $published);
     ModuleSchemas::synchronize($pdo, $schemas);
+    $assert($pdo->query("SHOW TABLES LIKE 'social_post_redirects'")->fetchColumn() === false, 'Fresh publishing has no redirect table.');
     foreach ($schemas as $id => $schema) {
         foreach ($schema->tables as $table) {
             $assert($old->query('SHOW CREATE TABLE ' . $table)->fetch(PDO::FETCH_NUM)[1] === $pdo->query('SHOW CREATE TABLE ' . $table)->fetch(PDO::FETCH_NUM)[1], 'Current fresh schema matches completed 9.0.5: ' . $table);
@@ -40,7 +68,7 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     ModuleSchemas::synchronize($pdo, $schemas);
     $assert($before === $history() && $pdo->query("SELECT username FROM users WHERE username='checkpoint-retained'")->fetchColumn() === 'checkpoint-retained', 'Checkpoint synchronization preserves complete journal bytes, timestamps and data');
     foreach ($schemas as $id => $schema) {
-        $checkpoint = $id === 'tinycat.settings' ? 1 : $schema->version;
+        $checkpoint = ['tinycat.settings' => 1, 'tinycat.publishing' => 5, 'tinycat.bots' => 1][$id] ?? $schema->version;
         $assert($schema->minimumVersion === $checkpoint, 'Built-in owner retains its completed 9.0.5 checkpoint: ' . $id);
         $reject = static function (string $message) use ($pdo, $schema, $id, $assert, $history): void {
             $state = $history();

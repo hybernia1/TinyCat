@@ -60,11 +60,6 @@ final class Pages
 
         $authUser = Authentication::auth();
         $item = Feed::public_status_item($statusId);
-        if ($item === null && ($canonicalId = Repository::redirectTarget($statusId)) !== null) {
-            $statusId = $canonicalId;
-            $current = Repository::url($statusId);
-            $item = Feed::public_status_item($statusId);
-        }
 
         if ($item === null) {
             return null;

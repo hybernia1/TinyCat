@@ -179,9 +179,6 @@ final class DuplicateCleanup
             Connection::update('social_comments', ['content_id' => $keeperId], ['content_id' => $oldId]);
             Connection::update('social_reports', ['content_id' => $keeperId], ['content_id' => $oldId]);
             NotificationHistory::mergeContent($oldId, $keeperId);
-            // Flatten earlier aliases before deleting their previous target.
-            Connection::update('social_post_redirects', ['content_id' => $keeperId], ['content_id' => $oldId]);
-            Connection::upsert('social_post_redirects', ['old_id' => $oldId], ['content_id' => $keeperId]);
             // A shared attachment is still owned by the keeper. Orphan files use normal file cleanup.
             Repository::delete($oldId, deleteReports: false, deleteNotifications: false, deleteImageFile: false);
             return true;

@@ -31,15 +31,9 @@ Shared image files remain in place; the normal orphan-file task handles files
 that eventually become unreferenced. A failed pair rolls back completely;
 earlier successful pairs in the batch remain committed.
 
-Social stores mappings in `social_post_redirects(old_id, content_id)`. Its target
-has a foreign key to `social_posts` with `ON DELETE CASCADE`. Old public post addresses return
-301 to the surviving public post. Read-only post and outbound-link API resources
-also resolve the mapping; editing an old ID does not silently edit the target.
-Aliases are flattened if their target is merged again. Hidden, unpublished or
-inactive targets are not exposed by redirects.
-
-The Social schema lifecycle creates this table; no separate migration or manual
-DDL is needed for cleanup. Source and GUID-history tables remain unchanged.
+Removed IDs return 404 on public pages and post, editing and outbound-link
+endpoints. Publishing schema v6 drops the old mappings. Source and GUID
+history are unchanged.
 
 Verification:
 

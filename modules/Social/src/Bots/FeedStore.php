@@ -83,57 +83,43 @@ final class FeedStore
     }
 
     /** @param array<string, mixed> $source */
-    public function finish(array $source, int $runId, string $status, int $itemsSeen, string $error): void
+    public function finish(array $source, int $runId, string $status, int $itemsSeen, string $error, int $imported = 0, int $skipped = 0, ?string $stage = null): void
     {
-        if ($error !== '') {
-            $id = (int) $source['id'];
-            $changes = ['last_error' => $error];
-            if ($runId > 0 && !empty($source['last_error'])) {
-                // A claim clears last_error. Only a previously failing source needs history.
-                $previous = Connection::all('SELECT status FROM bot_source_runs WHERE source_id = ? AND id < ? ORDER BY id DESC LIMIT 3', [$id, $runId]);
-                $factor = 1;
-                foreach ($previous as $run) {
-                    if ($run['status'] !== 'error') { break; }
-                    $factor *= 2;
-                }
-                $minutes = max(5, min(43200, (int) ($source['interval_minutes'] ?? 60)));
-                if ($factor > 1 && $minutes < 1440) {
-                    $changes['next_run_at'] = date('Y-m-d H:i:s', time() + min(1440, $minutes * $factor) * 60);
-                }
-            }
-            // Editing a source clears its schedule; a late failure must not undo the edit.
-            $where = ['id' => $id];
-            if (isset($source['claimed_until'])) { $where['next_run_at'] = $source['claimed_until']; }
-            Connection::update('bot_sources', $changes, $where);
+        $failed = $status === 'error';
+        $previous = min(3, max(0, (int) ($source['consecutive_errors'] ?? 0)));
+        $changes = ['last_error' => $failed ? $error : null, 'consecutive_errors' => $failed ? min(3, $previous + 1) : 0];
+        $minutes = max(5, min(43200, (int) ($source['interval_minutes'] ?? 60)));
+        if ($failed && $previous > 0 && $minutes < 1440) {
+            $changes['next_run_at'] = date('Y-m-d H:i:s', time() + min(1440, $minutes * (1 << $previous)) * 60);
         }
-        self::finishSourceRun($runId, $status, $itemsSeen, $error);
-    }
-
-    public static function createSourceRun(int $sourceId, int $schedulerRunId): int
-    {
-        // Both scheduled and manual imports own the shared feeds lock here.
-        Connection::exec("UPDATE bot_source_runs SET status = 'interrupted' WHERE source_id = ? AND status = 'running'", [$sourceId]);
-        return (int) Connection::insert('bot_source_runs', [
-            'source_id' => $sourceId, 'scheduler_run_id' => $schedulerRunId > 0 ? $schedulerRunId : null,
-            'status' => 'running', 'started_at' => Dates::dateDb(),
-        ]);
-    }
-
-    public static function finishSourceRun(int $runId, string $status, int $itemsSeen = 0, string $error = ''): void
-    {
+        // A late completion must not undo an edit or a new claim.
+        if (isset($source['claimed_until'])) {
+            Connection::update('bot_sources', $changes, ['id' => (int) $source['id'], 'next_run_at' => $source['claimed_until']]);
+        }
         if ($runId < 1) {
             return;
         }
         Connection::update('bot_source_runs', [
-            'status' => $status, 'items_seen' => max(0, $itemsSeen),
-            'error' => $error !== '' ? Text::htmlText($error, 500) : null,
+            'status' => $status, 'items_seen' => $itemsSeen, 'imported_count' => $imported, 'skipped_count' => $skipped,
+            'duration_ms' => isset($source['started_ns']) ? (int) ((hrtime(true) - $source['started_ns']) / 1_000_000) : null,
+            'error_stage' => $stage, 'error' => $error !== '' ? Text::htmlText($error, 500) : null,
         ], ['id' => $runId]);
+    }
+
+    public static function createSourceRun(int $sourceId, int $schedulerRunId, string $name): int
+    {
+        // Both scheduled and manual imports own the shared feeds lock here.
+        Connection::exec("UPDATE bot_source_runs SET status = 'interrupted' WHERE source_id = ? AND status = 'running'", [$sourceId]);
+        return (int) Connection::insert('bot_source_runs', [
+            'source_id' => $sourceId, 'source_name' => $name, 'scheduler_run_id' => $schedulerRunId > 0 ? $schedulerRunId : null,
+            'status' => 'running', 'started_at' => Dates::dateDb(),
+        ]);
     }
 
     public static function retention(): MaintenanceTask
     {
         return Retention::group('bot_history', [
-            Retention::task('old_errors', 'bot_source_runs', 'status IN (?, ?) AND started_at < ?', static fn (): array => ['error', 'interrupted', date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
+            Retention::task('old_errors', 'bot_source_runs', 'scheduler_run_id IS NULL AND (source_id IS NULL OR (status IN (?, ?) AND started_at < ?))', static fn (): array => ['error', 'interrupted', date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
             Retention::task('orphan_history', 'bot_feed_history', 'created_at < ? AND NOT EXISTS (SELECT 1 FROM bot_sources WHERE bot_sources.bot_user_id = bot_feed_history.bot_user_id AND bot_sources.feed_hash = bot_feed_history.feed_hash)', static fn (): array => [date('Y-m-d H:i:s', time() - 14 * 86400)], 0),
             new MaintenanceTask('successful_run_cap', static function (int $batch): array {
                 $changed = self::pruneSuccessfulRunsPerSource($batch);
@@ -210,33 +196,19 @@ final class FeedStore
 
     private static function pruneSuccessfulRunsPerSource(int $batch): int
     {
-        $changed = 0;
-        $keep = 50;
-
-        foreach (Connection::all('SELECT source_id AS id FROM bot_source_runs WHERE status NOT IN (?, ?, ?) GROUP BY source_id HAVING COUNT(*) > ' . $keep . ' ORDER BY source_id ASC LIMIT ' . $batch, ['error', 'running', 'interrupted']) as $source) {
-            $sourceId = (int) ($source['id'] ?? 0);
-            if ($sourceId < 1 || $changed >= $batch) {
-                break;
-            }
-
-            $remaining = max(1, $batch - $changed);
-            $changed += Connection::exec(
-                'DELETE FROM bot_source_runs
-                 WHERE source_id = ? AND status NOT IN (?, ?, ?)
-                    AND id NOT IN (
-                        SELECT id FROM (
-                            SELECT id
-                            FROM bot_source_runs
-                            WHERE source_id = ? AND status NOT IN (?, ?, ?)
-                            ORDER BY started_at DESC, id DESC
-                            LIMIT ' . $keep . '
-                        ) retained_runs
-                    )
-                 LIMIT ' . $remaining,
-                [$sourceId, 'error', 'running', 'interrupted', $sourceId, 'error', 'running', 'interrupted']
-            );
-        }
-
-        return $changed;
+        // Select only deletable rows: a source with protected diagnostics must not
+        // consume the batch and starve other sources. Linked rows count toward the cap.
+        return Connection::exec("DELETE FROM bot_source_runs WHERE scheduler_run_id IS NULL AND id IN (
+            SELECT id FROM (
+                SELECT r.id FROM bot_source_runs r
+                WHERE r.scheduler_run_id IS NULL AND r.source_id IS NOT NULL
+                  AND r.status NOT IN ('error', 'running', 'interrupted')
+                  AND (SELECT n.id FROM bot_source_runs n WHERE n.source_id = r.source_id
+                       AND n.status NOT IN ('error', 'running', 'interrupted')
+                       AND (n.started_at > r.started_at OR (n.started_at = r.started_at AND n.id > r.id))
+                       LIMIT 1 OFFSET 19) IS NOT NULL
+                ORDER BY r.id LIMIT " . max(1, $batch) . '
+            ) expired
+        )');
     }
 }

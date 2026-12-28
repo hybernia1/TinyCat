@@ -173,11 +173,14 @@ try {
 
     $schedulerMigration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v6.php';
     $schedulerMigration($database);
-    foreach (['-31 days', '-1 day'] as $age) {
+    foreach (['-15 days', '-1 day'] as $age) {
         \TinyCat\Database\Connection::insert('scheduler_runs', ['task' => 'cleanup', 'mode' => 'cli', 'status' => 'completed', 'started_at' => \TinyCat\Support\Dates::dateDb($age), 'options_json' => '{}']);
     }
+    foreach (['-2 days', '-1 hour'] as $age) {
+        \TinyCat\Database\Connection::insert('scheduler_runs', ['task' => 'cleanup', 'mode' => 'cli', 'status' => 'not_due', 'started_at' => \TinyCat\Support\Dates::dateDb($age), 'options_json' => '{}']);
+    }
     $historyCleanup = \TinyCat\Core\Tasks\Cleanup\Task::runTask('old_scheduler_runs', 500);
-    if ($historyCleanup['changed'] !== 1 || (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM scheduler_runs') !== 1) {
+    if ($historyCleanup['changed'] !== 2 || (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM scheduler_runs') !== 2) {
         throw new RuntimeException('Scheduler history retention must preserve recent runs.');
     }
 
@@ -196,7 +199,7 @@ try {
         \TinyCat\Database\Connection::insert('bot_feed_history', ['bot_user_id' => 1, 'feed_hash' => $hash, 'created_at' => \TinyCat\Support\Dates::dateDb('-15 days')]);
     }
     $botCleanup = \TinyCat\Core\Tasks\Cleanup\Task::runTask('bot_history', 500);
-    if ($botCleanup['changed'] !== 8 || (int) \TinyCat\Database\Connection::value("SELECT COUNT(*) FROM bot_source_runs WHERE status = 'current'") !== 50
+    if ($botCleanup['changed'] !== 38 || (int) \TinyCat\Database\Connection::value("SELECT COUNT(*) FROM bot_source_runs WHERE status = 'current'") !== 20
         || (int) \TinyCat\Database\Connection::value("SELECT COUNT(*) FROM bot_source_runs WHERE status = 'running'") !== 1
         || (int) \TinyCat\Database\Connection::value('SELECT COUNT(*) FROM bot_feed_history') !== 1) {
         throw new RuntimeException('Common cleanup must bound bot diagnostics and preserve active imports and duplicate protection.');

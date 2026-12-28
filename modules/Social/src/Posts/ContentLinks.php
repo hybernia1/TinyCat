@@ -42,8 +42,7 @@ final class ContentLinks
     {
         $item = Connection::one('SELECT c.body FROM social_posts c INNER JOIN users u ON u.id = c.author_id WHERE c.id = ? AND c.published_at <= ? AND c.status = \'published\' AND u.status = ?', [$contentId, Dates::dateDb(), 'active']);
         if ($item === null) {
-            $canonicalId = Repository::redirectTarget($contentId);
-            return $canonicalId === null ? null : self::resolve($canonicalId, $hash, $commentId);
+            return null;
         }
         if ($commentId > 0) {
             $comment = Connection::one('SELECT cc.body FROM social_comments cc WHERE cc.id = ? AND cc.content_id = ? AND ' . Comments::visiblePredicate(), [$commentId, $contentId]);

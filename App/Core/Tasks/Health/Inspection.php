@@ -68,12 +68,12 @@ final class Inspection
         }
         $notified = Transactions::run(static function () use ($report, $runId, $day): int {
             $count = Alerts::send($report['status'] === 'ok', $runId);
-            $result = Tasks::result('completed', count($report['checks']), $count, details: ['health' => $report, 'notified_admins' => $count, 'checkpoint' => ['completed_day' => $day]]);
+            $result = Tasks::result('completed', count($report['checks']), $count, details: ['health' => $report, 'checkpoint' => ['completed_day' => $day]]);
             History::checkpoint($runId, $result['summary']);
             return $count;
         });
         // An unhealthy site is a completed diagnostic, not a failed cron transport.
-        return Tasks::result('completed', count($report['checks']), $notified, details: ['health' => $report, 'notified_admins' => $notified]);
+        return Tasks::result('completed', count($report['checks']), $notified, details: ['health' => $report]);
     }
 
     /** @return array<string, mixed> */

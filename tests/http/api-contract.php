@@ -35,10 +35,10 @@ foreach ([
     'CREATE TABLE password_reset_tokens (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED, token_hash TEXT, expires_at DATETIME, used_at TEXT)',
     'CREATE TABLE moderation_actions (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED, action TEXT, created_at DATETIME)',
     'CREATE TABLE ip_action_limits (ip_address VARCHAR(45), action_name VARCHAR(40), bucket_start DATETIME, action_count INTEGER, updated_at DATETIME, UNIQUE(ip_address, action_name, bucket_start))',
-    'CREATE TABLE bot_sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, bot_user_id INT UNSIGNED NOT NULL, name TEXT NOT NULL, feed_url TEXT NOT NULL, feed_hash VARCHAR(254) UNIQUE NOT NULL, interval_minutes INTEGER DEFAULT 60, publication_interval_minutes INTEGER DEFAULT 30, post_template TEXT NOT NULL, enabled INTEGER DEFAULT 1, last_checked_at DATETIME, last_imported_at TEXT, next_run_at DATETIME, last_error TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)',
+    'CREATE TABLE bot_sources (consecutive_errors INT NOT NULL DEFAULT 0, id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, bot_user_id INT UNSIGNED NOT NULL, name TEXT NOT NULL, feed_url TEXT NOT NULL, feed_hash VARCHAR(254) UNIQUE NOT NULL, interval_minutes INTEGER DEFAULT 60, publication_interval_minutes INTEGER DEFAULT 30, post_template TEXT NOT NULL, enabled INTEGER DEFAULT 1, last_checked_at DATETIME, last_imported_at TEXT, next_run_at DATETIME, last_error TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)',
     'CREATE TABLE bot_source_posts (content_id INT UNSIGNED PRIMARY KEY, source_id INT UNSIGNED NOT NULL)',
     'CREATE TABLE bot_feed_history (bot_user_id INT UNSIGNED, feed_hash CHAR(64), item_hash CHAR(64), created_at DATETIME, PRIMARY KEY (bot_user_id, feed_hash, item_hash))',
-    'CREATE TABLE bot_source_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id BIGINT NULL, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT, INDEX bot_source_runs_scheduler_index (scheduler_run_id, id))',
+    'CREATE TABLE bot_source_runs (source_name VARCHAR(120), imported_count INT, skipped_count INT, duration_ms BIGINT, error_stage VARCHAR(24), id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id BIGINT NULL, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT, INDEX bot_source_runs_scheduler_index (scheduler_run_id, id))',
     'CREATE TABLE settings (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, setting_key VARCHAR(254) UNIQUE NOT NULL, setting_value TEXT, setting_type TEXT, setting_group TEXT, autoload INTEGER DEFAULT 1)',
     "INSERT INTO users (id, username, role, status) VALUES (1, 'admin', 'admin', 'active'), (2, 'member', 'user', 'active'), (3, 'feedbot', 'bot', 'active')",
 ] as $sql) {
@@ -48,7 +48,6 @@ define('TINYCAT', true);
 require_once $root . '/App/Core/Runtime/autoload.php';
 $database->exec('CREATE FULLTEXT INDEX content_body_fulltext ON social_posts(body)');
 $database->exec('CREATE FULLTEXT INDEX links_search_fulltext ON social_links(normalized_url,title,description)');
-$database->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, content_id BIGINT UNSIGNED NOT NULL, INDEX content_redirects_target_index (content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE)');
 $schedulerMigration = require $root . '/App/Core/Tasks/migrations/fresh-v6.php';
 $schedulerMigration($database);
 $password = password_hash('Example-password-42', PASSWORD_DEFAULT);
@@ -381,7 +380,7 @@ try {
     $assert(array_keys($manual['data']['execution']) === array_keys($failed['data']['execution']) && $manual['data']['execution']['count'] === 1 && $manual['data']['execution']['changed'] === 0, 'Manual imports and scheduler failures expose the same normalized execution shape.');
     $assert(json_decode($manualParent['summary_json'], true) === $manual['data']['execution']['summary'], 'The API execution and stored run expose the same prepared summary.');
     [$status, $manualDetail] = $request('GET', '/api/scheduler/runs/' . $manualParent['id'], null, 'admin');
-    $assert($status === 200 && count($manualDetail['data']['item']['details']) >= 1 && !array_key_exists('sources', $manualDetail['data']['item']) && count($manualDetail['data']['item']['summary']['sources']) === 1, 'Manual source diagnostics are available through the standard scheduler detail endpoint.');
+    $assert($status === 200 && count($manualDetail['data']['item']['details']) >= 1 && !array_key_exists('sources', $manualDetail['data']['item']) && !isset($manualDetail['data']['item']['summary']['sources']) && count($manualDetail['data']['item']['details']) >= 2, 'Manual source diagnostics are available through the standard scheduler detail endpoint.');
     $sourceDatabase->prepare('UPDATE bot_sources SET feed_url = ? WHERE id = ?')->execute([$source['feed_url'], $sourceId]);
 
     $sourceDatabase = null;

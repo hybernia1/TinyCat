@@ -11,6 +11,8 @@ use TinyCat\Support\Dates;
 
 final class History
 {
+    private const MAX_SUMMARY_BYTES = 65535;
+
     /** @param array<string, mixed> $context */
     public static function start(string $task, array $context): int
     {
@@ -39,10 +41,18 @@ final class History
         if (isset($progress['checkpoint'])) {
             $summary['checkpoint'] = $progress['checkpoint'];
         }
+        $json = json_encode($summary, JSON_THROW_ON_ERROR);
+        // Optional diagnostics must not turn committed work into a failed execution.
+        if (strlen($json) > self::MAX_SUMMARY_BYTES) {
+            $summary = array_intersect_key($summary, array_flip(['count', 'changed', 'has_more', 'checkpoint']));
+            $summary['diagnostics_truncated'] = true;
+            $json = json_encode($summary, JSON_THROW_ON_ERROR);
+            $result['summary'] = array_diff_key($summary, ['checkpoint' => true]);
+        }
         Connection::update('scheduler_runs', [
             'status' => (string) $result['status'],
             'finished_at' => Dates::dateDb(), 'duration_ms' => max(0, $duration),
-            'summary_json' => json_encode($summary, JSON_THROW_ON_ERROR),
+            'summary_json' => $json,
             'error' => $error !== '' ? Text::plain_text_limit($error, 1000) : null,
         ], ['id' => $id]);
         return $result;
@@ -56,6 +66,13 @@ final class History
             throw new \LogicException('Task progress requires a scheduler run and owner checkpoint.');
         }
         $json = json_encode($summary, JSON_THROW_ON_ERROR);
+        // Reserve room for final counters. Never truncate operational state.
+        if (strlen($json) > self::MAX_SUMMARY_BYTES - 256) {
+            $json = json_encode(['checkpoint' => $summary['checkpoint'], 'diagnostics_truncated' => true], JSON_THROW_ON_ERROR);
+            if (strlen($json) > self::MAX_SUMMARY_BYTES - 256) {
+                throw new \LengthException('Task checkpoint exceeds the storage budget.');
+            }
+        }
         $changed = Connection::update('scheduler_runs', ['summary_json' => $json], ['id' => $id, 'status' => 'running']);
         // MySQL reports zero for an identical write as well as a missing/non-running row.
         if ($changed === 0 && Connection::value("SELECT summary_json FROM scheduler_runs WHERE id = ? AND status = 'running'", [$id]) !== $json) {
@@ -107,16 +124,16 @@ final class History
         return $next;
     }
 
-    /** Retain only the newest checkpoint and successful states per task beyond 30 days.
+    /** Retain only the newest checkpoint and successful states per task beyond 14 days.
      * Inactive owners have the same protection; running rows are never retention candidates. */
     public static function retention(): MaintenanceTask
     {
-        $task = Retention::task('old_scheduler_runs', 'scheduler_runs', "started_at < ? AND status <> 'running' AND id NOT IN (
+        $task = Retention::task('old_scheduler_runs', 'scheduler_runs', "(started_at < ? OR (status = 'not_due' AND started_at < ?)) AND status <> 'running' AND id NOT IN (
             SELECT id FROM (
                 SELECT MAX(id) AS id FROM scheduler_runs WHERE status IN ('completed', 'has_more') GROUP BY task, status
                 UNION SELECT MAX(id) AS id FROM scheduler_runs WHERE JSON_EXTRACT(summary_json, '$.checkpoint') IS NOT NULL GROUP BY task
             ) retained_runs
-        )", static fn (): array => [Dates::dateDb('-30 days')], 120);
+        )", static fn (): array => [Dates::dateDb('-14 days'), Dates::dateDb('-1 day')], 120);
         return new MaintenanceTask($task->id, static function (int $batch, array $checkpoint = []) use ($task): array {
             $after = self::recover($batch, $checkpoint['after_task'] ?? '');
             $result = ($task->run)($batch, []);
@@ -154,7 +171,7 @@ final class History
         }
         $marks = implode(', ', array_fill(0, count($tasks), '?'));
         $work = $workOnly ? " AND status NOT IN ('not_due', 'running')" : '';
-        $rows = Connection::all('SELECT sr.* FROM scheduler_runs sr INNER JOIN (SELECT task, MAX(id) AS id FROM scheduler_runs WHERE task IN (' . $marks . ')' . $work . ' GROUP BY task) latest ON latest.id = sr.id', $tasks);
+        $rows = Connection::all('SELECT ' . ($workOnly ? 'sr.*' : Repository::LIST_COLUMNS) . ' FROM scheduler_runs sr INNER JOIN (SELECT task, MAX(id) AS id FROM scheduler_runs WHERE task IN (' . $marks . ')' . $work . ' GROUP BY task) latest ON latest.id = sr.id', $tasks);
         $result = [];
         foreach ($rows as $row) {
             $result[(string) $row['task']] = $row;

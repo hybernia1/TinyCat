@@ -60,10 +60,10 @@ $database->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 \TinyCat\Database\Connection::set($database);
 $database->exec('CREATE TABLE social_links (image_url TEXT)');
 $database->exec('CREATE TABLE users (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, username VARCHAR(254), role VARCHAR(40), status VARCHAR(24))');
-$database->exec('CREATE TABLE bot_sources (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, bot_user_id INT UNSIGNED, enabled INTEGER, next_run_at DATETIME, created_at DATETIME, last_checked_at DATETIME, last_error TEXT, feed_url TEXT, interval_minutes INTEGER)');
+$database->exec('CREATE TABLE bot_sources (consecutive_errors INT NOT NULL DEFAULT 0, id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, bot_user_id INT UNSIGNED, enabled INTEGER, next_run_at DATETIME, created_at DATETIME, last_checked_at DATETIME, last_error TEXT, feed_url TEXT, interval_minutes INTEGER)');
 $database->exec('CREATE TABLE bot_source_posts (content_id INT UNSIGNED PRIMARY KEY, source_id INT UNSIGNED NOT NULL)');
 $database->exec('CREATE TABLE social_posts (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, published_at DATETIME, INDEX content_feed_index (published_at,id))');
-$database->exec('CREATE TABLE bot_source_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)');
+$database->exec('CREATE TABLE bot_source_runs (source_name VARCHAR(120), imported_count INT, skipped_count INT, duration_ms BIGINT, error_stage VARCHAR(24), id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)');
 $database->exec("INSERT INTO users VALUES (1, 'fixture-bot', 'bot', 'active')");
 $database->exec("INSERT INTO bot_sources (id, bot_user_id, enabled, feed_url, interval_minutes) VALUES (1, 1, 1, 'http://127.0.0.1/blocked-feed', 60)");
 (new ReflectionProperty(\TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, ['bots.cleanup_last_run' => time()]);
@@ -79,12 +79,16 @@ $log = file_get_contents($feedLogs . '/debug.log');
 $assert(str_contains($log, 'Feed source=1 run=1 stage=fetch') && !str_contains($log, 'blocked-feed'), 'Technical feed diagnostics identify the source without its URL.');
 \TinyCat\Core\Runtime\Debug::configure('off');
 foreach ([120, 240, 480, 480] as $minutes) {
+    $database->exec('DELETE FROM bot_source_runs');
     $database->exec('UPDATE bot_sources SET next_run_at = NULL WHERE id = 1');
     $result = $feedTask(['options' => ['bot_limit' => 1]]);
     $next = $database->query('SELECT next_run_at FROM bot_sources WHERE id = 1')->fetchColumn();
     $assert(!$result['ok'] && abs(strtotime($next) - time() - $minutes * 60) < 10, 'Consecutive failures back off to a bounded retry interval.');
 }
-$database->exec("UPDATE bot_source_runs SET status = 'current' ORDER BY id DESC LIMIT 1");
+$completed = $database->query('SELECT * FROM bot_sources WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+$completed['claimed_until'] = $completed['next_run_at'];
+(new \TinyCat\Social\Bots\FeedStore())->finish($completed, 0, 'current', 0, '');
+$assert((int) $database->query('SELECT consecutive_errors FROM bot_sources WHERE id=1')->fetchColumn() === 0, 'Success resets retry state independently of history.');
 $database->exec("UPDATE bot_sources SET next_run_at = NULL, last_error = NULL");
 $feedTask(['options' => ['bot_limit' => 1]]);
 $assert(abs(strtotime($database->query('SELECT next_run_at FROM bot_sources WHERE id = 1')->fetchColumn()) - time() - 3600) < 10, 'A successful check resets backoff.');
@@ -214,7 +218,11 @@ $run = $database->query('SELECT * FROM bot_source_runs ORDER BY id DESC LIMIT 1'
 $assert(!$result['ok'] && (int) $run['scheduler_run_id'] === $parentId && $run['status'] === 'error', 'A failed manual import is linked to the common scheduler run.');
 $assert($database->query("SELECT status FROM bot_source_runs WHERE started_at = '2026-01-01 00:00:00'")->fetchColumn() === 'interrupted', 'A new feeds lock owner marks abandoned source imports interrupted.');
 $detail = \TinyCat\Core\Tasks\Administration::runDetail($parentId);
-$assert(count($detail['summary']['sources']) === 1 && $detail['summary']['sources'][0]['source_name'] === 'Fixture feed' && $detail['details'] !== [] && !array_key_exists('sources', $detail), 'Scheduler details expose execution sources through canonical history and shared presentation sections.');
+$assert(!isset($detail['summary']['sources']) && $run['source_name'] === 'Fixture feed' && $run['error_stage'] === 'fetch' && $run['duration_ms'] !== null && $detail['details'] !== [] && !array_key_exists('sources', $detail), 'Scheduler details expose execution sources through canonical history and shared presentation sections.');
+$listRow = \TinyCat\Core\Tasks\Repository::listing(['task' => 'feeds'], 1, 1)['runs'][0];
+$listRun = \TinyCat\Core\Tasks\Resource::run($listRow);
+$assert(!array_key_exists('summary_json', $listRow) && !array_key_exists('options_json', $listRow)
+    && $listRun['summary'] === ['count' => $detail['summary']['count'], 'changed' => $detail['summary']['changed']], 'History lists load only the counters shown on each row.');
 $html = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => $detail]);
 $assert(str_contains($html, 'Fixture feed') && str_contains($html, 'Feed import failed.') && !str_contains($html, 'Feed could not be downloaded.'), 'The common run modal renders safe source diagnostics without raw exception details when debug is off.');
 $lockResult = 0;
@@ -353,12 +361,21 @@ foreach ([$checkpointId, 2147483647] as $invalidId) {
     $assert($rejected, 'Checkpoint writes reject completed and absent run IDs instead of silently succeeding.');
 }
 
-// Owner snapshots survive independently shorter source-run retention.
+// Source details are read lazily from the linked rows, not copied into scheduler history.
 $historicalBefore = \TinyCat\Core\Tasks\Administration::runDetail($parentId);
-$database->exec('DELETE FROM bot_source_runs WHERE scheduler_run_id = ' . $parentId);
+$database->exec("UPDATE bot_sources SET name='Renamed' WHERE id=1");
+$database->exec("UPDATE bot_source_runs SET started_at='2000-01-01' WHERE scheduler_run_id=" . $parentId);
+$database->exec('CREATE TABLE IF NOT EXISTS bot_feed_history (bot_user_id INT, feed_hash VARCHAR(64), created_at DATETIME)');
+$database->exec('ALTER TABLE bot_sources ADD feed_hash VARCHAR(64)');
+$pruned = (\TinyCat\Social\Bots\FeedStore::retention()->run)(500);
+$assert(empty($pruned['error']) && $pruned['changed'] > 0, 'Retention prunes old unlinked diagnostics.');
 $historicalAfter = \TinyCat\Core\Tasks\Administration::runDetail($parentId);
-$assert($historicalBefore['details'] === $historicalAfter['details'] && count($historicalAfter['summary']['sources']) === 1, 'Source retention cannot erase the persisted scheduler source detail.');
-$assert(array_keys($historicalAfter['summary']['sources'][0]) === ['id', 'source_id', 'started_at', 'items_seen', 'source_name', 'status', 'error'], 'Source snapshots contain only bounded canonical diagnostic fields.');
+$assert($historicalBefore['details'] === $historicalAfter['details'] && !isset($historicalAfter['summary']['sources']), 'Linked source diagnostics survive source renames and retention.');
+$largeId = \TinyCat\Core\Tasks\History::start('fixture.large', []);
+\TinyCat\Core\Tasks\History::checkpoint($largeId, ['checkpoint' => ['cursor' => 42]]);
+$large = \TinyCat\Core\Tasks\History::finish($largeId, \TinyCat\Core\Tasks\Tasks::result('completed', 3, 2, details: ['data' => str_repeat('x', 70000)]), 5);
+$assert($large['ok'] && $large['summary']['diagnostics_truncated'] && $large['summary']['changed'] === 2
+    && \TinyCat\Core\Tasks\History::lastCheckpoint('fixture.large')['checkpoint']['cursor'] === 42, 'Oversized optional diagnostics cannot lose counters, state or committed success.');
 $contradictory = \TinyCat\Core\Tasks\Runner::run('cleanup', static function (): array {
     $value = \TinyCat\Core\Tasks\Tasks::result('has_more', 3, 2, true);
     $value['summary'] = ['count' => 999, 'changed' => 998, 'has_more' => false, 'owner' => 'retained'];

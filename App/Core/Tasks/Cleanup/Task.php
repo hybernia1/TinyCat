@@ -29,7 +29,7 @@ final class Task
             return Tasks::result(
                 $errors !== [] ? 'failed' : (empty($result['due']) ? 'not_due' : (!empty($result['has_more']) ? 'has_more' : 'completed')),
                 count($results), array_sum(array_column($results, 'changed')), !empty($result['has_more']),
-                ['last_run' => $result['last_run'], 'next_run' => $result['next_run'], 'tasks' => $results],
+                ['last_run' => $result['last_run'], 'next_run' => $result['next_run'], 'tasks' => self::diagnostics($results)],
                 (string) ($errors[0] ?? ''), $results,
             );
         }, options: ['cleanup_batch' => 500], admin: ['icon' => 'database', 'title' => 'cron.tasks.cleanup', 'help' => 'cron.tasks.cleanup_help', 'schedule' => 'cron.tasks.cleanup_schedule', 'cadence' => 'cron.cadence.cleanup'],
@@ -45,7 +45,7 @@ final class Task
         if (empty($run['summary']['tasks']) || !is_array($run['summary']['tasks'])) {
             return $details;
         }
-        foreach ($run['summary']['tasks'] ?? [] as $result) {
+        foreach ($run['summary']['tasks'] ?? [] as $id => $result) {
             if (!is_array($result)) {
                 continue;
             }
@@ -58,7 +58,7 @@ final class Task
             $rows = [
                 ['name' => Localization::t('cron.result'), 'value' => $counts],
                 ['name' => Localization::t('cron.duration') . ' (ms)', 'value' => (string) ($result['duration_ms'] ?? '-')],
-                ['name' => Localization::t('cron.options.cleanup_batch'), 'value' => (string) ($result['batch_size'] ?? '-')],
+                ['name' => Localization::t('cron.options.cleanup_batch'), 'value' => (string) ($result['batch_size'] ?? $run['options']['cleanup_batch'] ?? '-')],
             ];
             if ($error !== '') {
                 $rows[] = ['name' => Localization::t('cron.error'), 'value' => $error];
@@ -66,7 +66,7 @@ final class Task
             $tone = match ($status) {
                 'failed' => 'critical', 'has_more' => 'warning', default => 'ok'
             };
-            $details[] = ['title' => (string) ($result['task'] ?? ''), 'status' => ['code' => $tone, 'name' => Localization::t('cron.statuses.' . $status)], 'rows' => $rows];
+            $details[] = ['title' => (string) ($result['task'] ?? $id), 'status' => ['code' => $tone, 'name' => Localization::t('cron.statuses.' . $status)], 'rows' => $rows];
         }
         return $details;
     }
@@ -160,7 +160,7 @@ final class Task
         // Full traversal completion is durable before Runner finalization. File effects are
         // already done; a crash before this marker may repeat idempotent maintenance.
         if ($fullRun && $runId > 0 && !$hasMore && !$hasErrors) {
-            History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? Resources::registries()->initialMaintenance(), 'last_completed_start' => $now, 'maintenance' => $maintenance], 'tasks' => $results]);
+            History::checkpoint($runId, ['checkpoint' => ['next_task' => $nextTask ?? Resources::registries()->initialMaintenance(), 'last_completed_start' => $now, 'maintenance' => $maintenance], 'tasks' => self::diagnostics($results)]);
         }
 
         return [
@@ -170,6 +170,18 @@ final class Task
             'has_more' => $hasMore,
             'results' => $results,
         ];
+    }
+
+    /** Keep progress in the owner checkpoint and the batch size in the run options.
+     * @param array<mixed> $results
+     * @return array<mixed> */
+    private static function diagnostics(array $results): array
+    {
+        foreach ($results as $id => $result) {
+            unset($result['checkpoint'], $result['batch_size'], $result['done'], $result['task']);
+            $results[$id] = $result;
+        }
+        return $results;
     }
 
     /**

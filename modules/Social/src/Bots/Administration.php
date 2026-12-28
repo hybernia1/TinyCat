@@ -238,7 +238,8 @@ final class Administration
     /** @return array<string, mixed> */
     public static function runsPayload(int $botId): array
     {
-        $query = new Query('SELECT br.*, bs.name AS source_name FROM bot_source_runs br INNER JOIN bot_sources bs ON bs.id = br.source_id');
+        $query = new Query('SELECT br.id, br.source_id, br.scheduler_run_id, br.status, br.started_at, br.items_seen, br.error,
+            bs.name AS source_name FROM bot_source_runs br INNER JOIN bot_sources bs ON bs.id = br.source_id');
         $query->where('bs.bot_user_id = ?', $botId);
         $q = \TinyCat\Core\Ui\Admin\Views::admin_filter_text((string) Request::current()->query('q', ''));
         if ($q !== '') {
@@ -441,6 +442,7 @@ final class Administration
             'post_template' => $template,
             'next_run_at' => null,
             'last_error' => null,
+            'consecutive_errors' => 0,
         ];
         if ($sourceId === null || $request->input('enabled', null) !== null || (string) ($bot['status'] ?? '') !== 'active') {
             $payload['enabled'] = in_array($request->input('enabled', true), [true, 1, '1', 'true', 'on'], true)
@@ -509,6 +511,7 @@ final class Administration
             'enabled' => $enabled ? 0 : 1,
             'next_run_at' => $enabled ? null : Dates::dateDb(),
             'last_error' => null,
+            'consecutive_errors' => 0,
         ], ['id' => (int) ($source['id'] ?? 0)]);
     }
 

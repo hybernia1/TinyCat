@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace TinyCat\Social\Bots;
 
 use TinyCat\Core\Identity\Usernames;
-use TinyCat\Core\Text\Text;
 use TinyCat\Core\Ui\Admin\Definitions;
 use TinyCat\Core\Ui\Admin\Views;
 use TinyCat\Core\Ui\Admin\Views as AdminViews;
@@ -69,21 +68,15 @@ final class Resource
             'navigation' => $navigation]);
     }
 
-    /** Bounded historical presentation data, independent of per-source retention.
+    /** Read source diagnostics only when the parent detail is requested.
      * @return list<array<string, mixed>> */
     public static function sourceSnapshot(int $runId): array
     {
         if ($runId < 1) {
             return [];
         }
-        $rows = Connection::all('SELECT br.id, br.source_id, br.started_at, br.items_seen, br.status, br.error, bs.name AS source_name FROM bot_source_runs br LEFT JOIN bot_sources bs ON bs.id = br.source_id WHERE br.scheduler_run_id = ? ORDER BY br.id ASC LIMIT 100', [$runId]);
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'], 'source_id' => (int) $row['source_id'],
-            'started_at' => Dates::dateIso((string) $row['started_at']), 'items_seen' => (int) $row['items_seen'],
-            'source_name' => Text::plain_text_limit((string) ($row['source_name'] ?? $row['source_id']), 200),
-            'status' => (string) $row['status'],
-            'error' => Text::plain_text_limit((string) ($row['error'] ?? ''), 1000),
-        ], array_values($rows));
+        return array_values(Connection::all('SELECT source_id, source_name, status, error, items_seen, imported_count, skipped_count, duration_ms, error_stage
+            FROM bot_source_runs WHERE scheduler_run_id = ? ORDER BY id ASC LIMIT 100', [$runId]));
     }
 
     /** @param array<string, mixed> $item
@@ -106,7 +99,15 @@ final class Resource
             $details[] = ['title' => Localization::t('cron.result'), 'rows' => $rows];
         }
         $rows = [];
-        foreach ($item['summary']['skipped_items'] ?? [] as $skipped) {
+        $examples = $item['summary']['skipped_items'] ?? [];
+        $total = (int) ($item['summary']['skipped_count'] ?? count($examples));
+        if ($total > count($examples)) {
+            $rows[] = ['name' => $labels['skipped'], 'value' => (string) $total];
+            foreach ($item['summary']['skipped_reasons'] ?? [] as $reason => $count) {
+                $rows[] = ['name' => (string) $reason, 'value' => (string) $count];
+            }
+        }
+        foreach ($examples as $skipped) {
             $code = (string) ($skipped['code'] ?? '');
             $message = match ($code) {
                 'blocked_url' => Localization::t('moderation.messages.blocked_url', (array) ($skipped['params'] ?? [])),
@@ -125,8 +126,16 @@ final class Resource
                 'success', 'posted', 'current', 'completed' => 'ok', 'error', 'interrupted' => 'critical', 'running' => 'primary', default => 'unknown'
             };
             $rows[] = ['name' => (string) $source['source_name'], 'value' => $status, 'badge' => true, 'tone' => $tone];
+            if (isset($source['imported_count'])) {
+                $rows[] = ['name' => Localization::t('bots.detail_items_seen'), 'value' => (string) $source['items_seen']];
+                $rows[] = ['name' => $labels['posted'], 'value' => (string) $source['imported_count']];
+                $rows[] = ['name' => $labels['skipped'], 'value' => (string) $source['skipped_count']];
+            }
+            if (isset($source['duration_ms'])) {
+                $rows[] = ['name' => Localization::t('cron.duration') . ' (ms)', 'value' => (string) $source['duration_ms']];
+            }
             if (!empty($source['error'])) {
-                $rows[] = ['name' => Localization::t('cron.error'), 'value' => (string) $source['error']];
+                $rows[] = ['name' => Localization::t('cron.error'), 'value' => (!empty($source['error_stage']) ? $source['error_stage'] . ': ' : '') . $source['error']];
             }
         }
         if ($rows !== []) {

@@ -8,7 +8,6 @@ require __DIR__ . '/../../../App/Core/Runtime/autoload.php'; \TinyCat\Core\Runti
 
 use TinyCat\Social\Bots\DuplicateCleanup;
 use TinyCat\Database\Connection;
-use TinyCat\Social\Posts\Repository;
 
 (new ReflectionProperty(TinyCat\Core\Settings\Store::class, 'settings'))->setValue(null, []);
 $checks = 0;
@@ -64,8 +63,6 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     ] as $row) { $row[3] = in_array($row[5], ['comment_like', 'comment_mention', 'content_comment'], true) ? $row[4] : $row[3]; $row[4] = null; $notify->execute($row); }
     $db->exec('INSERT INTO bot_source_posts VALUES (1,1),(2,999),(3,1)');
     $db->exec("INSERT INTO bot_feed_history VALUES (1,'feed','guid','2000-01-01')");
-    $db->exec('CREATE TABLE social_post_redirects (old_id BIGINT UNSIGNED NOT NULL PRIMARY KEY, content_id BIGINT UNSIGNED NOT NULL, INDEX content_redirects_target_index (content_id), FOREIGN KEY (content_id) REFERENCES social_posts(id) ON DELETE CASCADE)');
-    $db->exec('INSERT INTO social_post_redirects VALUES (99,2)');
     $pairs = DuplicateCleanup::candidates(100);
     $assert(array_map(static fn (array $row): int => (int) $row['id'], $pairs) === [2,3,10,13,16], 'Only exact same-bot public duplicates match; users, other bots, case differences, hidden/future posts and differing metadata remain.');
     $assert((int) $pairs[2]['keeper_id'] === 9 && (int) $pairs[4]['keeper_id'] === 15, 'The oldest fully matching post wins even when a lower-ID post has different links or tags.');
@@ -73,12 +70,11 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     $first = DuplicateCleanup::run(1);
     $assert($first['changed'] === 1 && $first['has_more'], 'Cleanup respects its batch limit and reports remaining work.');
     $assert($first['inspected'] === 2, 'Inspection counts the candidates visited through the merge limit, not the configured batch.');
-    $assert(Repository::redirectTarget(2) === 1 && Repository::redirectTarget(99) === 1, 'New and earlier redirects point directly at the surviving post.');
+    $assert($db->query('SELECT id FROM social_posts WHERE id IN (1,2)')->fetchAll(PDO::FETCH_COLUMN) === [1], 'Only the original post remains.');
     $trigger = "CREATE TRIGGER fail_duplicate BEFORE DELETE ON social_posts FOR EACH ROW BEGIN IF OLD.id=3 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='rollback'; END IF; END";
     $db->exec($trigger);
     $failed = DuplicateCleanup::run(1);
     $assert(isset($failed['error']) && $failed['changed'] === 0 && (int) $db->query('SELECT content_id FROM social_comments WHERE id=103')->fetchColumn() === 3, 'A late failure rolls back every relation move for that post.');
-    $assert($db->query('SELECT 1 FROM social_post_redirects WHERE old_id=3')->fetchColumn() === false, 'A failed merge leaves no alias.');
     $db->exec('DROP TRIGGER fail_duplicate');
     $rest = DuplicateCleanup::run(500);
     $assert(!isset($rest['error']) && $rest['changed'] === 4 && !$rest['has_more'], 'The next run finishes the remaining safe duplicates.');
@@ -106,7 +102,7 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     $assert($window['changed'] === 0 && $window['has_more'], 'A bounded unique window advances rather than declaring the entire scan finished.');
     $assert($window['inspected'] === 256, 'A unique inspection window reports real progress even without a merge.');
     for ($round = 0; $round < 10 && $window['has_more']; $round++) { $window = DuplicateCleanup::run(1, $window['checkpoint']); }
-    $assert(!$window['has_more'] && Repository::redirectTarget(2000) === 1000, 'Later duplicate candidates reach their turn and find keepers outside the current window.');
+    $assert(!$window['has_more'] && $db->query('SELECT id FROM social_posts WHERE id IN (1000,2000)')->fetchAll(PDO::FETCH_COLUMN) === [1000], 'Later duplicate candidates reach their turn and find keepers outside the current window.');
 
     $collisionA = 'collision-1fb34678cd8a644bac118672';
     $collisionB = 'collision-0c5cb8de61d1eef2b0ef6289';
@@ -133,17 +129,13 @@ $exercise = static function (TinyCatTestLockPDO $db) use ($assert): void {
     $assert($empty['pairs'] === [] && $empty['inspected'] === 0 && !$empty['has_more'], 'An empty window finishes without a historical matching pass.');
     $merged = DuplicateCleanup::run(500);
     $assert($merged['changed'] === 5 && !$merged['has_more'], 'Only the exact matching edge cases merge through the normal checkpointed runner.');
-    $assert($db->query('SELECT 1 FROM social_posts WHERE id=3000')->fetchColumn() !== false && Repository::redirectTarget(3002) === 3001, 'Hash collisions never delete the differing text or select it as a keeper.');
+    $assert($db->query('SELECT 1 FROM social_posts WHERE id=3000')->fetchColumn() !== false && $db->query('SELECT id FROM social_posts WHERE id IN (3001,3002)')->fetchAll(PDO::FETCH_COLUMN) === [3001], 'Hash collisions never delete the differing text or select it as a keeper.');
     for ($id = 4000; $id < 4060; $id++) { $seed->execute([$id, 'dense-' . intdiv($id - 4000, 2)]); }
     $queries = [];
     $db->beforePrepare = static function (string $sql) use (&$queries): void { $queries[] = $sql; };
     try { $dense = $scan->invoke(null, 500, 3999); }
     finally { $db->beforePrepare = null; }
     $assert(count($dense['pairs']) === 30 && count($queries) <= 2, 'A dense duplicate window skips the historical prefilter and stays within two queries.');
-    $db->exec("UPDATE social_posts SET status='hidden' WHERE id=1");
-    $assert(Repository::redirectTarget(2) === null, 'Aliases cannot reveal a subsequently moderated post.');
-    $db->exec('DELETE FROM social_posts WHERE id=1');
-    $assert($db->query('SELECT 1 FROM social_post_redirects WHERE old_id=2')->fetchColumn() === false, 'Deleting a keeper removes its aliases.');
 };
 $exercise(\tinycat_test_database_as(TinyCatTestLockPDO::class));
 echo "PASS bot duplicate housekeeping ($checks checks)\n";

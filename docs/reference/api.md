@@ -182,7 +182,9 @@ The old `cron.cleanup_last_run`, `cron.cleanup_next_task` and
 source even if later runs fail or skip. Without a checkpoint cleanup is due
 from the registered initial task and health has no completed day. Old settings
 are left untouched; `cron.token` stays configuration.
-No schema migration is needed. Thirty-day retention preserves each task's latest
+No schema migration is needed. History lists return count and changed metrics; options and full summaries are loaded on detail.
+Skipped `not_due` runs expire after 24 hours; other finished runs expire after 14 days.
+Retention preserves each task's latest
 checkpoint plus its latest `completed` and `has_more` records (at most three
 protected old state rows, possibly overlapping), including inactive owners.
 Running rows are excluded. Bounded maintenance reconciles abandoned rows only
@@ -191,12 +193,21 @@ the current one, exclude recovery. Start under that same lock also reconciles
 older unfinished runs. Interrupted runs retain a null `finished_at`: the actual
 termination instant is unknown. Ordinary history readers perform no recovery.
 
-Social stores at most 100 short source diagnostics in its task summary (source
-identity/name, status, timestamps, counters and sanitized error; name limited to
-200 characters, error to 1000). This snapshot keeps historical detail usable after
-source-run retention or source deletion. Existing runs without a snapshot use
-remaining source records and cannot reconstruct diagnostics already deleted.
-Feed contents and skipped-item lists are not duplicated in the snapshot.
+New feed runs store aggregate source outcomes and rejection counts by reason.
+Up to 20 rejected-item examples share a 16 KiB JSON budget. Per-source results
+are read on detail from bot_source_runs (historical name, status, items seen,
+imported and rejected counts, milliseconds, error stage and sanitized error).
+Old embedded snapshots still render. Deleting a source detaches it without
+erasing linked diagnostics. Scheduler retention releases these rows; cleanup
+then removes detached rows, errors and interruptions older than 14 days and
+successes beyond the latest 20 per source. Linked runs count toward the cap
+but remain available while their parent exists. The retry streak is stored
+on the source, capped at three for the 8x backoff, and reset on success or edit.
+
+Cleanup results are keyed by maintenance ID. The batch is in the run options,
+progress in the checkpoint, and completion follows from error and has_more.
+Health uses changed for the notification count. Oversized optional diagnostics
+are marked diagnostics_truncated; checkpoints are never silently shortened.
 
 Hosting web-cron accepts a flat optional `batch` query parameter with the same
 HTTP Basic credentials:

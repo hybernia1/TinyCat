@@ -161,7 +161,7 @@ final class Importer
         }
 
         Transactions::run(static function () use ($sourceId): void {
-            Connection::delete('bot_source_runs', ['source_id' => $sourceId]);
+            Connection::exec('DELETE FROM bot_source_runs WHERE source_id = ? AND scheduler_run_id IS NULL', [$sourceId]);
             Connection::delete('bot_sources', ['id' => $sourceId]);
         });
     }
@@ -184,7 +184,8 @@ final class Importer
             if ($source['claimed_until'] === null) {
                 return ['source_id' => (int) $source['id'], 'status' => 'skipped'];
             }
-            $runId = FeedStore::createSourceRun((int) $source['id'], $schedulerRunId);
+            $source['started_ns'] = hrtime(true);
+            $runId = FeedStore::createSourceRun((int) $source['id'], $schedulerRunId, (string) ($source['name'] ?? $source['id']));
             $stage = 'fetch';
             try {
                 // Older API 3 cores cannot distinguish empty feeds from unusable ones.
@@ -292,9 +293,7 @@ final class Importer
             'SELECT 1 FROM bot_sources bs INNER JOIN users u ON u.id = bs.bot_user_id WHERE bs.enabled = 1 AND u.role = ? AND u.status = ? AND (bs.next_run_at IS NULL OR bs.next_run_at <= ?) LIMIT 1',
             ['bot', 'active', Dates::dateDb()]
         ) !== null;
-        $result = self::scheduledResult($results, $hasMore);
-        $result['summary']['sources'] = Resource::sourceSnapshot($runId);
-        return $result;
+        return self::scheduledResult($results, $hasMore);
     }
 
     /** @param list<array<string, mixed>> $results
@@ -303,6 +302,8 @@ final class Importer
     {
         $summary = [];
         $skipped = [];
+        $reasons = [];
+        $remainingBytes = 16384;
         $error = '';
         $imported = 0;
         foreach ($results as $result) {
@@ -313,13 +314,23 @@ final class Importer
                 $error = (string) $result['error'];
             }
             foreach ((array) ($result['skipped_items'] ?? []) as $item) {
-                $skipped[] = ['source_id' => (int) $result['source_id']] + $item;
+                $code = (string) $item['code'];
+                $reasons[$code] = ($reasons[$code] ?? 0) + 1;
+                if (count($skipped) >= 20) {
+                    continue;
+                }
+                $example = ['source_id' => (int) $result['source_id']] + $item;
+                $bytes = strlen(json_encode($example, JSON_THROW_ON_ERROR)) + 1;
+                if ($bytes <= $remainingBytes) {
+                    $skipped[] = $example;
+                    $remainingBytes -= $bytes;
+                }
             }
         }
         return Tasks::result(
             ($summary['error'] ?? 0) > 0 ? 'failed' : ($hasMore ? 'has_more' : ($results === [] ? 'not_due' : 'completed')),
             count($results), $imported, $hasMore,
-            details: ['summary' => $summary, 'skipped_items' => $skipped],
+            details: ['summary' => $summary, 'skipped_count' => array_sum($reasons), 'skipped_reasons' => $reasons, 'skipped_items' => $skipped],
             error: $error, results: $results
         );
     }
@@ -392,7 +403,7 @@ final class Importer
         }
         $status = $error !== null ? 'error' : ($ids !== [] ? 'posted' : 'current');
         $message = $error !== null ? Text::htmlText(Failure::message($error, 'Feed import failed.'), 500) : '';
-        $this->store->finish($source, $runId, $status, $seen, $message);
+        $this->store->finish($source, $runId, $status, $seen, $message, count($ids), count($skipped), $error !== null ? $stage : null);
         return ['source_id' => (int) $source['id'], 'status' => $status, 'content_id' => $ids[0] ?? 0, 'content_ids' => $ids, 'imported_count' => count($ids), 'skipped_items' => $skipped] + ($error !== null ? ['error' => $message] : []);
     }
 }

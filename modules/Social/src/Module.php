@@ -183,13 +183,14 @@ final class Module implements
     public static function schemas(): array
     {
         return [
-            'tinycat.publishing' => new Core\ModuleSchema(5, ['social_posts', 'social_post_redirects', 'social_post_images', 'social_terms', 'social_post_tags', 'social_links', 'social_post_links'], [
+            'tinycat.publishing' => new Core\ModuleSchema(6, ['social_posts', 'social_post_images', 'social_terms', 'social_post_tags', 'social_links', 'social_post_links'], [
                 'tinycat.publishing.initial' => '49b77a46cc768f5e5d9cae3db8bb7bd249c1eaeeda824abf7d92d03a28d0f43c',
                 'tinycat.publishing.kinds' => 'dae1d419a620d0979bcf560e2351895a839c86fbfcba7c1602e7e56af2966c0d',
                 'tinycat.publishing.interaction-ownership' => 'f8fb56260fda59a2a551ec708474635700c23a1936d9a91efa29fd7f12343e3a',
                 'tinycat.publishing.owned-storage' => '4d758c21e734f197136a0d02b41db6de93dd97239fdfd2c45b5b19be9a18c4ae',
                 'tinycat.publishing.posts-only' => '94630af49ff39b937ed2018c7ab19b3c57632c704a9275182cd96ce884978bc6',
-            ], new Core\SchemaMigration(5, 'tinycat.publishing.fresh-v5', dirname(__DIR__) . '/migrations/publishing/fresh-v5.php'), gateRoutes: false),
+                new Core\SchemaMigration(6, 'tinycat.publishing.remove-redirects', dirname(__DIR__) . '/migrations/publishing/remove-redirects.php'),
+            ], new Core\SchemaMigration(6, 'tinycat.publishing.fresh-v6', dirname(__DIR__) . '/migrations/publishing/fresh-v6.php'), gateRoutes: false),
             'tinycat.status' => new Core\ModuleSchema(3, ['social_comments', 'social_post_likes', 'social_comment_likes'], [
                 'tinycat.status.initial' => 'e94c1eba1a0c100ba9b8518a52d86c6a647d6ba5cefb92c18b79e77b2172d54b',
                 'tinycat.status.owned-storage' => 'ce7f29e138ebb726138646e90b9be45f325206ea3403896bea3a74d243cb36f3',
@@ -200,7 +201,10 @@ final class Module implements
                 'tinycat.moderation.initial' => 'bf120152d2498441543a70f777024762d9dc313ba3e3339c9100d421887cf8f1',
                 'tinycat.moderation.social-reports' => '3ca45da5df81e72c074ee6b51287ed5c963b920b19a70c20b918496f8f2e8622',
             ], new Core\SchemaMigration(2, 'tinycat.moderation.fresh-v2', dirname(__DIR__) . '/migrations/moderation/fresh-v2.php'), gateRoutes: false),
-            'tinycat.bots' => new Core\ModuleSchema(1, ['bot_sources', 'bot_feed_history', 'bot_source_posts', 'bot_source_runs'], ['tinycat.bots.initial' => 'd0075f47e63e30c14a3ff4b040d146347a050b6392bd96377b40ee51b83c043a'], new Core\SchemaMigration(1, 'tinycat.bots.fresh-v1', dirname(__DIR__) . '/migrations/bots/fresh-v1.php'), gateRoutes: false),
+            'tinycat.bots' => new Core\ModuleSchema(2, ['bot_sources', 'bot_feed_history', 'bot_source_posts', 'bot_source_runs'], [
+                'tinycat.bots.initial' => 'd0075f47e63e30c14a3ff4b040d146347a050b6392bd96377b40ee51b83c043a',
+                new Core\SchemaMigration(2, 'tinycat.bots.run-details', dirname(__DIR__) . '/migrations/bots/run-details.php'),
+            ], new Core\SchemaMigration(2, 'tinycat.bots.fresh-v2', dirname(__DIR__) . '/migrations/bots/fresh-v2.php'), gateRoutes: false),
         ];
     }
 

@@ -129,10 +129,6 @@ final class Api
         $item = $editing
             ? Connection::one(Feed::public_status_select_sql() . ' WHERE c.id = ?', [$id])
             : Feed::public_status_item($id);
-        if (!$editing && $item === null && ($canonicalId = Repository::redirectTarget($id)) !== null) {
-            $id = $canonicalId;
-            $item = Feed::public_status_item($id);
-        }
         if ($item === null || (!$editing && !Repository::visible($item))) {
             Response::error(Localization::t('account.messages.status_not_found'), 404, 'status_not_found');
         }

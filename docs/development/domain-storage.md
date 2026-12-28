@@ -17,7 +17,7 @@ notifications, scheduler_runs, migrations
 Social adds sixteen tables:
 
 ```text
-social_posts, social_post_redirects, social_post_images,
+social_posts, social_post_images,
 social_terms, social_post_tags, social_links, social_post_links,
 social_comments, social_post_likes, social_comment_likes,
 user_followers, social_reports,

@@ -122,12 +122,4 @@ final class Repository
         }
         return $path;
     }
-
-    public static function redirectTarget(int $id): ?int
-    {
-        $target = Connection::value("SELECT c.id FROM social_post_redirects r
-            INNER JOIN social_posts c ON c.id=r.content_id INNER JOIN users u ON u.id=c.author_id
-            WHERE r.old_id=? AND c.status='published' AND c.published_at<=? AND u.status='active'", [$id, Dates::dateDb()]);
-        return $target === null ? null : (int) $target;
-    }
 }

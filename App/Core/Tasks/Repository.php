@@ -8,6 +8,10 @@ use TinyCat\Database\Query;
 
 final class Repository
 {
+    // List rows need counters, not owner checkpoints, probe reports or source snapshots.
+    public const LIST_COLUMNS = "sr.id, sr.task, sr.mode, sr.status, sr.started_at, sr.finished_at, sr.duration_ms, sr.error,
+        JSON_EXTRACT(sr.summary_json, '$.count') AS run_count, JSON_EXTRACT(sr.summary_json, '$.changed') AS run_changed";
+
     public const SORT = ['columns' => ['task' => 'task', 'started_at' => 'started_at', 'status' => 'status', 'duration_ms' => 'duration_ms'], 'default' => 'id DESC', 'tie' => 'id'];
 
     /** @param array<string, mixed> $filters
@@ -16,7 +20,7 @@ final class Repository
      */
     public static function listing(array $filters, int $page, int $perPage, array $taskAliases = []): array
     {
-        $selection = new Query('SELECT * FROM scheduler_runs');
+        $selection = new Query('SELECT ' . self::LIST_COLUMNS . ' FROM scheduler_runs sr');
         $text = (string) ($filters['q'] ?? '');
         if ($text !== '') {
             $pattern = '%' . Connection::escapeLike($text) . '%';
@@ -28,7 +32,7 @@ final class Repository
                 $selection->where($key . ' = ?', $filters[$key]);
             }
         }
-        $total = $selection->count();
+        $total = $selection->count('SELECT id FROM scheduler_runs sr');
         $perPage = max(1, min(200, $perPage));
         $last = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($last, $page));
