@@ -1,0 +1,76 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a class="navbar-brand" bind:href="urls.home">
+      <img class="brand-logo" bind:src="siteLogoUrl" bind:alt="t('common.site_logo_alt', {site: appName})"
+        tc:if="siteLogoUrl"/>
+      <strong bind:aria-hidden="siteLogoUrl ? 'true' : null">{{ appName }}</strong>
+    </a>
+    <form class="global-search" bind:action="urls.search" method="get" role="search" data-global-search=""
+      data-search-api="/api/search" t:data-search-all="public.search_all"
+      t:data-search-empty="common.search_empty" t:data-search-min="public.search_min"
+      t:data-search-captcha-title="public.search_captcha_title"
+      t:data-search-captcha-required="public.search_captcha_required"
+      t:data-search-captcha-submit="common.confirm" autocomplete="off" tc:if="hasGlobalSearch">
+      <label class="sr-only" for="global-search-input">{{ t:common.search }}</label>
+      <div class="global-search-control input-icon" data-popover="" data-popover-mode="input"
+        data-popover-match-width="true">
+        <tc:icon name="search"/>
+        <input class="input global-search-input" id="global-search-input" type="search" name="q"
+          bind:value="searchQuery" t:placeholder="common.search" minlength="2" maxlength="80"
+          data-global-search-input="" data-popover-trigger=""/>
+        <div class="popover-panel global-search-results" data-global-search-results="" bind:hidden="true"/>
+      </div>
+    </form>
+    <nav class="nav-links" t:aria-label="common.main_navigation">
+      <a tc:each="item in nav" class="nav-link nav-link-icon" bind:href="item.href"
+        bind:target="item.target == '_blank' ? '_blank' : null"
+        bind:rel="item.target == '_blank' ? 'noopener' : null" bind:aria-current="item.active ? 'page' : null"
+        bind:aria-label="item.label or item.href" bind:title="item.label or item.href">
+        <tc:icon bind:name="item.icon or 'link'"/>
+      </a>
+      <tc:slot value="notificationMenu" tc:if="authenticated"/>
+      <tc:slot value="userMenu" tc:if="authenticated"/>
+      <details class="context-menu language-menu" data-language-menu="" data-popover=""
+        tc:unless="authenticated">
+        <summary class="nav-link nav-link-icon"
+          bind:aria-label="concat(t('common.language'), ': ', currentLanguageName)"
+          bind:title="currentLanguageName">
+          <svg class="language-flag" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+            <use href="{{ languageFlagSprite }}#{{ languageFlagId }}"/>
+          </svg>
+        </summary>
+        <nav class="popover-panel language-menu-list" t:aria-label="common.language">
+          <a tc:each="languageLink in languageLinks" class="context-menu-action language-menu-link"
+            bind:href="languageLink.url" bind:lang="languageLink.language" data-popover-close=""
+            bind:data-language-link="languageLink.language"
+            bind:aria-current="languageLink.active ? 'true' : null">
+            <svg class="language-flag" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+              <use href="{{ languageFlagSprite }}#flag-{{ languageLink.language }}"/>
+            </svg>
+            <span>{{ languageLink.name }}</span>
+          </a>
+        </nav>
+      </details>
+      <a class="nav-link nav-link-icon" bind:href="urls.login"
+        bind:aria-current="current == '/login' ? 'page' : null" bind:data-modal-open="loginModalId"
+        bind:data-modal-url="loginModalUrl" t:aria-label="common.login" t:title="common.login"
+        tc:unless="authenticated">
+        <tc:icon name="user"/>
+      </a>
+    </nav>
+  </div>
+</header>
+<aside class="language-suggestion" bind:data-language-suggestion="languageSuggestion.language"
+  bind:lang="languageSuggestion.language" tc:if="languageSuggestion">
+  <div class="container language-suggestion-inner">
+    <span>{{ languageSuggestion.message }}</span>
+    <a class="btn btn-secondary sm" bind:href="languageSuggestion.url" data-popover-close=""
+      bind:data-language-link="languageSuggestion.language">
+      {{ languageSuggestion.action }}
+    </a>
+    <button class="language-suggestion-close nav-link nav-link-icon" type="button"
+      data-language-suggestion-close="" bind:aria-label="languageSuggestion.close">
+      <tc:icon name="close"/>
+    </button>
+  </div>
+</aside>

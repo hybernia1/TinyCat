@@ -121,11 +121,11 @@ final class DocumentData
         $document ??= Metadata::document(['title' => $title, 'current' => (string) ($_SERVER['REQUEST_URI'] ?? $current), 'meta' => $data['meta'] ?? []]);
         $hasGlobalSearch = Search::sources() !== [];
         $nav = Navigation::prepare((array) ($data['frontendNav'] ?? EntryPages::navigation()), $current, false);
-        $languageLinks = LocaleRouting::selector($current, Request::current()->query());
-        $currentLanguageName = (string) (Languages::language_packages()[Localization::locale()] ?? Localization::locale());
-        $languageFlagSprite = Assets::asset('App/Core/Ui/assets/icons.svg');
-        $languageFlagId = 'flag-' . Localization::locale();
-        $languageSuggestion = $authUser === null && http_response_code() < 400
+        $languageLinks = $authUser === null ? LocaleRouting::selector($current, Request::current()->query()) : [];
+        $currentLanguageName = $authUser !== null ? '' : (string) (Languages::language_packages()[Localization::locale()] ?? Localization::locale());
+        $languageFlagSprite = $authUser !== null ? '' : Assets::asset('App/Core/Ui/assets/icons.svg');
+        $languageFlagId = $authUser !== null ? '' : 'flag-' . Localization::locale();
+        $languageSuggestion = $languageLinks !== [] && http_response_code() < 400
             ? LocaleRouting::suggestion($languageLinks, (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) : null;
         $pageUrls = [];
         foreach (['/', '/search', '/search/all', '/login', '/logout', '/privacy'] as $pagePath) {

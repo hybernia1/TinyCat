@@ -1,0 +1,19 @@
+<div class="status-compose-row">
+  <tc:component name="ui/avatar" bind:user="viewer"/>
+  <div class="status-compose-main">
+    <tc:component name="publishing/editor" bind:name="'body'" bind:value="value"
+      t:placeholder="account.status_body" bind:comment="false"
+      bind:suggest_url="suggest_url or '/api/social/search/suggestions'"
+      bind:max_characters="constraints.body.max_length"/>
+    <div class="status-compose-footer">
+      <div class="status-compose-counter" data-status-editor-meta-slot=""/>
+      <div class="status-compose-actions">
+        <tc:component name="publishing/image-field" bind:image="image" bind:enabled="enabled"/>
+        <button class="btn btn-primary btn-icon" type="submit" bind:name="submit_name" bind:value="submit_value"
+          bind:title="submit_label" bind:aria-label="submit_label" tc:if="submit_label">
+          <tc:icon bind:name="submit_icon or 'save'"/>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

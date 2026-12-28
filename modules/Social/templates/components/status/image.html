@@ -1,0 +1,8 @@
+<figure class="status-image" tc:if="item.image.url">
+  <a class="status-image-link" bind:href="item.url" data-modal-open="status-post-modal-{{ item.id }}"
+    data-modal-url="/api/social/statuses/{{ item.id }}"
+    bind:aria-label="use('status/context', {item: item, permalink: true})" tc:if="open_modal">
+    <tc:component name="publishing/attached-image" bind:item="item"/>
+  </a>
+  <tc:component name="publishing/attached-image" bind:item="item" tc:unless="open_modal"/>
+</figure>

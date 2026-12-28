@@ -1,0 +1,7 @@
+<a bind:class="class" bind:data-notification-id="id" bind:href="item.url"
+  bind:data-ajax="item.unread ? '' : null" data-method="PATCH"
+  data-url="/api/notifications/{{ item.id }}?open=1">
+  <tc:component name="ui/avatar" bind:user="item.actor" bind:alt="item.actor.username"
+    bind:fallback_icon="item.icon or 'bell'"/>
+  <tc:component name="notifications/copy" bind:item="item"/>
+</a>

@@ -1,0 +1,23 @@
+<article class="card">
+  <div class="card-header">
+    <h1 class="text-lg m-0 cluster gap-2">
+      <tc:icon name="logout"/>
+      <tc:text value=" "/>
+      {{ t:auth.logout_title }}
+    </h1>
+  </div>
+  <div class="card-body stack">
+    <p class="text-muted mb-0">{{ t:auth.logout_intro }}</p>
+    <form method="post" action="/api/users/sessions/current" data-ajax-form="" data-api-method="DELETE"
+      t:data-confirm="auth.logout_confirm" t:data-confirm-title="auth.logout_title"
+      t:data-confirm-ok="common.logout" t:data-confirm-cancel="common.cancel" data-confirm-variant="danger">
+      <tc:csrf/>
+      <input type="hidden" name="_method" value="DELETE"/>
+      <button type="submit" class="btn btn-danger">
+        <tc:icon name="logout"/>
+        <tc:text value=" "/>
+        <span>{{ t:common.logout }}</span>
+      </button>
+    </form>
+  </div>
+</article>

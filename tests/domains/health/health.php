@@ -27,7 +27,7 @@ foreach ([
     "INSERT INTO users (id, role, status) VALUES (1, 'admin', 'active'), (2, 'admin', 'active'), (3, 'user', 'active'), (4, 'bot', 'active'), (5, 'admin', 'inactive')",
     'CREATE TABLE notifications (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED, actor_id INT UNSIGNED, subject_id INT UNSIGNED, payload_json TEXT, type TEXT, notification_key VARCHAR(190), read_at TEXT, created_at DATETIME, updated_at DATETIME, UNIQUE(user_id, notification_key))',
     'CREATE TABLE settings (setting_key VARCHAR(190) PRIMARY KEY, setting_value TEXT, setting_type TEXT, setting_group TEXT, autoload INTEGER)',
-    'CREATE TABLE scheduler_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, task TEXT, mode TEXT, actor_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, finished_at DATETIME, duration_ms INTEGER, options_json TEXT, summary_json TEXT, error TEXT)',
+    'CREATE TABLE scheduler_runs (items_count BIGINT UNSIGNED NULL, changed_count BIGINT UNSIGNED NULL, has_more TINYINT UNSIGNED NULL, id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, task TEXT, mode TEXT, actor_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, finished_at DATETIME, duration_ms INTEGER, options_json TEXT, summary_json TEXT, error TEXT)',
     'CREATE TABLE bot_sources (enabled INTEGER)',
 ] as $sql) { $db->exec($sql); }
 $lock = 1;

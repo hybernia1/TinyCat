@@ -4,6 +4,7 @@ declare(strict_types=1);
 /** Validate source catalogs before JSON decoding can hide duplicate keys. */
 return static function (?array $catalogFiles = null): array {
     if (!class_exists(\TinyCat\Tools\Quality\ComponentSyntax::class, false)) { require_once __DIR__ . '/component-syntax.php'; }
+    if (!class_exists(\TinyCat\Tools\ComponentTemplates::class, false)) { require_once __DIR__ . '/../support/component-templates.php'; }
     $catalogFiles ??= \TinyCat\Core\Modules\Resources::files('components');
     $definitions = [];
     $sources = [];
@@ -16,6 +17,10 @@ return static function (?array $catalogFiles = null): array {
     foreach ($catalogFiles as $file) {
         $source = (string) file_get_contents($file);
         $catalog = json_decode($source, true, 512, JSON_THROW_ON_ERROR);
+        $generated = \TinyCat\Tools\ComponentTemplates::coreCatalog($file, $source);
+        if ($generated !== null && json_decode($generated, true, flags: JSON_THROW_ON_ERROR) !== $catalog) {
+            throw new RuntimeException($file . ': stale core export; run php tools/quality/component-format.php --write');
+        }
         if (!is_array($catalog) || !str_starts_with(ltrim($source), '{')) { throw new RuntimeException($file . ': expected a component object'); }
         \TinyCat\Tools\Quality\ComponentSyntax::uniqueKeys($source, $file);
         foreach ($catalog as $name => $definition) {

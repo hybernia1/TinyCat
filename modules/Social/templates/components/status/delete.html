@@ -1,0 +1,7 @@
+<form method="post" bind:action="url" data-status-form="" bind:data-status-id="content_id"
+  t:data-confirm="account.status_delete_confirm" data-confirm-variant="danger">
+  <tc:csrf/>
+  <input type="hidden" name="action" bind:value="action"/>
+  <tc:component name="ui/menu-item" attributes.class="context-menu-action sm is-danger" attributes.type="submit"
+    attributes.data-popover-close="" t:label="common.delete"/>
+</form>

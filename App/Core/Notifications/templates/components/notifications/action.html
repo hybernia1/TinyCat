@@ -1,0 +1,6 @@
+<form method="post" action="/api/notifications/{{ item.id }}" bind:data-api-method="method" data-ajax-form=""
+  data-ajax-target="#notifications-view">
+  <tc:csrf/>
+  <input type="hidden" name="id" bind:value="item.id"/>
+  <button bind:class="class" type="submit" bind:aria-label="label"><tc:icon bind:name="icon"/></button>
+</form>

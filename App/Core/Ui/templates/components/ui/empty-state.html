@@ -1,0 +1,4 @@
+<div bind:class="concat('empty-state', compact ? ' empty-state-compact' : '')" role="status">
+  <tc:icon bind:name="icon or 'search'" class="icon empty-state-icon"/>
+  <p class="empty-state-label">{{ label or t('common.no_records') }}</p>
+</div>

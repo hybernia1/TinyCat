@@ -1,0 +1,16 @@
+<dl class="stack stack-gap-8">
+  <dt class="text-muted">{{ t:moderation.reporter }}</dt>
+  <dd class="m-0 is-resource-text">{{ report.reporter_name or '—' }}</dd>
+  <dt class="text-muted">{{ t:moderation.report_reason }}</dt>
+  <dd class="m-0 is-resource-text"><tc:out value="use('moderation/report-reason', {reason: report.reason})"/></dd>
+  <dt class="text-muted">{{ t:common.status }}</dt>
+  <dd class="m-0 is-resource-text"><tc:component name="moderation/status" bind:status="report.status"/></dd>
+  <dt class="text-muted">{{ t:common.created }}</dt>
+  <dd class="m-0 is-resource-text">{{ report.created_at ? date(report.created_at) : '—' }}</dd>
+  <dt class="text-muted">{{ t:common.note }}</dt>
+  <dd class="m-0 is-resource-text">{{ report.note or '—' }}</dd>
+  <dt class="text-muted">{{ t:moderation.reviewer }}</dt>
+  <dd class="m-0 is-resource-text">{{ report.reviewer_name or '—' }}</dd>
+  <dt class="text-muted">{{ t:common.updated }}</dt>
+  <dd class="m-0 is-resource-text">{{ report.reviewed_at ? date(report.reviewed_at) : '—' }}</dd>
+</dl>

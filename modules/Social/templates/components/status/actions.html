@@ -1,0 +1,36 @@
+<div class="status-reactions">
+  <span class="btn btn-ghost sm status-reaction" tc:if="preview">
+    <tc:icon name="thumb-up"/>
+    {{ item.likes_count }}
+  </span>
+  <tc:component name="publishing/like" bind:item="item" bind:comment="null" bind:content_id="item.id"
+    url="/api/social/statuses/{{ item.id }}/likes/me" api_base="/api/social/statuses/{{ item.id }}"
+    suggest_url="/api/social/search/suggestions" tc:if="item.capabilities.interact and !preview"/>
+  <a class="btn btn-ghost sm status-reaction" bind:href="item.login_url" data-modal-open="auth-modal"
+    bind:data-modal-url="item.login_modal_url"
+    bind:aria-label="t('account.status_like_for', {context: use('status/context', {item: item})}) or
+      t('account.status_like')" tc:if="!item.capabilities.interact and !preview">
+    <tc:icon name="thumb-up"/>
+    <span data-status-count="likes">{{ item.likes_count }}</span>
+  </a>
+  <a class="btn btn-ghost sm status-reaction" href="{{ item.url }}#status-comments-thread-{{ item.id }}"
+    bind:data-modal-open="open_modal ? concat('status-post-modal-', item.id) : null"
+    bind:data-modal-url="open_modal ? concat('/api/social/statuses/', item.id) : null"
+    bind:data-modal-scroll="!open_modal ? '' : null">
+    <tc:icon name="message-circle"/>
+    <span class="sr-only">
+      <tc:out value="use('ui/action-label', {action: t('account.status_comments'),
+          context: use('status/context', {item: item})})"/>
+      <tc:text value=": "/>
+    </span>
+    <span data-status-count="comments">{{ item.comments_count }}</span>
+  </a>
+  <a class="btn btn-ghost sm status-reaction" href="/status/{{ item.id }}/embed-code"
+    bind:aria-label="use('ui/action-label', {action: t('account.status_embed'),
+      context: use('status/context', {item: item})})" data-modal-open="status-embed-modal-{{ item.id }}"
+    data-modal-url="/api/social/statuses/{{ item.id }}/embed" data-modal-refresh="true"
+    bind:title="use('ui/action-label', {action: t('account.status_embed'), context: use('status/context',
+      {item: item})})" tc:unless="preview">
+    <tc:icon name="code"/>
+  </a>
+</div>

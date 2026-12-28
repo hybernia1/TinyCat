@@ -1,0 +1,106 @@
+<div class="stack stack-gap-14 table-layout" bind:data-admin-list="scoped ? null : 'social.bot-sources'"
+  bind:data-admin-state="json({filters: filters, pagination: pagination, bot_names: bot_names})">
+  <tc:component name="ui/list-toolbar" bind:url="admin('social.bot-sources', 'endpoint')"
+    bind:target="list_target or admin('social.bot-sources', 'target')"
+    bind:history="scoped ? false : admin('social.bot-sources', 'path')" bind:filters="filters"
+    bind:pagination="pagination" bind:filter_modal="scoped ? null : admin('social.bot-sources', 'filterId')"
+    tc:if="filters"/>
+  <div class="admin-list-toolbar" tc:unless="filters">
+    <div class="admin-filter-actions">
+      <span class="badge">{{ plural('bots.sources_count', count(items)) }}</span>
+      <span class="badge badge-primary">
+        {{ plural('bots.active_sources_count', count(items, 'enabled')) }}
+      </span>
+    </div>
+  </div>
+  <tc:component name="ui/empty-state" tc:unless="items"/>
+  <div class="table-wrap" tc:if="items">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="bots.source_label" bind:order="sorting.name"/>
+        <tc:item into="columns" t:label="bots.bot" bind:order="sorting.bot"/>
+        <tc:item into="columns" t:label="bots.schedule" bind:order="sorting.interval"/>
+        <tc:item into="columns" t:label="bots.published_queued" attributes.scope="col"/>
+        <tc:item into="columns" t:label="bots.last_import" bind:order="sorting.last_import"/>
+        <tc:item into="columns" t:label="common.actions" attributes.class="table-actions-cell"
+          attributes.scope="col"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="source in items" bind:class="source.enabled ? null : 'table-row-inactive'">
+          <td>
+            <div class="identity-row identity-row-inset">
+              <span class="avatar sm" aria-hidden="true"><tc:icon name="rss"/></span>
+              <div class="table-identity-body">
+                <a class="table-primary" bind:href="source.feed_url"
+                  aria-label="{{ source.name }} — {{ source.feed_url }}" target="_blank"
+                  rel="noopener noreferrer" bind:title="source.name">
+                  <strong>{{ source.name }}</strong>
+                </a>
+                <div class="table-meta">
+                  <tc:component name="ui/account-status" bind:status="source.enabled ? 'active' : 'disabled'"
+                    bind:label="source.enabled ? t('bots.enabled') : t('bots.disabled')" bind:text="true"/>
+                </div>
+                <div class="table-meta text-danger" bind:title="source.last_error" tc:if="source.last_error">
+                  {{ source.last_error }}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <a href="/admin/social/bots/accounts#modal=social/bots/accounts/{{ source.bot_user_id }}&amp;panel=detail"
+              data-modal-open="bot-detail-modal"
+              data-modal-url="/api/social/bots/accounts/{{ source.bot_user_id }}?panel=detail"
+              bind:aria-label="t('bots.account_manage', {username: source.bot_username})">
+              {{ source.bot_username }}
+            </a>
+          </td>
+          <td>
+            {{ plural('bots.every_minutes', source.interval_minutes) }}
+            <div class="table-meta" tc:if="source.next_run_at"><tc:date value="source.next_run_at"/></div>
+          </td>
+          <td>
+            <a bind:href="source.published_url" data-modal-open="bot-detail-modal"
+              data-modal-url="/api/social/bots/accounts/{{ source.bot_user_id }}?panel=detail&amp;tab=posts&amp;source={{ source.id }}&amp;publication=published">
+              <span class="sr-only">
+                <tc:out value="use('ui/action-label', {action: t('bots.post_published'),
+                    context: concat(source.name, ' (#', source.id, ')')})"/>
+                <tc:text value=": "/>
+              </span>
+              {{ source.published_count }}
+            </a>
+            <tc:text value=" / "/>
+            <a bind:href="source.queue_url">
+              <span class="sr-only">
+                <tc:out value="use('ui/action-label', {action: t('bots.queued_posts'),
+                    context: concat(source.name, ' (#', source.id, ')')})"/>
+                <tc:text value=": "/>
+              </span>
+              {{ source.queued_count }}
+            </a>
+          </td>
+          <td class="table-meta">{{ date(source.last_imported_at) or '—' }}</td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon"
+                modal="bot-source-edit-{{ source.id }}"
+                url="/api/social/bots/sources/{{ source.id }}/management" t:label="bots.edit_source" icon="edit"
+                bind:icon_only="true"/>
+              <tc:component name="ui/activation-action" bind:active="source.enabled"
+                url="/api/social/bots/sources/{{ source.id }}"
+                bind:target="list_target or admin('social.bot-sources', 'target')" method="PATCH"/>
+              <tc:component name="ui/api-action" url="/api/social/bots/sources/{{ source.id }}/runs"
+                method="POST" bind:target="list_target or admin('social.bot-sources', 'target')"
+                t:label="bots.detail_run_now" icon="refresh" button_class="btn sm btn-ghost btn-icon"/>
+              <tc:component name="ui/api-action" url="/api/social/bots/sources/{{ source.id }}" method="DELETE"
+                bind:target="list_target or admin('social.bot-sources', 'target')" t:label="common.delete"
+                t:confirm="bots.delete_confirm" icon="trash"
+                button_class="btn sm btn-ghost btn-icon text-danger"/>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <tc:component name="ui/pagination" bind:navigation="navigation"
+    bind:target="list_target or admin('social.bot-sources', 'target')" tc:if="navigation"/>
+</div>

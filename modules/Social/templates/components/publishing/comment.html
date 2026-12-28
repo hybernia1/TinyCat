@@ -1,0 +1,51 @@
+<article bind:class="concat('status-comment', item.parent_id ? ' is-child' : '')"
+  bind:id="!preview ? concat('comment-', context ? concat(context, '-') : '', item.id) : null"
+  bind:data-comment-id="item.id" bind:data-comment-created-at="item.created_at"
+  bind:data-content-id="item.content_id" bind:data-parent-id="item.parent_id">
+  <a bind:href="item.author.url" bind:aria-label="item.author.username">
+    <tc:component name="ui/avatar" bind:user="item.author" size="sm"/>
+  </a>
+  <div class="status-comment-main">
+    <div class="status-comment-bubble">
+      <div class="status-comment-heading">
+        <a class="status-comment-author" bind:href="item.author.url">{{ item.author.username }}</a>
+        <time class="status-comment-heading-time" bind:datetime="item.created_at">
+          <tc:date value="item.created_at"/>
+        </time>
+        <tc:component name="status/menu" bind:item="item" bind:comment="true" bind:content_id="item.content_id"/>
+      </div>
+      <div class="status-comment-body is-resource-text">
+        <tc:component name="publishing/segments" bind:segments="item.segments"/>
+      </div>
+    </div>
+    <div class="status-comment-meta">
+      <tc:component name="publishing/like" bind:item="item" bind:comment="true"
+        bind:content_id="item.content_id" url="{{ api_base }}/comments/{{ item.id }}/likes/me"
+        bind:api_base="api_base" bind:suggest_url="suggest_url" tc:if="item.capabilities.interact"/>
+      <details class="status-reply-details" tc:if="show_reply_form">
+        <summary>{{ t:account.status_reply }}</summary>
+      </details>
+      <span class="status-comment-like-button" tc:unless="item.capabilities.interact">
+        <tc:icon name="thumb-up"/>
+        <span data-comment-like-count="" bind:data-comment-id="item.id">{{ item.likes_count }}</span>
+      </span>
+    </div>
+    <div class="status-reply-form-container" tc:if="item.capabilities.interact and show_reply_form">
+      <tc:component name="publishing/comment-form" bind:content_id="item.content_id" bind:parent_id="item.id"
+        bind:mention="item.parent_id ? concat('@', item.author.username, ' ') : ''" bind:viewer="viewer"
+        bind:api_base="api_base" bind:suggest_url="suggest_url" bind:constraints="constraints"/>
+    </div>
+    <button type="button" class="btn btn-secondary sm"
+      data-comment-page="{{ api_base }}/comments?parent_id={{ item.id }}" bind:data-comment-parent="item.id"
+      tc:if="show_replies and item.has_replies and !preview">
+      {{ t:account.status_more_replies }}
+    </button>
+    <div class="status-comment-replies" data-comment-replies="" bind:data-comment-id="item.id"
+      tc:if="show_replies and item.replies">
+      <tc:component tc:each="reply in item.replies" name="publishing/comment" bind:item="reply"
+        bind:viewer="viewer" bind:context="context" bind:show_replies="true"
+        bind:show_reply_form="show_reply_form" bind:preview="preview" bind:api_base="api_base"
+        bind:suggest_url="suggest_url" bind:constraints="constraints"/>
+    </div>
+  </div>
+</article>

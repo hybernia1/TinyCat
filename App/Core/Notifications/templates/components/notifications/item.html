@@ -1,0 +1,10 @@
+<article bind:class="concat('notification-item', item.unread ? ' is-unread' : '')"
+  bind:data-notification-id="item.id">
+  <tc:component name="notifications/link" bind:item="item" class="identity-row identity-row-inset"/>
+  <div class="notification-actions">
+    <tc:component name="notifications/action" bind:item="item" method="PATCH" t:label="notifications.mark_read"
+      icon="check" class="btn btn-ghost btn-icon sm" tc:if="item.unread"/>
+    <tc:component name="notifications/action" bind:item="item" method="DELETE" t:label="notifications.delete"
+      icon="trash" class="btn btn-ghost btn-icon sm text-danger"/>
+  </div>
+</article>

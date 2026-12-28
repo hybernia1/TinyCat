@@ -1,0 +1,13 @@
+<tc:component name="ui/status-badge"
+  bind:tone="lookup(status, {success: 'ok', posted: 'ok', current: 'ok', completed: 'ok',
+    error: 'critical', interrupted: 'critical', running: 'primary'}, 'unknown')"
+  bind:label="lookup(status,
+    {success: t('bots.run_statuses.posted'),
+    posted: t('bots.run_statuses.posted'),
+    current: t('bots.run_statuses.current'),
+    running: t('bots.run_statuses.running'),
+    error: t('bots.run_statuses.error'),
+    skipped: t('bots.run_statuses.skipped'),
+    completed: t('bots.run_statuses.completed'),
+    interrupted: t('bots.run_statuses.interrupted')},
+    status)" bind:text="true"/>

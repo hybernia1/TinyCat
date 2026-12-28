@@ -1,0 +1,54 @@
+<details class="context-menu user-menu" data-popover="">
+  <summary class="nav-link user-menu-trigger" t:aria-label="account.profile_settings" bind:title="displayName">
+    <span class="avatar sm"><tc:slot value="avatar"/></span>
+    <span class="nav-badge" aria-hidden="true" tc:if="profileNeedsEmail">
+      <tc:group>
+        <tc:text value="!"/>
+      </tc:group>
+    </span>
+    <span class="sr-only" tc:if="profileNeedsEmail">{{ t:account.email_missing_title }}</span>
+  </summary>
+  <div class="popover-panel user-menu-popover">
+    <strong class="user-menu-identity">{{ displayName }}</strong>
+    <a class="context-menu-action" href="/admin" data-popover-close="" tc:if="viewerIsAdmin">
+      <tc:icon name="dashboard"/>
+      <tc:text value=" "/>
+      <span>{{ t:common.admin }}</span>
+    </a>
+    <a class="context-menu-action" bind:href="profileUrl" data-popover-close="" tc:if="profileUrl">
+      <tc:icon name="user"/>
+      <tc:text value=" "/>
+      <span>{{ t:account.public_profile }}</span>
+    </a>
+    <a class="context-menu-action" bind:href="profileUrl" bind:data-modal-open="editModalId"
+      bind:data-modal-url="editModalUrl" data-popover-close="">
+      <tc:icon name="settings"/>
+      <tc:text value=" "/>
+      <span>{{ t:settings.title }}</span>
+    </a>
+    <div class="user-menu-theme">
+      <tc:component name="ui/switcher" class="user-menu-theme-switch" role="group" t:label="account.theme">
+        <tc:item into="items" icon="monitor" attributes.type="button" attributes.data-user-menu-theme="system"
+          t:attributes.aria-label="account.theme_system" t:attributes.title="account.theme_system"
+          bind:attributes.aria-pressed="theme == 'system' ? 'true' : 'false'"/>
+        <tc:item into="items" icon="sun" attributes.type="button" attributes.data-user-menu-theme="light"
+          t:attributes.aria-label="account.theme_light" t:attributes.title="account.theme_light"
+          bind:attributes.aria-pressed="theme == 'light' ? 'true' : 'false'"/>
+        <tc:item into="items" icon="moon" attributes.type="button" attributes.data-user-menu-theme="dark"
+          t:attributes.aria-label="account.theme_dark" t:attributes.title="account.theme_dark"
+          bind:attributes.aria-pressed="theme == 'dark' ? 'true' : 'false'"/>
+      </tc:component>
+    </div>
+    <form action="/api/users/sessions/current" data-ajax-form="" data-api-method="DELETE" method="post"
+      t:data-confirm="auth.logout_confirm" t:data-confirm-title="auth.logout_title"
+      t:data-confirm-ok="common.logout" t:data-confirm-cancel="common.cancel" data-confirm-variant="danger">
+      <tc:csrf/>
+      <input type="hidden" name="_method" value="DELETE"/>
+      <button class="context-menu-action is-danger" type="submit">
+        <tc:icon name="logout"/>
+        <tc:text value=" "/>
+        <span>{{ t:common.logout }}</span>
+      </button>
+    </form>
+  </div>
+</details>

@@ -36,7 +36,7 @@ if ($mode === 'no-ctype') {
 }
 $manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_THROW_ON_ERROR);
 $server = $manifest['translations'];
-$client = $manifest['clients']['/'];
+$client = AssetCompiler::inspectClients($files)['/'];
 $restore = [];
 register_shutdown_function(static function () use (&$restore): void { foreach ($restore as $path => $text) { file_put_contents($path, $text); } });
 $remove = static function (string $path) use (&$restore): void { $restore[$path] = file_get_contents($path); unlink($path); };
@@ -47,7 +47,28 @@ $rewrite = static function () use ($root, &$manifest, &$server, &$restore): void
 };
 $expectedSource = true;
 switch ($mode) {
-    case 'release': $expectedSource = false; break;
+    case 'release':
+    case 'expanded-deferred':
+        $expectedSource = false;
+        $triggers = $client['deferred_triggers'];
+        $assert(isset($triggers['resources'], $triggers['selectors']) && !isset($client['deferred']['en']['min-min']['resources']), 'Triggers are stored once per scope.');
+        if ($mode === 'expanded-deferred') {
+            $manifest['clients'] = AssetCompiler::inspectClients($files);
+            unset($manifest['locale_indexes'], $manifest['clients']['/']['deferred_triggers']);
+            foreach ($client['deferred'] as $language => $variants) {
+                foreach ($variants as $key => $urls) {
+                    $manifest['clients']['/']['deferred'][$language][$key] = $triggers + $urls;
+                }
+            }
+            $rewrite();
+        }
+        foreach ($client['deferred']['en'] as $key => $urls) {
+            [$js, $css] = explode('-', $key);
+            $payload = CompiledAssets::client('/', 'en', $js === 'min', $css === 'min');
+            $assert($payload['deferred'] === $triggers + $urls, 'All variants keep the full editor metadata.');
+        }
+        $assert(CompiledAssets::client('/install', 'en')['deferred'] === [], 'An editor-free scope uses a single catalog per locale.');
+        break;
     case 'missing-module':
         $remove($root . '/App/Modules/Social/module.json');
         Resources::configure(Loader::load($root)->catalog);
@@ -57,6 +78,18 @@ switch ($mode) {
     case 'old-version': $manifest['version'] = $server['version'] = '0.0.0'; $rewrite(); break;
     case 'legacy': unset($manifest['generation'], $server['generation']); $rewrite(); break;
     case 'mismatch': $server['generation'] = str_repeat('f', 64); $rewrite(); break;
+    case 'server-only':
+        $_SERVER['REQUEST_URI'] = '/api/fixture';
+        $remove($root . $client['runtime']['raw']);
+        $assert(CompiledTranslations::application('en') !== null, 'API translations do not depend on browser scripts.');
+        $assert(CompiledTranslations::emails('en') !== null, 'Mail does not need browser bundles.');
+        try {
+            CompiledAssets::client('/api/fixture', 'en');
+            throw new LogicException('Server-only admission leaked into frontend delivery.');
+        } catch (TinyCat\Http\HttpException $error) {
+            $assert($error->status === 503, 'A later browser read must still validate its own assets.');
+        }
+        echo "PASS server-only and browser generation checks\n"; exit;
     case 'missing-client-scope': $manifest['clients'] = []; $rewrite(); break;
     case 'missing-script': $remove($root . $client['runtime']['raw']); break;
     case 'missing-asset-entry':
@@ -73,6 +106,26 @@ switch ($mode) {
         $url = null;
         array_walk_recursive($client['deferred']['en'], static function ($value, $key) use (&$url, $field): void { if ($key === $field && is_string($value)) { $url = $value; } });
         $assert($url !== null, 'Representative client must have deferred ' . $field); $remove($root . $url); break;
+    case 'missing-locale-index':
+        $remove($root . $manifest['locale_indexes']['en']);
+        break;
+    case 'corrupt-locale-index':
+        $file = $root . $manifest['locale_indexes']['en'];
+        $restore[$file] = file_get_contents($file);
+        file_put_contents($file, $restore[$file] . ' ');
+        try {
+            TinyCat\Core\Updates\Cleanup::run(5000);
+            throw new LogicException('Cleanup accepted a damaged language index.');
+        } catch (RuntimeException $error) {
+            $assert(str_contains($error->getMessage(), 'Damaged language index'), 'Retention rejects damaged nested references before sweeping assets.');
+        }
+        break;
+    case 'unrelated-locale-index':
+        $remove($root . $manifest['locale_indexes']['pl']);
+        $assert(CompiledAssets::client('/', 'en') !== null, 'Unrelated languages are not needed by the active scope.');
+        try { CompiledAssets::client('/', 'pl'); throw new RuntimeException('Missing locale reused a pinned index.'); }
+        catch (TinyCat\Http\HttpException $error) { $assert($error->status === 503, 'A missing language fails when requested.'); }
+        echo "PASS locale index isolation\n"; exit;
     case 'missing-component': $remove($root . '/App/Core/Support/compiled/' . $manifest['server_components']); break;
     case 'missing-catalog': $remove($root . '/App/Core/Support/compiled/' . $server['catalogs']['en']); break;
     case 'corrupt-index':

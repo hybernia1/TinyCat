@@ -1,0 +1,6 @@
+<img bind:src="user.avatar_url" bind:alt="alt or user.username or 'Avatar'" loading="lazy"
+  data-user-avatar-image="" bind:data-avatar-user-id="user.id" tc:if="user.avatar_url"/>
+<span class="avatar-fallback" data-user-avatar-fallback="" bind:data-avatar-user-id="user.id"
+  bind:hidden="user.avatar_url ? true : null">
+  <tc:icon bind:name="fallback_icon or 'user'"/>
+</span>

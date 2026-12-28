@@ -12,7 +12,7 @@ defines their scope and relationship to references, operational guides and histo
 - [Functional modules](contracts/module-contract.md).
 - [Error handling and diagnostics](contracts/error-handling.md).
 - [Public surface and asset selection](contracts/public-surface.md).
-- [UI components and styles](contracts/ui-conventions.md).
+- [UI components and styles](contracts/ui-conventions.md), [HTML component authoring](reference/component-catalog.md#html-authoring).
 - [Admin lists and editors](contracts/admin-ui-conventions.md).
 - [Modals](contracts/modal-contract.md) and [popovers](contracts/popover-contract.md).
 - [Post text](contracts/post-text-contract.md).

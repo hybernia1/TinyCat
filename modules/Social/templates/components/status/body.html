@@ -1,0 +1,9 @@
+<div class="status-copy">
+  <div class="status-body is-resource-text">
+    <tc:component name="publishing/segments"
+      bind:segments="item.tag_segments ? item.text_segments : item.segments"/>
+  </div>
+  <div class="status-tags" translate="no" tc:if="item.tag_segments">
+    <tc:component name="publishing/segments" bind:segments="item.tag_segments"/>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+<details class="archive-filter" data-popover="">
+  <summary bind:class="archive_type ? 'btn btn-secondary sm' : 'btn btn-ghost sm'"
+    bind:title="concat(t('public.filter_content'), ': ', use('site/archive-filter-name',
+      {type: archive_type or 'all'}))"
+    bind:aria-label="concat(t('public.filter_content'), ': ', use('site/archive-filter-name',
+      {type: archive_type or 'all'}))">
+    <tc:icon name="filter"/>
+    <span><tc:out value="use('site/archive-filter-name', {type: archive_type})"/></span>
+  </summary>
+  <nav class="popover-panel menu-panel archive-filter-menu" t:aria-label="public.filter_content">
+    <tc:component tc:each="option in archive_options" name="ui/menu-item" bind:attributes.href="option.url"
+      attributes.class="context-menu-action" bind:attributes.aria-current="option.active ? 'page' : false"
+      attributes.data-popover-close="" bind:label="use('site/archive-filter-name', {type: option.type})"/>
+  </nav>
+</details>

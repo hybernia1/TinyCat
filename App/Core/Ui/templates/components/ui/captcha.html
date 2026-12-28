@@ -1,0 +1,6 @@
+<div class="field captcha-provider" data-captcha="" bind:data-captcha-provider="config.provider"
+  bind:data-captcha-sitekey="config.site_key" bind:data-captcha-context="config.context"
+  data-captcha-theme="auto" tc:if="config.enabled">
+  <span class="label">{{ t:security.captcha_label }}</span>
+  <div class="captcha-widget" data-captcha-widget=""/>
+</div>

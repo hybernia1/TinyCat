@@ -1,0 +1,42 @@
+<tr>
+  <td>
+    <div class="identity-row identity-row-inset">
+      <span class="avatar sm" aria-hidden="true">
+        <tc:component name="scheduler/icon" bind:name="task.name"/>
+      </span>
+      <div class="table-identity-body">
+        <span class="table-primary"><tc:component name="scheduler/name" bind:name="task.name"/></span>
+        <div class="table-meta">
+          <div>{{ catalog(task.name, '', 'scheduler.tasks', 'schedule') }}</div>
+          <div tc:each="option in task.options" class="help m-0">
+            <tc:component name="scheduler/option" key="{{ task.name }}:{{ _key }}" bind:name="_key"/>
+            <tc:text value=": "/>
+            {{ option }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </td>
+  <td>
+    <time bind:datetime="task.latest.started_at" class="table-meta" tc:if="task.latest.started_at">
+      <tc:date value="task.latest.started_at"/>
+    </time>
+    <span class="table-meta" tc:unless="task.latest">{{ t:cron.never }}</span>
+  </td>
+  <td>
+    <tc:component name="scheduler/status" bind:status="task.latest.status" tc:if="task.latest"/>
+    <span tc:unless="task.latest">
+      <tc:group>
+        <tc:text value="—"/>
+      </tc:group>
+    </span>
+  </td>
+  <td class="table-meta">{{ task.latest.duration_ms == null ? '—' : concat(task.latest.duration_ms, ' ms') }}</td>
+  <td class="table-actions-cell">
+    <div class="table-actions">
+      <tc:component name="ui/api-action" bind:url="task.run_url" method="POST"
+        bind:target="admin('core.scheduler-runs', 'target')" t:label="cron.run_now" icon="play"
+        button_class="btn sm btn-secondary" bind:show_label="true"/>
+    </div>
+  </td>
+</tr>

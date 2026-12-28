@@ -1,10 +1,90 @@
-# Writing component catalogs
+# Writing component templates
 
-Components are owned by the relevant feature in its declared catalog. One catalog can contain multiple named definitions. An ID has the form `namespace/name`; the number of components does not determine the number of files. The format remains standard JSON.
+Edit the owning feature's HTML, not the generated catalog. Server and browser consume
+the same JSON operations. The compiler runs only in developer tools; neither requests
+nor installed sites parse the markup. Keep permissions, data selection and business
+rules in the owner. The outer document still uses server templates.
 
-PHP and JavaScript render the same definitions. PHP prepares data and permissions in advance; the browser controller adds behavior. Definitions must not access the database or services. Nested DOM structures belong in components; the outer HTML document uses a shared server-side template. The domain API returns canonical data, not UI definitions.
+## HTML authoring
 
-## Basic syntax
+A file named `templates/components/<namespace>/<name>.html` defines `namespace/name`.
+Use lowercase letters, digits and hyphens, starting each segment with a letter.
+
+- **Core:** edit under `App/Core/<Owner>/templates/components/`, then run
+  `php tools/quality/component-format.php --write`. Commit the HTML and the regenerated
+  `assets/components.json` together. The checked-in export keeps a standalone checkout
+  usable. Existing catalog order is retained; new IDs are appended in lexical order.
+  `--check` and the asset build reject stale exports. Core packages omit authoring files.
+- **Modules:** edit under `modules/<Name>/templates/components/` and run
+  `php tools/modules/prepare.php`. The [compiler](../../tools/support/component-templates.php)
+  merges the files with the module's declared component catalog into the ignored
+  runtime copy. Social's source catalog is an empty object, which declares the
+  resource without duplicating markup. Other modules can still ship JSON. Duplicate
+  IDs fail preparation. A failed parse does not overwrite the last prepared copy.
+- **Deployment:** synchronize the exported core catalogs and prepared module catalogs,
+  not source fragments or a module's partial JSON. Rebuild installed assets with
+  `php App/Console.php assets` from the installation. Use
+  `python tools/assets/ui-inventory.py` to update the [inventory](ui-inventory.md).
+
+```html
+<section tc:if="items">
+  <article tc:each="item in items" data-id="{{ item.id }}">
+    <tc:component name="ui/avatar" bind:user="item.author"/>
+    <a bind:href="item.url" bind:class="item.active ? 'link active' : 'link'">{{ item.title }}</a>
+  </article>
+</section>
+```
+
+The syntax is an XML-compatible HTML fragment, not arbitrary browser HTML.
+Quote attributes, close void elements (`<input/>`), and escape literal ampersands
+as `&amp;`. Whitespace-only text nodes and comments are ignored. Use
+`<tc:text value=" "/>` for explicit spaces or to display literal template delimiters.
+Multiple roots are allowed; `tc:group` preserves an explicit node list even with one child.
+Declarations, DTDs and processing instructions are rejected. There is no raw HTML expression.
+
+### Expressions and attributes
+
+- `{{ item.title }}` reads a path. Mixed literal text and expressions concatenate.
+  `bind:name="path"` passes a typed value. Use `bind:class` for dynamic classes,
+  `tc:if-id="anchor"` to guard an existing ID, or `tc:attrs="attributes"` for
+  the whole attribute map instead of individual attributes.
+- Literals: `true`, `false`, `null`, numbers, single-quoted strings, lists and named
+  maps. Use quoted keys for numeric or empty keys. Operators, strongest first:
+  parentheses, `!`, strict `==` and `!=`, `and`, `or` (also `||`), then
+  `condition ? yes : no`. The first truthy alternative wins for `or`.
+- `tc:if` and `tc:unless` condition a node. Use `tc:each="item in items"` or
+  `<tc:each items="items" as="item">?</tc:each>` for repeated siblings. Default
+  alias: `entry`; the key is `_key`. A shorthand loop wraps the element.
+- `<tc:let name="hint" value="item.title or item.url"/>` defines a local
+  expression alias used as `$hint`. Place aliases before output. Aliases expand
+  during compilation, cannot reference one another and do not cache runtime data.
+- `<tc:out value="?"/>` accepts an expression, including a named presentation value.
+  `{{ t:common.save }}` and `t:label="common.save"` translate a key. For parameters
+  use `t('common.action_for', {action: label, context: title})`.
+- Other allowed operations: `concat(...)`, `string(value)`, `json(value)`,
+  `date(value[, format])`, `count(items[, field])`, `plural(key, count[, values])`,
+  `use(component, data)`, `admin(id, field)`, `lookup(key, cases[, default])`,
+  `options(items, cases[, all])`, `catalog(key, default, catalog, field)`,
+  `catalogOptions(items, all, catalog, field)` and `any(...)` (explicit alternatives).
+  The [expression parser](../../tools/support/component-expression.php) never evaluates PHP or JavaScript.
+
+### Composition
+
+`tc:component` passes named bindings, including dotted map keys, or a single
+`tc:context` object. Repeated `tc:item into="columns"` children build a list of maps.
+`tc:icon` takes a literal `name` or `bind:name`; `tc:date`, `tc:rich` and `tc:slot`
+take a path in `value`. Use `tc:csrf` for a token field, `tc:extensions name="?"`
+for an owner extension point and `tc:element tc:tag="?"` for a dynamic element.
+The existing renderer still checks tags, attributes, URLs and trusted slots.
+
+Examples: [card](../../modules/Social/templates/components/status/card.html),
+[table](../../modules/Social/templates/components/bots/runs.html),
+[form](../../modules/Social/templates/components/status/report-fields.html),
+[discussion detail](../../modules/Social/templates/components/status/thread-dialog.html),
+[status classes](../../App/Core/Ui/templates/components/ui/status-badge.html) and
+[shared input](../../App/Core/Ui/templates/components/ui/input.html).
+
+## JSON distribution format
 
 ```json
 {
@@ -80,6 +160,17 @@ List GET forms share `ui/filter-attributes`: the endpoint, refresh target, histo
 
 The modal build guard checks controllers marked `@component-owned` to prevent the return of ordinary manual DOM builders. This is a targeted convention check, not a security sandbox. Server components, such as the public header, do not have to be client manifest roots; their structure is not sent to the client.
 
+## Incremental preparation
+
+For standard core and module catalogs the developer compiler keeps one JSON cache per
+owner under `.work/cache/component-templates/`. It hashes the template bytes and ID
+together with the compiler, expression grammar, validator, PHP and libxml versions.
+Only changed fragments are parsed again. Discovery, duplicate checks, ownership
+checks, comparison with core exports and final catalog validation still run. The
+cache contains no executable PHP. Missing or corrupt entries are recompiled; a failed
+parse does not replace the previous cache or the prepared module. On a read-only
+checkout caching is optional. None of these files are packaged or required at runtime.
+
 ## Measuring rendering and comparing authoring formats
 
 The [render experiment](../../tools/experiments/components/render.php) takes a component ID from the
@@ -87,8 +178,18 @@ The [render experiment](../../tools/experiments/components/render.php) takes a c
 per fixture inside a deployment snapshot, not application startup, database access or browser layout.
 Use the same PHP version and OPcache settings on both revisions.
 
-The [authoring experiment](../../tools/experiments/components/authoring.php) lowers three fixed,
-XML-compatible markup examples to existing catalog nodes and checks exact equality. It covers the author
-link in a card, a table header and a form field. It is not a loader, an input format for deployed modules
-or a general HTML parser. Nested field bindings can be longer than compact JSON; do not migrate catalogs
-based on the two shorter examples alone.
+The [authoring comparison](../../tools/experiments/components/authoring.php) reports markup
+and compact JSON sizes for Social. Pass the previous complete Social catalog as the first
+argument to check all definitions for equality, ignoring only top-level component order.
+
+The [PHP functions experiment](../../tools/experiments/components/php-functions.php)
+is a CLI-only comparison. Run with `php -d opcache.enable_cli=1 -d opcache.file_update_protection=0 tools/experiments/components/php-functions.php`
+or with `php -d opcache.enable_cli=0 tools/experiments/components/php-functions.php`.
+The first command allows OPcache to cache a newly generated temporary file during
+this one process. It does not change server settings. The experiment specializes tree
+traversal and static markup but keeps the catalog, existing expression evaluation,
+dynamic attribute checks and slot handling. It checks byte equality and rejection
+cases before timing 20 alternating rounds. Generated size, extra retained PHP heap,
+shared OPcache allocation and transient render peaks are distinct measurements.
+The generated functions are discarded; this experiment never registers a production
+renderer or changes the live build.

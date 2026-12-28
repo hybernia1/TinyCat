@@ -1,0 +1,28 @@
+<tc:component name="ui/empty-state" tc:unless="runs"/>
+<div class="table-wrap" tc:if="runs">
+  <table class="table">
+    <tc:component name="ui/table-head">
+      <tc:item into="columns" t:label="bots.detail_source" bind:order="sorting.source"/>
+      <tc:item into="columns" t:label="common.status" bind:order="sorting.status"/>
+      <tc:item into="columns" t:label="bots.detail_started" bind:order="sorting.started_at"/>
+      <tc:item into="columns" t:label="bots.detail_items_seen" bind:order="sorting.items_seen"/>
+      <tc:item into="columns" t:label="common.note" attributes.scope="col"/>
+    </tc:component>
+    <tbody>
+      <tr tc:each="run in runs">
+        <td>
+          <div class="identity-row identity-row-inset">
+            <span class="avatar sm" aria-hidden="true"><tc:icon name="clock"/></span>
+            <div class="table-identity-body">
+              <span class="table-primary" bind:title="run.source_name">{{ run.source_name }}</span>
+            </div>
+          </div>
+        </td>
+        <td><tc:component name="bots/run-status" bind:status="run.status"/></td>
+        <td><time bind:datetime="run.started_at"><tc:date value="run.started_at"/></time></td>
+        <td>{{ run.items_seen }}</td>
+        <td class="table-meta"><span class="table-text" bind:title="run.error || '—'">{{ run.error || '—' }}</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

@@ -96,7 +96,7 @@ try {
         $assert($zip->open($directory . '/' . $manifest['package']) === true, 'Open the existing signed ' . $kind . ' ZIP for helper verification.');
         try {
             $inventory = json_decode((string) $zip->getFromName('assets/build/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
-            $locales = array_keys($inventory['clients']['/']['catalogs'] ?? []); sort($locales);
+            $locales = array_keys($inventory['locale_indexes'] ?? []); sort($locales);
             $assert($locales === ['cs', 'en'], 'Each signed lifecycle generation serves both fixture locales.');
             $bytes = $zip->getFromName($helper);
             $assert(is_string($bytes) && hash_equals($manifest['files'][$helper], hash('sha256', $bytes)), 'Signed ' . $kind . ' ZIP contains the helper bytes declared by its manifest.');

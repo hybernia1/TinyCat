@@ -1,0 +1,13 @@
+<div class="archive-actions">
+  <a class="btn btn-ghost sm" bind:href="rss_url" target="_blank" rel="noopener" t:title="public.rss_feed"
+    t:aria-label="public.rss_feed">
+    <tc:icon name="rss"/>
+    <span>
+      <tc:group>
+        <tc:text value="RSS"/>
+      </tc:group>
+    </span>
+  </a>
+  <tc:component name="site/archive-filter" bind:archive_options="archive_options"
+    bind:archive_type="archive_type"/>
+</div>

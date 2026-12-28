@@ -1,0 +1,12 @@
+<form tc:attrs="use('ui/filter-attributes', {url: api_url, target: list_target or '#bot-detail-posts-list',
+    history: history_url})">
+  <tc:each items="filters" as="value">
+    <input type="hidden" bind:name="_key" bind:value="value"
+      tc:if="(_key != 'source') and (_key != 'publication')"/>
+  </tc:each>
+  <tc:component name="ui/select" t:label="bots.source_label" bind:choices="sources" bind:value="filters.source"
+    attributes.class="select" attributes.name="source"/>
+  <tc:component name="ui/select" t:label="bots.publication_status"
+    bind:choices="{'': t('common.all'), published: t('bots.post_published'), queued: t('bots.queued_posts')}"
+    bind:value="filters.publication" attributes.class="select" attributes.name="publication"/>
+</form>

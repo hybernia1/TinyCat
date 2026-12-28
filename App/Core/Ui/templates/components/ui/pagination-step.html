@@ -1,0 +1,7 @@
+<tc:element tc:tag="step ? 'a' : 'span'" class="pagination-link pagination-{{ kind }}" bind:href="step.url"
+  bind:data-history="step.history_url" bind:data-ajax="step ? '' : null"
+  bind:data-ajax-target="step ? target : null" bind:aria-label="label" bind:title="label"
+  bind:aria-disabled="step ? null : 'true'">
+  <tc:icon bind:name="icon"/>
+  <span class="sr-only">{{ label }}</span>
+</tc:element>

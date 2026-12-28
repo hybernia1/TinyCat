@@ -1,0 +1,41 @@
+<div>
+  <tc:component name="ui/empty-state" tc:unless="reports"/>
+  <div class="table-wrap" tc:if="reports">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="moderation.reporter" attributes.scope="col"/>
+        <tc:item into="columns" t:label="moderation.report_reason" attributes.scope="col"/>
+        <tc:item into="columns" t:label="common.status" attributes.scope="col"/>
+        <tc:item into="columns" t:label="common.created" attributes.scope="col"/>
+        <tc:item into="columns" t:label="common.actions" attributes.scope="col"
+          attributes.class="table-actions-cell"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="report in reports">
+          <td>
+            <div class="identity-row identity-row-inset">
+              <span class="avatar sm" aria-hidden="true"><tc:icon name="user"/></span>
+              <div class="table-identity-body">
+                <strong class="table-primary" bind:title="report.reporter_name or '—'">
+                  {{ report.reporter_name or '—' }}
+                </strong>
+                <div class="table-meta">{{ concat('#', report.id) }}</div>
+              </div>
+            </div>
+          </td>
+          <td><tc:out value="use('moderation/report-reason', {reason: report.reason})"/></td>
+          <td><tc:component name="moderation/status" bind:status="report.status"/></td>
+          <td>{{ report.created_at ? date(report.created_at) : '—' }}</td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon"
+                modal="report-preview-{{ report.id }}"
+                url="/api/social/moderation/reports/{{ report.id }}?panel=report" t:label="moderation.detail"
+                icon="eye" bind:icon_only="true"/>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,4 @@
+<img bind:src="item.image.url"
+  bind:alt="item.image.description ? t('public.status_image_alt', {author: item.image.author,
+    text: item.image.description}) : t('public.status_image_alt_empty', {author: item.image.author})"
+  loading="lazy"/>

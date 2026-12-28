@@ -1,0 +1,48 @@
+<div class="stack stack-gap-14 table-layout" data-admin-list="social.bot-creation"
+  bind:data-admin-state="json({filters: filters, pagination: pagination, statuses: statuses})">
+  <tc:component name="ui/list-toolbar" bind:url="admin('social.bot-creation', 'endpoint')"
+    bind:target="admin('social.bot-creation', 'target')" bind:history="admin('social.bot-creation', 'path')"
+    bind:filters="filters" bind:pagination="pagination"
+    bind:filter_modal="admin('social.bot-creation', 'filterId')"/>
+  <div class="table-wrap">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="bots.account" bind:order="sorting.username"/>
+        <tc:item into="columns" t:label="bots.detail_stat_sources" bind:order="sorting.source_count"/>
+        <tc:item into="columns" t:label="bots.detail_stat_posts" bind:order="sorting.post_count"/>
+        <tc:item into="columns" t:label="common.updated" bind:order="sorting.updated_at"/>
+        <tc:item into="columns" t:label="common.actions" attributes.class="table-actions-cell"
+          attributes.scope="col"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="account in items" bind:class="account.status == 'active' ? null : 'table-row-inactive'">
+          <td><tc:component name="users/identity-row" bind:user="account"/></td>
+          <td>{{ account.source_count }}</td>
+          <td>{{ account.post_count }}</td>
+          <td>
+            <time bind:datetime="account.updated_at" class="table-meta">
+              <tc:date value="account.updated_at"/>
+            </time>
+          </td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon" modal="bot-detail-modal"
+                url="/api/social/bots/accounts/{{ account.id }}?panel=detail" t:label="bots.edit_account"
+                icon="edit" bind:icon_only="true"/>
+              <tc:component name="ui/activation-action" bind:active="account.status == 'active'"
+                url="/api/social/bots/accounts/{{ account.id }}/activation"
+                bind:target="admin('social.bot-creation', 'target')"/>
+              <tc:component name="ui/api-action" url="/api/social/bots/accounts/{{ account.id }}"
+                method="DELETE" bind:target="admin('social.bot-creation', 'target')"
+                bind:confirm="t('bots.account_delete_confirm', {username: account.username})"
+                t:label="common.delete" icon="trash" button_class="btn sm btn-ghost btn-icon text-danger"/>
+            </div>
+          </td>
+        </tr>
+        <tr tc:unless="items"><td colspan="5"><tc:component name="ui/empty-state"/></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <tc:component name="ui/pagination" bind:navigation="navigation"
+    bind:target="admin('social.bot-creation', 'target')"/>
+</div>

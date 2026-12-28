@@ -1,0 +1,38 @@
+<form class="stack" method="post" bind:action="form_url" data-ajax-form=""
+  bind:data-ajax-action="register ? '/api/users/registrations' : '/api/users/sessions'"
+  data-confirm-unsaved="true" t:data-confirm-unsaved-title="common.unsaved_title"
+  t:data-confirm-unsaved-message="common.unsaved_message" t:data-confirm-unsaved-ok="common.leave"
+  t:data-confirm-unsaved-cancel="common.stay">
+  <tc:csrf/>
+  <input type="hidden" name="next" bind:value="next"/>
+  <tc:component name="ui/field" bind:label="register ? t('common.username') : t('auth.login_identifier')"
+    attributes.class="input" attributes.name="username" attributes.type="text"
+    attributes.autocomplete="username" bind:attributes.required="true" attributes.autocapitalize="none"
+    attributes.spellcheck="false" bind:attributes.pattern="register ? options.username_pattern : null"
+    bind:attributes.data-min-length="register ? options.username_min_length : null"
+    bind:attributes.data-max-length="register ? options.username_max_length : null"/>
+  <tc:component name="ui/field" t:label="common.password" attributes.class="input" attributes.name="password"
+    attributes.type="password" attributes.value="" bind:attributes.required="true"
+    bind:attributes.autocomplete="register ? 'new-password' : 'current-password'"
+    bind:attributes.data-max-bytes="options.password_max_length"
+    bind:attributes.data-min-bytes="register ? options.password_min_bytes : null"/>
+  <tc:component name="ui/field" t:label="common.password_confirm" attributes.class="input"
+    attributes.name="password_confirm" attributes.type="password" attributes.value=""
+    bind:attributes.required="true" attributes.autocomplete="new-password"
+    bind:attributes.data-min-bytes="options.password_min_bytes"
+    bind:attributes.data-max-bytes="options.password_max_length" tc:if="register"/>
+  <label class="check-line" tc:if="register">
+    <input type="checkbox" name="platform_terms" value="1" bind:required="true"/>
+    <span><a href="/privacy" target="_blank" rel="privacy-policy">{{ t:auth.platform_terms_agree }}</a></span>
+  </label>
+  <tc:component name="ui/field" t:label="auth.optional_email" attributes.class="input" attributes.name="email"
+    attributes.type="email" bind:attributes.data-max-bytes="options.email_max_bytes"
+    attributes.autocomplete="email" attributes.data-email-check-url="/api/users/registrations/email-checks"
+    tc:if="register"/>
+  <label class="check-line" tc:unless="register">
+    <input type="checkbox" name="remember" value="1"/>
+    <span>{{ t:auth.remember_me }}</span>
+  </label>
+  <tc:component name="ui/captcha" bind:config="captcha"/>
+  <button class="btn btn-primary" type="submit">{{ register ? t('common.register') : t('common.login') }}</button>
+</form>

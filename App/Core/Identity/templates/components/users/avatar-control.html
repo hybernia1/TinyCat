@@ -1,0 +1,5 @@
+<button class="avatar xl profile-avatar-button" type="button" data-modal-open="avatar-edit-modal-{{ user.id }}"
+  data-modal-url="/api/users/{{ user.id }}/avatar" t:title="account.avatar_edit"
+  t:aria-label="account.avatar_edit">
+  <tc:component name="ui/avatar-content" bind:user="user" bind:alt="user.username"/>
+</button>

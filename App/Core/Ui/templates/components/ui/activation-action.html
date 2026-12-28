@@ -1,0 +1,4 @@
+<tc:component name="ui/api-action" bind:url="url" bind:method="method or 'PUT'" bind:target="target"
+  bind:fields="{enabled: active ? '0' : '1'}"
+  bind:label="active ? t('common.deactivate') : t('common.activate')" bind:icon="active ? 'pause' : 'play'"
+  button_class="btn sm btn-ghost btn-icon"/>

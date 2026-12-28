@@ -1,0 +1,13 @@
+<div bind:class="comment ? 'status-comment-editor' : 'field status-field'" data-status-editor="">
+  <textarea bind:class="comment ? 'textarea status-comment-input' : 'textarea status-textarea'" bind:name="name"
+    bind:rows="rows or (comment ? '1' : '4')"
+    bind:maxlength="max_bytes or max_characters ? null : max_length or '2000'"
+    bind:required="comment or required ? true : null" data-status-editor-source=""
+    bind:data-status-suggest-url="suggest_url" bind:data-status-placeholder="placeholder"
+    bind:placeholder="placeholder" bind:aria-label="placeholder"
+    bind:data-status-editor-counter-disabled="comment ? 'true' : null"
+    bind:data-status-counter="!comment ? t('account.status_counter') : null" bind:data-max-bytes="max_bytes"
+    bind:data-max-length="max_characters" bind:aria-labelledby="labelledby">
+    {{ value }}
+  </textarea>
+</div>

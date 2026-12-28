@@ -10,7 +10,8 @@ use TinyCat\Http\Api;
 /** Explicit manifest selection. All functional modules use the same registration path. */
 final readonly class Loader
 {
-    private function __construct(public Catalog $catalog)
+    /** @param array<string, array<string, mixed>>|null $admin */
+    private function __construct(public Catalog $catalog, public ?array $admin = null)
     {
     }
 
@@ -22,6 +23,24 @@ final readonly class Loader
     public static function load(string $root): self
     {
         return Framework::withSnapshot(static fn (): self => self::loadCurrent($root));
+    }
+
+    /** Ordinary requests may reuse validated installation data. Explicit loads always stay fresh. */
+    public static function forRequest(string $root): self
+    {
+        return Framework::withSnapshot(static function () use ($root): self {
+            $index = StartupIndex::read($root);
+            if ($index === null) {
+                return self::loadCurrent($root);
+            }
+            $inventory = SourceModules::inventory($root, $index['manifests'], $index['selection']);
+            $available = self::filterAvailable($index['selection'], $inventory);
+            $loader = self::resolveSelection($root, $available, $inventory['definitions']);
+            if ($available !== $index['selection'] || StartupIndex::adminSources($loader->catalog) !== $index['admin_sources']) {
+                return $loader;
+            }
+            return new self($loader->catalog, $index['admin']);
+        });
     }
 
     /** Suspend unavailable modules and their dependents without changing saved activation.

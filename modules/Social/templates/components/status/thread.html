@@ -1,0 +1,20 @@
+<section class="status-comments status-comments-thread" id="status-comments-thread-{{ item.id }}">
+  <tc:component name="publishing/comment-form" bind:content_id="item.id" bind:parent_id="0" mention=""
+    bind:viewer="viewer" api_base="/api/social/statuses/{{ item.id }}"
+    suggest_url="/api/social/search/suggestions" bind:constraints="item.constraints" tc:if="viewer and !preview"/>
+  <div class="status-comment-list" data-status-comment-list="" bind:data-status-id="item.id">
+    <tc:component tc:each="comment in comments" name="publishing/comment" bind:item="comment"
+      bind:viewer="viewer" bind:context="context" bind:show_replies="true" bind:show_reply_form="!preview"
+      bind:preview="preview" api_base="/api/social/statuses/{{ comment.content_id }}"
+      suggest_url="/api/social/search/suggestions" bind:constraints="comment.constraints"/>
+  </div>
+  <button type="button" class="btn btn-secondary sm" bind:data-comment-page="comments_next_url"
+    data-comment-parent="0" tc:if="comments_next_url">
+    {{ t:account.status_more_comments }}
+  </button>
+  <a class="btn btn-secondary sm" bind:href="item.login_url" data-modal-open="auth-modal"
+    bind:data-modal-url="item.login_modal_url" tc:if="!viewer and !preview">
+    <tc:icon name="login"/>
+    {{ t:common.login }}
+  </a>
+</section>

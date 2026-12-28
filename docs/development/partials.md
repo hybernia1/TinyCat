@@ -116,9 +116,20 @@ controls, and cancellation.
 The release builder compiles assets into a signed
 `assets/build/manifest.json`. `Support/CompiledAssets` reads them through
 shared `Modules/DeploymentIdentity`, which verifies module selection, the
-package registry, and availability of the entire generation, including
-components and translations. HTTP never compiles or publishes a fallback.
+package registry, and availability of the selected generation. JSON API and
+mail translation reads verify server catalogs and components independently
+of browser assets. A later client request cannot reuse this narrower check:
+it must verify the locale index and all its delivery variants. HTTP never
+compiles or publishes a fallback.
 A missing or invalid build requires explicitly rebuilding the assets.
+
+The main manifest points to an immutable client index for each locale. Each
+scope stores shared triggers and editor styles once; the locale index stores
+raw/min editor scripts and the catalog variants. The server verifies the
+index hash and all referenced URLs for the active scope. Browsers still receive
+the same complete descriptor in the catalog script. Old inline manifests remain
+readable. Cleanup follows the index references of current and rollback builds
+and stops before sweeping if a referenced locale index is corrupted.
 
 After synchronizing changed sources, run `php App/Console.php assets` in the
 target installation. It uses the same compiler as releases without Composer

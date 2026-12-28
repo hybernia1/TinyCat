@@ -1,0 +1,11 @@
+<div>
+  <div data-editor-sections="">
+    <tc:slot value="account_form"/>
+    <tc:slot value="email_form"/>
+    <tc:slot value="password_form" tc:if="has_password"/>
+    <div data-editor-section="avatar" data-editor-label="account.avatar" data-editor-icon="user"
+      data-editor-editable="false">
+      <tc:component name="users/avatar-control" bind:user="user"/>
+    </div>
+  </div>
+</div>

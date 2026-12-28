@@ -1,0 +1,29 @@
+<section bind:class="modal ? 'stack stack-gap-16' : 'auth-page container-sm max-w-auth-sm stack stack-gap-24'"
+  bind:data-auth-mode="mode or 'login'">
+  <h1 class="text-xl m-0" data-auth-heading="">
+    <tc:out value="lookup(mode, {register: t('auth.register_title'), recovery: t('auth.recovery_title'),
+        reset: t('auth.recovery_title')}, t('auth.login_title'))"/>
+  </h1>
+  <p class="text-muted m-0" tc:if="mode == 'recovery' or mode == 'reset'">
+    {{ mode == 'reset' ? t('auth.recovery_reset_intro') : t('auth.recovery_intro') }}
+  </p>
+  <tc:component name="ui/notice" tone="danger" bind:label="error" tc:if="error"/>
+  <tc:component name="ui/notice" tone="success" bind:label="message" tc:if="message"/>
+  <tc:component name="ui/notice" tone="info" t:label="auth.registration_disabled"
+    tc:if="mode == 'register' and !registration_enabled"/>
+  <tc:component name="users/auth-form" bind:register="mode == 'register'" bind:next="next"
+    bind:form_url="form_url" bind:options="options" bind:captcha="captcha"
+    tc:if="!(mode == 'recovery' or mode == 'reset') and !(mode == 'register' and !registration_enabled)"/>
+  <tc:component name="users/recovery-form" bind:mode="mode" bind:form_url="form_url" bind:token="token"
+    bind:options="options" bind:captcha="captcha" tc:if="mode == 'recovery' or mode == 'reset'"/>
+  <div class="cluster gap-2 text-sm">
+    <a bind:href="switch_url" bind:data-modal-open="modal ? 'auth-modal' : null"
+      bind:data-modal-url="modal ? switch_modal_url : null" tc:if="(mode != 'login') or registration_enabled">
+      {{ mode == 'login' ? t('auth.register_link') : t('common.login') }}
+    </a>
+    <a bind:href="recovery_url" bind:data-modal-open="modal ? 'auth-modal' : null"
+      bind:data-modal-url="modal ? recovery_modal_url : null" tc:if="mode == 'login'">
+      {{ t:auth.recovery_link }}
+    </a>
+  </div>
+</section>

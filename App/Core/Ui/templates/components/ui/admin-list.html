@@ -1,0 +1,10 @@
+<section class="card" bind:aria-label="primary ? title : null">
+  <div class="card-header split" tc:unless="primary">
+    <h2 class="text-lg m-0 cluster gap-2">
+      <tc:icon bind:name="icon"/>
+      {{ title }}
+    </h2>
+    <tc:component name="ui/filter-trigger" bind:id="filter_modal" tc:if="filter_modal"/>
+  </div>
+  <div class="card-body" bind:id="target_id"><tc:slot value="content"/></div>
+</section>

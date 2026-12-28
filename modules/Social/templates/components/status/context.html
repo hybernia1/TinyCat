@@ -1,0 +1,8 @@
+<tc:let name="context" value="{author: item.context.author, excerpt: item.context.excerpt, id: item.context.id or item.id}"/>
+<tc:out value="item.context.author
+  ? item.context.excerpt
+    ? permalink ? t('account.status_permalink_context', $context) : t('account.status_context_author_excerpt', $context)
+    : permalink ? t('account.status_permalink_author', $context) : t('account.status_context_author', $context)
+  : item.context.excerpt
+    ? permalink ? t('account.status_permalink_excerpt', $context) : t('account.status_context_excerpt', $context)
+    : permalink ? t('account.status_permalink_for', $context) : t('account.status_context_for', $context)"/>

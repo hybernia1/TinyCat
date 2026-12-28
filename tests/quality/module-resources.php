@@ -153,7 +153,7 @@ try {
         $manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_THROW_ON_ERROR);
         $assert(str_contains($files['App/Core/Support/compiled/' . $manifest['server_components']], "'probe/selection'"), 'Server components are compiled from the current selection');
         $assert(isset($manifest['clients']['/selection-probe']), 'The selected module contributes a compiled scope');
-        $scope = $manifest['clients']['/selection-probe'];
+        $scope = \TinyCat\Support\AssetCompiler::inspectClients($files)['/selection-probe'];
         $assert(str_contains($files[ltrim($scope['styles']['raw'], '/')], '.module-selection-probe'), 'New module styles compile without editing the central legacy cascade');
         $assert(str_contains($files[ltrim($scope['app']['raw'], '/')], 'window.moduleSelectionProbe = true;'), 'The selected module entry is compiled');
         foreach ($scope['catalogs'] as $locale => $url) { $assert(str_contains($files[ltrim($url, '/')], 'selection_probe.value'), 'Selected client catalog: ' . $locale); }

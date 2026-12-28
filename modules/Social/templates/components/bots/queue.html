@@ -1,0 +1,66 @@
+<div class="stack stack-gap-14 table-layout" data-admin-list="social.bot-queue"
+  bind:data-admin-state="json(state)">
+  <tc:component name="ui/list-toolbar" bind:url="admin('social.bot-queue', 'endpoint')"
+    bind:target="admin('social.bot-queue', 'target')" bind:history="admin('social.bot-queue', 'path')"
+    bind:filters="filters" bind:pagination="pagination"
+    bind:filter_modal="admin('social.bot-queue', 'filterId')"/>
+  <div class="table-wrap">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="bots.bot" bind:order="sorting.bot"/>
+        <tc:item into="columns" t:label="bots.source_label" bind:order="sorting.source"/>
+        <tc:item into="columns" t:label="bots.detail_posts" bind:order="sorting.body"/>
+        <tc:item into="columns" t:label="bots.post_scheduled" bind:order="sorting.published_at"/>
+        <tc:item into="columns" t:label="common.actions" attributes.scope="col"
+          attributes.class="table-actions-cell"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="post in items">
+          <td>
+            <div class="identity-row identity-row-inset">
+              <span class="avatar sm" aria-hidden="true"><tc:icon name="file-text"/></span>
+              <div class="table-identity-body">
+                <a bind:href="post.bot_url" data-modal-open="bot-detail-modal"
+                  data-modal-url="/api/social/bots/accounts/{{ post.bot_id }}?panel=detail"
+                  class="table-primary" bind:title="post.username">
+                  {{ post.username }}
+                </a>
+                <div class="table-meta">
+                  <tc:component name="ui/account-status" bind:status="post.status"
+                    bind:label="lookup(post.status, {active: t('users.statuses.active'),
+                      waiting: t('users.statuses.waiting'),
+                      ban: t('users.statuses.ban')})" bind:text="true"/>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td><tc:component name="bots/post-source" bind:source="post.source"/></td>
+          <td><span class="table-text" bind:title="post.excerpt">{{ post.excerpt }}</span></td>
+          <td><time bind:datetime="post.published_at"><tc:date value="post.published_at"/></time></td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon"
+                modal="bot-queue-edit-{{ post.id }}" bind:url="post.edit_url" t:label="common.edit" icon="edit"
+                bind:icon_only="true"/>
+              <form method="post" bind:action="post.publish_url" data-ajax-form=""
+                bind:data-ajax-target="admin('social.bot-queue', 'target')"
+                t:data-confirm="bots.publish_now_confirm" class="inline-flex">
+                <tc:csrf/>
+                <button type="submit" class="btn sm btn-ghost btn-icon" bind:disabled="!post.can_publish"
+                  bind:title="post.can_publish ? t('bots.publish_now') : t('bots.detail_bot_inactive')"
+                  t:aria-label="bots.publish_now">
+                  <tc:icon name="play"/>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <tr tc:unless="items">
+          <td colspan="5" class="text-muted"><tc:component name="ui/empty-state"/></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <tc:component name="ui/pagination" bind:navigation="navigation"
+    bind:target="admin('social.bot-queue', 'target')"/>
+</div>

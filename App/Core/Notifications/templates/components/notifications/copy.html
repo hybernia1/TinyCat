@@ -1,0 +1,5 @@
+<span class="identity-copy">
+  <strong>{{ item.message or t('notifications.messages.generic') }}</strong>
+  <span tc:if="item.excerpt">{{ item.excerpt }}</span>
+  <time bind:datetime="item.created_at" tc:if="item.created_at"><tc:date value="item.created_at"/></time>
+</span>

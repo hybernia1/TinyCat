@@ -1,0 +1,44 @@
+<article class="card">
+  <div class="card-header">
+    <h2 class="text-lg m-0 cluster gap-2">
+      <tc:icon name="database"/>
+      <tc:text value=" "/>
+      {{ t:install.db_title }}
+    </h2>
+  </div>
+  <div class="card-body stack">
+    <form method="post" action="/api/installation/steps/db" class="stack" bind:data-installation-form="true"
+      id="installation-database">
+      <tc:csrf/>
+      <input type="hidden" name="_install_step" value="db"/>
+      <div class="grid sm:grid-2">
+        <tc:component name="ui/field" t:label="install.db_host" attributes.class="input" attributes.name="host"
+          bind:attributes.value="database.host" bind:attributes.required="true" bind:help="null"/>
+        <tc:component name="ui/field" t:label="install.db_port" attributes.class="input" attributes.name="port"
+          attributes.type="number" bind:attributes.min="1" bind:attributes.max="65535"
+          bind:attributes.value="database.port" bind:help="null"/>
+        <tc:component name="ui/field" t:label="install.db_name" attributes.class="input" attributes.name="name"
+          bind:attributes.value="database.name" bind:attributes.required="true" bind:help="null"/>
+        <tc:component name="ui/field" t:label="install.db_user" attributes.class="input" attributes.name="user"
+          bind:attributes.value="database.user" bind:attributes.required="true" bind:help="null"/>
+        <tc:component name="ui/field" t:label="install.db_password" attributes.class="input"
+          attributes.name="password" attributes.type="password" attributes.value="" bind:help="null"/>
+        <tc:component name="ui/field" t:label="install.db_charset" attributes.class="input"
+          attributes.name="charset" bind:attributes.value="database.charset" bind:attributes.required="true"
+          bind:help="null"/>
+      </div>
+    </form>
+  </div>
+  <footer class="card-footer cluster justify-between">
+    <a class="btn btn-secondary" href="/install?step=language">
+      <tc:icon name="arrow-left"/>
+      <tc:text value=" "/>
+      <span>{{ t:common.back }}</span>
+    </a>
+    <button class="btn btn-primary" type="submit" form="installation-database">
+      <tc:icon name="arrow-right"/>
+      <tc:text value=" "/>
+      <span>{{ t:install.db_test }}</span>
+    </button>
+  </footer>
+</article>

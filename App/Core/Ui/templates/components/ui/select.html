@@ -1,0 +1,13 @@
+<label class="field">
+  <span class="label cluster gap-1">
+    {{ label }}
+    <tc:component name="ui/help" bind:text="help" bind:label="label" bind:help_id="help_id"/>
+  </span>
+  <select tc:attrs="attributes">
+    <option value="" bind:selected="string(value) == '' ? true : null" tc:if="all">{{ t:common.all }}</option>
+    <option tc:each="choice in choices" bind:value="_key"
+      bind:selected="string(_key) == string(value) ? true : null">
+      {{ choice }}
+    </option>
+  </select>
+</label>

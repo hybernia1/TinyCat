@@ -1,0 +1,12 @@
+<form class="inline-flex" method="post" bind:action="url" bind:data-api-method="method" data-ajax-form=""
+  bind:data-ajax-target="target" bind:data-confirm="confirm"
+  bind:data-confirm-variant="confirm ? 'danger' : null">
+  <tc:csrf/>
+  <input type="hidden" name="_method" bind:value="method"/>
+  <input tc:each="value in fields" type="hidden" bind:name="_key" bind:value="value"/>
+  <button bind:class="button_class or 'btn sm btn-ghost'" type="submit" bind:aria-label="label"
+    bind:title="icon ? label : null">
+    <tc:icon bind:name="icon" tc:if="icon"/>
+    <span bind:class="icon and !show_label ? 'sr-only' : null">{{ label }}</span>
+  </button>
+</form>

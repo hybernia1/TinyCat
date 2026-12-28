@@ -1,0 +1,28 @@
+<div data-popover="">
+  <a class="nav-link nav-link-icon notification-nav-link" href="/notifications"
+    bind:aria-current="current == '/notifications' ? 'page' : null" t:aria-label="notifications.title"
+    t:title="notifications.title" aria-expanded="false" aria-controls="notification-popover"
+    data-popover-trigger="" data-notification-button="" data-notification-api="/api/notifications"
+    data-notification-interval="5000" bind:data-notification-unread="unread"
+    bind:data-notification-latest-id="latest_id">
+    <tc:icon name="bell"/>
+    <span class="nav-badge" data-notification-count="" bind:hidden="!has_unread">{{ badge }}</span>
+  </a>
+  <div class="popover-panel notification-panel" id="notification-popover" role="region"
+    aria-labelledby="notification-preview-title" bind:hidden="true">
+    <div class="notification-preview-header">
+      <strong id="notification-preview-title">{{ t:notifications.title }}</strong>
+      <span class="badge badge-primary" data-notification-menu-count="" bind:hidden="!has_unread">
+        {{ badge }}
+      </span>
+    </div>
+    <div class="notification-preview-list" data-notification-list="">
+      <tc:component name="notifications/items" bind:items="items" bind:preview="true"/>
+    </div>
+    <a class="btn btn-ghost notification-preview-more" href="/notifications">
+      <tc:icon name="bell"/>
+      <tc:text value=" "/>
+      <span>{{ t:notifications.more }}</span>
+    </a>
+  </div>
+</div>

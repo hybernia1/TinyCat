@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Support;
 
 use RuntimeException;
-use TinyCat\Core\Modules\Resources;
+use TinyCat\Core\Modules\{Resources, StartupIndex};
 use TinyCat\Core\Ui\Admin\Definitions;
 use TinyCat\Core\Ui\Components;
 use TinyCat\Core\Updates\Cleanup;
@@ -103,6 +103,28 @@ final class AssetCompiler
         }
     }
 
+    /** Build diagnostics only. HTTP resolves a single locale via the same reader.
+     * @param array<string, string> $files
+     * @return array<string, array<mixed>> */
+    public static function inspectClients(array $files): array
+    {
+        $manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_THROW_ON_ERROR);
+        $clients = $manifest['clients'];
+        foreach ($clients as $path => $client) {
+            foreach (array_keys($manifest['translations']['packages']) as $locale) {
+                if (!is_string($locale)) { throw new RuntimeException('Invalid language key in build.'); }
+                $selected = \TinyCat\Core\Modules\DeploymentIdentity::localizedClient($manifest, $path, $locale, $files)
+                    ?? throw new RuntimeException("Invalid client index: $path ($locale)");
+                foreach (['catalogs', 'catalog_variants', 'deferred'] as $key) {
+                    if (isset($selected[$key][$locale])) {
+                        $clients[$path][$key][$locale] = $selected[$key][$locale];
+                    }
+                }
+            }
+        }
+        return $clients;
+    }
+
     /** @param array<string, array<string, array<string, string>>>|null $catalogs
      * @return array<string, string> */
     public static function compile(?array $catalogs = null): array
@@ -120,7 +142,8 @@ final class AssetCompiler
      * @return array<string, string> */
     private static function assemble(?array $catalogs, bool $output): array
     {
-        $compile = static function () use ($catalogs, $output): array {
+        $installed = $output && !Resources::isScoped() && is_file(Paths::basePath('App/distribution.json'));
+        $compile = static function () use ($catalogs, $output, $installed): array {
             $languages = TranslationSources::packages();
             if ($catalogs === null) {
                 $catalogs = [];
@@ -142,6 +165,11 @@ final class AssetCompiler
                 $name = $locale . '.' . substr(hash('sha256', $source), 0, 24) . '.php';
                 $files['App/Core/Support/compiled/' . $name] = $source;
                 $server['catalogs'][$locale] = $name;
+                foreach (['message' => 'public.language_available', 'action' => 'public.language_switch', 'close' => 'common.close'] as $field => $key) {
+                    if (isset($catalog['app'][$key])) {
+                        $server['suggestions'][$locale][$field] = $catalog['app'][$key];
+                    }
+                }
             }
             $manifest = ['selection' => Resources::fingerprint(), 'assets' => [], 'clients' => []];
             $templates = Components::templates();
@@ -195,45 +223,69 @@ final class AssetCompiler
             foreach (ClientAssets::standalone() as $path) {
                 $asset($path);
             }
+            $indexes = [];
             foreach (ClientAssets::scopes() as $path) {
                 $dependencies = [];
                 $client = [
                     'runtime' => $runtime,
                     'app' => $variants('app', AssetGraph::javascript(AssetGraph::order(ClientAssets::entries($path), $runtimeSources))),
                     'components' => $emit('components', self::componentScript($path), 'js'),
-                    'catalogs' => [],
                     'styles' => $variants('styles', AssetGraph::stylesheet(ClientAssets::sourceStyles($path), $asset), 'css'),
                 ];
                 $editor = self::deferred($path);
                 $editorStyle = null;
+                $editorCode = null;
+                if ($editor !== null) {
+                    // Trigger metadata is identical across languages and minification variants.
+                    $client['deferred_triggers'] = ['resources' => $editor['resources'], 'selectors' => $editor['selectors']];
+                }
                 foreach ($catalogs as $locale => $catalog) {
                     $baseLabels = ClientAssets::catalog($path, $locale, $catalog['app']);
                     $catalogScript = 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $baseLabels) . ');';
-                    $baseUrl = $editor === null ? $emit('i18n-' . $locale, $catalogScript, 'js') : null;
-                    $deferred = [];
-                    if ($editor !== null) {
-                        $labels = array_diff_key(ClientAssets::catalog($path, $locale, $catalog['app'], true), $baseLabels);
-                        $script = $editor['prefix'] . 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $labels) . ');' . $editor['suffix'];
-                        $scriptVariants = $variants('editors-' . $locale, $script);
-                        if ($editor['styles'] !== []) {
-                            $editorStyle ??= $variants('editor-styles', AssetGraph::stylesheet($editor['styles'], $asset), 'css');
-                        }
-                        $deferred = ['resources' => $editor['resources'], 'selectors' => $editor['selectors'], 'script' => $scriptVariants, 'style' => $editorStyle];
+                    if ($editor === null) {
+                        $indexes[$locale][$path]['catalog'] = $emit('i18n-' . $locale, $catalogScript, 'js');
+                        continue;
                     }
+                    $labels = array_diff_key(ClientAssets::catalog($path, $locale, $catalog['app'], true), $baseLabels);
+                    // The prefix and translations are already compact JSON statements.
+                    // Only the trailing editor code needs tokenizing, once per distinct source.
+                    $header = $editor['prefix'] . 'window.TinyCat.i18n.register(' . self::encode($locale) . ',' . self::encode((object) $labels) . ');';
+                    $editorCode ??= $output ? ($minified['js:' . hash('sha256', $editor['suffix'])] ??= Minifier::minifyJavaScript($editor['suffix'])) : '';
+                    $scriptVariants = [
+                        'raw' => $emit('editors-' . $locale, $header . $editor['suffix'], 'js'),
+                        'min' => $emit('editors-' . $locale . '-min', $header . $editorCode, 'js'),
+                    ];
+                    if ($editor['styles'] !== []) {
+                        $editorStyle ??= $variants('editor-styles', AssetGraph::stylesheet($editor['styles'], $asset), 'css');
+                    }
+                    $client['editor_styles'] = $editorStyle;
+                    $indexes[$locale][$path]['scripts'] = $scriptVariants;
                     foreach (['raw', 'min'] as $js) {
                         foreach (['raw', 'min'] as $css) {
                             $key = $js . '-' . $css;
-                            $selected = $deferred === [] ? [] : array_replace($deferred, ['script' => $deferred['script'][$js], 'style' => $deferred['style'][$css] ?? null]);
-                            $client['deferred'][$locale][$key] = $selected;
-                            $client['catalog_variants'][$locale][$key] = $baseUrl ?? $emit('i18n-' . $locale, $catalogScript . 'window.TinyCat.deferredAssets=' . self::encode($selected) . ';', 'js');
+                            $urls = ['script' => $scriptVariants[$js], 'style' => $editorStyle[$css] ?? null];
+                            $selected = $client['deferred_triggers'] + $urls;
+                            $indexes[$locale][$path]['variants'][$key] = $emit('i18n-' . $locale, $catalogScript . 'window.TinyCat.deferredAssets=' . self::encode($selected) . ';', 'js');
                         }
                     }
-                    $client['catalogs'][$locale] = $client['catalog_variants'][$locale]['min-min'];
                 }
                 $client['dependencies'] = array_keys($dependencies);
                 $manifest['clients'][$path] = $client;
             }
             if (!$output) { return []; }
+            // Publish immutable per-language indexes before the single generation pointer.
+            foreach ($indexes as $locale => $scopes) {
+                $manifest['locale_indexes'][$locale] = $emit('locale-' . $locale, self::encode($scopes), 'json');
+            }
+            if ($installed) {
+                $startup = StartupIndex::build();
+                if ($startup !== null) {
+                    $bytes = self::encode($startup);
+                    $name = 'startup.' . substr(hash('sha256', $bytes), 0, 24) . '.json';
+                    $files['App/Core/Support/compiled/' . $name] = $bytes;
+                    $manifest['startup_index'] = $name;
+                }
+            }
             // Hash one canonical build before its generation is added to either index.
             $generation = hash('sha256', serialize([$files, $manifest, $templates, $runtimeCatalogs, $languages, $server['selection'], $packageRevision]));
             $manifest['generation'] = $server['generation'] = $generation;

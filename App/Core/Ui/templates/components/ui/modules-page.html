@@ -1,0 +1,50 @@
+<div class="stack stack-gap-16 table-layout">
+  <tc:component name="ui/notice" t:label="modules.unavailable" tone="warning" tc:unless="snapshot.manageable"/>
+  <tc:component tc:each="problem in snapshot.problems" name="ui/notice" label="{{ _key }}: {{ problem }}"
+    tone="warning"/>
+  <div class="table-wrap min-w-0">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="modules.module"/>
+        <tc:item into="columns" t:label="common.status"/>
+        <tc:item into="columns" t:label="modules.dependencies"/>
+        <tc:item into="columns" t:label="common.actions" attributes.class="table-actions-cell"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="item in rows">
+          <td>
+            <div class="identity-row identity-row-inset">
+              <span class="avatar sm"><tc:icon name="settings"/></span>
+              <div class="table-identity-body">
+                <strong class="table-primary">{{ item.name }}</strong>
+                <span class="table-meta">
+                  {{ item.id }}
+                  <span tc:if="item.package_version">
+                    <tc:text value=" · v"/>
+                    {{ item.package_version }}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <tc:component name="ui/status-badge" bind:tone="item.tone" bind:label="item.status_label"
+              bind:text="true"/>
+            <div class="table-meta" tc:if="item.required">{{ t:modules.required }}</div>
+          </td>
+          <td>
+            <span class="table-text">{{ item.dependencies or '—' }}</span>
+            <div class="table-meta" tc:if="item.blocked">
+              <tc:out value="t('modules.needed_by', {modules: item.blocked})"/>
+            </div>
+          </td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <tc:component name="ui/module-activation" tc:context="item.activation"/>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

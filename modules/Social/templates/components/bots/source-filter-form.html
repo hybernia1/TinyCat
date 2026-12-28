@@ -1,0 +1,7 @@
+<form tc:attrs="use('ui/filter-attributes', {url: admin('social.bot-sources', 'endpoint'),
+    target: admin('social.bot-sources', 'target'), history: admin('social.bot-sources', 'path')})">
+  <tc:component name="ui/filter-state" bind:q="filters.q" bind:per_page="pagination.per_page"/>
+  <input type="hidden" name="page" value="1"/>
+  <tc:component name="ui/select" t:label="bots.bot" bind:choices="bot_names" bind:value="filters.bot"
+    attributes.class="select" attributes.name="bot" bind:all="true"/>
+</form>

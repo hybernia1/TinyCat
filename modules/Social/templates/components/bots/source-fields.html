@@ -1,0 +1,123 @@
+<div class="stack" data-editor-sections="">
+  <div class="stack stack-gap-16" data-editor-section="source" data-editor-label="bots.source_label"
+    data-editor-icon="rss">
+    <div class="grid sm:grid-2">
+      <tc:component name="ui/select" t:label="bots.bot" bind:choices="bot_names" bind:value="source.bot_user_id"
+        attributes.class="select" attributes.name="bot_user_id"
+        bind:attributes.required="constraints.bot_user_id.required"/>
+      <tc:component name="ui/field" t:label="bots.source_name" attributes.class="input" attributes.name="name"
+        attributes.type="text" bind:attributes.value="source.name"
+        bind:attributes.required="constraints.name.required"
+        bind:attributes.data-max-bytes="constraints.name.max_bytes"/>
+    </div>
+    <tc:component name="ui/field" t:label="bots.feed_url" attributes.class="input" attributes.name="feed_url"
+      attributes.type="url" bind:attributes.value="source.feed_url"
+      bind:attributes.required="constraints.feed_url.required"
+      bind:attributes.data-max-bytes="constraints.feed_url.max_bytes"/>
+  </div>
+  <div class="stack stack-gap-16" data-editor-section="schedule" data-editor-label="bots.schedule"
+    data-editor-icon="clock">
+    <tc:component name="ui/field" t:label="bots.fetch_interval" attributes.class="input"
+      attributes.name="interval_minutes" attributes.type="number"
+      bind:attributes.value="source.interval_minutes"
+      bind:attributes.required="constraints.interval_minutes.required"
+      bind:attributes.min="constraints.interval_minutes.min"
+      bind:attributes.max="constraints.interval_minutes.max"/>
+    <tc:component name="ui/field" t:label="bots.interval" attributes.class="input"
+      attributes.name="publication_interval_minutes" attributes.type="number"
+      bind:attributes.value="source.publication_interval_minutes"
+      bind:attributes.required="constraints.publication_interval_minutes.required"
+      bind:attributes.min="constraints.publication_interval_minutes.min"
+      bind:attributes.max="constraints.publication_interval_minutes.max"/>
+  </div>
+  <div class="stack stack-gap-16" data-editor-section="template" data-editor-label="bots.template"
+    data-editor-icon="file">
+    <tc:component name="ui/field" t:label="bots.template" bind:value="source.post_template" bind:textarea="true"
+      attributes.class="textarea" attributes.name="post_template"
+      bind:attributes.required="constraints.post_template.required" attributes.rows="8"
+      bind:attributes.data-max-bytes="constraints.post_template.max_bytes"/>
+    <dl class="grid sm:grid-2 text-sm m-0">
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{title}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.title }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{description}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.description }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{url}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.url }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{author}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.author }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{source}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.source }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{categories}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.categories }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="#{categories}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.category_tags }}</dd>
+      </div>
+      <div>
+        <dt>
+          <code>
+            <tc:group>
+              <tc:text value="{{image}}"/>
+            </tc:group>
+          </code>
+        </dt>
+        <dd class="m-0 text-muted">{{ t:bots.template_variables.image }}</dd>
+      </div>
+    </dl>
+    <button type="button" class="btn btn-secondary" data-bot-source-preview="">{{ t:bots.preview_title }}</button>
+  </div>
+</div>

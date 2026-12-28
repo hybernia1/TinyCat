@@ -1,0 +1,14 @@
+<form tc:attrs="use('ui/filter-attributes', {url: url, target: target, history: history, class: 'admin-per-page-form'})">
+  <input tc:each="value in filters" type="hidden" bind:name="_key" bind:value="value"/>
+  <input type="hidden" name="page" value="1"/>
+  <label class="field-inline">
+    <span class="sr-only">{{ t:common.per_page }}</span>
+    <select class="select select-sm" name="per_page" data-submit-on-change="">
+      <tc:each items="[10, 25, 50, 100]">
+        <option bind:value="entry" bind:selected="string(entry) == string(pagination.per_page) ? true : null">
+          {{ entry }}
+        </option>
+      </tc:each>
+    </select>
+  </label>
+</form>

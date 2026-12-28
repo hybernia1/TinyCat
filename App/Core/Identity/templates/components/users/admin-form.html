@@ -1,0 +1,5 @@
+<form data-admin-user-form="true" data-ajax-target="#users-list" data-modal-close-on-success="true">
+  <input type="hidden" name="scope" value="administration" tc:unless="create"/>
+  <tc:component name="users/admin-fields" tc:context="fields"/>
+  <button type="submit" class="btn btn-primary">{{ create ? t('common.create') : t('common.save') }}</button>
+</form>

@@ -1,0 +1,10 @@
+<div class="public-workspace">
+  <nav class="public-workspace-nav" bind:aria-label="title">
+    <a tc:each="entry in navigation" class="btn btn-ghost" bind:href="entry.url"
+      bind:aria-current="entry.active ? 'page' : null">
+      <tc:icon bind:name="entry.icon"/>
+      {{ entry.label }}
+    </a>
+  </nav>
+  <div class="min-w-0"><tc:slot value="content"/></div>
+</div>

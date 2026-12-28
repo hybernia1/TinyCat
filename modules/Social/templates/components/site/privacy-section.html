@@ -1,0 +1,62 @@
+<p class="text-muted"><tc:out value="t('privacy.intro', {site: siteName})"/></p>
+<p class="mb-0"><tc:out value="t('privacy.data_content', {site: siteName})"/></p>
+<div class="grid">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="globe"/>
+        <tc:text value=" "/>
+        {{ t:privacy.public_title }}
+      </h2>
+    </div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.public_open', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.public_content', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.public_images', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.public_no_private', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.public_no_personal', {site: siteName})"/></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="rss"/>
+        <tc:text value=" "/>
+        {{ t:privacy.feed_title }}
+      </h2>
+    </div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.feed_no_algorithm', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.feed_following', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.feed_no_shadow_bans', {site: siteName})"/></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="flag"/>
+        <tc:text value=" "/>
+        {{ t:privacy.reporting_title }}
+      </h2>
+    </div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.reporting_how', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.reporting_duplicate', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.reporting_notification', {site: siteName})"/></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="lock"/>
+        <tc:text value=" "/>
+        {{ t:privacy.moderation_title }}
+      </h2>
+    </div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.moderation_right', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.moderation_actions', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.moderation_mute', {site: siteName})"/></p>
+    </div>
+  </section>
+</div>

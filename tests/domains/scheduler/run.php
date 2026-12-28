@@ -171,7 +171,7 @@ try {
     \TinyCat\Database\Connection::insert('notifications', ['read_at' => \TinyCat\Support\Dates::dateDb('-1 day')]);
     \TinyCat\Database\Connection::insert('notifications', ['read_at' => null]);
 
-    $schedulerMigration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v6.php';
+    $schedulerMigration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v7.php';
     $schedulerMigration($database);
     foreach (['-15 days', '-1 day'] as $age) {
         \TinyCat\Database\Connection::insert('scheduler_runs', ['task' => 'cleanup', 'mode' => 'cli', 'status' => 'completed', 'started_at' => \TinyCat\Support\Dates::dateDb($age), 'options_json' => '{}']);

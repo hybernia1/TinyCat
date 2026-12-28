@@ -1,0 +1,10 @@
+<div class="cluster" data-widget-metrics="">
+  <tc:each items="groups" as="group">
+    <tc:component tc:each="metric in group.items" name="ui/dashboard-metric" bind:metric="metric"/>
+  </tc:each>
+  <tc:each items="items" as="metric" tc:unless="groups">
+    <tc:component name="ui/dashboard-metric" bind:metric="metric"/>
+  </tc:each>
+  <tc:component name="ui/empty-state" t:label="common.search_empty" bind:compact="true"
+    tc:unless="groups or items"/>
+</div>

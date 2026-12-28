@@ -1,0 +1,9 @@
+<form tc:attrs="use('ui/filter-attributes', {url: admin('social.bot-creation', 'endpoint'),
+    target: admin('social.bot-creation', 'target'), history: admin('social.bot-creation', 'path')})">
+  <tc:component name="ui/filter-state" bind:q="filters.q" bind:per_page="pagination.per_page"/>
+  <input type="hidden" name="page" value="1"/>
+  <tc:component name="ui/select" t:label="common.status"
+    bind:choices="options(statuses, {active: t('users.statuses.active'),
+      waiting: t('users.statuses.waiting'), ban: t('users.statuses.ban')}, true)" bind:value="filters.status"
+    attributes.class="select" attributes.name="status"/>
+</form>

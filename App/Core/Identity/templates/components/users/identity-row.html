@@ -1,0 +1,11 @@
+<div class="identity-row identity-row-inset">
+  <tc:component name="ui/avatar" bind:user="user" size="sm" alt=""/>
+  <div class="table-identity-body">
+    <strong class="table-primary" bind:title="user.username">{{ user.username }}</strong>
+    <div class="table-meta">
+      <tc:component name="ui/account-status" bind:status="user.status"
+        bind:label="lookup(user.status, {active: t('users.statuses.active'),
+          waiting: t('users.statuses.waiting'), ban: t('users.statuses.ban')})" bind:text="true"/>
+    </div>
+  </div>
+</div>

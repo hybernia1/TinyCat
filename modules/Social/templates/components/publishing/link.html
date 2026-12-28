@@ -1,0 +1,53 @@
+<div bind:class="concat('status-video-card', link.card_kind == 'audio' ? ' status-audio-card' : '')"
+  data-status-video="" bind:data-embed-url="link.embed_url" bind:data-embed-origin="link.embed_origin"
+  bind:data-embed-width-param="link.embed_width_param"
+  bind:data-embed-autoplay-param="link.embed_autoplay_param"
+  bind:data-embed-autoplay-value="link.embed_autoplay_value" bind:data-embed-height="link.embed_height"
+  bind:data-card-kind="link.card_kind" bind:data-provider="link.provider" bind:data-audio-url="link.audio_url"
+  tc:if="link.embed_allowed or link.card_kind == 'audio'">
+  <tc:component name="publishing/link-summary" bind:link="link" tc:if="link.card_kind == 'audio'"/>
+  <div data-status-video-mount="" tc:if="link.embed_allowed or link.audio_url">
+    <button class="status-video-placeholder" type="button" data-status-video-load=""
+      bind:aria-label="link.title">
+      <span class="status-video-provider" tc:if="(link.card_kind != 'audio') and link.provider_name">
+        {{ link.provider_name }}
+      </span>
+      <picture class="status-video-thumb" tc:if="(link.card_kind != 'audio') and link.thumbnail_url">
+        <source bind:srcset="link.thumbnail_mobile_url" media="(max-width: 759px)"
+          tc:if="link.thumbnail_mobile_url"/>
+        <img bind:src="link.thumbnail_url" bind:alt="link.title or link.url" loading="lazy" decoding="async"
+          referrerpolicy="no-referrer"/>
+      </picture>
+      <span class="status-video-play"><tc:icon name="play"/></span>
+      <span class="status-video-copy" tc:unless="link.card_kind == 'audio'">
+        <strong>{{ link.title }}</strong>
+        <small>{{ link.description or link.provider }}</small>
+      </span>
+    </button>
+  </div>
+  <a class="status-video-source" bind:href="link.outbound_url or link.url" target="_blank"
+    rel="nofollow noopener noreferrer ugc" tc:unless="link.card_kind == 'audio'">
+    <tc:icon name="external-link"/>
+    {{ link.provider_name or link.display_url or link.url }}
+  </a>
+</div>
+<tc:component name="publishing/link-summary" bind:link="link"
+  tc:if="!link.embed_allowed and (link.card_kind != 'social') and (link.card_kind != 'audio')"/>
+<div class="status-social-link" tc:if="!link.embed_allowed and link.card_kind == 'social'">
+  <a class="status-link-provider" bind:href="link.outbound_url or link.url" target="_blank"
+    rel="nofollow noopener noreferrer ugc" bind:data-card-kind="link.card_kind"
+    bind:data-provider="link.provider" tc:if="link.provider_name">
+    <tc:icon bind:name="link.card_icon or 'external-link'"/>
+    {{ link.provider_name }}
+    <span class="status-link-account" tc:if="link.card_kind == 'social'">{{ link.title }}</span>
+  </a>
+  <span class="status-link-copy"><span tc:if="link.description">{{ link.description }}</span></span>
+  <a bind:class="concat('status-link-card', link.image_url ? ' has-image' : '')"
+    bind:href="link.outbound_url or link.url" target="_blank" rel="nofollow noopener noreferrer ugc"
+    bind:data-card-kind="link.card_kind" bind:data-provider="link.provider">
+    <tc:component name="publishing/link-image" bind:link="link"/>
+    <span class="status-link-icon" tc:unless="link.image_url">
+      <tc:icon bind:name="link.card_icon or 'external-link'"/>
+    </span>
+  </a>
+</div>

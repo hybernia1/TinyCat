@@ -10,185 +10,185 @@ This is not a visual audit or a complete accessibility assessment. The CSS scann
 
 | Name | Source | Dependencies |
 | --- | --- | --- |
-| `users/admin-fields` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field, ui/select, users/avatar-control |
-| `users/admin-row` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/activation-action, ui/api-action, ui/modal-trigger, users/identity-row |
-| `users/list` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/empty-state, ui/list-toolbar, ui/pagination, ui/table-head, users/admin-row |
-| `users/auth-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/captcha, ui/field |
-| `users/auth-content` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/notice, users/auth-form, users/recovery-form |
-| `users/filter-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field, ui/filter-attributes, ui/select |
-| `users/avatar-control` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/avatar-content |
-| `users/logout-page` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | — |
-| `users/account-home` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/modal-trigger |
-| `users/account-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field, ui/select |
-| `users/email-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field |
-| `users/password-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/field |
-| `users/account-editor` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | users/avatar-control |
-| `users/avatar-upload` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | — |
-| `users/avatar-remove` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | — |
-| `users/avatar-save` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | — |
-| `users/avatar-actions` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/editor-actions |
-| `users/avatar-editor` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | — |
-| `users/admin-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | users/admin-fields |
-| `users/menu` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/switcher |
-| `users/identity-row` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/account-status, ui/avatar |
-| `users/recovery-form` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/captcha, ui/field |
-| `users/create-action` | [App/Core/Identity/assets/components.json](../../App/Core/Identity/assets/components.json) | ui/modal-trigger |
-| `installation/steps` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
-| `installation/language` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
-| `installation/database` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/field |
-| `installation/tables` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/notice, ui/table-head |
-| `installation/admin` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | ui/field |
-| `installation/done` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
-| `installation/recovery` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | — |
-| `installation/page` | [App/Core/Installation/assets/components.json](../../App/Core/Installation/assets/components.json) | installation/admin, installation/database, installation/done, installation/language, installation/recovery, installation/steps, installation/tables, ui/notice |
-| `notifications/copy` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | — |
-| `notifications/action` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | — |
-| `notifications/item` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/action, notifications/link |
-| `notifications/items` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/item, notifications/link, ui/empty-state |
-| `notifications/page` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/items, ui/load-more |
-| `notifications/menu` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/items |
-| `notifications/link` | [App/Core/Notifications/assets/components.json](../../App/Core/Notifications/assets/components.json) | notifications/copy, ui/avatar |
-| `settings/sections` | [App/Core/Settings/assets/components.json](../../App/Core/Settings/assets/components.json) | settings/field |
-| `settings/field` | [App/Core/Settings/assets/components.json](../../App/Core/Settings/assets/components.json) | settings/field, ui/help, ui/input |
-| `settings/editor-form` | [App/Core/Settings/assets/components.json](../../App/Core/Settings/assets/components.json) | settings/sections |
-| `scheduler/status` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/status-badge |
-| `scheduler/list` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/icon, scheduler/name, scheduler/status, scheduler/task-row, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
-| `scheduler/filter-form` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
-| `scheduler/run-detail` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/option, scheduler/status, ui/detail-table, ui/status-badge |
-| `scheduler/name` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
-| `scheduler/icon` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
-| `scheduler/option` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
-| `scheduler/actions` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
-| `scheduler/administration` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/code-block, ui/help |
-| `scheduler/task-row` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | scheduler/icon, scheduler/name, scheduler/option, scheduler/status, ui/api-action |
-| `scheduler/page` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | — |
-| `scheduler/configuration-action` | [App/Core/Tasks/assets/components.json](../../App/Core/Tasks/assets/components.json) | ui/modal-trigger |
-| `ui/menu-item` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/switcher` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/field` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/help, ui/input |
-| `ui/select` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/help |
-| `ui/pagination` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/pagination-step |
-| `ui/api-action` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/modal` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/captcha` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/search-form` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-attributes, ui/input |
-| `ui/per-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-attributes |
-| `ui/list-toolbar` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-trigger, ui/list-summary, ui/per-page, ui/search-form |
-| `ui/avatar` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/avatar-content |
-| `ui/avatar-content` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/modal-trigger` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/admin-list` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-trigger |
-| `ui/account-status` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/status-badge |
-| `ui/pagination-step` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/sort-heading` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/status-badge` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/notice` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/empty-state` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/activation-action` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/api-action |
-| `ui/filter-trigger` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/list-summary` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/filter-chip |
-| `ui/editor-refresh` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/editor-actions` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/filter-chip` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/load-more` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/action-label` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/dashboard` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/dashboard-widget, ui/empty-state |
-| `ui/account-title` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/account-status |
-| `ui/code-block` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/public-header` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/search-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/empty-state |
-| `ui/consent` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/privacy-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/module-activation` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/modules-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/module-activation, ui/notice, ui/status-badge, ui/table-head |
-| `ui/help` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/input` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/public-workspace` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/cache-services` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/cache-service |
-| `ui/dashboard-widget` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/avatar, ui/dashboard-metrics, ui/empty-state, ui/notice |
-| `ui/cache-page` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/detail-table, ui/help, ui/status-badge |
-| `ui/cache-service` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/detail-table, ui/notice, ui/status-badge |
-| `ui/detail-table` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/status-badge |
-| `ui/dashboard-metrics` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/dashboard-metric, ui/empty-state |
-| `ui/button` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/filter-attributes` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/dashboard-metric` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `ui/table-head` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | ui/sort-heading |
-| `ui/filter-state` | [App/Core/Ui/assets/components.json](../../App/Core/Ui/assets/components.json) | — |
-| `updates/actions` | [App/Core/Updates/assets/components.json](../../App/Core/Updates/assets/components.json) | ui/modal-trigger |
-| `updates/page` | [App/Core/Updates/assets/components.json](../../App/Core/Updates/assets/components.json) | ui/empty-state, ui/notice, ui/table-head |
-| `users/following-profile` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/avatar |
-| `status/time` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/context, ui/action-label |
-| `status/image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/attached-image, status/context |
-| `status/delete` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/menu-item |
-| `status/menu` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/delete, ui/menu-item |
-| `status/manage` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/menu |
-| `status/actions` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/like, status/context, ui/action-label |
-| `status/card` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/link, status/actions, status/body, status/image, status/manage, status/time, ui/avatar |
-| `status/thread` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment, publishing/comment-form |
-| `status/composer-body` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/editor, publishing/image-field, ui/avatar |
-| `status/feed-more` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/load-more |
-| `status/context` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `status/body` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/segments |
-| `bots/source-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field, ui/select |
-| `bots/sources` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/account-status, ui/action-label, ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
-| `bots/accounts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head, users/identity-row |
-| `bots/runs` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/run-status, ui/empty-state, ui/table-head |
-| `bots/run-status` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/status-badge |
-| `bots/posts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/post-source, ui/empty-state, ui/list-toolbar, ui/pagination, ui/status-badge, ui/table-head |
-| `bots/queue` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/post-source, ui/account-status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
-| `bots/queue-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
-| `bots/post-source` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `bots/source-preview` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/notice |
-| `bots/post-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
-| `bots/account-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field |
-| `bots/runs-list` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/runs, ui/list-toolbar, ui/pagination |
-| `bots/run-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
-| `moderation/reports` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
-| `moderation/filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/select |
-| `moderation/history` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status, ui/empty-state, ui/modal-trigger, ui/table-head |
-| `moderation/report-preview` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | moderation/report-reason, moderation/status |
-| `moderation/status` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/status-badge |
-| `site/sidebar` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/avatar, ui/empty-state |
-| `site/public-page` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | site/archive-actions, site/archive-filter, status/card, status/composer-body, status/feed-empty, status/feed-more, status/thread, ui/avatar-content, ui/notice, ui/switcher, users/avatar-control |
-| `site/archive-filter` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | site/archive-filter-name, ui/menu-item |
-| `site/archive-actions` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | site/archive-filter |
-| `site/archive-filter-name` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `bots/account-creation-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field |
-| `bots/account-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
-| `bots/source-filter-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/filter-attributes, ui/filter-state, ui/select |
-| `status/rss-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `status/dialog-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `status/report-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/field, ui/select |
-| `status/edit-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/composer-body |
-| `status/comment-edit-fields` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/editor |
-| `status/thread-dialog` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/card, status/thread |
-| `status/embed-content` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/code-block |
-| `status/feed-empty` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/empty-state, ui/notice |
-| `moderation/detail-preview` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/card, status/thread |
-| `bots/workspace` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `bots/workspace-lists` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `bots/workspace-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | bots/account-fields |
-| `users/following-profiles` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | users/following-profile |
-| `users/following-dialog` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/load-more, users/following-profiles |
-| `users/follow-label` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `bots/source-preview-state` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `site/privacy-section` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `search/posts` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | status/card |
-| `publishing/segments` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/segments |
-| `publishing/link` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/link-image, publishing/link-summary |
-| `publishing/link-summary` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/link-image |
-| `publishing/editor` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/image-field` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/attached-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/comment-form` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/editor, ui/avatar |
-| `publishing/comment` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | publishing/comment, publishing/comment-form, publishing/like, publishing/segments, status/menu, ui/avatar |
-| `publishing/like` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/comment-history` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/comment-replies` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `publishing/link-image` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `moderation/report-reason` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | — |
-| `bots/source-create-action` | [modules/Social/assets/components.json](../../modules/Social/assets/components.json) | ui/modal-trigger |
+| `users/admin-fields` | [App/Core/Identity/templates/components/users/admin-fields.html](../../App/Core/Identity/templates/components/users/admin-fields.html) | ui/field, ui/select, users/avatar-control |
+| `users/admin-row` | [App/Core/Identity/templates/components/users/admin-row.html](../../App/Core/Identity/templates/components/users/admin-row.html) | ui/activation-action, ui/api-action, ui/modal-trigger, users/identity-row |
+| `users/list` | [App/Core/Identity/templates/components/users/list.html](../../App/Core/Identity/templates/components/users/list.html) | ui/empty-state, ui/list-toolbar, ui/pagination, ui/table-head, users/admin-row |
+| `users/auth-form` | [App/Core/Identity/templates/components/users/auth-form.html](../../App/Core/Identity/templates/components/users/auth-form.html) | ui/captcha, ui/field |
+| `users/auth-content` | [App/Core/Identity/templates/components/users/auth-content.html](../../App/Core/Identity/templates/components/users/auth-content.html) | ui/notice, users/auth-form, users/recovery-form |
+| `users/filter-form` | [App/Core/Identity/templates/components/users/filter-form.html](../../App/Core/Identity/templates/components/users/filter-form.html) | ui/field, ui/filter-attributes, ui/select |
+| `users/avatar-control` | [App/Core/Identity/templates/components/users/avatar-control.html](../../App/Core/Identity/templates/components/users/avatar-control.html) | ui/avatar-content |
+| `users/logout-page` | [App/Core/Identity/templates/components/users/logout-page.html](../../App/Core/Identity/templates/components/users/logout-page.html) | — |
+| `users/account-home` | [App/Core/Identity/templates/components/users/account-home.html](../../App/Core/Identity/templates/components/users/account-home.html) | ui/modal-trigger |
+| `users/account-form` | [App/Core/Identity/templates/components/users/account-form.html](../../App/Core/Identity/templates/components/users/account-form.html) | ui/field, ui/select |
+| `users/email-form` | [App/Core/Identity/templates/components/users/email-form.html](../../App/Core/Identity/templates/components/users/email-form.html) | ui/field |
+| `users/password-form` | [App/Core/Identity/templates/components/users/password-form.html](../../App/Core/Identity/templates/components/users/password-form.html) | ui/field |
+| `users/account-editor` | [App/Core/Identity/templates/components/users/account-editor.html](../../App/Core/Identity/templates/components/users/account-editor.html) | users/avatar-control |
+| `users/avatar-upload` | [App/Core/Identity/templates/components/users/avatar-upload.html](../../App/Core/Identity/templates/components/users/avatar-upload.html) | — |
+| `users/avatar-remove` | [App/Core/Identity/templates/components/users/avatar-remove.html](../../App/Core/Identity/templates/components/users/avatar-remove.html) | — |
+| `users/avatar-save` | [App/Core/Identity/templates/components/users/avatar-save.html](../../App/Core/Identity/templates/components/users/avatar-save.html) | — |
+| `users/avatar-actions` | [App/Core/Identity/templates/components/users/avatar-actions.html](../../App/Core/Identity/templates/components/users/avatar-actions.html) | ui/editor-actions |
+| `users/avatar-editor` | [App/Core/Identity/templates/components/users/avatar-editor.html](../../App/Core/Identity/templates/components/users/avatar-editor.html) | — |
+| `users/admin-form` | [App/Core/Identity/templates/components/users/admin-form.html](../../App/Core/Identity/templates/components/users/admin-form.html) | users/admin-fields |
+| `users/menu` | [App/Core/Identity/templates/components/users/menu.html](../../App/Core/Identity/templates/components/users/menu.html) | ui/switcher |
+| `users/identity-row` | [App/Core/Identity/templates/components/users/identity-row.html](../../App/Core/Identity/templates/components/users/identity-row.html) | ui/account-status, ui/avatar |
+| `users/recovery-form` | [App/Core/Identity/templates/components/users/recovery-form.html](../../App/Core/Identity/templates/components/users/recovery-form.html) | ui/captcha, ui/field |
+| `users/create-action` | [App/Core/Identity/templates/components/users/create-action.html](../../App/Core/Identity/templates/components/users/create-action.html) | ui/modal-trigger |
+| `installation/steps` | [App/Core/Installation/templates/components/installation/steps.html](../../App/Core/Installation/templates/components/installation/steps.html) | — |
+| `installation/language` | [App/Core/Installation/templates/components/installation/language.html](../../App/Core/Installation/templates/components/installation/language.html) | — |
+| `installation/database` | [App/Core/Installation/templates/components/installation/database.html](../../App/Core/Installation/templates/components/installation/database.html) | ui/field |
+| `installation/tables` | [App/Core/Installation/templates/components/installation/tables.html](../../App/Core/Installation/templates/components/installation/tables.html) | ui/notice, ui/table-head |
+| `installation/admin` | [App/Core/Installation/templates/components/installation/admin.html](../../App/Core/Installation/templates/components/installation/admin.html) | ui/field |
+| `installation/done` | [App/Core/Installation/templates/components/installation/done.html](../../App/Core/Installation/templates/components/installation/done.html) | — |
+| `installation/recovery` | [App/Core/Installation/templates/components/installation/recovery.html](../../App/Core/Installation/templates/components/installation/recovery.html) | — |
+| `installation/page` | [App/Core/Installation/templates/components/installation/page.html](../../App/Core/Installation/templates/components/installation/page.html) | installation/admin, installation/database, installation/done, installation/language, installation/recovery, installation/steps, installation/tables, ui/notice |
+| `notifications/copy` | [App/Core/Notifications/templates/components/notifications/copy.html](../../App/Core/Notifications/templates/components/notifications/copy.html) | — |
+| `notifications/action` | [App/Core/Notifications/templates/components/notifications/action.html](../../App/Core/Notifications/templates/components/notifications/action.html) | — |
+| `notifications/item` | [App/Core/Notifications/templates/components/notifications/item.html](../../App/Core/Notifications/templates/components/notifications/item.html) | notifications/action, notifications/link |
+| `notifications/items` | [App/Core/Notifications/templates/components/notifications/items.html](../../App/Core/Notifications/templates/components/notifications/items.html) | notifications/item, notifications/link, ui/empty-state |
+| `notifications/page` | [App/Core/Notifications/templates/components/notifications/page.html](../../App/Core/Notifications/templates/components/notifications/page.html) | notifications/items, ui/load-more |
+| `notifications/menu` | [App/Core/Notifications/templates/components/notifications/menu.html](../../App/Core/Notifications/templates/components/notifications/menu.html) | notifications/items |
+| `notifications/link` | [App/Core/Notifications/templates/components/notifications/link.html](../../App/Core/Notifications/templates/components/notifications/link.html) | notifications/copy, ui/avatar |
+| `settings/sections` | [App/Core/Settings/templates/components/settings/sections.html](../../App/Core/Settings/templates/components/settings/sections.html) | settings/field |
+| `settings/field` | [App/Core/Settings/templates/components/settings/field.html](../../App/Core/Settings/templates/components/settings/field.html) | settings/field, ui/help, ui/input |
+| `settings/editor-form` | [App/Core/Settings/templates/components/settings/editor-form.html](../../App/Core/Settings/templates/components/settings/editor-form.html) | settings/sections |
+| `scheduler/status` | [App/Core/Tasks/templates/components/scheduler/status.html](../../App/Core/Tasks/templates/components/scheduler/status.html) | ui/status-badge |
+| `scheduler/list` | [App/Core/Tasks/templates/components/scheduler/list.html](../../App/Core/Tasks/templates/components/scheduler/list.html) | scheduler/icon, scheduler/name, scheduler/status, scheduler/task-row, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `scheduler/filter-form` | [App/Core/Tasks/templates/components/scheduler/filter-form.html](../../App/Core/Tasks/templates/components/scheduler/filter-form.html) | ui/filter-attributes, ui/filter-state, ui/select |
+| `scheduler/run-detail` | [App/Core/Tasks/templates/components/scheduler/run-detail.html](../../App/Core/Tasks/templates/components/scheduler/run-detail.html) | scheduler/option, scheduler/status, ui/detail-table, ui/status-badge |
+| `scheduler/name` | [App/Core/Tasks/templates/components/scheduler/name.html](../../App/Core/Tasks/templates/components/scheduler/name.html) | — |
+| `scheduler/icon` | [App/Core/Tasks/templates/components/scheduler/icon.html](../../App/Core/Tasks/templates/components/scheduler/icon.html) | — |
+| `scheduler/option` | [App/Core/Tasks/templates/components/scheduler/option.html](../../App/Core/Tasks/templates/components/scheduler/option.html) | — |
+| `scheduler/actions` | [App/Core/Tasks/templates/components/scheduler/actions.html](../../App/Core/Tasks/templates/components/scheduler/actions.html) | — |
+| `scheduler/administration` | [App/Core/Tasks/templates/components/scheduler/administration.html](../../App/Core/Tasks/templates/components/scheduler/administration.html) | ui/code-block, ui/help |
+| `scheduler/task-row` | [App/Core/Tasks/templates/components/scheduler/task-row.html](../../App/Core/Tasks/templates/components/scheduler/task-row.html) | scheduler/icon, scheduler/name, scheduler/option, scheduler/status, ui/api-action |
+| `scheduler/page` | [App/Core/Tasks/templates/components/scheduler/page.html](../../App/Core/Tasks/templates/components/scheduler/page.html) | — |
+| `scheduler/configuration-action` | [App/Core/Tasks/templates/components/scheduler/configuration-action.html](../../App/Core/Tasks/templates/components/scheduler/configuration-action.html) | ui/modal-trigger |
+| `ui/menu-item` | [App/Core/Ui/templates/components/ui/menu-item.html](../../App/Core/Ui/templates/components/ui/menu-item.html) | — |
+| `ui/switcher` | [App/Core/Ui/templates/components/ui/switcher.html](../../App/Core/Ui/templates/components/ui/switcher.html) | — |
+| `ui/field` | [App/Core/Ui/templates/components/ui/field.html](../../App/Core/Ui/templates/components/ui/field.html) | ui/help, ui/input |
+| `ui/select` | [App/Core/Ui/templates/components/ui/select.html](../../App/Core/Ui/templates/components/ui/select.html) | ui/help |
+| `ui/pagination` | [App/Core/Ui/templates/components/ui/pagination.html](../../App/Core/Ui/templates/components/ui/pagination.html) | ui/pagination-step |
+| `ui/api-action` | [App/Core/Ui/templates/components/ui/api-action.html](../../App/Core/Ui/templates/components/ui/api-action.html) | — |
+| `ui/modal` | [App/Core/Ui/templates/components/ui/modal.html](../../App/Core/Ui/templates/components/ui/modal.html) | — |
+| `ui/captcha` | [App/Core/Ui/templates/components/ui/captcha.html](../../App/Core/Ui/templates/components/ui/captcha.html) | — |
+| `ui/search-form` | [App/Core/Ui/templates/components/ui/search-form.html](../../App/Core/Ui/templates/components/ui/search-form.html) | ui/filter-attributes, ui/input |
+| `ui/per-page` | [App/Core/Ui/templates/components/ui/per-page.html](../../App/Core/Ui/templates/components/ui/per-page.html) | ui/filter-attributes |
+| `ui/list-toolbar` | [App/Core/Ui/templates/components/ui/list-toolbar.html](../../App/Core/Ui/templates/components/ui/list-toolbar.html) | ui/filter-trigger, ui/list-summary, ui/per-page, ui/search-form |
+| `ui/avatar` | [App/Core/Ui/templates/components/ui/avatar.html](../../App/Core/Ui/templates/components/ui/avatar.html) | ui/avatar-content |
+| `ui/avatar-content` | [App/Core/Ui/templates/components/ui/avatar-content.html](../../App/Core/Ui/templates/components/ui/avatar-content.html) | — |
+| `ui/modal-trigger` | [App/Core/Ui/templates/components/ui/modal-trigger.html](../../App/Core/Ui/templates/components/ui/modal-trigger.html) | — |
+| `ui/admin-list` | [App/Core/Ui/templates/components/ui/admin-list.html](../../App/Core/Ui/templates/components/ui/admin-list.html) | ui/filter-trigger |
+| `ui/account-status` | [App/Core/Ui/templates/components/ui/account-status.html](../../App/Core/Ui/templates/components/ui/account-status.html) | ui/status-badge |
+| `ui/pagination-step` | [App/Core/Ui/templates/components/ui/pagination-step.html](../../App/Core/Ui/templates/components/ui/pagination-step.html) | — |
+| `ui/sort-heading` | [App/Core/Ui/templates/components/ui/sort-heading.html](../../App/Core/Ui/templates/components/ui/sort-heading.html) | — |
+| `ui/status-badge` | [App/Core/Ui/templates/components/ui/status-badge.html](../../App/Core/Ui/templates/components/ui/status-badge.html) | — |
+| `ui/notice` | [App/Core/Ui/templates/components/ui/notice.html](../../App/Core/Ui/templates/components/ui/notice.html) | — |
+| `ui/empty-state` | [App/Core/Ui/templates/components/ui/empty-state.html](../../App/Core/Ui/templates/components/ui/empty-state.html) | — |
+| `ui/activation-action` | [App/Core/Ui/templates/components/ui/activation-action.html](../../App/Core/Ui/templates/components/ui/activation-action.html) | ui/api-action |
+| `ui/filter-trigger` | [App/Core/Ui/templates/components/ui/filter-trigger.html](../../App/Core/Ui/templates/components/ui/filter-trigger.html) | — |
+| `ui/list-summary` | [App/Core/Ui/templates/components/ui/list-summary.html](../../App/Core/Ui/templates/components/ui/list-summary.html) | ui/filter-chip |
+| `ui/editor-refresh` | [App/Core/Ui/templates/components/ui/editor-refresh.html](../../App/Core/Ui/templates/components/ui/editor-refresh.html) | — |
+| `ui/editor-actions` | [App/Core/Ui/templates/components/ui/editor-actions.html](../../App/Core/Ui/templates/components/ui/editor-actions.html) | — |
+| `ui/filter-chip` | [App/Core/Ui/templates/components/ui/filter-chip.html](../../App/Core/Ui/templates/components/ui/filter-chip.html) | — |
+| `ui/load-more` | [App/Core/Ui/templates/components/ui/load-more.html](../../App/Core/Ui/templates/components/ui/load-more.html) | — |
+| `ui/action-label` | [App/Core/Ui/templates/components/ui/action-label.html](../../App/Core/Ui/templates/components/ui/action-label.html) | — |
+| `ui/dashboard` | [App/Core/Ui/templates/components/ui/dashboard.html](../../App/Core/Ui/templates/components/ui/dashboard.html) | ui/dashboard-widget, ui/empty-state |
+| `ui/account-title` | [App/Core/Ui/templates/components/ui/account-title.html](../../App/Core/Ui/templates/components/ui/account-title.html) | ui/account-status |
+| `ui/code-block` | [App/Core/Ui/templates/components/ui/code-block.html](../../App/Core/Ui/templates/components/ui/code-block.html) | — |
+| `ui/public-header` | [App/Core/Ui/templates/components/ui/public-header.html](../../App/Core/Ui/templates/components/ui/public-header.html) | — |
+| `ui/search-page` | [App/Core/Ui/templates/components/ui/search-page.html](../../App/Core/Ui/templates/components/ui/search-page.html) | ui/empty-state |
+| `ui/consent` | [App/Core/Ui/templates/components/ui/consent.html](../../App/Core/Ui/templates/components/ui/consent.html) | — |
+| `ui/privacy-page` | [App/Core/Ui/templates/components/ui/privacy-page.html](../../App/Core/Ui/templates/components/ui/privacy-page.html) | — |
+| `ui/module-activation` | [App/Core/Ui/templates/components/ui/module-activation.html](../../App/Core/Ui/templates/components/ui/module-activation.html) | — |
+| `ui/modules-page` | [App/Core/Ui/templates/components/ui/modules-page.html](../../App/Core/Ui/templates/components/ui/modules-page.html) | ui/module-activation, ui/notice, ui/status-badge, ui/table-head |
+| `ui/help` | [App/Core/Ui/templates/components/ui/help.html](../../App/Core/Ui/templates/components/ui/help.html) | — |
+| `ui/input` | [App/Core/Ui/templates/components/ui/input.html](../../App/Core/Ui/templates/components/ui/input.html) | — |
+| `ui/public-workspace` | [App/Core/Ui/templates/components/ui/public-workspace.html](../../App/Core/Ui/templates/components/ui/public-workspace.html) | — |
+| `ui/cache-services` | [App/Core/Ui/templates/components/ui/cache-services.html](../../App/Core/Ui/templates/components/ui/cache-services.html) | ui/cache-service |
+| `ui/dashboard-widget` | [App/Core/Ui/templates/components/ui/dashboard-widget.html](../../App/Core/Ui/templates/components/ui/dashboard-widget.html) | ui/avatar, ui/dashboard-metrics, ui/empty-state, ui/notice |
+| `ui/cache-page` | [App/Core/Ui/templates/components/ui/cache-page.html](../../App/Core/Ui/templates/components/ui/cache-page.html) | ui/detail-table, ui/help, ui/status-badge |
+| `ui/cache-service` | [App/Core/Ui/templates/components/ui/cache-service.html](../../App/Core/Ui/templates/components/ui/cache-service.html) | ui/detail-table, ui/notice, ui/status-badge |
+| `ui/detail-table` | [App/Core/Ui/templates/components/ui/detail-table.html](../../App/Core/Ui/templates/components/ui/detail-table.html) | ui/status-badge |
+| `ui/dashboard-metrics` | [App/Core/Ui/templates/components/ui/dashboard-metrics.html](../../App/Core/Ui/templates/components/ui/dashboard-metrics.html) | ui/dashboard-metric, ui/empty-state |
+| `ui/button` | [App/Core/Ui/templates/components/ui/button.html](../../App/Core/Ui/templates/components/ui/button.html) | — |
+| `ui/filter-attributes` | [App/Core/Ui/templates/components/ui/filter-attributes.html](../../App/Core/Ui/templates/components/ui/filter-attributes.html) | — |
+| `ui/dashboard-metric` | [App/Core/Ui/templates/components/ui/dashboard-metric.html](../../App/Core/Ui/templates/components/ui/dashboard-metric.html) | — |
+| `ui/table-head` | [App/Core/Ui/templates/components/ui/table-head.html](../../App/Core/Ui/templates/components/ui/table-head.html) | ui/sort-heading |
+| `ui/filter-state` | [App/Core/Ui/templates/components/ui/filter-state.html](../../App/Core/Ui/templates/components/ui/filter-state.html) | — |
+| `updates/actions` | [App/Core/Updates/templates/components/updates/actions.html](../../App/Core/Updates/templates/components/updates/actions.html) | ui/modal-trigger |
+| `updates/page` | [App/Core/Updates/templates/components/updates/page.html](../../App/Core/Updates/templates/components/updates/page.html) | ui/empty-state, ui/notice, ui/table-head |
+| `bots/account-creation-fields` | [modules/Social/templates/components/bots/account-creation-fields.html](../../modules/Social/templates/components/bots/account-creation-fields.html) | ui/field |
+| `bots/account-fields` | [modules/Social/templates/components/bots/account-fields.html](../../modules/Social/templates/components/bots/account-fields.html) | ui/field |
+| `bots/account-filter-form` | [modules/Social/templates/components/bots/account-filter-form.html](../../modules/Social/templates/components/bots/account-filter-form.html) | ui/filter-attributes, ui/filter-state, ui/select |
+| `bots/accounts` | [modules/Social/templates/components/bots/accounts.html](../../modules/Social/templates/components/bots/accounts.html) | ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head, users/identity-row |
+| `bots/post-filter-form` | [modules/Social/templates/components/bots/post-filter-form.html](../../modules/Social/templates/components/bots/post-filter-form.html) | ui/filter-attributes, ui/select |
+| `bots/post-source` | [modules/Social/templates/components/bots/post-source.html](../../modules/Social/templates/components/bots/post-source.html) | — |
+| `bots/posts` | [modules/Social/templates/components/bots/posts.html](../../modules/Social/templates/components/bots/posts.html) | bots/post-source, ui/empty-state, ui/list-toolbar, ui/pagination, ui/status-badge, ui/table-head |
+| `bots/queue` | [modules/Social/templates/components/bots/queue.html](../../modules/Social/templates/components/bots/queue.html) | bots/post-source, ui/account-status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `bots/queue-filter-form` | [modules/Social/templates/components/bots/queue-filter-form.html](../../modules/Social/templates/components/bots/queue-filter-form.html) | ui/filter-attributes, ui/filter-state, ui/select |
+| `bots/run-filter-form` | [modules/Social/templates/components/bots/run-filter-form.html](../../modules/Social/templates/components/bots/run-filter-form.html) | ui/filter-attributes, ui/select |
+| `bots/run-status` | [modules/Social/templates/components/bots/run-status.html](../../modules/Social/templates/components/bots/run-status.html) | ui/status-badge |
+| `bots/runs` | [modules/Social/templates/components/bots/runs.html](../../modules/Social/templates/components/bots/runs.html) | bots/run-status, ui/empty-state, ui/table-head |
+| `bots/runs-list` | [modules/Social/templates/components/bots/runs-list.html](../../modules/Social/templates/components/bots/runs-list.html) | bots/runs, ui/list-toolbar, ui/pagination |
+| `bots/source-create-action` | [modules/Social/templates/components/bots/source-create-action.html](../../modules/Social/templates/components/bots/source-create-action.html) | ui/modal-trigger |
+| `bots/source-fields` | [modules/Social/templates/components/bots/source-fields.html](../../modules/Social/templates/components/bots/source-fields.html) | ui/field, ui/select |
+| `bots/source-filter-form` | [modules/Social/templates/components/bots/source-filter-form.html](../../modules/Social/templates/components/bots/source-filter-form.html) | ui/filter-attributes, ui/filter-state, ui/select |
+| `bots/source-preview` | [modules/Social/templates/components/bots/source-preview.html](../../modules/Social/templates/components/bots/source-preview.html) | ui/notice |
+| `bots/source-preview-state` | [modules/Social/templates/components/bots/source-preview-state.html](../../modules/Social/templates/components/bots/source-preview-state.html) | — |
+| `bots/sources` | [modules/Social/templates/components/bots/sources.html](../../modules/Social/templates/components/bots/sources.html) | ui/account-status, ui/action-label, ui/activation-action, ui/api-action, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `bots/workspace` | [modules/Social/templates/components/bots/workspace.html](../../modules/Social/templates/components/bots/workspace.html) | — |
+| `bots/workspace-form` | [modules/Social/templates/components/bots/workspace-form.html](../../modules/Social/templates/components/bots/workspace-form.html) | bots/account-fields |
+| `bots/workspace-lists` | [modules/Social/templates/components/bots/workspace-lists.html](../../modules/Social/templates/components/bots/workspace-lists.html) | — |
+| `moderation/detail-preview` | [modules/Social/templates/components/moderation/detail-preview.html](../../modules/Social/templates/components/moderation/detail-preview.html) | status/card, status/thread |
+| `moderation/filter-form` | [modules/Social/templates/components/moderation/filter-form.html](../../modules/Social/templates/components/moderation/filter-form.html) | ui/filter-attributes, ui/select |
+| `moderation/history` | [modules/Social/templates/components/moderation/history.html](../../modules/Social/templates/components/moderation/history.html) | moderation/report-reason, moderation/status, ui/empty-state, ui/modal-trigger, ui/table-head |
+| `moderation/report-preview` | [modules/Social/templates/components/moderation/report-preview.html](../../modules/Social/templates/components/moderation/report-preview.html) | moderation/report-reason, moderation/status |
+| `moderation/report-reason` | [modules/Social/templates/components/moderation/report-reason.html](../../modules/Social/templates/components/moderation/report-reason.html) | — |
+| `moderation/reports` | [modules/Social/templates/components/moderation/reports.html](../../modules/Social/templates/components/moderation/reports.html) | moderation/report-reason, moderation/status, ui/empty-state, ui/list-toolbar, ui/modal-trigger, ui/pagination, ui/table-head |
+| `moderation/status` | [modules/Social/templates/components/moderation/status.html](../../modules/Social/templates/components/moderation/status.html) | ui/status-badge |
+| `publishing/attached-image` | [modules/Social/templates/components/publishing/attached-image.html](../../modules/Social/templates/components/publishing/attached-image.html) | — |
+| `publishing/comment` | [modules/Social/templates/components/publishing/comment.html](../../modules/Social/templates/components/publishing/comment.html) | publishing/comment, publishing/comment-form, publishing/like, publishing/segments, status/menu, ui/avatar |
+| `publishing/comment-form` | [modules/Social/templates/components/publishing/comment-form.html](../../modules/Social/templates/components/publishing/comment-form.html) | publishing/editor, ui/avatar |
+| `publishing/comment-history` | [modules/Social/templates/components/publishing/comment-history.html](../../modules/Social/templates/components/publishing/comment-history.html) | — |
+| `publishing/comment-replies` | [modules/Social/templates/components/publishing/comment-replies.html](../../modules/Social/templates/components/publishing/comment-replies.html) | — |
+| `publishing/editor` | [modules/Social/templates/components/publishing/editor.html](../../modules/Social/templates/components/publishing/editor.html) | — |
+| `publishing/image-field` | [modules/Social/templates/components/publishing/image-field.html](../../modules/Social/templates/components/publishing/image-field.html) | — |
+| `publishing/like` | [modules/Social/templates/components/publishing/like.html](../../modules/Social/templates/components/publishing/like.html) | — |
+| `publishing/link` | [modules/Social/templates/components/publishing/link.html](../../modules/Social/templates/components/publishing/link.html) | publishing/link-image, publishing/link-summary |
+| `publishing/link-image` | [modules/Social/templates/components/publishing/link-image.html](../../modules/Social/templates/components/publishing/link-image.html) | — |
+| `publishing/link-summary` | [modules/Social/templates/components/publishing/link-summary.html](../../modules/Social/templates/components/publishing/link-summary.html) | publishing/link-image |
+| `publishing/segments` | [modules/Social/templates/components/publishing/segments.html](../../modules/Social/templates/components/publishing/segments.html) | publishing/segments |
+| `search/posts` | [modules/Social/templates/components/search/posts.html](../../modules/Social/templates/components/search/posts.html) | status/card |
+| `site/archive-actions` | [modules/Social/templates/components/site/archive-actions.html](../../modules/Social/templates/components/site/archive-actions.html) | site/archive-filter |
+| `site/archive-filter` | [modules/Social/templates/components/site/archive-filter.html](../../modules/Social/templates/components/site/archive-filter.html) | site/archive-filter-name, ui/menu-item |
+| `site/archive-filter-name` | [modules/Social/templates/components/site/archive-filter-name.html](../../modules/Social/templates/components/site/archive-filter-name.html) | — |
+| `site/privacy-section` | [modules/Social/templates/components/site/privacy-section.html](../../modules/Social/templates/components/site/privacy-section.html) | — |
+| `site/public-page` | [modules/Social/templates/components/site/public-page.html](../../modules/Social/templates/components/site/public-page.html) | site/archive-actions, site/archive-filter, status/card, status/composer-body, status/feed-empty, status/feed-more, status/thread, ui/avatar-content, ui/notice, ui/switcher, users/avatar-control |
+| `site/sidebar` | [modules/Social/templates/components/site/sidebar.html](../../modules/Social/templates/components/site/sidebar.html) | ui/avatar, ui/empty-state |
+| `status/actions` | [modules/Social/templates/components/status/actions.html](../../modules/Social/templates/components/status/actions.html) | publishing/like, status/context, ui/action-label |
+| `status/body` | [modules/Social/templates/components/status/body.html](../../modules/Social/templates/components/status/body.html) | publishing/segments |
+| `status/card` | [modules/Social/templates/components/status/card.html](../../modules/Social/templates/components/status/card.html) | publishing/link, status/actions, status/body, status/image, status/manage, status/time, ui/avatar |
+| `status/comment-edit-fields` | [modules/Social/templates/components/status/comment-edit-fields.html](../../modules/Social/templates/components/status/comment-edit-fields.html) | publishing/editor |
+| `status/composer-body` | [modules/Social/templates/components/status/composer-body.html](../../modules/Social/templates/components/status/composer-body.html) | publishing/editor, publishing/image-field, ui/avatar |
+| `status/context` | [modules/Social/templates/components/status/context.html](../../modules/Social/templates/components/status/context.html) | — |
+| `status/delete` | [modules/Social/templates/components/status/delete.html](../../modules/Social/templates/components/status/delete.html) | ui/menu-item |
+| `status/dialog-form` | [modules/Social/templates/components/status/dialog-form.html](../../modules/Social/templates/components/status/dialog-form.html) | — |
+| `status/edit-fields` | [modules/Social/templates/components/status/edit-fields.html](../../modules/Social/templates/components/status/edit-fields.html) | status/composer-body |
+| `status/embed-content` | [modules/Social/templates/components/status/embed-content.html](../../modules/Social/templates/components/status/embed-content.html) | ui/code-block |
+| `status/feed-empty` | [modules/Social/templates/components/status/feed-empty.html](../../modules/Social/templates/components/status/feed-empty.html) | ui/empty-state, ui/notice |
+| `status/feed-more` | [modules/Social/templates/components/status/feed-more.html](../../modules/Social/templates/components/status/feed-more.html) | ui/load-more |
+| `status/image` | [modules/Social/templates/components/status/image.html](../../modules/Social/templates/components/status/image.html) | publishing/attached-image, status/context |
+| `status/manage` | [modules/Social/templates/components/status/manage.html](../../modules/Social/templates/components/status/manage.html) | status/menu |
+| `status/menu` | [modules/Social/templates/components/status/menu.html](../../modules/Social/templates/components/status/menu.html) | status/delete, ui/menu-item |
+| `status/report-fields` | [modules/Social/templates/components/status/report-fields.html](../../modules/Social/templates/components/status/report-fields.html) | ui/field, ui/select |
+| `status/rss-image` | [modules/Social/templates/components/status/rss-image.html](../../modules/Social/templates/components/status/rss-image.html) | — |
+| `status/thread` | [modules/Social/templates/components/status/thread.html](../../modules/Social/templates/components/status/thread.html) | publishing/comment, publishing/comment-form |
+| `status/thread-dialog` | [modules/Social/templates/components/status/thread-dialog.html](../../modules/Social/templates/components/status/thread-dialog.html) | status/card, status/thread |
+| `status/time` | [modules/Social/templates/components/status/time.html](../../modules/Social/templates/components/status/time.html) | status/context, ui/action-label |
+| `users/follow-label` | [modules/Social/templates/components/users/follow-label.html](../../modules/Social/templates/components/users/follow-label.html) | — |
+| `users/following-dialog` | [modules/Social/templates/components/users/following-dialog.html](../../modules/Social/templates/components/users/following-dialog.html) | ui/load-more, users/following-profiles |
+| `users/following-profile` | [modules/Social/templates/components/users/following-profile.html](../../modules/Social/templates/components/users/following-profile.html) | ui/avatar |
+| `users/following-profiles` | [modules/Social/templates/components/users/following-profiles.html](../../modules/Social/templates/components/users/following-profiles.html) | users/following-profile |
 
 ## UI services and methods written as `name: function`
 

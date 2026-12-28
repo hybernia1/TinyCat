@@ -1,0 +1,8 @@
+<a class="link-button public-content-meta status-time-button" bind:href="item.url"
+  bind:title="use('status/context', {item: item, permalink: true})"
+  bind:aria-label="use('ui/action-label', {action: date(item.published_at),
+    context: use('status/context', {item: item, permalink: true})})"
+  bind:data-modal-open="open_modal ? concat('status-post-modal-', item.id) : null"
+  bind:data-modal-url="open_modal ? concat('/api/social/statuses/', item.id) : null" tc:if="item.published_at">
+  <time bind:datetime="item.published_at"><tc:date value="item.published_at"/></time>
+</a>

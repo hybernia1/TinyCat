@@ -1,0 +1,15 @@
+<form id="{{ dialog_id }}-account-form" data-editor-section="account" data-editor-label="common.account"
+  data-editor-icon="user" bind:data-original-locale="original_locale">
+  <div class="grid sm:grid-2">
+    <tc:component name="ui/field" t:label="common.username" attributes.class="input" attributes.name="username"
+      attributes.type="text" bind:attributes.value="user.username" bind:attributes.disabled="true"/>
+    <tc:component name="ui/select" t:label="common.language" bind:value="user.locale" bind:choices="languages"
+      attributes.class="select" attributes.name="locale"/>
+    <tc:component name="ui/select" t:label="account.theme" bind:value="user.theme"
+      bind:choices="{system: t('account.theme_system'), light: t('account.theme_light'),
+        dark: t('account.theme_dark')}" attributes.class="select" attributes.name="theme"/>
+    <tc:component name="ui/field" t:label="account.bio" attributes.class="textarea" attributes.name="bio"
+      bind:attributes.data-max-length="options.bio_max_length" attributes.rows="6" bind:textarea="true"
+      bind:value="user.bio" field_class="field grid-span-full"/>
+  </div>
+</form>

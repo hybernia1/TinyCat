@@ -106,7 +106,7 @@ PHP;
         $files = $compile();
         $assert(\TinyCat\Core\Tasks\Presentation::tasks()['pilot.notes.refresh']['title'] === 'pilot.notes.refresh', 'Task IDs without explicit admin titles remain literal labels, never required translation keys');
         $manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_THROW_ON_ERROR);
-        $scope = $manifest['clients']['/pilot/notes'];
+        $scope = \TinyCat\Support\AssetCompiler::inspectClients($files)['/pilot/notes'];
         $assert(str_contains($files[ltrim($scope['app']['raw'], '/')], 'pilotNotes'), 'Co-located module JavaScript is bundled');
         $assert(str_contains($files[ltrim($scope['styles']['raw'], '/')], '.pilot-notes-list'), 'Co-located module CSS is bundled');
         $assert(isset(\TinyCat\Support\ClientAssets::definitions('/pilot/notes')['pilot-notes/list']), 'Module components join the common renderer');

@@ -1,0 +1,24 @@
+<form method="post" bind:action="form_url" class="stack" data-ajax-form="" data-confirm-unsaved="true"
+  t:data-confirm-unsaved-title="common.unsaved_title" t:data-confirm-unsaved-message="common.unsaved_message"
+  t:data-confirm-unsaved-ok="common.leave" t:data-confirm-unsaved-cancel="common.stay">
+  <tc:csrf/>
+  <input type="hidden" name="action" value="reset" tc:if="mode == 'reset'"/>
+  <input type="hidden" name="token" bind:value="token" tc:if="mode == 'reset'"/>
+  <tc:component name="ui/field" t:label="common.new_password" attributes.class="input"
+    attributes.type="password" attributes.autocomplete="new-password"
+    bind:attributes.data-min-bytes="options.password_min_bytes"
+    bind:attributes.data-max-bytes="options.password_max_length" bind:attributes.required="true"
+    attributes.name="password" tc:if="mode == 'reset'"/>
+  <tc:component name="ui/field" t:label="common.email" attributes.class="input" attributes.type="email"
+    attributes.name="email" attributes.autocomplete="email" bind:attributes.required="true"
+    tc:unless="mode == 'reset'"/>
+  <tc:component name="ui/field" t:label="common.password_confirm" attributes.class="input"
+    attributes.type="password" attributes.autocomplete="new-password"
+    bind:attributes.data-min-bytes="options.password_min_bytes"
+    bind:attributes.data-max-bytes="options.password_max_length" bind:attributes.required="true"
+    attributes.name="password_confirm" tc:if="mode == 'reset'"/>
+  <tc:component name="ui/captcha" bind:config="captcha"/>
+  <button type="submit" class="btn btn-primary">
+    {{ mode == 'reset' ? t('auth.recovery_submit') : t('auth.recovery_link') }}
+  </button>
+</form>

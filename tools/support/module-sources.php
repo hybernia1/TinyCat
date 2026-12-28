@@ -88,6 +88,22 @@ final class ModuleSources
                 $target = $root . '/App/Modules/' . $name;
                 self::assertTarget($root, $name);
                 $files = self::files($definition->root);
+                $templates = [];
+                foreach ($files as $path => $hash) {
+                    if (!str_starts_with($path, 'templates/components/')) { continue; }
+                    require_once __DIR__ . '/component-templates.php';
+                    $id = ComponentTemplates::id(substr($path, strlen('templates/components/')));
+                    $templates[$id] = $definition->root . '/' . $path;
+                    unset($files[$path]);
+                }
+                $generated = [];
+                if ($templates !== []) {
+                    $catalog = $definition->resources['components'] ?? throw new \RuntimeException('HTML templates require a component catalog: ' . $name);
+                    $path = str_replace('\\', '/', substr($catalog, strlen($definition->root) + 1));
+                    if (!isset($files[$path])) { throw new \RuntimeException('Invalid module component catalog: ' . $catalog); }
+                    $generated[$path] = ComponentTemplates::merge($catalog, $templates);
+                    $files[$path] = hash('sha256', $generated[$path]);
+                }
                 $old = $previous['modules'][$name] ?? null;
                 if ($old !== null && (!is_array($old) || ($old['id'] ?? null) !== $definition->id || !is_array($old['files'] ?? null))) {
                     throw new \RuntimeException('Development module ownership changed: ' . $name);
@@ -108,7 +124,7 @@ final class ModuleSources
                 }
                 foreach ($files as $path => $hash) {
                     if (($present[$path] ?? null) !== $hash) {
-                        $copies[] = [$definition->root . '/' . $path, $target . '/' . $path, $hash];
+                        $copies[] = [$definition->root . '/' . $path, $target . '/' . $path, $hash, $generated[$path] ?? null];
                     }
                 }
                 $next[$name] = ['id' => $definition->id, 'files' => $files];
@@ -118,8 +134,8 @@ final class ModuleSources
                 throw new \RuntimeException('A recorded canonical module source is missing; restore it before preparing the checkout.');
             }
             // Validate every destination before changing any prepared file.
-            foreach ($copies as [$source, $target, $hash]) {
-                $bytes = file_get_contents($source);
+            foreach ($copies as [$source, $target, $hash, $generatedBytes]) {
+                $bytes = $generatedBytes ?? file_get_contents($source);
                 if (!is_string($bytes) || hash('sha256', $bytes) !== $hash) {
                     throw new \RuntimeException('Canonical module changed during preparation; retry.');
                 }

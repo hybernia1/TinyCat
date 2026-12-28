@@ -1,0 +1,8 @@
+<label bind:class="field_class or 'field'">
+  <span class="label cluster gap-1">
+    {{ label }}
+    <tc:component name="ui/help" bind:text="help" bind:label="label" bind:help_id="help_id"/>
+  </span>
+  <tc:component name="ui/input" bind:attributes="attributes" tc:unless="textarea"/>
+  <textarea tc:attrs="attributes" tc:if="textarea">{{ value }}</textarea>
+</label>

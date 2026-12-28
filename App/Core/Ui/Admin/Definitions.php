@@ -23,6 +23,14 @@ final class Definitions
     /** @var array<string, array<string, array<string, mixed>>> */
     private static array $snapshots = [];
 
+    /** @internal Called only with a verified deployment snapshot.
+     * @param array<string, array<string, mixed>> $definitions */
+    public static function prime(array $definitions): void
+    {
+        self::$revision = Resources::revision();
+        self::$snapshots = ['@all' => $definitions];
+    }
+
     public static function menu(Definition $definition): NavigationItem
     {
         $menu = $definition->menu ?? throw new \LogicException('Module has no admin menu.');

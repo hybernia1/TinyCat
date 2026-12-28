@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace TinyCat\Tools\Quality;
 
 use TinyCat\Core\Runtime\Framework;
-use TinyCat\Tools\ModuleSources;
+use TinyCat\Tools\{ComponentTemplates, ModuleSources};
 
 require_once __DIR__ . '/component-syntax.php';
 require_once __DIR__ . '/../support/module-sources.php';
@@ -130,6 +130,7 @@ final class ComponentFormat
 }
 
 if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    require_once __DIR__ . '/../support/component-templates.php';
     $arguments = array_slice($argv, 1);
     $write = in_array('--write', $arguments, true);
     if (count(array_intersect($arguments, ['--check', '--write'])) !== 1) {
@@ -149,7 +150,8 @@ if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
         if ($source === false) {
             throw new \RuntimeException('Unable to read ' . $file);
         }
-        $formatted = ComponentFormat::format($source);
+        ComponentSyntax::uniqueKeys($source, $file);
+        $formatted = ComponentFormat::format(ComponentTemplates::coreCatalog($file, $source) ?? $source);
         if (str_replace("\r\n", "\n", $source) === $formatted) {
             continue;
         }

@@ -1,0 +1,11 @@
+<div class="status-comment-history">
+  <article tc:each="revision in revisions" class="status-comment-history-entry">
+    <time class="status-comment-history-meta" bind:datetime="revision.at">{{ revision.label }}</time>
+    <div tc:each="row in revision.rows" class="status-comment-history-diff">
+      <span class="status-comment-diff-marker" aria-hidden="true">{{ row.marker }}</span>
+      {{ row.prefix }}
+      <tc:element tc:tag="row.tag" class="status-comment-diff-{{ row.kind }}">{{ row.change }}</tc:element>
+      {{ row.suffix }}
+    </div>
+  </article>
+</div>

@@ -1,5 +1,15 @@
 # Changelog
 
+## 12.3.0 - 2026-12-28
+
+- Reduce installed HTTP startup work with a verified deployment index, precomputed admin definitions and an OPcache-aware loader. Keep live module availability checks and the full fallback.
+- Load only the requested language index. Avoid opening a second dictionary for a language suggestion and keep server translations available independently of browser bundles.
+- Author shared views in HTML and compile them to the existing PHP and browser catalogs. Reuse unchanged template compilations during development.
+- Store task counters separately, bound diagnostic samples, retain ordinary runs for 14 days and skipped not-due runs for one day. Preserve checkpoints and required successful states.
+- Keep feed diagnostics on linked source runs. Record import and rejection counts, duration and failure stage. Retry delays no longer depend on retained history.
+- Social still merges duplicates, but removes old post redirects. Removed post IDs return 404. Existing outbound-link routes for surviving posts remain supported.
+- Back up files and database before updating Core, then Social. Both packages migrate storage. The Social update drops the redirect mappings. Standard rollback restores the latest operation only. No module API change.
+
 ## 12.2.2 - 2026-12-25
 
 - Return HTTP 503 for MySQL transport failures without relying on database-backed error pages. Preserve JSON errors and empty HEAD responses.

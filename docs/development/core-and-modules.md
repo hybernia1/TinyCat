@@ -92,6 +92,24 @@ with random 32-character hexadecimal names. Cleanup also recognizes abandoned
 older activation and separation staging directories without deleting unrelated
 directories.
 
+For installed HTTP requests, the asset worker exports a private, content-addressed
+[StartupIndex](../../App/Core/Modules/StartupIndex.php). It carries the validated
+active bindings and administration definitions, not a second activation state.
+The loader checks the deployment, PHP and application versions, distribution,
+framework metadata and package registry digests before using the index. It
+still checks the module directory, reads active definitions and verifies
+dependencies and provider ownership. A conflict-free inventory can skip parsing
+unchanged inactive manifests; a new or changed manifest triggers a full scan.
+Missing owners and their dependents remain suspended. Admin definitions are
+reused only for the same available selection and matching asset sources.
+
+An absent or stale index falls back to the canonical loader. The full registry
+remains authoritative for the CLI, package operations, activation and recovery.
+Run the normal installed asset rebuild to refresh an index. The deployment
+manifest pins the private file and cleanup retains the rollback copy.
+Route handlers are still registered and authorized normally. A mismatching
+literal path prefix skips only the parameter regex, without reordering routes.
+
 The HTTP entry point loads `Core/Runtime/autoload.php` directly, explicitly
 calls `Application::start()`, and passes the request to
 `HttpKernel::respond()`. No separate bootstrap wrapper is needed. Production

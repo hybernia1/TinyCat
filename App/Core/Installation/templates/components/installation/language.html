@@ -1,0 +1,32 @@
+<article class="card">
+  <div class="card-header">
+    <h2 class="text-lg m-0 cluster gap-2">
+      <tc:icon name="globe"/>
+      <tc:text value=" "/>
+      {{ t:install.language_title }}
+    </h2>
+  </div>
+  <div class="card-body stack">
+    <form method="post" action="/api/installation/steps/language" class="stack"
+      bind:data-installation-form="true" id="installation-language">
+      <tc:csrf/>
+      <input type="hidden" name="_install_step" value="language"/>
+      <label class="stack stack-gap-4">
+        <span>{{ t:install.step_language }}</span>
+        <select class="select" name="locale" bind:required="true">
+          <option tc:each="language in languages" bind:value="language.code"
+            bind:selected="language.code == locale">
+            {{ language.label }}
+          </option>
+        </select>
+      </label>
+    </form>
+  </div>
+  <footer class="card-footer cluster justify-end">
+    <button class="btn btn-primary" type="submit" form="installation-language">
+      <tc:icon name="check"/>
+      <tc:text value=" "/>
+      <span>{{ t:common.continue }}</span>
+    </button>
+  </footer>
+</article>

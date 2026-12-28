@@ -1,0 +1,8 @@
+<a class="table-sort" bind:href="order.url" bind:data-ajax="true" bind:data-ajax-target="order.target"
+  bind:data-history="order.history" tc:if="order">
+  <span>{{ label }}</span>
+  <span class="table-sort-indicator" aria-hidden="true" bind:data-active="order.ascending or order.descending">
+    <tc:icon bind:name="order.descending ? 'arrow-down' : 'arrow-up'"/>
+  </span>
+</a>
+<tc:out value="label" tc:unless="order"/>

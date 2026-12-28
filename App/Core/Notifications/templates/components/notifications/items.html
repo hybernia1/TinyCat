@@ -1,0 +1,7 @@
+<tc:component name="ui/empty-state" t:label="notifications.empty" icon="bell" tc:unless="items"/>
+<tc:each items="items" as="item">
+  <tc:component name="notifications/link" bind:item="item"
+    bind:class="concat('identity-row identity-row-compact notification-preview-item', item.unread ?
+      ' is-unread' : '')" bind:id="item.id" tc:if="preview"/>
+  <tc:component name="notifications/item" bind:item="item" tc:unless="preview"/>
+</tc:each>

@@ -1,0 +1,19 @@
+<form bind:class="concat('status-comment-form', parent_id ? ' is-reply' : '')" method="post"
+  action="{{ api_base }}/comments" data-status-form="" bind:data-status-id="content_id"
+  data-confirm-unsaved="true" t:data-confirm-unsaved-title="common.unsaved_title"
+  t:data-confirm-unsaved-message="common.unsaved_message" t:data-confirm-unsaved-ok="common.leave"
+  t:data-confirm-unsaved-cancel="common.stay">
+  <tc:csrf/>
+  <input type="hidden" name="action" value="comment"/>
+  <input type="hidden" name="parent_id" bind:value="parent_id ? parent_id : 0"/>
+  <tc:component name="ui/avatar" bind:user="viewer" size="sm"/>
+  <div class="status-comment-input-shell">
+    <tc:component name="publishing/editor" bind:name="'comment'" bind:comment="true" bind:value="mention"
+      bind:placeholder="parent_id ? t('account.status_reply_placeholder') : t('account.status_comment_placeholder')"
+      bind:suggest_url="suggest_url" bind:max_length="2000" bind:max_characters="constraints.comment.max_length"/>
+    <button type="submit" class="btn btn-primary btn-icon sm status-comment-submit"
+      bind:aria-label="parent_id ? t('account.status_reply') : t('account.status_comment')">
+      <tc:icon name="send"/>
+    </button>
+  </div>
+</form>

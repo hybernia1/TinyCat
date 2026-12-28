@@ -31,7 +31,8 @@ echo '<!doctype html><html data-ui-density="compact"><head><meta charset="utf-8"
 ?>
 <script>
 window.TinyCat = { lifecycle: { register: function (name, hooks) { if (hooks.init) hooks.init(); if (name === 'tooltips') { window.tooltipService = hooks; hooks.hydrate(document); } } } };
-window.TinyCat.i18n = { t: key => ({'common.menu':'Menu', 'common.sort':'Řazení'})[key] || key };
+<?= file_get_contents($root . '/App/Core/Ui/assets/runtime/i18n.js') ?>
+window.TinyCat.i18n.register('cs', {'common.menu':'Menu', 'common.sort':'Řazení'});
 <?= preg_replace('/^import .*;\R/m', '', file_get_contents($root . '/App/Core/Ui/assets/runtime/urls.js')) ?>
 <?= preg_replace('/^import .*;\R/m', '', file_get_contents($root . '/App/Core/Ui/assets/runtime/dom.js')) ?>
 <?= preg_replace('/^import .*;\R/m', '', file_get_contents($root . '/App/Core/Ui/assets/descriptions.js')) ?>

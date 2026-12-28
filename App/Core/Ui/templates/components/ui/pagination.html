@@ -1,0 +1,23 @@
+<nav class="pagination" t:aria-label="common.pagination" tc:if="navigation.visible">
+  <div class="pagination-summary">
+    <tc:out value="t('common.pagination_summary', {from: navigation.from, to: navigation.to, total: navigation.total})"/>
+  </div>
+  <div class="pagination-list">
+    <tc:component name="ui/pagination-step" bind:step="navigation.previous" kind="prev" icon="chevron-left"
+      t:label="common.previous" bind:target="target"/>
+    <tc:each items="navigation.pages" as="page">
+      <span class="pagination-ellipsis" aria-hidden="true" tc:if="page.gap_before">
+        <tc:group>
+          <tc:text value="…"/>
+        </tc:group>
+      </span>
+      <span class="pagination-link is-active" aria-current="page" tc:if="page.current">{{ page.number }}</span>
+      <a class="pagination-link" bind:href="page.url" data-ajax="" bind:data-ajax-target="target"
+        bind:data-history="page.history_url" tc:unless="page.current">
+        {{ page.number }}
+      </a>
+    </tc:each>
+    <tc:component name="ui/pagination-step" bind:step="navigation.next" kind="next" icon="chevron-right"
+      t:label="common.next" bind:target="target"/>
+  </div>
+</nav>

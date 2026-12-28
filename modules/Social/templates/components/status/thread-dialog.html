@@ -1,0 +1,5 @@
+<div class="status-post-modal-content">
+  <tc:component name="status/card" bind:item="item" bind:anchor="false" bind:open_modal="false" bind:action="page_path"/>
+  <tc:component name="status/thread" bind:item="item" bind:comments="comments"
+                bind:comments_next_url="comments_next_url" bind:viewer="viewer" context="modal"/>
+</div>

@@ -1,0 +1,15 @@
+<tc:let name="indicator" value="lookup(tone, {ok: true, success: true, critical: true, danger: true, warning: true}, false)"/>
+<tc:let name="badgeTone" value="lookup(tone,
+  {success: 'success', ok: 'success', danger: 'danger', critical: 'danger', warning: 'warning'}, 'info')"/>
+<tc:let name="indicatorTone" value="lookup(tone,
+  {ok: 'success', success: 'success', critical: 'danger', danger: 'danger', warning: 'warning'}, '')"/>
+<span bind:class="text ? concat('badge badge-', $badgeTone)
+    : $indicator ? concat('status-indicator status-indicator-', $indicatorTone)
+    : concat('badge ', lookup(tone, {primary: 'badge-primary', running: 'badge-primary'}, ''))"
+  bind:role="!text and $indicator ? 'img' : null"
+  bind:aria-label="!text and $indicator ? label : null"
+  bind:title="!text and $indicator ? label : null">
+  <tc:icon bind:name="lookup(tone, {ok: 'check-circle', success: 'check-circle', critical: 'x-circle',
+      danger: 'x-circle', warning: 'alert'}, 'info')" tc:if="!text and $indicator"/>
+  <tc:out value="label" tc:unless="!text and $indicator"/>
+</span>

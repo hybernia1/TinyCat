@@ -1,0 +1,9 @@
+<tc:group>
+  <tc:component name="ui/field" t:label="common.username" value="" attributes.class="input"
+    attributes.name="username" attributes.type="text" bind:attributes.pattern="options.username_pattern"
+    attributes.minlength="2" attributes.maxlength="32" bind:attributes.required="true"
+    attributes.autocomplete="off" attributes.autocapitalize="none" attributes.spellcheck="false"
+    attributes.aria-describedby="{{ dialog_id }}-username-help"
+    bind:help="concat(t('account.username_hint'), '&#10;&#10;', t('bots.account_create_help'))"
+    help_id="{{ dialog_id }}-username-help"/>
+</tc:group>

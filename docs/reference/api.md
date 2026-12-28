@@ -182,7 +182,12 @@ The old `cron.cleanup_last_run`, `cron.cleanup_next_task` and
 source even if later runs fail or skip. Without a checkpoint cleanup is due
 from the registered initial task and health has no completed day. Old settings
 are left untouched; `cron.token` stays configuration.
-No schema migration is needed. History lists return count and changed metrics; options and full summaries are loaded on detail.
+The support schema v7 migrates existing run counters without rewriting historical JSON.
+New runs store `count`, `changed` and `has_more` in `items_count`, `changed_count`
+and `has_more`, respectively, in the same write as the owner diagnostics. A missing
+counter is distinct from zero. History lists select only the two displayed counters;
+detail reads reconstruct the canonical summary, including the boolean `has_more`.
+Options, checkpoints and task-specific diagnostics are not read by the list.
 Skipped `not_due` runs expire after 24 hours; other finished runs expire after 14 days.
 Retention preserves each task's latest
 checkpoint plus its latest `completed` and `has_more` records (at most three

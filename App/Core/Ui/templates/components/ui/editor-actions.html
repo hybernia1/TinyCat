@@ -1,0 +1,7 @@
+<div bind:class="class or 'cluster gap-2 modal-editor-actions'">
+  <div class="modal-editor-destructive" tc:if="destructive"><tc:slot value="destructive"/></div>
+  <button type="button" class="btn btn-secondary" data-modal-close="" tc:if="cancel_label">
+    {{ cancel_label }}
+  </button>
+  <tc:slot value="primary" tc:if="primary"/>
+</div>

@@ -35,7 +35,7 @@ $database->exec('CREATE TABLE bot_sources (id INT UNSIGNED NOT NULL AUTO_INCREME
 $database->exec('CREATE TABLE bot_source_posts (content_id INT UNSIGNED PRIMARY KEY, source_id INT UNSIGNED NOT NULL)');
 $database->exec('CREATE TABLE bot_source_runs (id INT UNSIGNED PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id BIGINT NULL, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)');
 $database->exec('CREATE TABLE social_reports (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, content_id INT UNSIGNED, reporter_id INT UNSIGNED, status VARCHAR(24), reason TEXT, created_at DATETIME)');
-$database->exec('CREATE TABLE scheduler_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, task TEXT, status VARCHAR(24), mode TEXT, error TEXT, duration_ms INTEGER, started_at DATETIME, actor_id INT UNSIGNED, finished_at DATETIME, options_json TEXT, summary_json TEXT)');
+$database->exec('CREATE TABLE scheduler_runs (items_count BIGINT UNSIGNED NULL, changed_count BIGINT UNSIGNED NULL, has_more TINYINT UNSIGNED NULL, id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, task TEXT, status VARCHAR(24), mode TEXT, error TEXT, duration_ms INTEGER, started_at DATETIME, actor_id INT UNSIGNED, finished_at DATETIME, options_json TEXT, summary_json TEXT)');
 for ($id = 1; $id <= 15; $id++) {
     $name = chr(80 - $id);
     $database->prepare('INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)')->execute([$id, $name, $name . '@example.test', 'user', 'active', '2026-10-27']);

@@ -1,0 +1,38 @@
+<section class="card card-body stack stack-gap-12 min-w-0" bind:data-dashboard-widget="widget.id">
+  <div class="cluster">
+    <h2 class="text-base m-0 cluster gap-2">
+      <tc:icon bind:name="widget.icon"/>
+      {{ widget.title }}
+    </h2>
+  </div>
+  <tc:component name="ui/dashboard-metrics" tc:context="widget.data" tc:if="widget.type == 'metrics'"/>
+  <ul class="result-list" data-widget-list="" tc:if="widget.type == 'list'">
+    <li tc:each="entry in widget.data.items" class="identity-row identity-row-compact">
+      <tc:component name="ui/avatar" bind:user="entry.user" size="sm" alt=""
+        bind:fallback_icon="entry.icon or 'file-text'"/>
+      <div class="identity-copy identity-copy-truncate">
+        <div class="inline-flex justify-between gap-2 text-sm">
+          <a bind:href="entry.url"><strong>{{ entry.label }}</strong></a>
+          <tc:text value=" "/>
+          <small class="text-muted" tc:if="entry.time">
+            <tc:icon name="clock"/>
+            {{ entry.time }}
+          </small>
+        </div>
+        <p class="m-0" tc:if="entry.detail">{{ entry.detail }}</p>
+      </div>
+    </li>
+  </ul>
+  <tc:component name="ui/empty-state" t:label="common.search_empty" bind:compact="true"
+    tc:if="widget.type == 'list' and !widget.data.items"/>
+  <a bind:href="widget.data.url" tc:if="widget.type == 'status'">
+    <tc:component name="ui/notice" bind:detail="widget.data.detail" bind:tone="widget.data.tone"
+      bind:title="widget.data.text"/>
+  </a>
+  <tc:slot value="widget.content" tc:if="widget.type == 'custom'"/>
+  <a class="btn btn-ghost sm" bind:href="widget.data.url"
+    tc:if="widget.data.url and (widget.type != 'metrics') and (widget.type != 'status')">
+    {{ t:admin.widgets.more }}
+    <tc:icon name="arrow-right"/>
+  </a>
+</section>

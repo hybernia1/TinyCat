@@ -39,7 +39,13 @@ try {
     $assert($actual['packages'] === \TinyCat\Support\TranslationSources::packages(), 'Compiled language metadata differs.');
     $assert($actual['unknown_locale'] === \TinyCat\Support\Localization::t('common.close', [], 'en'), 'Unknown locales must fall back without loading source catalogs.');
     $assert($actual['regional_plural'] === \TinyCat\Support\Localization::plural('bots.sources_count', 2, [], 'cs'), 'Regional plural fallback works without source catalogs.');
+    $assert($actual['loaded_before_render'] === 0, 'Language recommendations read metadata without loading another dictionary.');
     foreach (array_keys($actual['packages']) as $locale) {
+        $assert($actual['suggestions'][$locale] === [
+            'message' => $actual[$locale]['app']['public.language_available'],
+            'action' => $actual[$locale]['app']['public.language_switch'],
+            'close' => $actual[$locale]['app']['common.close'],
+        ], 'Suggestion texts match the selected language: ' . $locale);
         $assert($actual[$locale]['app'] === \TinyCat\Support\Localization::catalog($locale), 'Compiled/server source parity: ' . $locale);
         $expectedEmails = \TinyCat\Support\TranslationSources::channel('emails', $locale);
         $assert($actual[$locale]['emails'] === $expectedEmails, 'Compiled email source parity: ' . $locale);
@@ -53,8 +59,21 @@ try {
     $previousTemplates = $templates->getValue(); $templates->setValue(null, ['STALE' => []]);
     try { $assert($compile() === $files, 'Build must ignore stale runtime translations and component definitions.'); }
     finally { $templates->setValue(null, $previousTemplates); }
-    $manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_THROW_ON_ERROR);
-    foreach ($manifest['clients'] as $scope => $client) {
+    // Changing one public label must not invalidate unrelated locales or editor code.
+    $inputs = [];
+    foreach (array_keys($actual['packages']) as $language) {
+        $inputs[$language] = ['app' => $actual[$language]['app']];
+    }
+    $inputs['cs']['app']['common.close'] .= ' fixture';
+    $changedFiles = \TinyCat\Support\AssetCompiler::compile($inputs);
+    $before = json_decode($files['assets/build/manifest.json'], true, flags: JSON_THROW_ON_ERROR);
+    $after = json_decode($changedFiles['assets/build/manifest.json'], true, flags: JSON_THROW_ON_ERROR);
+    $assert(array_keys(array_diff_assoc($before['locale_indexes'], $after['locale_indexes'])) === ['cs']
+        && array_keys(array_diff_assoc($before['translations']['catalogs'], $after['translations']['catalogs'])) === ['cs']
+        && $before['clients'] === $after['clients'], 'Only the edited locale changes its index and server catalog.');
+    $assert($after['translations']['suggestions']['cs']['close'] === $inputs['cs']['app']['common.close'], 'Recommendation labels follow the same input.');
+    $clients = \TinyCat\Support\AssetCompiler::inspectClients($files);
+    foreach ($clients as $scope => $client) {
         foreach ($client['catalogs'] as $locale => $url) {
             $assert(!str_contains($files[ltrim($url, '/')], 'templates.welcome'), 'Email messages leaked to client catalog: ' . $scope . ' ' . $locale);
         }

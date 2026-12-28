@@ -64,14 +64,19 @@ final class Languages
      */
     public static function language_packages(): array
     {
+        // The admitted inventory already pins selection and package identity.
+        $compiled = CompiledTranslations::packages();
+        if ($compiled !== null) {
+            return $compiled;
+        }
         // Signed, source-free runtime fixtures and inherited updater readers need no source loader.
         if (!class_exists(Resources::class) || !class_exists(Config::class)) {
-            return CompiledTranslations::packages() ?? TranslationSources::packages();
+            return TranslationSources::packages();
         }
         $configuration = Config::snapshot();
         $key = Resources::revision() . ':' . DeploymentIdentity::key();
         if (self::$packagesKey !== $key || self::$configuration !== $configuration) {
-            self::$sourcePackages = CompiledTranslations::packages() ?? TranslationSources::packages();
+            self::$sourcePackages = TranslationSources::packages();
             self::$packagesKey = $key;
             self::$configuration = $configuration;
         }

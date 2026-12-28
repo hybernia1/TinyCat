@@ -1,0 +1,6 @@
+<nav class="tabs" t:aria-label="install.title">
+  <span tc:each="step in steps" class="tab cluster gap-1" bind:aria-current="step.active ? 'step' : null">
+    <tc:icon name="check" tc:if="step.complete"/>
+    <span>{{ step.label }}</span>
+  </span>
+</nav>

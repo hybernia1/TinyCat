@@ -1,0 +1,14 @@
+<div class="table-wrap">
+  <table class="table" bind:aria-label="title">
+    <tbody>
+      <tr tc:each="row in rows">
+        <th scope="row">{{ row.label or row.name }}</th>
+        <td class="is-resource-text">
+          <tc:component name="ui/status-badge" bind:label="row.value" bind:tone="row.tone" bind:text="true"
+            tc:if="row.badge"/>
+          <span tc:attrs="row.attributes" tc:unless="row.badge">{{ row.value }}</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

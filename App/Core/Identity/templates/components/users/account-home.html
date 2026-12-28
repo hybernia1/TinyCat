@@ -1,0 +1,23 @@
+<section class="max-w-auth-sm mx-auto">
+  <article class="card">
+    <div class="card-header">
+      <h1 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="user"/>
+        <tc:text value=" "/>
+        {{ t:account.title }}
+      </h1>
+    </div>
+    <div class="card-body stack">
+      <p class="m-0">{{ concat('@', user.username) }}</p>
+      <div class="cluster gap-2">
+        <tc:component name="ui/modal-trigger" bind:modal="account_modal" t:label="account.profile_settings"
+          icon="settings" bind:url="account_url" class="btn btn-primary sm"/>
+        <a bind:href="logout_url" class="btn btn-secondary">
+          <tc:icon name="logout"/>
+          <tc:text value=" "/>
+          {{ t:common.logout }}
+        </a>
+      </div>
+    </div>
+  </article>
+</section>

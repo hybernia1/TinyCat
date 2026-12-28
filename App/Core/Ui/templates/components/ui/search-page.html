@@ -1,0 +1,31 @@
+<div class="stack stack-gap-24">
+  <h1 class="text-lg m-0 cluster gap-2">
+    <tc:icon name="search"/>
+    {{ t:common.search }}
+  </h1>
+  <tc:component name="ui/empty-state" t:label="common.search_empty" icon="search"
+    tc:unless="count(result.collections, 'items')"/>
+  <tc:each items="result.collections" as="group">
+    <section class="stack stack-gap-8" tc:if="group.items">
+      <h2 class="text-base m-0">{{ group.name }}</h2>
+      <tc:slot value="group.content" tc:if="group.content"/>
+      <ul class="result-list" tc:unless="group.content">
+        <li tc:each="item in group.items">
+          <a class="identity-row" bind:href="item.url">
+            <span class="avatar">
+              <img bind:src="item.avatar_url" alt="" loading="lazy" tc:if="item.avatar_url"/>
+              <tc:icon name="search" tc:unless="item.avatar_url"/>
+            </span>
+            <span class="identity-copy">
+              <strong>{{ item.title }}</strong>
+              <span tc:if="item.excerpt">{{ item.excerpt }}</span>
+            </span>
+          </a>
+        </li>
+      </ul>
+      <a class="btn btn-secondary" bind:href="group.next_url" tc:if="group.next_url">
+        {{ t:common.load_more }}
+      </a>
+    </section>
+  </tc:each>
+</div>

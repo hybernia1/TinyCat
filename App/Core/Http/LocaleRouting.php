@@ -7,6 +7,7 @@ use TinyCat\Core\Modules\LocalizedRoute;
 use TinyCat\Core\Modules\Resources;
 use TinyCat\Core\Runtime\EntryPages;
 use TinyCat\Core\Runtime\Startup;
+use TinyCat\Support\CompiledTranslations;
 use TinyCat\Support\Languages;
 use TinyCat\Support\Localization;
 
@@ -83,7 +84,13 @@ final class LocaleRouting
         if ($parts['locale'] !== null) {
             return $url;
         }
-        return '/' . $locale . ($path === '/' ? '/' : $path) . substr($url, strlen($path));
+        return self::prefixed($path, $locale) . substr($url, strlen($path));
+    }
+
+    /** Only for an already checked, unprefixed local route and supported locale. */
+    private static function prefixed(string $path, string $locale): string
+    {
+        return '/' . $locale . ($path === '/' ? '/' : $path);
     }
 
     public static function canonical(string $url): string
@@ -124,7 +131,7 @@ final class LocaleRouting
         }
         $result = [];
         foreach (array_keys(Languages::language_packages()) as $locale) {
-            $result[] = ['language' => $locale, 'url' => LocalUrls::absolute(self::url($path, $locale))];
+            $result[] = ['language' => $locale, 'url' => LocalUrls::absolute(self::prefixed($path, $locale))];
         }
         $result[] = ['language' => 'x-default', 'url' => LocalUrls::absolute($path)];
         return $result;
@@ -144,8 +151,9 @@ final class LocaleRouting
         $query = array_filter(array_intersect_key($query, array_flip($keys)), static fn (mixed $value): bool => is_string($value));
         $suffix = $query !== [] ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '';
         $result = [];
+        $active = Localization::locale();
         foreach (Languages::language_packages() as $locale => $name) {
-            $result[] = ['language' => $locale, 'name' => $name, 'url' => self::url($path, $locale) . $suffix, 'active' => Localization::locale() === $locale];
+            $result[] = ['language' => $locale, 'name' => $name, 'url' => self::prefixed($path, $locale) . $suffix, 'active' => $active === $locale];
         }
         return $result;
     }
@@ -155,6 +163,9 @@ final class LocaleRouting
      */
     public static function suggestion(array $links, string $header): ?array
     {
+        if ($links === [] || $header === '') {
+            return null;
+        }
         $preferred = Languages::language_detect($header, array_keys(Languages::language_packages()));
         if ($preferred === null || $preferred === Localization::locale()) {
             return null;
@@ -163,10 +174,11 @@ final class LocaleRouting
             if ($link['language'] !== $preferred) {
                 continue;
             }
+            $labels = CompiledTranslations::suggestion($preferred);
             return ['language' => $preferred, 'url' => $link['url'],
-                'message' => Localization::t('public.language_available', [], $preferred),
-                'action' => Localization::t('public.language_switch', [], $preferred),
-                'close' => Localization::t('common.close', [], $preferred)];
+                'message' => $labels['message'] ?? Localization::t('public.language_available', [], $preferred),
+                'action' => $labels['action'] ?? Localization::t('public.language_switch', [], $preferred),
+                'close' => $labels['close'] ?? Localization::t('common.close', [], $preferred)];
         }
         return null;
     }

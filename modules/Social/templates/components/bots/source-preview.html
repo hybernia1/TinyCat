@@ -1,0 +1,25 @@
+<div class="stack">
+  <strong>
+    <tc:out value="lookup(format, {rss: 'RSS', rss_1: 'RSS 1.0 / RDF', atom: 'Atom',
+        json_feed_1: 'JSON Feed 1.0', json_feed_1_1: 'JSON Feed 1.1',
+        discovery: t('bots.preview_discovery')})"/>
+  </strong>
+  <p>{{ title }}</p>
+  <article tc:each="item in items" class="card card-body stack">
+    <strong>{{ item.title }}</strong>
+    <p class="is-resource-text">{{ item.body }}</p>
+    <img bind:src="item.image_url" bind:alt="item.title" loading="lazy" width="320" referrerpolicy="no-referrer"
+      tc:if="item.image_url"/>
+    <p class="text-muted text-sm" tc:if="item.has_image and !item.image_url">
+      {{ t:bots.preview_image_pending }}
+    </p>
+    <tc:component name="ui/notice" tone="warning" t:label="bots.preview_skipped" tc:if="item.rejection"/>
+  </article>
+  <div tc:each="source in sources" class="stack">
+    <span>{{ source.name }}</span>
+    <small class="text-muted is-resource-text">{{ source.feed_url }}</small>
+    <button type="button" class="btn btn-secondary sm" bind:data-bot-preview-source="_key">
+      {{ t:bots.preview_title }}
+    </button>
+  </div>
+</div>

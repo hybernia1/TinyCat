@@ -1,0 +1,8 @@
+<a tc:attrs="attributes" tc:if="attributes.href">
+  <tc:icon bind:name="icon" tc:if="icon"/>
+  {{ label }}
+</a>
+<button tc:attrs="attributes" tc:unless="attributes.href">
+  <tc:icon bind:name="icon" tc:if="icon"/>
+  {{ label }}
+</button>

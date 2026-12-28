@@ -59,12 +59,7 @@ final class Resource
     {
         $task = (string) $run['task'];
         $options = json_decode((string) ($run['options_json'] ?? '{}'), true) ?: [];
-        $summary = json_decode((string) ($run['summary_json'] ?? '{}'), true) ?: [];
-        foreach (['count', 'changed'] as $metric) {
-            if (isset($run['run_' . $metric])) {
-                $summary[$metric] = (int) $run['run_' . $metric];
-            }
-        }
+        $summary = History::summary($run);
         return [
             'id' => (int) $run['id'], 'task' => $task,
             'detail_url' => '/api/scheduler/runs/' . (int) $run['id'],

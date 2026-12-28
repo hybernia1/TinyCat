@@ -1,0 +1,53 @@
+<article class="card">
+  <div class="card-header">
+    <h2 class="text-lg m-0 cluster gap-2">
+      <tc:icon name="check-circle"/>
+      <tc:text value=" "/>
+      {{ t:install.done_title }}
+    </h2>
+  </div>
+  <div class="card-body stack">
+    <p class="text-muted mb-0">{{ t:install.done_intro }}</p>
+    <ul class="result-list">
+      <li class="result-item">
+        <tc:icon name="globe"/>
+        <tc:text value=" "/>
+        <span>
+          {{ t:common.language }}
+          <tc:text value=": "/>
+          <strong>{{ locale }}</strong>
+        </span>
+      </li>
+      <li class="result-item">
+        <tc:icon name="database"/>
+        <tc:text value=" "/>
+        <span>
+          {{ t:common.tables }}
+          <tc:text value=": "/>
+          <strong>{{ required_tables }}</strong>
+        </span>
+      </li>
+      <li class="result-item">
+        <tc:icon name="shield"/>
+        <tc:text value=" "/>
+        <span>
+          {{ t:common.account }}
+          <tc:text value=": "/>
+          <strong>{{ t:common.done }}</strong>
+        </span>
+      </li>
+    </ul>
+    <div class="btn-group">
+      <a href="/admin" class="btn btn-primary">
+        <tc:icon name="dashboard"/>
+        <tc:text value=" "/>
+        <span>{{ t:install.open_admin }}</span>
+      </a>
+      <a class="btn btn-secondary" href="/">
+        <tc:icon name="home"/>
+        <tc:text value=" "/>
+        <span>{{ t:install.open_index }}</span>
+      </a>
+    </div>
+  </div>
+</article>

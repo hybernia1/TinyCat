@@ -1,0 +1,6 @@
+<tc:component name="ui/load-more" attributes.class="load-more status-feed-more"
+  attributes.data-status-feed-more="" bind:attributes.data-status-feed-target="target"
+  bind:attributes.data-status-feed-url="url"
+  bind:button_attributes="{class: 'btn btn-secondary status-feed-more-button', type: 'button',
+    data-status-feed-load: ''}" bind:label="label or t('common.load_more')"
+  t:loading_label="public.loading_posts" tc:if="url"/>

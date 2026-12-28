@@ -1,0 +1,12 @@
+<form tc:attrs="use('ui/filter-attributes', {url: admin('social.bot-queue', 'endpoint'),
+    target: admin('social.bot-queue', 'target'), history: admin('social.bot-queue', 'path')})">
+  <tc:component name="ui/filter-state" bind:q="filters.q" bind:per_page="pagination.per_page"/>
+  <tc:component name="ui/select" t:label="bots.bot" bind:choices="bots" bind:value="filters.bot"
+    attributes.class="select" attributes.name="bot"/>
+  <tc:component name="ui/select" t:label="bots.source_label" bind:choices="sources" bind:value="filters.source"
+    attributes.class="select" attributes.name="source"/>
+  <tc:component name="ui/select" t:label="common.status"
+    bind:choices="options(statuses, {active: t('users.statuses.active'),
+      waiting: t('users.statuses.waiting'), ban: t('users.statuses.ban')}, true)" bind:value="filters.status"
+    attributes.class="select" attributes.name="status"/>
+</form>

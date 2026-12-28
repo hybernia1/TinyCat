@@ -1,0 +1,22 @@
+<div class="stack stack-gap-14 table-layout" data-admin-list="core.users"
+  bind:data-admin-state="json({filters: filters, pagination: pagination, roles: roles, statuses: statuses})">
+  <tc:component name="ui/list-toolbar" bind:url="admin('core.users', 'endpoint')"
+    bind:target="admin('core.users', 'target')" bind:history="admin('core.users', 'path')"
+    bind:filters="filters" bind:pagination="pagination" bind:filter_modal="admin('core.users', 'filterId')"/>
+  <div class="table-wrap">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="users.table_user" bind:order="sorting.username"/>
+        <tc:item into="columns" t:label="common.role" bind:order="sorting.role"/>
+        <tc:item into="columns" t:label="common.updated" bind:order="sorting.updated_at"/>
+        <tc:item into="columns" t:label="common.actions" attributes.class="table-actions-cell"
+          attributes.scope="col"/>
+      </tc:component>
+      <tbody>
+        <tc:component tc:each="user in items" name="users/admin-row" bind:user="user"/>
+        <tr tc:unless="items"><td colspan="4"><tc:component name="ui/empty-state"/></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <tc:component name="ui/pagination" bind:navigation="navigation" bind:target="admin('core.users', 'target')"/>
+</div>

@@ -124,7 +124,13 @@ $inventory = static function (string $base): array {
     ksort($files, SORT_STRING);
     return $files;
 };
-$databaseFingerprint = static function (PDO $pdo): array {
+$databaseFingerprint = static function (PDO $pdo, bool $socialTransition = false): array {
+    // Compare the common projection only across the two 12.3 Social deltas.
+    // Rollback fingerprints below always include every row and column.
+    $added = [
+        'bot_sources' => ['consecutive_errors'],
+        'bot_source_runs' => ['source_name', 'imported_count', 'skipped_count', 'duration_ms', 'error_stage'],
+    ];
     $names = ['content' => 'social_posts', 'content_comments' => 'social_comments', 'content_likes' => 'social_post_likes', 'comment_likes' => 'social_comment_likes', 'terms' => 'social_terms', 'content_tags' => 'social_post_tags', 'content_links' => 'social_post_links'];
     $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
     sort($tables);
@@ -132,8 +138,19 @@ $databaseFingerprint = static function (PDO $pdo): array {
     $samples = [];
     foreach ($tables as $table) {
         $quoted = '`' . str_replace('`', '``', $table) . '`';
-        $counts[array_search($table, $names, true) ?: $table] = (int) $pdo->query('SELECT COUNT(*) FROM ' . $quoted)->fetchColumn();
-        $rows = array_map(static fn (array $row): string => json_encode($row, JSON_THROW_ON_ERROR), $pdo->query('SELECT * FROM ' . $quoted)->fetchAll(PDO::FETCH_ASSOC));
+        if ($socialTransition && $table === 'social_post_redirects') { continue; }
+        $rows = [];
+        foreach ($pdo->query('SELECT * FROM ' . $quoted)->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ($socialTransition) {
+                if ($table === 'migrations' && $row['kind'] === 'schema'
+                    && in_array($row['migration'], ['tinycat.publishing.remove-redirects', 'tinycat.bots.run-details'], true)) {
+                    continue;
+                }
+                $row = array_diff_key($row, array_flip($added[$table] ?? []));
+            }
+            $rows[] = json_encode($row, JSON_THROW_ON_ERROR);
+        }
+        $counts[array_search($table, $names, true) ?: $table] = count($rows);
         sort($rows);
         $samples[$table] = $rows;
     }
@@ -145,6 +162,14 @@ $databaseFingerprint = static function (PDO $pdo): array {
          ORDER BY TABLE_NAME, ORDINAL_POSITION'
     )->fetchAll(PDO::FETCH_ASSOC);
 
+    if ($socialTransition) {
+        $schema = array_values(array_filter($schema, static function (array $column) use ($added): bool {
+            $table = $column['TABLE_NAME'];
+            $name = $column['COLUMN_NAME'];
+            return $table !== 'social_post_redirects' && !in_array($name, $added[$table] ?? [], true)
+                && !($table === 'bot_source_runs' && in_array($name, ['source_id', 'scheduler_run_id'], true));
+        }));
+    }
     return [
         'counts' => $counts,
         'content_sha256' => hash('sha256', json_encode($samples, JSON_THROW_ON_ERROR)),
@@ -610,6 +635,7 @@ PHP;
         [$replayExit, $replayOutput] = $run($updateRunner);
         if ($replayExit !== 0) { throw new RuntimeException('Cannot prepare the core for module rehearsal: ' . implode(' ', $replayOutput)); }
         $beforeModule = $databaseFingerprint($database);
+        $commonBefore = $databaseFingerprint($database, true);
         $moduleRunner = <<<'PHP'
         define('TINYCAT', true);
         require __ROOT__ . '/App/Core/Runtime/autoload.php'; TinyCat\Core\Runtime\Application::start();
@@ -622,11 +648,28 @@ PHP;
         [$moduleExit, $moduleOutput] = $run($moduleRunner);
         if ($moduleExit !== 0) { throw new RuntimeException('Actual successor Social replacement failed: ' . implode(' ', $moduleOutput)); }
         $module = json_decode(implode("\n", $moduleOutput), true, flags: JSON_THROW_ON_ERROR);
-        $assert($databaseFingerprint($database) === $beforeModule, 'Actual successor Social replaces its old manifest without changing data or migration history.');
+        $afterModule = $databaseFingerprint($database);
+        if (isset($beforeModule['counts']['social_post_redirects']) && !isset($afterModule['counts']['social_post_redirects'])) {
+            $assert($databaseFingerprint($database, true) === $commonBefore, 'Social preserves all shared columns, rows and prior journal entries.');
+            $assert($afterModule['counts']['migrations'] === $beforeModule['counts']['migrations'] + 2, 'Only the publishing and bot deltas are appended.');
+            $columns = $database->query('SHOW COLUMNS FROM bot_source_runs')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+            $assert($columns['source_id']['Null'] === 'YES' && $columns['scheduler_run_id']['Null'] === 'YES'
+                && str_contains($columns['scheduler_run_id']['Type'], 'unsigned')
+                && !array_diff(['source_name', 'imported_count', 'skipped_count', 'duration_ms', 'error_stage'], array_keys($columns))
+                && in_array('consecutive_errors', $database->query('SHOW COLUMNS FROM bot_sources')->fetchAll(PDO::FETCH_COLUMN), true),
+                'Both run references can detach and diagnostic fields are present.');
+        } else {
+            $assert($afterModule === $beforeModule, 'A schema-neutral module replacement preserves every row and column.');
+        }
         $moduleBoot = <<<'PHP'
         define('TINYCAT', true);
         require __ROOT__ . '/App/Core/Runtime/autoload.php'; TinyCat\Core\Runtime\Application::start();
         $modules = TinyCat\Core\Modules\Loader::load(__ROOT__);
+        $plan = TinyCat\Core\Modules\Distribution::read(__ROOT__);
+        $schemas = TinyCat\Core\Modules\Distribution::schemas($plan, __ROOT__, ['tinycat.social']);
+        if (TinyCat\Database\ModuleSchemas::pending(TinyCat\Database\Connection::get(), $schemas)) {
+            throw new RuntimeException('Successor module journal does not cover the packaged schema.');
+        }
         $build = json_decode(file_get_contents(__ROOT__ . '/assets/build/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
         if ($modules->catalog->has('tinycat.social') !== __ACTIVE__ || $build['selection'] !== TinyCat\Core\Modules\Resources::fingerprint()) { throw new RuntimeException('Module runtime and assets must resume saved activation together.'); }
         PHP;
@@ -637,6 +680,7 @@ PHP;
         $assert($restoreExit === 0 && $databaseFingerprint($database) === $beforeModule, 'Latest module replacement supports standard rollback: ' . implode(' ', $restoreOutput));
         [$moduleExit, $moduleOutput] = $run($moduleRunner);
         if ($moduleExit !== 0) { throw new RuntimeException('Cannot reinstall successor Social: ' . implode(' ', $moduleOutput)); }
+        $beforeActivation = $databaseFingerprint($database);
         if (!$baselineModuleActive) {
             $activateRunner = <<<'PHP'
             define('TINYCAT', true);
@@ -647,9 +691,9 @@ PHP;
             [$activationExit, $activationOutput] = $run(str_replace('__ROOT__', var_export($installRoot, true), $activateRunner));
             if ($activationExit !== 0) { throw new RuntimeException('Successor Social activation failed: ' . implode(' ', $activationOutput)); }
             $activation = json_decode(implode("\n", $activationOutput), true, flags: JSON_THROW_ON_ERROR);
-            $assert(in_array('tinycat.social', $activation['active'] ?? [], true) && $databaseFingerprint($database) === $beforeModule, 'Successor Social reactivates while preserving the exact database.');
+            $assert(in_array('tinycat.social', $activation['active'] ?? [], true) && $databaseFingerprint($database) === $beforeActivation, 'Successor Social reactivates while preserving the exact database.');
             [$restoreExit, $restoreOutput] = $run('$argv = ["console.php", "rollback", ' . var_export(basename($activation['backup']), true) . ']; require ' . var_export($rescue['file'], true) . ';');
-            $assert($restoreExit === 0 && $databaseFingerprint($database) === $beforeModule, 'Latest activation supports standard rollback: ' . implode(' ', $restoreOutput));
+            $assert($restoreExit === 0 && $databaseFingerprint($database) === $beforeActivation, 'Latest activation supports standard rollback: ' . implode(' ', $restoreOutput));
         }
     }
 

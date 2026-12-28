@@ -1,0 +1,53 @@
+<div class="stack stack-gap-16">
+  <section class="stack stack-gap-12" data-configuration-section="access"
+    t:data-configuration-label="cron.access_title" data-configuration-icon="key">
+    <div class="field">
+      <span class="label cluster gap-2">
+        <tc:icon name="globe"/>
+        <tc:text value=" "/>
+        {{ t:cron.url }}
+        <tc:component name="ui/help" t:text="cron.access_help" t:label="cron.access_title"/>
+      </span>
+      <tc:component name="ui/code-block" bind:text="execution_url" attributes.data-scheduler-url=""/>
+    </div>
+    <div class="field">
+      <span class="label cluster gap-2">
+        <tc:icon name="key"/>
+        <tc:text value=" "/>
+        {{ t:cron.token }}
+      </span>
+      <tc:component name="ui/code-block" bind:text="token" attributes.data-scheduler-token=""/>
+    </div>
+  </section>
+  <section tc:each="view in tasks" class="stack stack-gap-12" bind:data-configuration-section="view.id"
+    bind:data-configuration-label="catalog(view.id, '', 'scheduler.tasks', 'title')"
+    bind:data-configuration-icon="catalog(view.id, '', 'scheduler.tasks', 'icon')">
+    <div class="field">
+      <span class="label cluster gap-2">
+        <tc:icon name="link"/>
+        <tc:text value=" "/>
+        {{ t:cron.task_url }}
+        <tc:component name="ui/help"
+          bind:text="concat(catalog(view.id, '', 'scheduler.tasks', 'help'), '&#10;&#10;', t('cron.query_help'))"
+          t:label="cron.task_url"/>
+      </span>
+      <tc:component name="ui/code-block" bind:text="view.query_url" attributes.data-scheduler-url=""/>
+    </div>
+    <div class="field">
+      <span class="label cluster gap-2">
+        <tc:icon name="globe"/>
+        <tc:text value=" "/>
+        {{ t:cron.http_command }}
+      </span>
+      <tc:component name="ui/code-block" bind:text="view.http_command" attributes.data-scheduler-command=""/>
+    </div>
+    <div class="field">
+      <span class="label cluster gap-2">
+        <tc:icon name="code"/>
+        <tc:text value=" "/>
+        {{ t:cron.cli_command }}
+      </span>
+      <tc:component name="ui/code-block" bind:text="view.cli_command" attributes.data-scheduler-command=""/>
+    </div>
+  </section>
+</div>

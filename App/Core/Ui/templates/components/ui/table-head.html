@@ -1,0 +1,9 @@
+<thead>
+  <tr>
+    <tc:each items="columns">
+      <th scope="col" bind:aria-sort="entry.order.aria" bind:class="entry.attributes.class">
+        <tc:component name="ui/sort-heading" tc:context="entry"/>
+      </th>
+    </tc:each>
+  </tr>
+</thead>

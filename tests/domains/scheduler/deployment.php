@@ -41,7 +41,7 @@ try {
     $database = \tinycat_test_database($root . '/fixture.database.json');
     define('TINYCAT', true);
     require $root . '/App/Core/Runtime/autoload.php';
-    $install = require $root . '/App/Core/Tasks/migrations/fresh-v6.php'; $install($database);
+    $install = require $root . '/App/Core/Tasks/migrations/fresh-v7.php'; $install($database);
     $run('prepare');
     $count = static fn (): int => (int) $database->query('SELECT COUNT(*) FROM scheduler_runs')->fetchColumn();
     $lock = fopen($root . '/storage/updates/update.lock', 'c+');

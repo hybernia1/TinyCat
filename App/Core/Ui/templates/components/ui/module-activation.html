@@ -1,0 +1,7 @@
+<form action="/api/modules/activation" method="post" data-ajax-form="" t:data-confirm="modules.confirm">
+  <tc:csrf/>
+  <input type="hidden" name="id" bind:value="id"/>
+  <input type="hidden" name="revision" bind:value="revision"/>
+  <input type="hidden" name="enabled" bind:value="enabled"/>
+  <button type="submit" class="btn btn-secondary sm" bind:disabled="disabled">{{ label }}</button>
+</form>

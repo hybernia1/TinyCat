@@ -1,0 +1,6 @@
+<span class="badge" data-widget-metric="">
+  <tc:icon bind:name="metric.icon or catalog(metric.key, 'chart', 'dashboard.statistics', 'icon')"/>
+  {{ metric.label or catalog(metric.key, '', 'dashboard.statistics', 'label') }}
+  <tc:text value=": "/>
+  <strong>{{ metric.display_value ? metric.display_value : metric.value }}</strong>
+</span>

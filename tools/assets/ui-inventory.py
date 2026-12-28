@@ -37,7 +37,12 @@ def generate():
         for name, _ in pairs:
             structures[json.dumps(definitions[name], sort_keys=True)].append(name)
             nodes = list(walk(definitions[name]))
-            components.append(dict(name=name, source=rel(path),
+            source = rel(path)
+            if source.startswith(('modules/', 'App/Core/')):
+                template = ROOT / Path(source).parents[1] / 'templates' / 'components' / (name + '.html')
+                if template.is_file():
+                    source = rel(template)
+            components.append(dict(name=name, source=source,
                 dependencies=sorted({n[k] for n in nodes for k in ('component', 'use') if isinstance(n.get(k), str)}),
                 inputs=sorted({n['get'] for n in nodes if isinstance(n.get('get'), str)})))
     names = collections.Counter(c['name'] for c in components)

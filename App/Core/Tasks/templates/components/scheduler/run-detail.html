@@ -1,0 +1,85 @@
+<div class="stack stack-gap-16">
+  <dl class="grid sm:grid-2 gap-2 m-0">
+    <div class="stack stack-gap-4">
+      <dt class="text-muted">{{ t:cron.started }}</dt>
+      <dd class="m-0">{{ item.started_at == null ? t('cron.unfinished') : date(item.started_at) }}</dd>
+    </div>
+    <div class="stack stack-gap-4">
+      <dt class="text-muted">{{ t:cron.duration }}</dt>
+      <dd class="m-0">
+        {{ item.duration_ms == null ? t('cron.unfinished') : concat(item.duration_ms, ' ms') }}
+      </dd>
+    </div>
+  </dl>
+  <section class="stack stack-gap-8" tc:if="item.error">
+    <h3 class="text-lg m-0">{{ t:cron.error }}</h3>
+    <p class="is-resource-text text-danger m-0">{{ item.error }}</p>
+  </section>
+  <section class="stack stack-gap-8">
+    <div class="cluster justify-between gap-2">
+      <h3 class="text-lg m-0">{{ t:cron.result }}</h3>
+      <tc:component name="scheduler/status" bind:status="item.status"/>
+    </div>
+    <div tc:unless="item.summary.count == null">
+      <tc:out value="t('cron.summary_count', {count: item.summary.count})"/>
+    </div>
+    <div tc:unless="item.summary.changed == null">
+      <tc:out value="t('cron.summary_changed', {count: item.summary.changed})"/>
+    </div>
+    <tc:text value=""/>
+  </section>
+  <details tc:each="detail in item.details" class="disclosure-item">
+    <summary class="disclosure-summary">
+      <strong class="min-w-0 is-resource-text">{{ detail.title }}</strong>
+      <tc:component name="ui/status-badge" bind:label="detail.status.name" bind:tone="detail.status.code"
+        bind:text="true" tc:if="detail.status"/>
+      <tc:icon name="chevron-down" class="icon disclosure-chevron" tc:unless="detail.status"/>
+    </summary>
+    <div class="disclosure-body">
+      <tc:component name="ui/detail-table" bind:title="detail.title" bind:rows="detail.rows"/>
+    </div>
+  </details>
+  <tc:extensions name="scheduler/run-detail"/>
+  <details class="disclosure-item">
+    <summary class="disclosure-summary">
+      <strong>{{ t:cron.execution_details }}</strong>
+      <tc:icon name="chevron-down" class="icon disclosure-chevron"/>
+    </summary>
+    <div class="disclosure-body stack stack-gap-12">
+      <dl class="grid sm:grid-2 gap-2 m-0">
+        <div class="stack stack-gap-4">
+          <dt class="text-muted">{{ t:cron.finished }}</dt>
+          <dd class="m-0">
+            {{ item.finished_at == null ? t('cron.unfinished') : date(item.finished_at) }}
+          </dd>
+        </div>
+        <div class="stack stack-gap-4">
+          <dt class="text-muted">{{ t:cron.trigger }}</dt>
+          <dd class="m-0">
+            <tc:out value="lookup(item.mode, {admin: t('cron.modes.admin'), http: t('cron.modes.http'),
+                cli: t('cron.modes.cli')}, '')"/>
+          </dd>
+        </div>
+        <div class="stack stack-gap-4">
+          <dt class="text-muted">{{ t:cron.run_id }}</dt>
+          <dd class="m-0">{{ item.id }}</dd>
+        </div>
+        <div class="stack stack-gap-4" tc:if="item.actor">
+          <dt class="text-muted">{{ t:cron.actor }}</dt>
+          <dd class="m-0">{{ item.actor.username or item.actor.id }}</dd>
+        </div>
+      </dl>
+      <section class="stack stack-gap-8" tc:if="item.options">
+        <h3 class="text-lg m-0">{{ t:cron.parameters }}</h3>
+        <dl class="stack stack-gap-4">
+          <div tc:each="value in item.options" class="split">
+            <dt class="text-muted">
+              <tc:component name="scheduler/option" key="{{ item.task }}:{{ _key }}" bind:name="_key"/>
+            </dt>
+            <dd class="m-0">{{ value }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </details>
+</div>

@@ -110,11 +110,20 @@ even if their manifest currently has no matching page scope.
 `tools/assets/compile-assets.php` reads validated sources independently of any loaded
 runtime catalog. It emits the same four scripts and one stylesheet per page,
 including immutable hashed external message files. It also emits
-language metadata and a catalog index in `assets/build/manifest.json`, plus
-one content-hashed PHP array per locale in `App/Core/Support/compiled/`. Application lookups and language discovery
-use those PHP arrays; email templates load the compiled server-only section.
+language metadata and the three language suggestion labels in `assets/build/manifest.json`,
+a content-addressed client index per locale in `assets/build/locale-*.json`, and
+one content-hashed PHP array per locale in `App/Core/Support/compiled/`. Language
+discovery and suggestions use the shared metadata. Ordinary text lookups use the
+selected PHP array; email templates load the compiled server-only section.
 OPcache can cache these arrays without runtime JSON parsing or source discovery.
 The signed package includes both compiled outputs and modular source files.
+
+The server reads and verifies the selected locale index only, without an extra
+browser request. A missing index for another locale does not block the current one.
+The selector and alternate links verify the route before iterating languages;
+signed-in headers do not prepare a hidden selector. Stable content hashes let
+publication skip unchanged files. Builds still validate all source catalogs and
+minify shared editor code once per distinct source, not per language.
 
 Deferred editor features contribute an additive locale catalog to their on-demand
 payload. Its translations and component definitions are registered before the

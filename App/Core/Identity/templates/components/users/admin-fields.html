@@ -1,0 +1,43 @@
+<div class="stack stack-gap-16" data-editor-sections="">
+  <input type="hidden" name="status" value="active" tc:if="create"/>
+  <div class="stack stack-gap-16" data-editor-section="account" data-editor-label="common.account"
+    data-editor-icon="user">
+    <div class="grid sm:grid-2">
+      <tc:component name="ui/field" t:label="common.username" attributes.class="input"
+        bind:attributes.name="create ? 'username' : null" bind:attributes.value="create ? '' : user.username"
+        bind:attributes.disabled="!create ? true : null" bind:attributes.required="create ? true : null"
+        bind:attributes.pattern="create ? options.username_pattern : null"
+        bind:attributes.data-min-length="options.username_min_length"
+        bind:attributes.data-max-length="options.username_max_length" attributes.autocomplete="username"
+        attributes.autocapitalize="none" attributes.spellcheck="false"
+        bind:help="create ? t('account.username_hint') : null"/>
+      <tc:component name="ui/field" t:label="common.email" attributes.class="input" attributes.name="email"
+        attributes.type="email" bind:attributes.value="user.email"
+        bind:attributes.data-max-bytes="options.email_max_bytes" attributes.autocomplete="email"
+        attributes.data-email-check-url="/api/users/{{ user.id }}/email-checks"/>
+    </div>
+    <tc:component name="ui/field" t:label="account.bio" bind:value="user.bio" bind:textarea="true"
+      attributes.class="textarea" attributes.name="bio" attributes.rows="5"
+      bind:attributes.data-max-length="options.bio_max_length" tc:unless="create"/>
+  </div>
+  <div class="stack stack-gap-16" data-editor-section="access" data-editor-label="account.security_settings"
+    data-editor-icon="lock">
+    <div class="stack stack-gap-12">
+      <input type="hidden" name="role" bind:value="user.role" tc:if="protected"/>
+      <tc:component name="ui/select" t:label="common.role" attributes.class="select"
+        bind:attributes.name="protected ? 'role_locked' : 'role'"
+        bind:attributes.disabled="protected ? true : null" bind:value="user.role or 'user'"
+        bind:choices="options(options.roles, {admin: t('users.roles.admin'), user: t('users.roles.user'),
+          bot: t('users.roles.bot')})"/>
+    </div>
+    <tc:component name="ui/field" t:label="common.password" attributes.class="input" attributes.name="password"
+      attributes.type="password" attributes.value="" bind:attributes.data-min-bytes="options.password_min_bytes"
+      bind:attributes.data-max-bytes="options.password_max_length" attributes.autocomplete="new-password"
+      bind:attributes.required="create ? true : null"/>
+  </div>
+  <div class="stack stack-gap-16" data-editor-section="avatar" data-editor-label="account.avatar"
+    data-editor-icon="user" data-editor-editable="false" tc:unless="create">
+    <span class="label">{{ t:account.avatar }}</span>
+    <tc:component name="users/avatar-control" bind:user="user"/>
+  </div>
+</div>

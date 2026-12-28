@@ -1959,5 +1959,29 @@
         }
       ]
     }
+  },
+  {
+    "component": "status/thread-dialog",
+    "data": {
+      "page_path": "/status/10",
+      "item": {
+        "id": 10,
+        "url": "/status/10",
+        "author": {"id": 2, "username": "Alice <unsafe>", "url": "/author/2", "avatar_url": ""},
+        "published_at": "2026-01-01T12:00:00+00:00",
+        "segments": [{"type": "text", "text": "Test & <example>"}],
+        "links": [],
+        "likes_count": 0,
+        "comments_count": 0,
+        "login_url": "/login",
+        "login_modal_url": "/api/auth/login"
+      },
+      "comments": [],
+      "viewer": null
+    }
+  },
+  {
+    "component": "bots/runs",
+    "data": {"runs": []}
   }
 ]

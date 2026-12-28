@@ -1,0 +1,49 @@
+<article class="card">
+  <div class="card-header">
+    <h2 class="text-lg m-0 cluster gap-2">
+      <tc:icon name="database"/>
+      <tc:text value=" "/>
+      {{ t:install.tables_title }}
+    </h2>
+  </div>
+  <div class="card-body stack">
+    <p class="text-muted mb-0">{{ t:install.tables_intro }}</p>
+    <tc:component name="ui/notice" tone="danger"
+      bind:label="t('install.messages.db_failed', {message: table_error})" tc:if="table_error"/>
+    <div class="table-wrap">
+      <table class="table">
+        <tc:component name="ui/table-head">
+          <tc:item into="columns" t:label="install.table_name"/>
+          <tc:item into="columns" t:label="install.table_purpose"/>
+          <tc:item into="columns" t:label="install.table_state"/>
+        </tc:component>
+        <tbody>
+          <tr tc:each="table in tables">
+            <td><code>{{ table.name }}</code></td>
+            <td>{{ table.purpose }}</td>
+            <td>
+              <span bind:class="table.exists ? 'badge badge-primary' : 'badge'">
+                {{ table.exists ? t('install.state_exists') : t('install.state_missing') }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <form method="post" action="/api/installation/steps/tables" class="card-footer cluster justify-between"
+    bind:data-installation-form="true">
+    <tc:csrf/>
+    <input type="hidden" name="_install_step" value="tables"/>
+    <a class="btn btn-secondary" href="/install?step=db">
+      <tc:icon name="arrow-left"/>
+      <tc:text value=" "/>
+      <span>{{ t:common.back }}</span>
+    </a>
+    <button class="btn btn-primary" type="submit">
+      <tc:icon name="check"/>
+      <tc:text value=" "/>
+      <span>{{ t:install.create_tables }}</span>
+    </button>
+  </form>
+</article>

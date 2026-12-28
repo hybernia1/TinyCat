@@ -1,0 +1,7 @@
+<tc:component name="ui/status-badge"
+  bind:tone="lookup(status, {completed: 'ok', not_due: 'ok', has_more: 'warning', failed: 'critical',
+    interrupted: 'critical', running: 'primary'}, 'unknown')"
+  bind:label="lookup(status, {running: t('cron.statuses.running'),
+    completed: t('cron.statuses.completed'), failed: t('cron.statuses.failed'),
+    not_due: t('cron.statuses.not_due'), has_more: t('cron.statuses.has_more'),
+    interrupted: t('cron.statuses.interrupted')}, '')" bind:text="true"/>

@@ -16,6 +16,9 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     $bots = $schemas['tinycat.bots'];
     $v5['tinycat.bots'] = new ModuleSchema(1, $bots->tables, [$bots->migrations[0]],
         new SchemaMigration(1, 'tinycat.bots.fresh-v1', $root . '/modules/Social/migrations/bots/fresh-v1.php'));
+    $support = $schemas['tinycat.support'];
+    $v5['tinycat.support'] = new ModuleSchema(6, $support->tables, array_slice($support->migrations, 0, 6),
+        new SchemaMigration(6, 'tinycat.core.tasks.fresh-v6', $root . '/App/Core/Tasks/migrations/fresh-v6.php'));
     $upgrade = tinycat_test_database();
     ModuleSchemas::synchronize($upgrade, $v5);
     $upgrade->exec("INSERT INTO users(id, username) VALUES (1, 'redirect-fixture')");
@@ -24,7 +27,18 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     $upgrade->exec("INSERT INTO bot_sources (id, bot_user_id, name, feed_url, feed_hash, post_template, last_error) VALUES (1, 1, 'Fixture', 'https://example.test', 'abc', '', 'failure')");
     $upgrade->exec("INSERT INTO scheduler_runs (id, task, mode, status, started_at, options_json) VALUES (1, 'feeds', 'cli', 'failed', NOW(), '{}')");
     $upgrade->exec("INSERT INTO bot_source_runs (source_id, scheduler_run_id, status, started_at) VALUES (1, 99, 'error', NOW()), (1, 1, 'posted', NOW()), (1, 1, 'error', NOW()), (1, 1, 'error', NOW())");
+    $legacy = '{"count":0,"changed":7,"has_more":true,"checkpoint":{"cursor":9}}';
+    $insert = $upgrade->prepare("INSERT INTO scheduler_runs (task, mode, status, started_at, options_json, summary_json)
+        VALUES ('cleanup', 'cli', 'completed', NOW(), '{}', ?)");
+    $insert->execute([$legacy]);
+    $insert->execute(['{"has_more":false}']);
+    $insert->execute(['not valid json']);
     ModuleSchemas::synchronize($upgrade, $schemas);
+    $historyRows = $upgrade->query('SELECT items_count, changed_count, has_more, summary_json FROM scheduler_runs ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+    $assert($historyRows[1] === ['items_count' => 0, 'changed_count' => 7, 'has_more' => 1, 'summary_json' => $legacy]
+        && $historyRows[2]['items_count'] === null && $historyRows[2]['has_more'] === 0
+        && $historyRows[3]['changed_count'] === null && $historyRows[3]['summary_json'] === 'not valid json',
+        'Task counters preserve measured zeroes, missing metrics and the original historical JSON.');
     $assert((int) $upgrade->query('SELECT consecutive_errors FROM bot_sources')->fetchColumn() === 2
         && (int) $upgrade->query('SELECT COUNT(*) FROM bot_source_runs WHERE scheduler_run_id IS NULL')->fetchColumn() === 1, 'Upgrade initializes only the current failure streak and detaches expired runs.');
     $upgrade->exec('DELETE FROM bot_sources WHERE id=1');
@@ -68,7 +82,7 @@ return static function (PDO $pdo, callable $assert) use ($root): void {
     ModuleSchemas::synchronize($pdo, $schemas);
     $assert($before === $history() && $pdo->query("SELECT username FROM users WHERE username='checkpoint-retained'")->fetchColumn() === 'checkpoint-retained', 'Checkpoint synchronization preserves complete journal bytes, timestamps and data');
     foreach ($schemas as $id => $schema) {
-        $checkpoint = ['tinycat.settings' => 1, 'tinycat.publishing' => 5, 'tinycat.bots' => 1][$id] ?? $schema->version;
+        $checkpoint = ['tinycat.support' => 6, 'tinycat.settings' => 1, 'tinycat.publishing' => 5, 'tinycat.bots' => 1][$id] ?? $schema->version;
         $assert($schema->minimumVersion === $checkpoint, 'Built-in owner retains its completed 9.0.5 checkpoint: ' . $id);
         $reject = static function (string $message) use ($pdo, $schema, $id, $assert, $history): void {
             $state = $history();

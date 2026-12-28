@@ -1,0 +1,32 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <strong>
+      <tc:group>
+        <tc:text value="TinyCat"/>
+      </tc:group>
+    </strong>
+    <span class="badge badge-primary">
+      <tc:icon name="settings"/>
+      <tc:text value=" "/>
+      {{ t:install.title }}
+    </span>
+  </div>
+</header>
+<main class="section">
+  <div class="container-sm stack stack-gap-24">
+    <tc:component name="installation/steps" bind:steps="steps"/>
+    <tc:component name="installation/recovery" bind:operation="operation" tc:if="current == 'recovery'"/>
+    <tc:component name="ui/notice" tone="danger" bind:label="error" tc:if="error"/>
+    <tc:component name="ui/notice" tone="success" bind:label="success" tc:if="success"/>
+    <tc:component name="installation/language" bind:languages="languages" bind:locale="locale"
+      tc:if="current == 'language'"/>
+    <tc:component name="installation/database" bind:database="database" tc:if="current == 'db'"/>
+    <tc:component name="installation/tables" bind:tables="tables" bind:table_error="table_error"
+      tc:if="current == 'tables'"/>
+    <tc:component name="installation/admin" bind:username_pattern="username_pattern"
+      bind:username_hint="username_hint" bind:password_min="password_min" bind:password_max="password_max"
+      tc:if="current == 'admin'"/>
+    <tc:component name="installation/done" bind:locale="locale" bind:required_tables="required_tables"
+      tc:if="current == 'done'"/>
+  </div>
+</main>

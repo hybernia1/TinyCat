@@ -1,0 +1,56 @@
+<tc:each items="catalog(key, [], 'settings.metadata', 'views')" as="display">
+  <tc:element tc:tag="root_tag" bind:class="display.span ? 'field min-w-0 grid-span-full' : 'field min-w-0'">
+    <span class="label cluster gap-1">
+      {{ display.label }}
+      <tc:component name="ui/help" bind:text="display.help" bind:label="display.label"/>
+    </span>
+    <tc:component name="ui/input" bind:attributes="attributes" tc:if="kind == 'input'"/>
+    <textarea bind:class="attributes.class" bind:name="attributes.name" bind:rows="attributes.rows"
+      bind:maxlength="attributes.maxlength" bind:placeholder="display.placeholder or attributes.placeholder"
+      tc:if="kind == 'textarea'">
+      {{ value }}
+    </textarea>
+    <select tc:attrs="attributes" tc:if="kind == 'select'">
+      <option tc:each="option in options" bind:value="option.value" bind:selected="option.selected">
+        <tc:out value="catalog(option.value, '', 'settings.metadata', 'example') ? concat(option.value, ' - ',
+            catalog(option.value, '', 'settings.metadata', 'example')) : option.label"/>
+      </option>
+    </select>
+    <input type="hidden" bind:name="name" value="0" tc:if="kind == 'bool'"/>
+    <span class="check-line" tc:if="kind == 'bool'">
+      <input type="checkbox" bind:name="name" value="1" bind:checked="checked"/>
+      <span>{{ t:settings.enabled }}</span>
+    </span>
+    <div class="grid sm:grid-2" tc:if="kind == 'group'">
+      <tc:component tc:each="field in fields" name="settings/field" tc:context="field"/>
+    </div>
+    <input type="hidden" name="{{ name }}[_present]" value="1" tc:if="kind == 'templates'"/>
+    <div class="stack gap-2" tc:if="kind == 'templates'">
+      <label tc:each="option in options" class="check-line">
+        <input type="checkbox" bind:name="option.name" value="1" bind:checked="option.selected"/>
+        <span>{{ option.label }}</span>
+      </label>
+    </div>
+    <input type="hidden" bind:name="name" bind:value="value" tc:if="kind == 'image'"/>
+    <div class="content-image-preview image-preview-contain" bind:data-empty="value ? null : 'true'"
+      tc:if="kind == 'image'">
+      <img bind:src="value" alt="" loading="lazy" tc:if="value"/>
+      <span class="content-image-preview-empty" tc:unless="value">
+        <tc:icon name="image"/>
+        <span>{{ t:settings.image_empty }}</span>
+      </span>
+    </div>
+    <div class="content-image-actions" tc:if="kind == 'image'">
+      <label class="btn btn-secondary sm">
+        <tc:icon name="upload"/>
+        <span>{{ t:settings.image_upload }}</span>
+        <input type="file" bind:name="upload_name" accept="image/jpeg,image/png,image/gif,image/webp"
+          class="sr-only"/>
+      </label>
+      <label class="check-line mb-0" tc:if="value">
+        <input type="checkbox" bind:name="remove_name" value="1"/>
+        <span>{{ t:settings.image_remove }}</span>
+      </label>
+    </div>
+  </tc:element>
+</tc:each>

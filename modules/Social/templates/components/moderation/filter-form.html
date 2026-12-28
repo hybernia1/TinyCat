@@ -1,0 +1,19 @@
+<form tc:attrs="use('ui/filter-attributes', {url: admin('social.moderation-reports', 'endpoint'),
+    target: admin('social.moderation-reports', 'target'), history: admin('social.moderation-reports',
+    'path')})">
+  <tc:each items="filters" as="value">
+    <input type="hidden" bind:name="_key" bind:value="value" tc:if="(_key != 'status') and (_key != 'reason')"/>
+  </tc:each>
+  <tc:component name="ui/select" t:label="common.status"
+    bind:choices="{'': t('common.all'), open: t('moderation.report_statuses.open'),
+      reviewed: t('moderation.report_statuses.reviewed'),
+      resolved: t('moderation.report_statuses.resolved'),
+      dismissed: t('moderation.report_statuses.dismissed')}" bind:value="filters.status"
+    attributes.class="select" attributes.name="status"/>
+  <tc:component name="ui/select" t:label="moderation.report_reason"
+    bind:choices="{'': t('common.all'), spam: t('moderation.report_reasons.spam'),
+      illegal: t('moderation.report_reasons.illegal'),
+      malware: t('moderation.report_reasons.malware'), abuse: t('moderation.report_reasons.abuse'),
+      other: t('moderation.report_reasons.other')}" bind:value="filters.reason" attributes.class="select"
+    attributes.name="reason"/>
+</form>

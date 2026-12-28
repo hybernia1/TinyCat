@@ -1,0 +1,96 @@
+<div class="stack stack-gap-14 table-layout" data-scheduler-view="" bind:data-scheduler-state="json(state)"
+  data-admin-list="core.scheduler-runs"
+  bind:data-admin-state="json({filters: filters, pagination: pagination, task_choices: task_choices,
+    status_choices: status_choices})">
+  <div class="table-wrap">
+    <table class="table" t:aria-label="cron.list_title">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="cron.task" attributes.scope="col"/>
+        <tc:item into="columns" t:label="cron.latest" attributes.scope="col"/>
+        <tc:item into="columns" t:label="common.status" attributes.scope="col"/>
+        <tc:item into="columns" t:label="cron.duration" attributes.scope="col"/>
+        <tc:item into="columns" t:label="common.actions" attributes.scope="col"/>
+      </tc:component>
+      <tbody><tc:component tc:each="task in items" name="scheduler/task-row" bind:task="task"/></tbody>
+    </table>
+  </div>
+  <section class="card">
+    <div class="card-header split">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="clock"/>
+        {{ t:cron.history }}
+      </h2>
+    </div>
+    <div class="card-body">
+      <div class="stack stack-gap-14 table-layout">
+        <tc:component name="ui/list-toolbar" bind:url="admin('core.scheduler-runs', 'endpoint')"
+          bind:target="admin('core.scheduler-runs', 'target')"
+          bind:history="admin('core.scheduler-runs', 'path')" bind:filters="filters"
+          bind:pagination="pagination" bind:filter_modal="admin('core.scheduler-runs', 'filterId')"/>
+        <div class="table-wrap">
+          <table class="table">
+            <tc:component name="ui/table-head">
+              <tc:item into="columns" t:label="cron.task" bind:order="sorting.task"/>
+              <tc:item into="columns" t:label="cron.started" bind:order="sorting.started_at"/>
+              <tc:item into="columns" t:label="common.status" bind:order="sorting.status"/>
+              <tc:item into="columns" t:label="cron.duration" bind:order="sorting.duration_ms"/>
+              <tc:item into="columns" t:label="cron.result" attributes.scope="col"/>
+              <tc:item into="columns" t:label="common.actions" attributes.scope="col"
+                attributes.class="table-actions-cell"/>
+            </tc:component>
+            <tbody>
+              <tr tc:each="run in runs">
+                <td>
+                  <div class="identity-row identity-row-inset">
+                    <span class="avatar sm" aria-hidden="true">
+                      <tc:component name="scheduler/icon" bind:name="run.task"/>
+                    </span>
+                    <div class="table-identity-body">
+                      <span class="table-primary">
+                        <tc:component name="scheduler/name" bind:name="run.task"/>
+                      </span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="stack stack-gap-4">
+                    <time bind:datetime="run.started_at" tc:if="run.started_at">
+                      <tc:date value="run.started_at"/>
+                    </time>
+                    <small class="cluster gap-2 table-meta">
+                      <tc:out value="lookup(run.mode, {admin: t('cron.modes.admin'),
+                          http: t('cron.modes.http'), cli: t('cron.modes.cli')},
+                          '')"/>
+                    </small>
+                  </div>
+                </td>
+                <td><tc:component name="scheduler/status" bind:status="run.status"/></td>
+                <td>{{ run.duration_ms == null ? '' : concat(run.duration_ms, ' ms') }}</td>
+                <td>
+                  <tc:each items="[run.summary.count, run.summary.changed]" as="metric">
+                    <div tc:unless="metric == null">
+                      <tc:out value="lookup(string(_key), {'0': t('cron.summary_count', {count: metric}),
+                          '1': t('cron.summary_changed', {count: metric})})"/>
+                    </div>
+                  </tc:each>
+                </td>
+                <td class="table-actions-cell">
+                  <div class="table-actions">
+                    <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon"
+                      modal="scheduler-run-{{ run.id }}" bind:url="run.detail_url" t:label="cron.run_details"
+                      icon="eye" bind:icon_only="true"/>
+                  </div>
+                </td>
+              </tr>
+              <tr tc:unless="runs">
+                <td colspan="6" class="text-muted"><tc:component name="ui/empty-state"/></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <tc:component name="ui/pagination" bind:navigation="navigation"
+          bind:target="admin('core.scheduler-runs', 'target')"/>
+      </div>
+    </div>
+  </section>
+</div>

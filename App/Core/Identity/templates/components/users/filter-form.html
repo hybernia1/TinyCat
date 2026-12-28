@@ -1,0 +1,18 @@
+<form tc:attrs="use('ui/filter-attributes', {url: admin('core.users', 'endpoint'),
+    target: admin('core.users', 'target'), history: admin('core.users', 'path')})">
+  <input type="hidden" name="q" bind:value="filters.q"/>
+  <input type="hidden" name="per_page" bind:value="pagination.per_page"/>
+  <tc:component name="ui/select" t:label="common.role" attributes.class="select" attributes.name="role"
+    bind:value="filters.role"
+    bind:choices="options(roles, {admin: t('users.roles.admin'), user: t('users.roles.user'),
+      bot: t('users.roles.bot')}, true)"/>
+  <tc:component name="ui/select" t:label="common.status" attributes.class="select" attributes.name="status"
+    bind:value="filters.status"
+    bind:choices="options(statuses, {active: t('users.statuses.active'),
+      waiting: t('users.statuses.waiting'), ban: t('users.statuses.ban')}, true)"/>
+  <tc:component name="ui/field" t:label="common.updated_from" attributes.class="input"
+    attributes.name="updated_from" attributes.type="date" bind:attributes.value="filters.updated_from"/>
+  <tc:component name="ui/field" t:label="common.updated_to" attributes.class="input"
+    attributes.name="updated_to" attributes.type="date" bind:attributes.value="filters.updated_to"/>
+  <input type="hidden" name="page" value="1"/>
+</form>

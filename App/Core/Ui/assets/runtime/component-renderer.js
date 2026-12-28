@@ -5,7 +5,7 @@ import "./icons.js";
 (function () {
   "use strict";
   var T = window.TinyCat, templates = Object.create(null), paths = Object.create(null);
-  function truth(value) { return !!value && (typeof value !== "object" || (Array.isArray(value) ? value.length : Object.keys(value).length) > 0); }
+  function truth(value) { return !!value && (typeof value !== "object" || value instanceof Node || (Array.isArray(value) ? value.length : Object.keys(value).length) > 0); }
   var text = T.i18n.scalar;
   function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
   function field(row, key) { return row && typeof row === "object" && own(row, key) ? row[key] : null; }

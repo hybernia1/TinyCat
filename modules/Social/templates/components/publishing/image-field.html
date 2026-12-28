@@ -1,0 +1,17 @@
+<div class="status-image-field" data-status-image="" bind:hidden="!(enabled or image.url) ? true : null">
+  <input type="hidden" name="remove_image" value="0" data-status-image-remove-input=""/>
+  <button class="status-image-preview" type="button" data-status-image-preview-wrap=""
+    data-status-image-remove="" t:aria-label="account.status_image_remove"
+    bind:hidden="!image.url ? true : null">
+    <img bind:src="image.url ? image.url : null"
+      bind:alt="image.alt or (image.description ? t('public.status_image_alt', {author: image.author,
+        text: image.description}) : t('public.status_image_alt_empty', {author: image.author}))"
+      data-status-image-preview="" bind:hidden="!image.url ? true : null"/>
+  </button>
+  <label class="btn btn-secondary sm btn-icon status-image-picker" data-status-image-picker=""
+    t:aria-label="account.status_image_add" bind:hidden="!(enabled and !image.url) ? true : null">
+    <input class="sr-only" type="file" name="image" accept="image/jpeg,image/png,image/webp"
+      data-status-image-input="" data-client-image-max-dimension="800" data-client-image-max-bytes="26214400"/>
+    <tc:icon name="upload"/>
+  </label>
+</div>

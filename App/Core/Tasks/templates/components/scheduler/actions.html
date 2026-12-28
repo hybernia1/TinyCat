@@ -1,0 +1,8 @@
+<form method="post" action="/api/scheduler/tokens" data-ajax-form="" t:data-confirm="cron.rotate_confirm">
+  <tc:csrf/>
+  <button class="btn btn-primary" type="submit">
+    <tc:icon name="refresh"/>
+    <tc:text value=" "/>
+    <span>{{ t:cron.rotate }}</span>
+  </button>
+</form>

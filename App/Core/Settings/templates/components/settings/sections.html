@@ -1,0 +1,8 @@
+<div class="stack stack-gap-16" data-editor-sections="">
+  <form tc:each="section in sections" class="grid sm:grid-2" enctype="multipart/form-data"
+    bind:data-editor-section="section.key"
+    bind:data-editor-label="catalog(section.key, '', 'settings.metadata', 'label')"
+    bind:data-editor-icon="catalog(section.key, 'settings', 'settings.metadata', 'icon')">
+    <tc:component tc:each="field in section.fields" name="settings/field" tc:context="field"/>
+  </form>
+</div>

@@ -1,0 +1,170 @@
+<section bind:class="kind == 'author' ? 'profile-layout' : compact ? 'stack' : 'public-layout'"
+  bind:data-public-page="kind" bind:data-public-routes="json(routes)">
+  <aside class="profile-sidebar" tc:if="kind == 'author'">
+    <div class="profile-sidebar-stack">
+      <article class="card profile-card">
+        <div class="card-body profile-card-body">
+          <button class="btn btn-secondary sm btn-icon profile-edit-toggle" type="button"
+            bind:data-modal-open="profile_edit_id" bind:data-modal-url="profile_edit_url" t:title="common.edit"
+            t:aria-label="common.edit" tc:if="can_edit">
+            <tc:icon name="edit"/>
+            <span class="sr-only">{{ t:common.edit }}</span>
+          </button>
+          <div class="profile-identity">
+            <tc:component name="users/avatar-control" bind:user="author" tc:if="can_edit"/>
+            <div class="avatar" tc:unless="can_edit">
+              <tc:component name="ui/avatar-content" bind:user="author" bind:alt="author.username"/>
+            </div>
+            <div class="profile-identity-main">
+              <h1 class="profile-name m-0">{{ author.username }}</h1>
+            </div>
+          </div>
+          <div class="profile-details">
+            <button data-author-bio="" bind:data-author-id="author.id"
+              class="profile-editable-text is-resource-text" type="button"
+              bind:data-modal-open="profile_edit_id" bind:data-modal-url="profile_edit_url" tc:if="can_edit">
+              {{ bio ? bio : t('account.bio') }}
+            </button>
+            <p data-author-bio="" bind:data-author-id="author.id" class="text-muted mb-0 is-resource-text"
+              tc:if="!can_edit and bio">
+              {{ bio }}
+            </p>
+          </div>
+          <div class="profile-stats">
+            <span class="profile-stat">
+              <strong data-author-stat="followers" bind:data-author-id="author.id">
+                {{ follow_counts.followers }}
+              </strong>
+              <span>{{ t:public.followers }}</span>
+            </span>
+            <button type="button" class="profile-stat profile-stat-button" bind:data-modal-open="following_id"
+              bind:data-modal-url="following_url"
+              bind:aria-label="t('public.following_profiles_title', {author: author.username})"
+              bind:title="t('public.following_profiles_title', {author: author.username})">
+              <strong data-author-stat="following" bind:data-author-id="author.id">
+                {{ follow_counts.following }}
+              </strong>
+              <span>{{ t:public.following }}</span>
+            </button>
+            <span class="profile-stat">
+              <strong>{{ activity.posts }}</strong>
+              <span>{{ t:public.profile_posts }}</span>
+            </span>
+            <span class="profile-stat">
+              <strong>{{ activity.likes_given }}</strong>
+              <span>{{ t:public.profile_likes_given }}</span>
+            </span>
+            <span class="profile-stat">
+              <strong>{{ activity.likes_received }}</strong>
+              <span>{{ t:public.profile_likes_received }}</span>
+            </span>
+            <span class="profile-stat">
+              <strong>{{ activity.comments }}</strong>
+              <span>{{ t:public.profile_comments }}</span>
+            </span>
+            <span class="profile-member-since" tc:if="member_since">
+              <tc:icon name="calendar"/>
+              <span><tc:out value="t('public.member_since', {date: date(member_since)})"/></span>
+            </span>
+          </div>
+          <div class="profile-actions" tc:if="can_follow or !viewer">
+            <form method="post" action="/api/social/profiles/{{ author.id }}/followers/me" data-follow-form=""
+              bind:data-author-id="author.id" tc:if="can_follow">
+              <input type="hidden" name="_csrf" bind:value="csrf"/>
+              <input type="hidden" name="action" bind:value="following ? 'unfollow' : 'follow'"/>
+              <button bind:class="following ? 'btn btn-secondary sm' : 'btn btn-primary sm'" type="submit">
+                <tc:icon bind:name="following ? 'check' : 'plus'"/>
+                <span>{{ following ? t('public.unfollow') : t('public.follow') }}</span>
+              </button>
+            </form>
+            <a class="btn btn-secondary sm" bind:href="login_url" data-modal-open="auth-modal"
+              bind:data-modal-url="login_modal_url" tc:unless="viewer">
+              <tc:icon name="login"/>
+              <span>{{ t:public.follow }}</span>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </aside>
+  <div bind:class="kind == 'author' ? 'profile-main' : kind == 'home' ? 'home-feed-app' : 'home-feed-section'"
+    data-public-page-content="">
+    <h1 class="sr-only" id="public-page-title" tc:if="kind == 'home' or kind == 'status'">
+      <tc:out value="kind == 'home' ? feed == 'following' ? t('public.feed_title_following') :
+          t('public.feed_title') : t('public.status_title')"/>
+    </h1>
+    <div class="stack stack-gap-14">
+      <header class="public-list-header public-list-header-actions" tc:if="kind == 'tag'">
+        <h1 class="public-list-title m-0">
+          <tc:out value="t('public.tag_feed_title', {tag: concat('#', tag)})"/>
+        </h1>
+        <tc:component name="site/archive-actions" bind:rss_url="rss_url" bind:archive_options="archive_options"
+          bind:archive_type="archive_type"/>
+      </header>
+      <div class="alert alert-warning" tc:if="muted_until">
+        <tc:icon name="lock"/>
+        <span><tc:out value="t('moderation.profile_muted_until', {until: date(muted_until)})"/></span>
+      </div>
+      <section class="card status-composer" tc:if="composer">
+        <div class="card-body stack stack-gap-16">
+          <a href="/account" bind:data-modal-open="viewer_profile_id" bind:data-modal-url="viewer_profile_url"
+            tc:if="email_missing">
+            <tc:component name="ui/notice" tone="info" t:label="account.email_missing_notice"/>
+          </a>
+          <form method="post" action="/api/social/statuses" enctype="multipart/form-data" data-status-form=""
+            data-status-scope="feed" data-confirm-unsaved="true"
+            t:data-confirm-unsaved-title="common.unsaved_title"
+            t:data-confirm-unsaved-message="common.unsaved_message" t:data-confirm-unsaved-ok="common.leave"
+            t:data-confirm-unsaved-cancel="common.stay">
+            <input type="hidden" name="_csrf" bind:value="csrf"/>
+            <input type="hidden" name="action" value="create"/>
+            <tc:component name="status/composer-body" bind:viewer="viewer" bind:enabled="images_enabled"
+              value="" submit_name="publish_now" submit_value="1" t:submit_label="account.status_create"
+              submit_icon="send" bind:constraints="constraints"/>
+          </form>
+        </div>
+      </section>
+      <header class="public-list-header public-list-header-actions" tc:if="kind == 'author'">
+        <h2 class="public-list-title m-0">{{ t:public.feed_title }}</h2>
+        <tc:component name="site/archive-actions" bind:rss_url="rss_url" bind:archive_options="archive_options"
+          bind:archive_type="archive_type"/>
+      </header>
+      <tc:component name="status/card" bind:item="item" bind:anchor="true" bind:open_modal="false"
+        bind:action="url" tc:if="kind == 'status'"/>
+      <tc:component name="status/thread" bind:item="item" bind:comments="comments"
+        bind:comments_next_url="comments_next_url" bind:viewer="viewer" context="status-{{ item.id }}"
+        tc:if="kind == 'status'"/>
+      <div bind:class="kind == 'home' ? 'home-feed-section stack' : 'stack stack-gap-12'"
+        tc:unless="kind == 'status'">
+        <div class="home-feed-toolbar" tc:if="kind == 'home'">
+          <tc:component name="ui/switcher" class="home-feed-switch" role="navigation"
+            t:label="public.feed_title">
+            <tc:item into="items" t:label="common.all" bind:attributes.href="all_feed_url"
+              bind:attributes.aria-current="feed == 'all' ? 'page' : null"/>
+            <tc:item into="items" t:label="public.feed_following" bind:attributes.href="following_feed_url"
+              bind:attributes.aria-current="feed == 'following' ? 'page' : null"/>
+          </tc:component>
+          <tc:component name="site/archive-filter" bind:archive_options="archive_options"
+            bind:archive_type="archive_type"/>
+        </div>
+        <div class="alert alert-info cluster" data-feed-login-required="" tc:if="login_required">
+          <span>{{ t:public.feed_following_login }}</span>
+          <a class="btn btn-secondary sm" bind:href="login_url" data-modal-open="auth-modal"
+            bind:data-modal-url="login_modal_url">
+            <tc:icon name="login"/>
+            <span>{{ t:common.login }}</span>
+          </a>
+        </div>
+        <tc:component name="status/feed-empty" bind:feed="feed" bind:kind="kind"
+          bind:archive_type="archive_type" bind:clear_filter_url="clear_filter_url"
+          tc:if="!items and !login_required"/>
+        <div class="status-feed" bind:id="feed_id" data-status-feed="" tc:unless="login_required">
+          <tc:component tc:each="post in items" name="status/card" bind:item="post" bind:anchor="true"
+            bind:open_modal="true" bind:action="url"/>
+        </div>
+        <tc:component name="status/feed-more" target="#{{ feed_id }}" bind:url="next_url" tc:if="next_url"/>
+      </div>
+    </div>
+  </div>
+  <template data-public-sidebar-slot="" bind:data-sidebar-url="sidebar_url" tc:if="sidebar"/>
+</section>

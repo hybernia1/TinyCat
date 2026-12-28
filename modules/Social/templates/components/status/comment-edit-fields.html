@@ -1,0 +1,6 @@
+<div class="label" id="{{ dialog_id }}-label">{{ t:account.status_comment_placeholder }}</div>
+<tc:component name="publishing/editor" bind:name="'comment'" bind:comment="false"
+  bind:value="comment.editable_body" suggest_url="/api/social/search/suggestions"
+  bind:max_characters="constraints.comment.max_length" t:placeholder="account.status_comment_placeholder"
+  labelledby="{{ dialog_id }}-label" bind:required="true"/>
+<button type="submit" class="btn btn-primary">{{ t:common.save }}</button>

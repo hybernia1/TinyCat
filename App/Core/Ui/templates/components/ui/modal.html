@@ -1,0 +1,18 @@
+<div tc:attrs="root_attributes">
+  <div class="modal-backdrop"/>
+  <tc:element tc:tag="form ? 'form' : 'div'" tc:attrs="panel_attributes">
+    <tc:csrf tc:if="csrf"/>
+    <input type="hidden" name="_method" bind:value="hidden_method" tc:if="hidden_method"/>
+    <div class="modal-header">
+      <h2 class="text-lg m-0 cluster gap-2" bind:id="title_id">
+        <tc:icon bind:name="icon" tc:if="icon"/>
+        {{ title }}
+      </h2>
+      <button class="btn sm btn-ghost btn-icon" type="button" data-modal-close="" bind:aria-label="close_label">
+        <tc:slot value="close_icon"/>
+      </button>
+    </div>
+    <div bind:class="body_class or 'modal-body'"><tc:slot value="body"/></div>
+    <div class="modal-footer" tc:if="has_footer"><tc:slot value="footer"/></div>
+  </tc:element>
+</div>

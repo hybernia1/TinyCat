@@ -1,0 +1,32 @@
+<form id="avatar-upload-form-{{ user.id }}" data-modal-close-on-success="true" enctype="multipart/form-data">
+  <div class="avatar-upload" data-avatar-upload="">
+    <div class="avatar-editor-preview cluster gap-1">
+      <div class="avatar xl avatar-upload-preview" t:aria-label="account.avatar_preview">
+        <img bind:src="user.avatar_url ? user.avatar_url : null" bind:alt="user.username"
+          data-avatar-upload-preview="" bind:hidden="!user.avatar_url"/>
+        <span class="avatar-fallback avatar-upload-empty" data-avatar-upload-empty=""
+          bind:hidden="!!user.avatar_url">
+          <tc:icon name="user"/>
+        </span>
+      </div>
+    </div>
+    <div class="avatar-editor-controls">
+      <small class="avatar-upload-empty-note" data-avatar-upload-empty-note="" bind:hidden="!!user.avatar_url">
+        {{ t:account.avatar_upload_empty }}
+      </small>
+      <label class="avatar-upload-drop">
+        <input class="sr-only" type="file" name="avatar" bind:required="true"
+          accept="image/jpeg,image/png,image/webp" t:aria-label="account.avatar_upload_label"
+          data-avatar-upload-input="" data-client-image-max-dimension="400"
+          data-client-image-max-bytes="26214400"/>
+        <tc:icon name="upload"/>
+        <span>{{ t:account.avatar_upload_label }}</span>
+      </label>
+      <small class="text-muted">
+        <tc:group>
+          <tc:text value="JPG, PNG, WebP"/>
+        </tc:group>
+      </small>
+    </div>
+  </div>
+</form>

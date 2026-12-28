@@ -1,0 +1,17 @@
+<a bind:class="concat('status-link-card', link.image_url ? ' has-image' : '')"
+  bind:href="link.outbound_url or link.url" target="_blank" rel="nofollow noopener noreferrer ugc"
+  bind:data-card-kind="link.card_kind" bind:data-provider="link.provider">
+  <span class="status-link-provider" tc:if="link.provider_name">
+    <tc:icon bind:name="link.card_icon or 'external-link'"/>
+    {{ link.provider_name }}
+  </span>
+  <tc:component name="publishing/link-image" bind:link="link"/>
+  <span class="status-link-icon" tc:unless="link.image_url">
+    <tc:icon bind:name="link.card_icon or 'external-link'"/>
+  </span>
+  <span class="status-link-copy">
+    <strong>{{ link.title or link.url }}</strong>
+    <span tc:if="link.description">{{ link.description }}</span>
+    <small>{{ link.display_url or link.url }}</small>
+  </span>
+</a>

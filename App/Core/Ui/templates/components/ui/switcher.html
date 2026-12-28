@@ -1,0 +1,12 @@
+<div class="switcher {{ class }}" bind:role="role" bind:aria-label="label">
+  <tc:each items="items">
+    <a tc:attrs="entry.attributes" tc:if="entry.attributes.href">
+      <tc:icon bind:name="entry.icon" tc:if="entry.icon"/>
+      {{ entry.label }}
+    </a>
+    <button tc:attrs="entry.attributes" tc:unless="entry.attributes.href">
+      <tc:icon bind:name="entry.icon" tc:if="entry.icon"/>
+      {{ entry.label }}
+    </button>
+  </tc:each>
+</div>

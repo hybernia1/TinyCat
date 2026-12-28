@@ -1,0 +1,9 @@
+<tc:each items="lookup(attributes.type, {search: ['search'], password: ['lock'], email: ['mail'], url: ['link'],
+    tel: ['phone'], date: ['calendar'], month: ['calendar'], week: ['calendar'], time: ['clock'],
+    datetime-local: ['calendar']}, [null])">
+  <span class="input-icon" tc:if="entry">
+    <tc:icon bind:name="entry"/>
+    <input tc:attrs="attributes"/>
+  </span>
+  <input tc:attrs="attributes" tc:unless="entry"/>
+</tc:each>

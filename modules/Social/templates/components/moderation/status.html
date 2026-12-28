@@ -1,0 +1,7 @@
+<tc:component name="ui/status-badge"
+  bind:tone="lookup(status, {open: 'primary', resolved: 'ok', dismissed: 'ok', reviewed: 'ok'}, 'unknown')"
+  bind:label="lookup(status, {open: t('moderation.report_statuses.open'),
+    resolved: t('moderation.report_statuses.resolved'),
+    dismissed: t('moderation.report_statuses.dismissed'),
+    reviewed: t('moderation.report_statuses.reviewed')}, t('moderation.report_statuses.reviewed'))"
+  bind:text="true"/>

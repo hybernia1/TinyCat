@@ -22,6 +22,8 @@ final class DeploymentIdentity
     private static array $checked = [];
     /** @var array<string, int> Validated source path => resource revision. */
     private static array $validatedSources = [];
+    /** @var array<string, array<mixed>> Verified content-addressed indexes for this request. */
+    private static array $localeIndexes = [];
     private static bool $delivered = false;
     private static bool $failed = false;
 
@@ -37,11 +39,13 @@ final class DeploymentIdentity
         $revision = self::$inventoryRevision;
         $checked = self::$checked;
         $sources = self::$validatedSources;
+        $indexes = self::$localeIndexes;
         $delivered = self::$delivered;
         $failed = self::$failed;
         self::$deployment = null;
         self::$snapshot = true;
         self::$validatedSources = [];
+        self::$localeIndexes = [];
         self::$inventory = null;
         self::$checked = [];
         self::$delivered = false;
@@ -55,6 +59,7 @@ final class DeploymentIdentity
             self::$inventoryRevision = $revision;
             self::$checked = $checked;
             self::$validatedSources = $sources;
+            self::$localeIndexes = $indexes;
             self::$delivered = $delivered;
             self::$failed = $failed;
         }
@@ -119,7 +124,7 @@ final class DeploymentIdentity
     /** Pin one generation for both readers, including each used page's deferred variants.
      * Missing builds are reported by client delivery; readers never publish a fallback.
      * @return array<mixed> */
-    public static function inventory(?string $locale = null, ?string $path = null): array
+    public static function inventory(?string $locale = null, ?string $path = null, bool $serverOnly = false): array
     {
         $resources = class_exists(Resources::class);
         if ($resources && Resources::isScoped()) {
@@ -132,15 +137,16 @@ final class DeploymentIdentity
             self::$delivered = false;
             self::$failed = false;
             self::$inventoryRevision = $revision;
+            self::$localeIndexes = [];
         }
         if (self::$failed) {
             self::reject();
         }
         $path ??= (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
-        $context = $path . ':' . ($locale ?? '');
+        $context = ($serverOnly ? 'server:' : 'client:' . $path . ':') . ($locale ?? '');
         if (self::$inventory !== null) {
             if ($locale !== null && self::$inventory !== [] && !isset(self::$checked[$context])) {
-                if (!self::available(self::$inventory, $locale, $path)) {
+                if (!self::available(self::$inventory, $locale, $path, $serverOnly)) {
                     if (self::$delivered) {
                         self::reject();
                     }
@@ -157,7 +163,11 @@ final class DeploymentIdentity
         $a = $release['assets'];
         $t = $release['translations'];
         $candidate = [];
-        if (self::matchesSelection($a) && self::matchesSelection($t) && $a['generation'] === $t['generation']
+        // A single atomic manifest carries both identities. Compare every field
+        // before reusing the package digest and availability decision.
+        if (self::matchesSelection($a) && ($t['version'] ?? null) === $a['version']
+            && ($t['selection'] ?? null) === $a['selection'] && ($t['generation'] ?? null) === $a['generation']
+            && ($t['server_components_packages'] ?? null) === ($a['server_components_packages'] ?? null)
             && is_array($a['assets'] ?? null) && is_array($a['clients'] ?? null)
             && is_array($t['packages'] ?? null) && is_array($t['catalogs'] ?? null)) {
             $candidate = ['assets' => $a, 'translations' => $t];
@@ -170,7 +180,7 @@ final class DeploymentIdentity
         if ($locale === null) {
             return self::$inventory = $candidate;
         }
-        if ($candidate !== [] && !self::available($candidate, $locale, $path)) {
+        if ($candidate !== [] && !self::available($candidate, $locale, $path, $serverOnly)) {
             if (PHP_SAPI !== 'cli') {
                 throw new HttpException('Asset build is incomplete. Run php App/Console.php assets.', 503, 'asset_inventory_unavailable');
             }
@@ -210,17 +220,75 @@ final class DeploymentIdentity
 
     /** @param array<mixed> $clients
      * @return array<string, mixed>|null */
-    public static function client(array $clients, string $path): ?array
+    public static function client(array $clients, string $path, ?string &$scope = null): ?array
     {
         foreach ($clients as $prefix => $client) {
             if (!is_string($prefix) || !is_array($client)) {
                 return null;
             }
             if ($prefix === '/' || $path === $prefix || str_starts_with($path, $prefix . '/')) {
+                $scope = $prefix;
                 return $client;
             }
         }
         return null;
+    }
+
+    /** Resolve just one path and language. Builders may supply unpublished files.
+     * @param array<mixed> $manifest
+     * @param array<string, string>|null $files
+     * @return array<string, mixed>|null */
+    public static function localizedClient(array $manifest, string $path, string $locale, ?array $files = null): ?array
+    {
+        $client = self::client($manifest['clients'] ?? [], $path, $prefix);
+        if ($client === null) { return null; }
+        // Installed releases before locale indexes stored every variant inline.
+        if (!array_key_exists('locale_indexes', $manifest)) {
+            return $client;
+        }
+        $url = $manifest['locale_indexes'][$locale] ?? null;
+        if (!is_string($url) || !preg_match('~^/assets/build/locale-([a-z0-9-]+)\.([a-f0-9]{24})\.json$~D', $url, $parts)
+            || $parts[1] !== $locale) {
+            return null;
+        }
+        $index = $files === null ? (self::$localeIndexes[$url] ?? null) : null;
+        if ($index === null) {
+            $relative = substr($url, 1);
+            if ($files !== null) {
+                $bytes = $files[$relative] ?? null;
+            } else {
+                $file = Paths::basePath($relative);
+                $bytes = is_file($file) && !is_link($file) ? file_get_contents($file) : null;
+            }
+            if (!is_string($bytes) || substr(hash('sha256', $bytes), 0, 24) !== $parts[2]) {
+                return null;
+            }
+            $index = json_decode($bytes, true);
+            if (!is_array($index)) { return null; }
+            if ($files === null) { self::$localeIndexes[$url] = $index; }
+        }
+        $scope = $index[$prefix] ?? null;
+        if (!is_array($scope)) { return null; }
+        if (!isset($client['deferred_triggers'])) {
+            if (!is_string($scope['catalog'] ?? null)) { return null; }
+            $client['catalogs'][$locale] = $scope['catalog'];
+            return $client;
+        }
+        foreach (['raw', 'min'] as $js) {
+            foreach (['raw', 'min'] as $css) {
+                $key = $js . '-' . $css;
+                $script = $scope['scripts'][$js] ?? null;
+                $style = $client['editor_styles'][$css] ?? null;
+                $catalog = $scope['variants'][$key] ?? null;
+                if (!is_string($script) || !is_string($catalog) || (isset($client['editor_styles']) && !is_string($style))) {
+                    return null;
+                }
+                $client['catalog_variants'][$locale][$key] = $catalog;
+                $client['deferred'][$locale][$key] = ['script' => $script, 'style' => $style];
+            }
+        }
+        $client['catalogs'][$locale] = $scope['variants']['min-min'];
+        return $client;
     }
 
     public static function availableUrl(string $url): bool
@@ -239,7 +307,7 @@ final class DeploymentIdentity
     }
 
     /** @param array<mixed> $inventory */
-    private static function available(array $inventory, string $locale, ?string $path): bool
+    private static function available(array $inventory, string $locale, ?string $path, bool $serverOnly): bool
     {
         // Unknown/regional locales retain Localization's existing parent/en fallback.
         if (!array_key_exists($locale, $inventory['translations']['packages'])) {
@@ -254,8 +322,11 @@ final class DeploymentIdentity
                 return false;
             }
         }
+        if ($serverOnly) {
+            return true;
+        }
         $path ??= (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
-        $client = self::client($inventory['assets']['clients'], $path);
+        $client = self::localizedClient($inventory['assets'], $path, $locale);
         if ($client === null) {
             return false;
         }

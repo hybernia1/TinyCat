@@ -1,0 +1,6 @@
+<button type="button" class="badge filter-chip" bind:data-filter-remove="name" bind:data-filter-target="target"
+  bind:aria-label="concat(t('common.clear_filters'), ': ', label)">
+  <tc:icon bind:name="icon" tc:if="icon"/>
+  <span>{{ label }}</span>
+  <tc:icon name="close"/>
+</button>

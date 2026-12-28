@@ -1,0 +1,19 @@
+<form tc:attrs="use('ui/filter-attributes', {url: api_url, target: list_target or '#bot-detail-runs-list',
+    history: history_url})">
+  <tc:each items="filters" as="value">
+    <input type="hidden" bind:name="_key" bind:value="value" tc:if="(_key != 'source') and (_key != 'status')"/>
+  </tc:each>
+  <tc:component name="ui/select" t:label="bots.source_label" bind:choices="sources" bind:value="filters.source"
+    attributes.class="select" attributes.name="source"/>
+  <tc:component name="ui/select" t:label="common.status" bind:value="filters.status" attributes.class="select"
+    attributes.name="status"
+    bind:choices="{'': t('common.all'),
+      success: t('bots.run_statuses.posted'),
+      posted: t('bots.run_statuses.posted'),
+      current: t('bots.run_statuses.current'),
+      running: t('bots.run_statuses.running'),
+      error: t('bots.run_statuses.error'),
+      skipped: t('bots.run_statuses.skipped'),
+      completed: t('bots.run_statuses.completed'),
+      interrupted: t('bots.run_statuses.interrupted')}"/>
+</form>

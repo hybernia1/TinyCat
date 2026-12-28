@@ -1,0 +1,48 @@
+<aside class="public-sidebar" t:aria-label="public.sidebar_title" bind:data-public-sidebar-url="url">
+  <article class="card public-sidebar-card">
+    <div class="card-header">
+      <h2 class="text-base m-0 cluster gap-2">
+        <tc:icon name="hash"/>
+        {{ t:public.favorite_topics }}
+      </h2>
+    </div>
+    <div class="card-body">
+      <tc:component name="ui/empty-state" t:label="public.favorite_topics_empty" icon="hash" bind:compact="true"
+        tc:unless="tags"/>
+      <nav class="topic-list" t:aria-label="public.favorite_topics" tc:if="tags">
+        <a tc:each="tag in tags" class="context-menu-action justify-between" data-topic-link=""
+          bind:href="tag.url" bind:aria-current="active_tag == tag.name ? 'page' : null">
+          <span class="topic-name">{{ concat('#', tag.name) }}</span>
+          <span class="badge">{{ tag.posts_count }}</span>
+        </a>
+      </nav>
+    </div>
+  </article>
+  <article class="card public-sidebar-card">
+    <div class="card-header">
+      <h2 class="text-base m-0 cluster gap-2">
+        <tc:icon name="users"/>
+        {{ t:public.active_users }}
+      </h2>
+    </div>
+    <div class="card-body">
+      <tc:component name="ui/empty-state" t:label="public.active_users_empty" icon="users" bind:compact="true"
+        tc:unless="authors"/>
+      <nav class="grid gap-2" t:aria-label="public.active_users" tc:if="authors">
+        <a tc:each="author in authors" class="identity-row identity-row-compact" bind:href="author.url">
+          <tc:component name="ui/avatar" bind:user="author" size="sm"/>
+          <span class="identity-copy identity-copy-truncate">
+            <strong>{{ author.username }}</strong>
+            <small>{{ plural('public.active_user_posts', author.posts_count) }}</small>
+          </span>
+        </a>
+      </nav>
+    </div>
+  </article>
+  <footer class="public-sidebar-footer desktop-only">
+    <a class="cluster gap-2" bind:href="privacy_url or '/privacy'" rel="privacy-policy">
+      <tc:icon name="shield"/>
+      <span>{{ t:privacy.title }}</span>
+    </a>
+  </footer>
+</aside>

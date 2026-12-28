@@ -90,7 +90,7 @@ final class CompiledAssets
     /** @return array{scripts: list<string>, style: string, deferred: array<string, mixed>}|null */
     public static function client(string $path, string $locale, bool $minifyJs = false, bool $minifyCss = false): ?array
     {
-        $client = DeploymentIdentity::client(self::manifest($locale, $path)['clients'] ?? [], $path);
+        $client = DeploymentIdentity::localizedClient(self::manifest($locale, $path), $path, $locale);
         if ($client !== null) {
             if (!isset($client['catalogs'][$locale])) {
                 return null;
@@ -98,8 +98,13 @@ final class CompiledAssets
             $js = $minifyJs ? 'min' : 'raw';
             $key = $js . '-' . ($minifyCss ? 'min' : 'raw');
             $catalog = $client['catalog_variants'][$locale][$key] ?? $client['catalogs'][$locale];
+            // Older inventories store the triggers directly on each variant.
+            $deferred = $client['deferred'][$locale][$key] ?? [];
+            if ($deferred !== []) {
+                $deferred = ($client['deferred_triggers'] ?? []) + $deferred;
+            }
             DeploymentIdentity::delivered();
-            return ['scripts' => [$client['runtime'][$js], $client['components'], $catalog, $client['app'][$js]], 'style' => $client['styles'][$minifyCss ? 'min' : 'raw'], 'deferred' => $client['deferred'][$locale][$key] ?? []];
+            return ['scripts' => [$client['runtime'][$js], $client['components'], $catalog, $client['app'][$js]], 'style' => $client['styles'][$minifyCss ? 'min' : 'raw'], 'deferred' => $deferred];
         }
         return null;
     }

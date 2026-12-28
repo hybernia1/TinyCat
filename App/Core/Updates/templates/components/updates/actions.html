@@ -1,0 +1,13 @@
+<div class="cluster gap-2">
+  <tc:component name="ui/modal-trigger" class="btn btn-secondary sm" modal="modal-updates-release-notes"
+    url="/api/updates/release-notes" t:label="updates.changelog" icon="file" tc:if="has_notes"/>
+  <form method="post" action="/api/updates/checks" data-ajax-form="">
+    <tc:csrf/>
+    <input type="hidden" name="action" value="check"/>
+    <button bind:class="available ? 'btn btn-secondary sm' : 'btn btn-primary sm'" type="submit">
+      <tc:icon name="refresh"/>
+      <tc:text value=" "/>
+      <span>{{ t:updates.check }}</span>
+    </button>
+  </form>
+</div>

@@ -10,6 +10,7 @@ use TinyCat\Support\Config;
 final class Cleanup
 {
     private const string PHP_NAME = '/^(?:components|[a-z0-9-]+)\.[a-f0-9]{24}\.php$/D';
+    private const string COMPILED_NAME = '/^(?:(?:components|[a-z0-9-]+)\.[a-f0-9]{24}\.php|startup\.[a-f0-9]{24}\.json)$/D';
     private const string ASSET_NAME = '/^[A-Za-z0-9_.-]+\.[a-f0-9]{24}\.(?:js|css|json|svg|png|jpe?g|gif|webp|avif|ico|woff2?|ttf|otf)$/D';
 
     /** @return array{changed: int, has_more: bool} */
@@ -357,14 +358,19 @@ final class Cleanup
                 continue;
             }
             $before = $keep;
-            self::assetReferences(str_replace('\\/', '/', self::read($path)), $keep);
+            $content = self::read($path);
+            if (preg_match('~^assets/build/locale-[a-z0-9-]+\.([a-f0-9]{24})\.json$~D', $relative, $match)
+                && substr(hash('sha256', $content), 0, 24) !== $match[1]) {
+                throw new \RuntimeException('Damaged language index; cannot safely retire build outputs.');
+            }
+            self::assetReferences(str_replace('\\/', '/', $content), $keep);
             foreach (array_diff_key($keep, $before) as $name => $_) {
                 $pending[] = $name;
             }
         }
         $changed = 0;
         $more = false;
-        $directories = [$assets => self::ASSET_NAME, $compiled => self::PHP_NAME];
+        $directories = [$assets => self::ASSET_NAME, $compiled => self::COMPILED_NAME];
         $batch = max(1, $batch);
         $key = 'deployment-build-directory-' . hash('sha256', $root);
         $count = count($directories);
@@ -415,6 +421,13 @@ final class Cleanup
                 throw new \RuntimeException('Missing current build cleanup components.');
             }
             self::assetReferences(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $keep);
+            if (isset($data['startup_index'])) {
+                $name = $data['startup_index'];
+                if (!is_string($name) || !preg_match('/^startup\.[a-f0-9]{24}\.json$/D', $name)) {
+                    throw new \RuntimeException('Invalid startup index path.');
+                }
+                $keep['App/Core/Support/compiled/' . $name] = true;
+            }
             $catalogs = $data['translations']['catalogs'] ?? null;
         }
         // Historical rollback snapshots can still contain the former separate PHP index.

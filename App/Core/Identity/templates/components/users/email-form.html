@@ -1,0 +1,15 @@
+<form id="{{ dialog_id }}-email-form" data-editor-section="email" data-editor-label="common.email"
+  data-editor-icon="mail">
+  <input type="hidden" name="bio" bind:value="user.bio" tc:unless="has_password"/>
+  <input type="hidden" name="locale" bind:value="user.locale" tc:unless="has_password"/>
+  <input type="hidden" name="theme" bind:value="user.theme" tc:unless="has_password"/>
+  <tc:component name="ui/field" t:label="common.email" attributes.class="input" attributes.name="email"
+    attributes.type="email" bind:attributes.value="user.email"
+    bind:attributes.data-max-bytes="options.email_max_bytes" attributes.autocomplete="email"
+    attributes.data-email-check-url="/api/users/{{ user.id }}/email-checks" t:help="account.email_optional"/>
+  <input type="hidden" name="email_notifications" value="0"/>
+  <label class="check-line">
+    <input type="checkbox" name="email_notifications" value="1" bind:checked="!!user.email_notifications"/>
+    <span>{{ t:account.email_notifications }}</span>
+  </label>
+</form>

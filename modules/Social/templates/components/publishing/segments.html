@@ -1,0 +1,15 @@
+<tc:each items="segments" as="segment">
+  <span tc:if="segment.type == 'text'">{{ segment.text }}</span>
+  <a bind:href="segment.outbound_url or segment.url"
+    bind:class="segment.type == 'mention' ? 'mention-link' : segment.type == 'tag' ? 'badge tag-link' :
+      'status-inline-link'" bind:target="segment.type == 'link' ? '_blank' : null"
+    bind:rel="segment.type == 'link' ? 'nofollow noopener noreferrer ugc' : null"
+    bind:translate="segment.type == 'tag' ? 'no' : null"
+    tc:if="lookup(segment.type, {text: false, tag-overflow: false}, true)">
+    {{ segment.text }}
+  </a>
+  <details class="status-tags-overflow" tc:if="segment.type == 'tag-overflow'">
+    <summary class="badge">{{ concat('+', segment.count) }}</summary>
+    <tc:component name="publishing/segments" bind:segments="segment.segments"/>
+  </details>
+</tc:each>

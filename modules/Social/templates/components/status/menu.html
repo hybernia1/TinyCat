@@ -1,0 +1,27 @@
+<details bind:class="concat('context-menu ', comment ? 'status-comment-menu' : 'status-manage-menu')"
+  data-popover="" tc:if="item.capabilities.edit or item.capabilities.delete or item.capabilities.report">
+  <summary class="btn btn-ghost btn-icon sm status-manage-icon" t:aria-label="common.actions">
+    <tc:icon name="more"/>
+  </summary>
+  <div class="popover-panel menu-panel">
+    <tc:component name="ui/menu-item" attributes.class="context-menu-action sm" attributes.type="button"
+      attributes.data-popover-close=""
+      bind:attributes.data-modal-open="concat(comment ? 'status-comment-edit-modal-' :
+        'status-edit-modal-', item.id)"
+      bind:attributes.data-modal-url="concat('/api/social/statuses/', content_id or item.id, comment ?
+        concat('?panel=comment-edit&amp;comment_id=', item.id) : '?panel=edit')" t:label="common.edit"
+      tc:if="item.capabilities.edit"/>
+    <tc:component name="ui/menu-item" attributes.class="context-menu-action sm" attributes.type="button"
+      attributes.data-popover-close="" attributes.data-modal-open="status-comment-history-modal-{{ item.id }}"
+      attributes.data-modal-url="/api/social/statuses/{{ content_id }}/comments/{{ item.id }}/revisions"
+      t:label="account.status_comment_history" tc:if="comment and item.capabilities.edit"/>
+    <tc:component name="status/delete"
+      bind:url="concat('/api/social/statuses/', content_id or item.id, comment ? concat('/comments/',
+        item.id) : '')" bind:action="comment ? 'comment_delete' : 'delete'"
+      bind:content_id="content_id or item.id" tc:if="item.capabilities.delete"/>
+    <tc:component name="ui/menu-item" attributes.class="context-menu-action sm" attributes.type="button"
+      attributes.data-popover-close="" attributes.data-modal-open="status-report-modal-{{ item.id }}"
+      attributes.data-modal-url="/api/social/moderation/report-options?id={{ item.id }}"
+      t:label="moderation.report_action" tc:if="item.capabilities.report"/>
+  </div>
+</details>

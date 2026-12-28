@@ -1,0 +1,56 @@
+<div class="stack stack-gap-14 table-layout"
+  bind:data-admin-state="json({filters: filters, pagination: pagination})"
+  data-admin-list="social.moderation-reports">
+  <tc:component name="ui/list-toolbar" bind:url="admin('social.moderation-reports', 'endpoint')"
+    bind:target="admin('social.moderation-reports', 'target')"
+    bind:history="admin('social.moderation-reports', 'path')" bind:filters="filters"
+    bind:pagination="pagination" bind:filter_modal="admin('social.moderation-reports', 'filterId')"
+    tc:if="filters"/>
+  <tc:component name="ui/empty-state" tc:unless="items"/>
+  <div class="table-wrap" tc:if="items">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="moderation.reported_content" bind:order="sorting.content"/>
+        <tc:item into="columns" t:label="moderation.report_reason" bind:order="sorting.reason"/>
+        <tc:item into="columns" t:label="common.status" bind:order="sorting.status"/>
+        <tc:item into="columns" t:label="common.actions" attributes.class="table-actions-cell"
+          attributes.scope="col"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="report in items">
+          <td>
+            <div class="identity-row identity-row-inset">
+              <span class="avatar sm" aria-hidden="true"><tc:icon name="shield"/></span>
+              <div class="table-identity-body">
+                <strong class="table-primary" bind:title="report.excerpt or t('moderation.empty_content')">
+                  {{ report.excerpt or t('moderation.empty_content') }}
+                </strong>
+                <div class="table-meta" title="#{{ report.content_id }} · {{ report.author_name }}">
+                  {{ concat('#', report.content_id, ' · ', report.author_name) }}
+                </div>
+                <div class="table-meta" bind:title="plural('moderation.report_count', report.report_count)">
+                  {{ plural('moderation.report_count', report.report_count) }}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td><tc:out value="use('moderation/report-reason', {reason: report.reason})"/></td>
+          <td>
+            <tc:component name="moderation/status" bind:status="report.status"/>
+            <div class="table-meta"><tc:date value="report.reported_at"/></div>
+          </td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon"
+                modal="report-detail-{{ report.id }}"
+                bind:url="concat('/api/social/moderation/reports/', report.id, '')" t:label="moderation.detail"
+                icon="eye" bind:icon_only="true"/>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <tc:component name="ui/pagination" bind:navigation="navigation"
+    bind:target="admin('social.moderation-reports', 'target')"/>
+</div>

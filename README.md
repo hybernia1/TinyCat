@@ -8,7 +8,7 @@ security and shared technical services. Functional modules supply their own data
 routes and UI and are installed and activated separately. The optional
 [Social module](https://github.com/hybernia1/TinyCat/blob/main/modules/Social/README.md) provides a social publishing application.
 
-Current core release: **12.2.2**. See the [changelog](https://github.com/hybernia1/TinyCat/blob/main/CHANGELOG.md) for release
+Current core release: **12.3.0**. See the [changelog](https://github.com/hybernia1/TinyCat/blob/main/CHANGELOG.md) for release
 changes and the [update guide](https://github.com/hybernia1/TinyCat/blob/main/docs/operations/updates.md) for supported paths.
 TinyCat uses [Semantic Versioning](https://semver.org/).
 

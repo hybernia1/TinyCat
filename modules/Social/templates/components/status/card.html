@@ -1,0 +1,20 @@
+<article class="card status-card" id="status-{{ item.id }}" tc:if-id="anchor"
+         bind:data-status-id="item.id" bind:data-status-url="item.url" bind:data-status-action="action"
+         data-modal-parent-open="status-post-modal-{{ item.id }}" data-modal-parent-url="/api/social/statuses/{{ item.id }}">
+  <div class="card-body status-card-body">
+    <div class="status-header">
+      <a bind:href="item.author.url" bind:aria-label="item.author.username">
+        <tc:component name="ui/avatar" bind:user="item.author"/>
+      </a>
+      <div class="status-author">
+        <a bind:href="item.author.url">{{ item.author.username }}</a>
+        <tc:component name="status/time" bind:item="item" bind:open_modal="open_modal"/>
+      </div>
+      <tc:component name="status/manage" bind:item="item" tc:unless="preview"/>
+    </div>
+    <tc:component name="status/body" bind:item="item"/>
+    <tc:component name="status/image" bind:item="item" bind:open_modal="open_modal"/>
+    <tc:component name="publishing/link" tc:each="link in item.links" bind:link="link"/>
+    <tc:component name="status/actions" bind:item="item" bind:open_modal="open_modal" bind:preview="preview"/>
+  </div>
+</article>

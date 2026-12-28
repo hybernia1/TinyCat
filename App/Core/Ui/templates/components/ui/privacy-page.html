@@ -1,0 +1,46 @@
+<section class="stack min-w-0">
+  <h1 class="text-xl m-0 cluster gap-2">
+    <tc:icon name="shield"/>
+    <tc:text value=" "/>
+    {{ t:privacy.title }}
+  </h1>
+  <tc:slot value="sections"/>
+  <section class="card">
+    <div class="card-header"><h2 class="text-lg m-0 cluster gap-2">{{ t:privacy.data_title }}</h2></div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.data_account', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.data_email', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.data_technical', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.data_server_logs', {site: siteName})"/></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><h2 class="text-lg m-0 cluster gap-2">{{ t:privacy.recovery_title }}</h2></div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.recovery_email', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.recovery_no_contact', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.recovery_lost', {site: siteName})"/></p>
+      <p class="mb-0"><tc:out value="t('privacy.recovery_rotation', {site: siteName})"/></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="info"/>
+        <tc:text value=" "/>
+        {{ t:privacy.cookies_title }}
+      </h2>
+    </div>
+    <div class="card-body stack">
+      <p class="mb-0"><tc:out value="t('privacy.cookies_session', {site: siteName})"/></p>
+      <p class="mb-0" tc:if="siteCaptchaEnabled">
+        <tc:out value="t('privacy.cookies_captcha', {site: siteName})"/>
+      </p>
+      <p class="mb-0"><tc:out value="t('privacy.cookies_remember', {site: siteName})"/></p>
+      <p class="mb-0">
+        <tc:out value="siteGoogleAnalyticsConfigured ? t('privacy.cookies_analytics', {site: siteName}) :
+            t('privacy.cookies_no_analytics', {site: siteName})"/>
+      </p>
+    </div>
+  </section>
+</section>

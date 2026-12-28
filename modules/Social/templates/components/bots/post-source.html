@@ -1,0 +1,5 @@
+<a bind:href="source.url" data-modal-open="bot-detail-modal" bind:data-modal-url="source.resource_url"
+  tc:if="source">
+  {{ source.name }}
+</a>
+<span class="text-muted" t:title="bots.unknown_source_help" tc:unless="source">{{ t:bots.unknown_source }}</span>

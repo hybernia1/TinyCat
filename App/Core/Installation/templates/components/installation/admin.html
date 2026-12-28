@@ -1,0 +1,42 @@
+<article class="card">
+  <div class="card-header">
+    <h2 class="text-lg m-0 cluster gap-2">
+      <tc:icon name="shield"/>
+      <tc:text value=" "/>
+      {{ t:install.admin_title }}
+    </h2>
+  </div>
+  <div class="card-body stack">
+    <form method="post" action="/api/installation/steps/admin" class="stack" bind:data-installation-form="true"
+      id="installation-admin">
+      <tc:csrf/>
+      <input type="hidden" name="_install_step" value="admin"/>
+      <tc:component name="ui/field" t:label="common.username" attributes.class="input"
+        attributes.name="username" attributes.autocomplete="username" attributes.autocapitalize="none"
+        attributes.spellcheck="false" bind:attributes.pattern="username_pattern" bind:attributes.minlength="2"
+        bind:attributes.maxlength="32" bind:attributes.required="true" bind:help="username_hint"/>
+      <div class="grid sm:grid-2">
+        <tc:component name="ui/field" t:label="common.password" attributes.class="input"
+          attributes.name="password" attributes.type="password" attributes.autocomplete="new-password"
+          bind:attributes.data-min-bytes="password_min" bind:attributes.data-max-bytes="password_max"
+          bind:attributes.required="true" bind:help="null"/>
+        <tc:component name="ui/field" t:label="install.admin_password_confirm" attributes.class="input"
+          attributes.name="password_confirm" attributes.type="password" attributes.autocomplete="new-password"
+          bind:attributes.data-min-bytes="password_min" bind:attributes.data-max-bytes="password_max"
+          bind:attributes.required="true" bind:help="null"/>
+      </div>
+    </form>
+  </div>
+  <footer class="card-footer cluster justify-between">
+    <a class="btn btn-secondary" href="/install?step=tables">
+      <tc:icon name="arrow-left"/>
+      <tc:text value=" "/>
+      <span>{{ t:common.back }}</span>
+    </a>
+    <button class="btn btn-primary" type="submit" form="installation-admin">
+      <tc:icon name="save"/>
+      <tc:text value=" "/>
+      <span>{{ t:common.finish }}</span>
+    </button>
+  </footer>
+</article>

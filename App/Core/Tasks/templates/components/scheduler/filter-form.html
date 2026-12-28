@@ -1,0 +1,13 @@
+<form tc:attrs="use('ui/filter-attributes', {url: admin('core.scheduler-runs', 'endpoint'),
+    target: admin('core.scheduler-runs', 'target'), history: admin('core.scheduler-runs', 'path')})">
+  <tc:component name="ui/filter-state" bind:q="filters.q" bind:per_page="pagination.per_page"/>
+  <tc:component name="ui/select" t:label="cron.task"
+    bind:choices="catalogOptions(task_choices, true, 'scheduler.tasks', 'title')" bind:value="filters.task"
+    attributes.class="select" attributes.name="task"/>
+  <tc:component name="ui/select" t:label="common.status"
+    bind:choices="options(status_choices, {running: t('cron.statuses.running'),
+      completed: t('cron.statuses.completed'), failed: t('cron.statuses.failed'),
+      not_due: t('cron.statuses.not_due'), has_more: t('cron.statuses.has_more'),
+      interrupted: t('cron.statuses.interrupted')}, true)" bind:value="filters.status" attributes.class="select"
+    attributes.name="status"/>
+</form>

@@ -9,8 +9,7 @@ use TinyCat\Database\Query;
 final class Repository
 {
     // List rows need counters, not owner checkpoints, probe reports or source snapshots.
-    public const LIST_COLUMNS = "sr.id, sr.task, sr.mode, sr.status, sr.started_at, sr.finished_at, sr.duration_ms, sr.error,
-        JSON_EXTRACT(sr.summary_json, '$.count') AS run_count, JSON_EXTRACT(sr.summary_json, '$.changed') AS run_changed";
+    public const LIST_COLUMNS = 'sr.id, sr.task, sr.mode, sr.status, sr.started_at, sr.finished_at, sr.duration_ms, sr.error, sr.items_count, sr.changed_count';
 
     public const SORT = ['columns' => ['task' => 'task', 'started_at' => 'started_at', 'status' => 'status', 'duration_ms' => 'duration_ms'], 'default' => 'id DESC', 'tie' => 'id'];
 

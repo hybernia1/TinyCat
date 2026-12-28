@@ -1,0 +1,127 @@
+<div class="stack stack-gap-16 min-w-0">
+  <section class="alert alert-warning stack" tc:if="maintenance">
+    <strong class="cluster gap-2">
+      <tc:icon name="alert"/>
+      <tc:text value=" "/>
+      {{ t:updates.maintenance_active }}
+    </strong>
+    <span>
+      <tc:out value="t('updates.maintenance_active_help', {from: maintenance_from, to: maintenance_to})"/>
+    </span>
+    <form method="post" action="/api/updates/maintenance" data-api-method="DELETE" data-ajax-form=""
+      t:data-confirm="updates.maintenance_disable_confirm" data-confirm-variant="danger">
+      <tc:csrf/>
+      <input type="hidden" name="_method" value="DELETE"/>
+      <button class="btn btn-danger sm" type="submit">
+        <tc:icon name="unlock"/>
+        <tc:text value=" "/>
+        <span>{{ t:updates.maintenance_disable }}</span>
+      </button>
+    </form>
+  </section>
+  <section class="alert alert-danger stack" tc:if="error">
+    <strong>{{ t:updates.error_detail }}</strong>
+    <code>{{ error }}</code>
+  </section>
+  <tc:component name="ui/notice" tone="warning"
+    bind:title="t('updates.incompatible', {version: minimum_version, php: minimum_php})"
+    tc:if="has_release and !releaseCompatible"/>
+  <tc:component name="ui/notice" tone="critical" t:title="updates.missing_extensions"
+    bind:description="missing_extension_names" tc:if="missing_extensions"/>
+  <section class="stack stack-gap-16">
+    <div class="split">
+      <div class="stack stack-gap-4">
+        <span class="text-muted">{{ t:updates.current_version }}</span>
+        <strong class="text-xl">{{ current_version }}</strong>
+      </div>
+      <span class="text-muted" tc:unless="available">{{ status_label }}</span>
+    </div>
+    <div class="stack stack-gap-12" tc:if="available">
+      <h2 class="text-xl m-0">
+        <tc:text value="TinyCat "/>
+        {{ version }}
+      </h2>
+      <form method="post" action="/api/updates/installations" data-ajax-form=""
+        bind:data-confirm="t('updates.install_confirm', {version: version})"
+        t:data-confirm-title="updates.install_title" t:data-confirm-ok="updates.install" tc:if="available">
+        <tc:csrf/>
+        <input type="hidden" name="action" value="install"/>
+        <button class="btn btn-primary" type="submit" bind:disabled="!canInstall">
+          <tc:icon name="download"/>
+          <tc:text value=" "/>
+          <span>{{ t:updates.install }}</span>
+        </button>
+      </form>
+    </div>
+  </section>
+  <section class="card" tc:if="result">
+    <div class="card-header">
+      <h2 class="text-lg m-0 cluster gap-2">
+        <tc:icon name="check-circle"/>
+        <tc:text value=" "/>
+        {{ t:updates.last_result }}
+      </h2>
+    </div>
+    <div class="card-body stack">
+      <p class="m-0">
+        {{ t:updates.installed_version }}
+        <tc:text value=" "/>
+        <strong>
+          <tc:text value="v"/>
+          {{ result.version }}
+        </strong>
+      </p>
+      <p class="m-0" tc:if="result.backup">
+        {{ t:updates.backup_path }}
+        <tc:text value=" "/>
+        <code>{{ result.backup }}</code>
+      </p>
+      <p class="m-0">
+        {{ t:updates.applied_migrations }}
+        <tc:text value=" "/>
+        <strong>{{ migration_count }}</strong>
+      </p>
+    </div>
+  </section>
+  <details class="disclosure-item">
+    <summary class="disclosure-summary">
+      <span class="">{{ t:updates.migration_history }}</span>
+      <tc:icon name="chevron-down" class="icon disclosure-chevron"/>
+    </summary>
+    <div class="disclosure-body stack table-layout">
+      <tc:component name="ui/empty-state" t:label="updates.no_migrations" icon="clock" tc:unless="history"/>
+      <div class="table-wrap min-w-0" tc:if="history">
+        <table class="table">
+          <tc:component name="ui/table-head">
+            <tc:item into="columns" t:label="updates.migration"/>
+            <tc:item into="columns" t:label="updates.version"/>
+            <tc:item into="columns" t:label="updates.applied_at"/>
+          </tc:component>
+          <tbody>
+            <tr tc:each="migration in history">
+              <td>
+                <div class="identity-row identity-row-inset">
+                  <span class="avatar sm" aria-hidden="true"><tc:icon name="database"/></span>
+                  <div class="table-identity-body">
+                    <code class="table-primary" bind:title="migration.migration">
+                      {{ migration.migration }}
+                    </code>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <tc:text value="v"/>
+                {{ migration.version }}
+              </td>
+              <td>
+                <time class="table-meta" bind:datetime="migration.applied_at">
+                  {{ migration.applied_label }}
+                </time>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</div>

@@ -2585,5 +2585,10 @@
     "App/Core/Installation/Api.php",
     "App/Modules/Social/assets/status/comments.js",
     "App/Modules/Social/src/Site/Pages.php"
+  ],
+  "12.3.0": [
+    "App/Core/Tasks/migrations/fresh-v6.php",
+    "App/Modules/Social/migrations/publishing/fresh-v5.php",
+    "App/Modules/Social/migrations/bots/fresh-v1.php"
   ]
 }

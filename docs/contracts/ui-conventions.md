@@ -113,8 +113,8 @@ contains both the button and loading state; remove the entire frame once there
 are no more pages. Informational notices use `alert-info` and shared status
 decoration. The cookie bar uses shared radius and shadow tokens.
 
-Components shared by the server and browser are defined in
-`App/Core/Ui/assets/components.json` or `App/Modules/<Name>/assets/components.json`.
+Author components under the owner's `templates/components/` directory using the
+[HTML syntax](../reference/component-catalog.md#html-authoring). The output is the owner's `assets/components.json`.
 PHP and JS render the same catalog. Compose specific content from these components
 rather than independently reimplementing the same structure.
 

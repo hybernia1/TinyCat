@@ -187,6 +187,9 @@ try {
 
     $copyTree($root . '/tools/release/build-update.php', $candidateRoot . '/tools/release/build-update.php');
     $copyTree($root . '/tools/support/workspace.php', $candidateRoot . '/tools/support/workspace.php');
+    foreach (['component-templates.php', 'component-expression.php'] as $compiler) {
+        $copyTree($root . '/tools/support/' . $compiler, $candidateRoot . '/tools/support/' . $compiler);
+    }
     $copyTree($root . '/tools/support/module-sources.php', $candidateRoot . '/tools/support/module-sources.php');
     $copyTree($root . '/tools/release/zip-timestamps.php', $candidateRoot . '/tools/release/zip-timestamps.php');
     $copyTree($root . '/tools/release/publish-artifact.php', $candidateRoot . '/tools/release/publish-artifact.php');

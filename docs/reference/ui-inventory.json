@@ -3,7 +3,7 @@
   "components": [
     {
       "name": "users/admin-fields",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/admin-fields.html",
       "dependencies": [
         "ui/field",
         "ui/select",
@@ -30,7 +30,7 @@
     },
     {
       "name": "users/admin-row",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/admin-row.html",
       "dependencies": [
         "ui/activation-action",
         "ui/api-action",
@@ -50,7 +50,7 @@
     },
     {
       "name": "users/list",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/list.html",
       "dependencies": [
         "ui/empty-state",
         "ui/list-toolbar",
@@ -73,7 +73,7 @@
     },
     {
       "name": "users/auth-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/auth-form.html",
       "dependencies": [
         "ui/captcha",
         "ui/field"
@@ -93,7 +93,7 @@
     },
     {
       "name": "users/auth-content",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/auth-content.html",
       "dependencies": [
         "ui/notice",
         "users/auth-form",
@@ -118,7 +118,7 @@
     },
     {
       "name": "users/filter-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/filter-form.html",
       "dependencies": [
         "ui/field",
         "ui/filter-attributes",
@@ -137,7 +137,7 @@
     },
     {
       "name": "users/avatar-control",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/avatar-control.html",
       "dependencies": [
         "ui/avatar-content"
       ],
@@ -149,13 +149,13 @@
     },
     {
       "name": "users/logout-page",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/logout-page.html",
       "dependencies": [],
       "inputs": []
     },
     {
       "name": "users/account-home",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/account-home.html",
       "dependencies": [
         "ui/modal-trigger"
       ],
@@ -168,7 +168,7 @@
     },
     {
       "name": "users/account-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/account-form.html",
       "dependencies": [
         "ui/field",
         "ui/select"
@@ -186,7 +186,7 @@
     },
     {
       "name": "users/email-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/email-form.html",
       "dependencies": [
         "ui/field"
       ],
@@ -204,7 +204,7 @@
     },
     {
       "name": "users/password-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/password-form.html",
       "dependencies": [
         "ui/field"
       ],
@@ -216,7 +216,7 @@
     },
     {
       "name": "users/account-editor",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/account-editor.html",
       "dependencies": [
         "users/avatar-control"
       ],
@@ -230,7 +230,7 @@
     },
     {
       "name": "users/avatar-upload",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/avatar-upload.html",
       "dependencies": [],
       "inputs": [
         "user.avatar_url",
@@ -240,13 +240,13 @@
     },
     {
       "name": "users/avatar-remove",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/avatar-remove.html",
       "dependencies": [],
       "inputs": []
     },
     {
       "name": "users/avatar-save",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/avatar-save.html",
       "dependencies": [],
       "inputs": [
         "form_id"
@@ -254,7 +254,7 @@
     },
     {
       "name": "users/avatar-actions",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/avatar-actions.html",
       "dependencies": [
         "ui/editor-actions"
       ],
@@ -265,7 +265,7 @@
     },
     {
       "name": "users/avatar-editor",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/avatar-editor.html",
       "dependencies": [],
       "inputs": [
         "actions",
@@ -274,7 +274,7 @@
     },
     {
       "name": "users/admin-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/admin-form.html",
       "dependencies": [
         "users/admin-fields"
       ],
@@ -285,7 +285,7 @@
     },
     {
       "name": "users/menu",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/menu.html",
       "dependencies": [
         "ui/switcher"
       ],
@@ -302,7 +302,7 @@
     },
     {
       "name": "users/identity-row",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/identity-row.html",
       "dependencies": [
         "ui/account-status",
         "ui/avatar"
@@ -315,7 +315,7 @@
     },
     {
       "name": "users/recovery-form",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/recovery-form.html",
       "dependencies": [
         "ui/captcha",
         "ui/field"
@@ -331,7 +331,7 @@
     },
     {
       "name": "users/create-action",
-      "source": "App/Core/Identity/assets/components.json",
+      "source": "App/Core/Identity/templates/components/users/create-action.html",
       "dependencies": [
         "ui/modal-trigger"
       ],
@@ -339,7 +339,7 @@
     },
     {
       "name": "installation/steps",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/steps.html",
       "dependencies": [],
       "inputs": [
         "step.active",
@@ -350,7 +350,7 @@
     },
     {
       "name": "installation/language",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/language.html",
       "dependencies": [],
       "inputs": [
         "language.code",
@@ -361,7 +361,7 @@
     },
     {
       "name": "installation/database",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/database.html",
       "dependencies": [
         "ui/field"
       ],
@@ -375,7 +375,7 @@
     },
     {
       "name": "installation/tables",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/tables.html",
       "dependencies": [
         "ui/notice",
         "ui/table-head"
@@ -390,7 +390,7 @@
     },
     {
       "name": "installation/admin",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/admin.html",
       "dependencies": [
         "ui/field"
       ],
@@ -403,7 +403,7 @@
     },
     {
       "name": "installation/done",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/done.html",
       "dependencies": [],
       "inputs": [
         "locale",
@@ -412,7 +412,7 @@
     },
     {
       "name": "installation/recovery",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/recovery.html",
       "dependencies": [],
       "inputs": [
         "operation"
@@ -420,7 +420,7 @@
     },
     {
       "name": "installation/page",
-      "source": "App/Core/Installation/assets/components.json",
+      "source": "App/Core/Installation/templates/components/installation/page.html",
       "dependencies": [
         "installation/admin",
         "installation/database",
@@ -451,7 +451,7 @@
     },
     {
       "name": "notifications/copy",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/copy.html",
       "dependencies": [],
       "inputs": [
         "item.created_at",
@@ -461,7 +461,7 @@
     },
     {
       "name": "notifications/action",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/action.html",
       "dependencies": [],
       "inputs": [
         "class",
@@ -473,7 +473,7 @@
     },
     {
       "name": "notifications/item",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/item.html",
       "dependencies": [
         "notifications/action",
         "notifications/link"
@@ -486,7 +486,7 @@
     },
     {
       "name": "notifications/items",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/items.html",
       "dependencies": [
         "notifications/item",
         "notifications/link",
@@ -502,7 +502,7 @@
     },
     {
       "name": "notifications/page",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/page.html",
       "dependencies": [
         "notifications/items",
         "ui/load-more"
@@ -515,7 +515,7 @@
     },
     {
       "name": "notifications/menu",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/menu.html",
       "dependencies": [
         "notifications/items"
       ],
@@ -530,7 +530,7 @@
     },
     {
       "name": "notifications/link",
-      "source": "App/Core/Notifications/assets/components.json",
+      "source": "App/Core/Notifications/templates/components/notifications/link.html",
       "dependencies": [
         "notifications/copy",
         "ui/avatar"
@@ -549,7 +549,7 @@
     },
     {
       "name": "settings/sections",
-      "source": "App/Core/Settings/assets/components.json",
+      "source": "App/Core/Settings/templates/components/settings/sections.html",
       "dependencies": [
         "settings/field"
       ],
@@ -562,7 +562,7 @@
     },
     {
       "name": "settings/field",
-      "source": "App/Core/Settings/assets/components.json",
+      "source": "App/Core/Settings/templates/components/settings/field.html",
       "dependencies": [
         "settings/field",
         "ui/help",
@@ -598,7 +598,7 @@
     },
     {
       "name": "settings/editor-form",
-      "source": "App/Core/Settings/assets/components.json",
+      "source": "App/Core/Settings/templates/components/settings/editor-form.html",
       "dependencies": [
         "settings/sections"
       ],
@@ -608,7 +608,7 @@
     },
     {
       "name": "scheduler/status",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/status.html",
       "dependencies": [
         "ui/status-badge"
       ],
@@ -618,7 +618,7 @@
     },
     {
       "name": "scheduler/list",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/list.html",
       "dependencies": [
         "scheduler/icon",
         "scheduler/name",
@@ -659,7 +659,7 @@
     },
     {
       "name": "scheduler/filter-form",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/filter-form.html",
       "dependencies": [
         "ui/filter-attributes",
         "ui/filter-state",
@@ -676,7 +676,7 @@
     },
     {
       "name": "scheduler/run-detail",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/run-detail.html",
       "dependencies": [
         "scheduler/option",
         "scheduler/status",
@@ -710,7 +710,7 @@
     },
     {
       "name": "scheduler/name",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/name.html",
       "dependencies": [],
       "inputs": [
         "name"
@@ -718,7 +718,7 @@
     },
     {
       "name": "scheduler/icon",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/icon.html",
       "dependencies": [],
       "inputs": [
         "name"
@@ -726,7 +726,7 @@
     },
     {
       "name": "scheduler/option",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/option.html",
       "dependencies": [],
       "inputs": [
         "key",
@@ -735,13 +735,13 @@
     },
     {
       "name": "scheduler/actions",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/actions.html",
       "dependencies": [],
       "inputs": []
     },
     {
       "name": "scheduler/administration",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/administration.html",
       "dependencies": [
         "ui/code-block",
         "ui/help"
@@ -758,7 +758,7 @@
     },
     {
       "name": "scheduler/task-row",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/task-row.html",
       "dependencies": [
         "scheduler/icon",
         "scheduler/name",
@@ -780,7 +780,7 @@
     },
     {
       "name": "scheduler/page",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/page.html",
       "dependencies": [],
       "inputs": [
         "content",
@@ -789,7 +789,7 @@
     },
     {
       "name": "scheduler/configuration-action",
-      "source": "App/Core/Tasks/assets/components.json",
+      "source": "App/Core/Tasks/templates/components/scheduler/configuration-action.html",
       "dependencies": [
         "ui/modal-trigger"
       ],
@@ -797,7 +797,7 @@
     },
     {
       "name": "ui/menu-item",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/menu-item.html",
       "dependencies": [],
       "inputs": [
         "attributes",
@@ -808,7 +808,7 @@
     },
     {
       "name": "ui/switcher",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/switcher.html",
       "dependencies": [],
       "inputs": [
         "class",
@@ -823,7 +823,7 @@
     },
     {
       "name": "ui/field",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/field.html",
       "dependencies": [
         "ui/help",
         "ui/input"
@@ -840,7 +840,7 @@
     },
     {
       "name": "ui/select",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/select.html",
       "dependencies": [
         "ui/help"
       ],
@@ -858,7 +858,7 @@
     },
     {
       "name": "ui/pagination",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/pagination.html",
       "dependencies": [
         "ui/pagination-step"
       ],
@@ -880,7 +880,7 @@
     },
     {
       "name": "ui/api-action",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/api-action.html",
       "dependencies": [],
       "inputs": [
         "_key",
@@ -898,7 +898,7 @@
     },
     {
       "name": "ui/modal",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/modal.html",
       "dependencies": [],
       "inputs": [
         "body",
@@ -919,7 +919,7 @@
     },
     {
       "name": "ui/captcha",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/captcha.html",
       "dependencies": [],
       "inputs": [
         "config.context",
@@ -930,7 +930,7 @@
     },
     {
       "name": "ui/search-form",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/search-form.html",
       "dependencies": [
         "ui/filter-attributes",
         "ui/input"
@@ -948,7 +948,7 @@
     },
     {
       "name": "ui/per-page",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/per-page.html",
       "dependencies": [
         "ui/filter-attributes"
       ],
@@ -965,7 +965,7 @@
     },
     {
       "name": "ui/list-toolbar",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/list-toolbar.html",
       "dependencies": [
         "ui/filter-trigger",
         "ui/list-summary",
@@ -983,7 +983,7 @@
     },
     {
       "name": "ui/avatar",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/avatar.html",
       "dependencies": [
         "ui/avatar-content"
       ],
@@ -998,7 +998,7 @@
     },
     {
       "name": "ui/avatar-content",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/avatar-content.html",
       "dependencies": [],
       "inputs": [
         "alt",
@@ -1010,7 +1010,7 @@
     },
     {
       "name": "ui/modal-trigger",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/modal-trigger.html",
       "dependencies": [],
       "inputs": [
         "class",
@@ -1023,7 +1023,7 @@
     },
     {
       "name": "ui/admin-list",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/admin-list.html",
       "dependencies": [
         "ui/filter-trigger"
       ],
@@ -1038,7 +1038,7 @@
     },
     {
       "name": "ui/account-status",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/account-status.html",
       "dependencies": [
         "ui/status-badge"
       ],
@@ -1050,7 +1050,7 @@
     },
     {
       "name": "ui/pagination-step",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/pagination-step.html",
       "dependencies": [],
       "inputs": [
         "icon",
@@ -1064,7 +1064,7 @@
     },
     {
       "name": "ui/sort-heading",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/sort-heading.html",
       "dependencies": [],
       "inputs": [
         "label",
@@ -1078,7 +1078,7 @@
     },
     {
       "name": "ui/status-badge",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/status-badge.html",
       "dependencies": [],
       "inputs": [
         "label",
@@ -1088,7 +1088,7 @@
     },
     {
       "name": "ui/notice",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/notice.html",
       "dependencies": [],
       "inputs": [
         "description",
@@ -1100,7 +1100,7 @@
     },
     {
       "name": "ui/empty-state",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/empty-state.html",
       "dependencies": [],
       "inputs": [
         "compact",
@@ -1110,7 +1110,7 @@
     },
     {
       "name": "ui/activation-action",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/activation-action.html",
       "dependencies": [
         "ui/api-action"
       ],
@@ -1123,7 +1123,7 @@
     },
     {
       "name": "ui/filter-trigger",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/filter-trigger.html",
       "dependencies": [],
       "inputs": [
         "id"
@@ -1131,7 +1131,7 @@
     },
     {
       "name": "ui/list-summary",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/list-summary.html",
       "dependencies": [
         "ui/filter-chip"
       ],
@@ -1142,7 +1142,7 @@
     },
     {
       "name": "ui/editor-refresh",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/editor-refresh.html",
       "dependencies": [],
       "inputs": [
         "id",
@@ -1151,7 +1151,7 @@
     },
     {
       "name": "ui/editor-actions",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/editor-actions.html",
       "dependencies": [],
       "inputs": [
         "cancel_label",
@@ -1162,7 +1162,7 @@
     },
     {
       "name": "ui/filter-chip",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/filter-chip.html",
       "dependencies": [],
       "inputs": [
         "icon",
@@ -1173,7 +1173,7 @@
     },
     {
       "name": "ui/load-more",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/load-more.html",
       "dependencies": [],
       "inputs": [
         "attributes",
@@ -1184,7 +1184,7 @@
     },
     {
       "name": "ui/action-label",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/action-label.html",
       "dependencies": [],
       "inputs": [
         "action",
@@ -1193,7 +1193,7 @@
     },
     {
       "name": "ui/dashboard",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/dashboard.html",
       "dependencies": [
         "ui/dashboard-widget",
         "ui/empty-state"
@@ -1205,7 +1205,7 @@
     },
     {
       "name": "ui/account-title",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/account-title.html",
       "dependencies": [
         "ui/account-status"
       ],
@@ -1217,7 +1217,7 @@
     },
     {
       "name": "ui/code-block",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/code-block.html",
       "dependencies": [],
       "inputs": [
         "attributes",
@@ -1226,7 +1226,7 @@
     },
     {
       "name": "ui/public-header",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/public-header.html",
       "dependencies": [],
       "inputs": [
         "appName",
@@ -1266,7 +1266,7 @@
     },
     {
       "name": "ui/search-page",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/search-page.html",
       "dependencies": [
         "ui/empty-state"
       ],
@@ -1284,7 +1284,7 @@
     },
     {
       "name": "ui/consent",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/consent.html",
       "dependencies": [],
       "inputs": [
         "googleMeasurementId",
@@ -1294,7 +1294,7 @@
     },
     {
       "name": "ui/privacy-page",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/privacy-page.html",
       "dependencies": [],
       "inputs": [
         "sections",
@@ -1305,7 +1305,7 @@
     },
     {
       "name": "ui/module-activation",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/module-activation.html",
       "dependencies": [],
       "inputs": [
         "disabled",
@@ -1317,7 +1317,7 @@
     },
     {
       "name": "ui/modules-page",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/modules-page.html",
       "dependencies": [
         "ui/module-activation",
         "ui/notice",
@@ -1343,7 +1343,7 @@
     },
     {
       "name": "ui/help",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/help.html",
       "dependencies": [],
       "inputs": [
         "help_id",
@@ -1353,7 +1353,7 @@
     },
     {
       "name": "ui/input",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/input.html",
       "dependencies": [],
       "inputs": [
         "attributes",
@@ -1363,7 +1363,7 @@
     },
     {
       "name": "ui/public-workspace",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/public-workspace.html",
       "dependencies": [],
       "inputs": [
         "content",
@@ -1377,7 +1377,7 @@
     },
     {
       "name": "ui/cache-services",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/cache-services.html",
       "dependencies": [
         "ui/cache-service"
       ],
@@ -1388,7 +1388,7 @@
     },
     {
       "name": "ui/dashboard-widget",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/dashboard-widget.html",
       "dependencies": [
         "ui/avatar",
         "ui/dashboard-metrics",
@@ -1417,7 +1417,7 @@
     },
     {
       "name": "ui/cache-page",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/cache-page.html",
       "dependencies": [
         "ui/detail-table",
         "ui/help",
@@ -1443,7 +1443,7 @@
     },
     {
       "name": "ui/cache-service",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/cache-service.html",
       "dependencies": [
         "ui/detail-table",
         "ui/notice",
@@ -1462,7 +1462,7 @@
     },
     {
       "name": "ui/detail-table",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/detail-table.html",
       "dependencies": [
         "ui/status-badge"
       ],
@@ -1479,7 +1479,7 @@
     },
     {
       "name": "ui/dashboard-metrics",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/dashboard-metrics.html",
       "dependencies": [
         "ui/dashboard-metric",
         "ui/empty-state"
@@ -1493,7 +1493,7 @@
     },
     {
       "name": "ui/button",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/button.html",
       "dependencies": [],
       "inputs": [
         "attributes",
@@ -1503,7 +1503,7 @@
     },
     {
       "name": "ui/filter-attributes",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/filter-attributes.html",
       "dependencies": [],
       "inputs": [
         "class",
@@ -1514,7 +1514,7 @@
     },
     {
       "name": "ui/dashboard-metric",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/dashboard-metric.html",
       "dependencies": [],
       "inputs": [
         "metric.display_value",
@@ -1526,7 +1526,7 @@
     },
     {
       "name": "ui/table-head",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/table-head.html",
       "dependencies": [
         "ui/sort-heading"
       ],
@@ -1539,7 +1539,7 @@
     },
     {
       "name": "ui/filter-state",
-      "source": "App/Core/Ui/assets/components.json",
+      "source": "App/Core/Ui/templates/components/ui/filter-state.html",
       "dependencies": [],
       "inputs": [
         "per_page",
@@ -1548,7 +1548,7 @@
     },
     {
       "name": "updates/actions",
-      "source": "App/Core/Updates/assets/components.json",
+      "source": "App/Core/Updates/templates/components/updates/actions.html",
       "dependencies": [
         "ui/modal-trigger"
       ],
@@ -1559,7 +1559,7 @@
     },
     {
       "name": "updates/page",
-      "source": "App/Core/Updates/assets/components.json",
+      "source": "App/Core/Updates/templates/components/updates/page.html",
       "dependencies": [
         "ui/empty-state",
         "ui/notice",
@@ -1593,218 +1593,274 @@
       ]
     },
     {
-      "name": "users/following-profile",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/account-creation-fields",
+      "source": "modules/Social/templates/components/bots/account-creation-fields.html",
       "dependencies": [
-        "ui/avatar"
+        "ui/field"
       ],
       "inputs": [
-        "user",
-        "user.url",
-        "user.username"
+        "dialog_id",
+        "options.username_pattern"
       ]
     },
     {
-      "name": "status/time",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/account-fields",
+      "source": "modules/Social/templates/components/bots/account-fields.html",
       "dependencies": [
-        "status/context",
-        "ui/action-label"
+        "ui/field"
       ],
       "inputs": [
-        "item",
-        "item.id",
-        "item.published_at",
-        "item.url",
-        "open_modal"
+        "item.bio"
       ]
     },
     {
-      "name": "status/image",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/account-filter-form",
+      "source": "modules/Social/templates/components/bots/account-filter-form.html",
       "dependencies": [
-        "publishing/attached-image",
-        "status/context"
+        "ui/filter-attributes",
+        "ui/filter-state",
+        "ui/select"
       ],
       "inputs": [
-        "item",
-        "item.id",
-        "item.image.url",
-        "item.url",
-        "open_modal"
+        "filters.q",
+        "filters.status",
+        "pagination.per_page",
+        "statuses"
       ]
     },
     {
-      "name": "status/delete",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/accounts",
+      "source": "modules/Social/templates/components/bots/accounts.html",
       "dependencies": [
-        "ui/menu-item"
+        "ui/activation-action",
+        "ui/api-action",
+        "ui/empty-state",
+        "ui/list-toolbar",
+        "ui/modal-trigger",
+        "ui/pagination",
+        "ui/table-head",
+        "users/identity-row"
       ],
       "inputs": [
-        "action",
-        "content_id",
-        "url"
+        "account",
+        "account.id",
+        "account.post_count",
+        "account.source_count",
+        "account.status",
+        "account.updated_at",
+        "account.username",
+        "filters",
+        "items",
+        "navigation",
+        "pagination",
+        "sorting.post_count",
+        "sorting.source_count",
+        "sorting.updated_at",
+        "sorting.username",
+        "statuses"
       ]
     },
     {
-      "name": "status/menu",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/post-filter-form",
+      "source": "modules/Social/templates/components/bots/post-filter-form.html",
       "dependencies": [
-        "status/delete",
-        "ui/menu-item"
+        "ui/filter-attributes",
+        "ui/select"
       ],
       "inputs": [
-        "comment",
-        "content_id",
-        "item.capabilities.delete",
-        "item.capabilities.edit",
-        "item.capabilities.report",
-        "item.id"
+        "_key",
+        "api_url",
+        "filters",
+        "filters.publication",
+        "filters.source",
+        "history_url",
+        "list_target",
+        "sources",
+        "value"
       ]
     },
     {
-      "name": "status/manage",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "status/menu"
-      ],
-      "inputs": [
-        "item",
-        "item.capabilities.delete",
-        "item.capabilities.edit",
-        "item.capabilities.report"
-      ]
-    },
-    {
-      "name": "status/actions",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/like",
-        "status/context",
-        "ui/action-label"
-      ],
-      "inputs": [
-        "item",
-        "item.capabilities.interact",
-        "item.comments_count",
-        "item.id",
-        "item.likes_count",
-        "item.login_modal_url",
-        "item.login_url",
-        "item.url",
-        "open_modal",
-        "preview"
-      ]
-    },
-    {
-      "name": "status/card",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/link",
-        "status/actions",
-        "status/body",
-        "status/image",
-        "status/manage",
-        "status/time",
-        "ui/avatar"
-      ],
-      "inputs": [
-        "action",
-        "anchor",
-        "item",
-        "item.author",
-        "item.author.url",
-        "item.author.username",
-        "item.id",
-        "item.links",
-        "item.url",
-        "link",
-        "open_modal",
-        "preview"
-      ]
-    },
-    {
-      "name": "status/thread",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/comment",
-        "publishing/comment-form"
-      ],
-      "inputs": [
-        "comment",
-        "comment.constraints",
-        "comment.content_id",
-        "comments",
-        "comments_next_url",
-        "context",
-        "item.constraints",
-        "item.id",
-        "item.login_modal_url",
-        "item.login_url",
-        "preview",
-        "viewer"
-      ]
-    },
-    {
-      "name": "status/composer-body",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/editor",
-        "publishing/image-field",
-        "ui/avatar"
-      ],
-      "inputs": [
-        "constraints.body.max_length",
-        "enabled",
-        "image",
-        "submit_icon",
-        "submit_label",
-        "submit_name",
-        "submit_value",
-        "suggest_url",
-        "value",
-        "viewer"
-      ]
-    },
-    {
-      "name": "status/feed-more",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/load-more"
-      ],
-      "inputs": [
-        "label",
-        "target",
-        "url"
-      ]
-    },
-    {
-      "name": "status/context",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/post-source",
+      "source": "modules/Social/templates/components/bots/post-source.html",
       "dependencies": [],
       "inputs": [
-        "item.context.author",
-        "item.context.excerpt",
-        "item.context.id",
-        "item.id",
-        "permalink"
+        "source",
+        "source.name",
+        "source.resource_url",
+        "source.url"
       ]
     },
     {
-      "name": "status/body",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/posts",
+      "source": "modules/Social/templates/components/bots/posts.html",
       "dependencies": [
-        "publishing/segments"
+        "bots/post-source",
+        "ui/empty-state",
+        "ui/list-toolbar",
+        "ui/pagination",
+        "ui/status-badge",
+        "ui/table-head"
       ],
       "inputs": [
-        "item.segments",
-        "item.tag_segments",
-        "item.text_segments"
+        "api_url",
+        "filter_modal",
+        "filters",
+        "history_url",
+        "items",
+        "list_target",
+        "navigation",
+        "pagination",
+        "post.action_url",
+        "post.edit_url",
+        "post.excerpt",
+        "post.id",
+        "post.published",
+        "post.published_iso",
+        "post.source",
+        "post.url",
+        "sorting.body",
+        "sorting.published_at",
+        "sorting.source",
+        "state"
+      ]
+    },
+    {
+      "name": "bots/queue",
+      "source": "modules/Social/templates/components/bots/queue.html",
+      "dependencies": [
+        "bots/post-source",
+        "ui/account-status",
+        "ui/empty-state",
+        "ui/list-toolbar",
+        "ui/modal-trigger",
+        "ui/pagination",
+        "ui/table-head"
+      ],
+      "inputs": [
+        "filters",
+        "items",
+        "navigation",
+        "pagination",
+        "post.bot_id",
+        "post.bot_url",
+        "post.can_publish",
+        "post.edit_url",
+        "post.excerpt",
+        "post.id",
+        "post.publish_url",
+        "post.published_at",
+        "post.source",
+        "post.status",
+        "post.username",
+        "sorting.body",
+        "sorting.bot",
+        "sorting.published_at",
+        "sorting.source",
+        "state"
+      ]
+    },
+    {
+      "name": "bots/queue-filter-form",
+      "source": "modules/Social/templates/components/bots/queue-filter-form.html",
+      "dependencies": [
+        "ui/filter-attributes",
+        "ui/filter-state",
+        "ui/select"
+      ],
+      "inputs": [
+        "bots",
+        "filters.bot",
+        "filters.q",
+        "filters.source",
+        "filters.status",
+        "pagination.per_page",
+        "sources",
+        "statuses"
+      ]
+    },
+    {
+      "name": "bots/run-filter-form",
+      "source": "modules/Social/templates/components/bots/run-filter-form.html",
+      "dependencies": [
+        "ui/filter-attributes",
+        "ui/select"
+      ],
+      "inputs": [
+        "_key",
+        "api_url",
+        "filters",
+        "filters.source",
+        "filters.status",
+        "history_url",
+        "list_target",
+        "sources",
+        "value"
+      ]
+    },
+    {
+      "name": "bots/run-status",
+      "source": "modules/Social/templates/components/bots/run-status.html",
+      "dependencies": [
+        "ui/status-badge"
+      ],
+      "inputs": [
+        "status"
+      ]
+    },
+    {
+      "name": "bots/runs",
+      "source": "modules/Social/templates/components/bots/runs.html",
+      "dependencies": [
+        "bots/run-status",
+        "ui/empty-state",
+        "ui/table-head"
+      ],
+      "inputs": [
+        "run.error",
+        "run.items_seen",
+        "run.source_name",
+        "run.started_at",
+        "run.status",
+        "runs",
+        "sorting.items_seen",
+        "sorting.source",
+        "sorting.started_at",
+        "sorting.status"
+      ]
+    },
+    {
+      "name": "bots/runs-list",
+      "source": "modules/Social/templates/components/bots/runs-list.html",
+      "dependencies": [
+        "bots/runs",
+        "ui/list-toolbar",
+        "ui/pagination"
+      ],
+      "inputs": [
+        "api_url",
+        "filter_modal",
+        "filters",
+        "history_url",
+        "list_target",
+        "navigation",
+        "pagination",
+        "runs",
+        "sorting"
+      ]
+    },
+    {
+      "name": "bots/source-create-action",
+      "source": "modules/Social/templates/components/bots/source-create-action.html",
+      "dependencies": [
+        "ui/modal-trigger"
+      ],
+      "inputs": [
+        "filter_bot_user_id"
       ]
     },
     {
       "name": "bots/source-fields",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/bots/source-fields.html",
       "dependencies": [
         "ui/field",
         "ui/select"
@@ -1833,8 +1889,50 @@
       ]
     },
     {
+      "name": "bots/source-filter-form",
+      "source": "modules/Social/templates/components/bots/source-filter-form.html",
+      "dependencies": [
+        "ui/filter-attributes",
+        "ui/filter-state",
+        "ui/select"
+      ],
+      "inputs": [
+        "bot_names",
+        "filters.bot",
+        "filters.q",
+        "pagination.per_page"
+      ]
+    },
+    {
+      "name": "bots/source-preview",
+      "source": "modules/Social/templates/components/bots/source-preview.html",
+      "dependencies": [
+        "ui/notice"
+      ],
+      "inputs": [
+        "_key",
+        "format",
+        "item.body",
+        "item.has_image",
+        "item.image_url",
+        "item.rejection",
+        "item.title",
+        "items",
+        "source.feed_url",
+        "source.name",
+        "sources",
+        "title"
+      ]
+    },
+    {
+      "name": "bots/source-preview-state",
+      "source": "modules/Social/templates/components/bots/source-preview-state.html",
+      "dependencies": [],
+      "inputs": []
+    },
+    {
       "name": "bots/sources",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/bots/sources.html",
       "dependencies": [
         "ui/account-status",
         "ui/action-label",
@@ -1875,259 +1973,110 @@
       ]
     },
     {
-      "name": "bots/accounts",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/activation-action",
-        "ui/api-action",
-        "ui/empty-state",
-        "ui/list-toolbar",
-        "ui/modal-trigger",
-        "ui/pagination",
-        "ui/table-head",
-        "users/identity-row"
-      ],
-      "inputs": [
-        "account",
-        "account.id",
-        "account.post_count",
-        "account.source_count",
-        "account.status",
-        "account.updated_at",
-        "account.username",
-        "filters",
-        "items",
-        "navigation",
-        "pagination",
-        "sorting.post_count",
-        "sorting.source_count",
-        "sorting.updated_at",
-        "sorting.username",
-        "statuses"
-      ]
-    },
-    {
-      "name": "bots/runs",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "bots/run-status",
-        "ui/empty-state",
-        "ui/table-head"
-      ],
-      "inputs": [
-        "run.error",
-        "run.items_seen",
-        "run.source_name",
-        "run.started_at",
-        "run.status",
-        "runs",
-        "sorting.items_seen",
-        "sorting.source",
-        "sorting.started_at",
-        "sorting.status"
-      ]
-    },
-    {
-      "name": "bots/run-status",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/status-badge"
-      ],
-      "inputs": [
-        "status"
-      ]
-    },
-    {
-      "name": "bots/posts",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "bots/post-source",
-        "ui/empty-state",
-        "ui/list-toolbar",
-        "ui/pagination",
-        "ui/status-badge",
-        "ui/table-head"
-      ],
-      "inputs": [
-        "api_url",
-        "filter_modal",
-        "filters",
-        "history_url",
-        "items",
-        "list_target",
-        "navigation",
-        "pagination",
-        "post.action_url",
-        "post.edit_url",
-        "post.excerpt",
-        "post.id",
-        "post.published",
-        "post.published_iso",
-        "post.source",
-        "post.url",
-        "sorting.body",
-        "sorting.published_at",
-        "sorting.source",
-        "state"
-      ]
-    },
-    {
-      "name": "bots/queue",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "bots/post-source",
-        "ui/account-status",
-        "ui/empty-state",
-        "ui/list-toolbar",
-        "ui/modal-trigger",
-        "ui/pagination",
-        "ui/table-head"
-      ],
-      "inputs": [
-        "filters",
-        "items",
-        "navigation",
-        "pagination",
-        "post.bot_id",
-        "post.bot_url",
-        "post.can_publish",
-        "post.edit_url",
-        "post.excerpt",
-        "post.id",
-        "post.publish_url",
-        "post.published_at",
-        "post.source",
-        "post.status",
-        "post.username",
-        "sorting.body",
-        "sorting.bot",
-        "sorting.published_at",
-        "sorting.source",
-        "state"
-      ]
-    },
-    {
-      "name": "bots/queue-filter-form",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/filter-attributes",
-        "ui/filter-state",
-        "ui/select"
-      ],
-      "inputs": [
-        "bots",
-        "filters.bot",
-        "filters.q",
-        "filters.source",
-        "filters.status",
-        "pagination.per_page",
-        "sources",
-        "statuses"
-      ]
-    },
-    {
-      "name": "bots/post-source",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/workspace",
+      "source": "modules/Social/templates/components/bots/workspace.html",
       "dependencies": [],
       "inputs": [
-        "source",
-        "source.name",
-        "source.resource_url",
-        "source.url"
+        "tabs"
       ]
     },
     {
-      "name": "bots/source-preview",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/workspace-form",
+      "source": "modules/Social/templates/components/bots/workspace-form.html",
       "dependencies": [
-        "ui/notice"
+        "bots/account-fields"
       ],
       "inputs": [
-        "_key",
-        "format",
-        "item.body",
-        "item.has_image",
-        "item.image_url",
-        "item.rejection",
-        "item.title",
-        "items",
-        "source.feed_url",
-        "source.name",
-        "sources",
-        "title"
+        "resource"
       ]
     },
     {
-      "name": "bots/post-filter-form",
-      "source": "modules/Social/assets/components.json",
+      "name": "bots/workspace-lists",
+      "source": "modules/Social/templates/components/bots/workspace-lists.html",
+      "dependencies": [],
+      "inputs": [
+        "posts_url",
+        "runs_url",
+        "sources_url"
+      ]
+    },
+    {
+      "name": "moderation/detail-preview",
+      "source": "modules/Social/templates/components/moderation/detail-preview.html",
       "dependencies": [
-        "ui/filter-attributes",
-        "ui/select"
+        "status/card",
+        "status/thread"
       ],
       "inputs": [
-        "_key",
-        "api_url",
-        "filters",
-        "filters.publication",
-        "filters.source",
-        "history_url",
-        "list_target",
-        "sources",
-        "value"
+        "content",
+        "content.status",
+        "preview",
+        "preview.comments",
+        "preview.item"
       ]
     },
     {
-      "name": "bots/account-fields",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/field"
-      ],
-      "inputs": [
-        "item.bio"
-      ]
-    },
-    {
-      "name": "bots/runs-list",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "bots/runs",
-        "ui/list-toolbar",
-        "ui/pagination"
-      ],
-      "inputs": [
-        "api_url",
-        "filter_modal",
-        "filters",
-        "history_url",
-        "list_target",
-        "navigation",
-        "pagination",
-        "runs",
-        "sorting"
-      ]
-    },
-    {
-      "name": "bots/run-filter-form",
-      "source": "modules/Social/assets/components.json",
+      "name": "moderation/filter-form",
+      "source": "modules/Social/templates/components/moderation/filter-form.html",
       "dependencies": [
         "ui/filter-attributes",
         "ui/select"
       ],
       "inputs": [
         "_key",
-        "api_url",
         "filters",
-        "filters.source",
+        "filters.reason",
         "filters.status",
-        "history_url",
-        "list_target",
-        "sources",
         "value"
+      ]
+    },
+    {
+      "name": "moderation/history",
+      "source": "modules/Social/templates/components/moderation/history.html",
+      "dependencies": [
+        "moderation/report-reason",
+        "moderation/status",
+        "ui/empty-state",
+        "ui/modal-trigger",
+        "ui/table-head"
+      ],
+      "inputs": [
+        "report.created_at",
+        "report.id",
+        "report.reason",
+        "report.reporter_name",
+        "report.status",
+        "reports"
+      ]
+    },
+    {
+      "name": "moderation/report-preview",
+      "source": "modules/Social/templates/components/moderation/report-preview.html",
+      "dependencies": [
+        "moderation/report-reason",
+        "moderation/status"
+      ],
+      "inputs": [
+        "report.created_at",
+        "report.note",
+        "report.reason",
+        "report.reporter_name",
+        "report.reviewed_at",
+        "report.reviewer_name",
+        "report.status"
+      ]
+    },
+    {
+      "name": "moderation/report-reason",
+      "source": "modules/Social/templates/components/moderation/report-reason.html",
+      "dependencies": [],
+      "inputs": [
+        "reason"
       ]
     },
     {
       "name": "moderation/reports",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/moderation/reports.html",
       "dependencies": [
         "moderation/report-reason",
         "moderation/status",
@@ -2156,59 +2105,8 @@
       ]
     },
     {
-      "name": "moderation/filter-form",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/filter-attributes",
-        "ui/select"
-      ],
-      "inputs": [
-        "_key",
-        "filters",
-        "filters.reason",
-        "filters.status",
-        "value"
-      ]
-    },
-    {
-      "name": "moderation/history",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "moderation/report-reason",
-        "moderation/status",
-        "ui/empty-state",
-        "ui/modal-trigger",
-        "ui/table-head"
-      ],
-      "inputs": [
-        "report.created_at",
-        "report.id",
-        "report.reason",
-        "report.reporter_name",
-        "report.status",
-        "reports"
-      ]
-    },
-    {
-      "name": "moderation/report-preview",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "moderation/report-reason",
-        "moderation/status"
-      ],
-      "inputs": [
-        "report.created_at",
-        "report.note",
-        "report.reason",
-        "report.reporter_name",
-        "report.reviewed_at",
-        "report.reviewer_name",
-        "report.status"
-      ]
-    },
-    {
       "name": "moderation/status",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/moderation/status.html",
       "dependencies": [
         "ui/status-badge"
       ],
@@ -2217,30 +2115,269 @@
       ]
     },
     {
-      "name": "site/sidebar",
-      "source": "modules/Social/assets/components.json",
+      "name": "publishing/attached-image",
+      "source": "modules/Social/templates/components/publishing/attached-image.html",
+      "dependencies": [],
+      "inputs": [
+        "item.image.author",
+        "item.image.description",
+        "item.image.url"
+      ]
+    },
+    {
+      "name": "publishing/comment",
+      "source": "modules/Social/templates/components/publishing/comment.html",
       "dependencies": [
-        "ui/avatar",
-        "ui/empty-state"
+        "publishing/comment",
+        "publishing/comment-form",
+        "publishing/like",
+        "publishing/segments",
+        "status/menu",
+        "ui/avatar"
       ],
       "inputs": [
-        "active_tag",
-        "author",
-        "author.posts_count",
-        "author.url",
-        "author.username",
-        "authors",
-        "privacy_url",
-        "tag.name",
-        "tag.posts_count",
-        "tag.url",
-        "tags",
+        "api_base",
+        "constraints",
+        "context",
+        "item",
+        "item.author",
+        "item.author.url",
+        "item.author.username",
+        "item.capabilities.interact",
+        "item.content_id",
+        "item.created_at",
+        "item.has_replies",
+        "item.id",
+        "item.likes_count",
+        "item.parent_id",
+        "item.replies",
+        "item.segments",
+        "preview",
+        "reply",
+        "show_replies",
+        "show_reply_form",
+        "suggest_url",
+        "viewer"
+      ]
+    },
+    {
+      "name": "publishing/comment-form",
+      "source": "modules/Social/templates/components/publishing/comment-form.html",
+      "dependencies": [
+        "publishing/editor",
+        "ui/avatar"
+      ],
+      "inputs": [
+        "api_base",
+        "constraints.comment.max_length",
+        "content_id",
+        "mention",
+        "parent_id",
+        "suggest_url",
+        "viewer"
+      ]
+    },
+    {
+      "name": "publishing/comment-history",
+      "source": "modules/Social/templates/components/publishing/comment-history.html",
+      "dependencies": [],
+      "inputs": [
+        "revision.at",
+        "revision.label",
+        "revision.rows",
+        "revisions",
+        "row.change",
+        "row.kind",
+        "row.marker",
+        "row.prefix",
+        "row.suffix",
+        "row.tag"
+      ]
+    },
+    {
+      "name": "publishing/comment-replies",
+      "source": "modules/Social/templates/components/publishing/comment-replies.html",
+      "dependencies": [],
+      "inputs": [
+        "id"
+      ]
+    },
+    {
+      "name": "publishing/editor",
+      "source": "modules/Social/templates/components/publishing/editor.html",
+      "dependencies": [],
+      "inputs": [
+        "comment",
+        "labelledby",
+        "max_bytes",
+        "max_characters",
+        "max_length",
+        "name",
+        "placeholder",
+        "required",
+        "rows",
+        "suggest_url",
+        "value"
+      ]
+    },
+    {
+      "name": "publishing/image-field",
+      "source": "modules/Social/templates/components/publishing/image-field.html",
+      "dependencies": [],
+      "inputs": [
+        "enabled",
+        "image.alt",
+        "image.author",
+        "image.description",
+        "image.url"
+      ]
+    },
+    {
+      "name": "publishing/like",
+      "source": "modules/Social/templates/components/publishing/like.html",
+      "dependencies": [],
+      "inputs": [
+        "comment",
+        "content_id",
+        "item.author.username",
+        "item.id",
+        "item.liked",
+        "item.likes_count",
         "url"
       ]
     },
     {
+      "name": "publishing/link",
+      "source": "modules/Social/templates/components/publishing/link.html",
+      "dependencies": [
+        "publishing/link-image",
+        "publishing/link-summary"
+      ],
+      "inputs": [
+        "link",
+        "link.audio_url",
+        "link.card_icon",
+        "link.card_kind",
+        "link.description",
+        "link.display_url",
+        "link.embed_allowed",
+        "link.embed_autoplay_param",
+        "link.embed_autoplay_value",
+        "link.embed_height",
+        "link.embed_origin",
+        "link.embed_url",
+        "link.embed_width_param",
+        "link.image_url",
+        "link.outbound_url",
+        "link.provider",
+        "link.provider_name",
+        "link.thumbnail_mobile_url",
+        "link.thumbnail_url",
+        "link.title",
+        "link.url"
+      ]
+    },
+    {
+      "name": "publishing/link-image",
+      "source": "modules/Social/templates/components/publishing/link-image.html",
+      "dependencies": [],
+      "inputs": [
+        "link.image_url"
+      ]
+    },
+    {
+      "name": "publishing/link-summary",
+      "source": "modules/Social/templates/components/publishing/link-summary.html",
+      "dependencies": [
+        "publishing/link-image"
+      ],
+      "inputs": [
+        "link",
+        "link.card_icon",
+        "link.card_kind",
+        "link.description",
+        "link.display_url",
+        "link.image_url",
+        "link.outbound_url",
+        "link.provider",
+        "link.provider_name",
+        "link.title",
+        "link.url"
+      ]
+    },
+    {
+      "name": "publishing/segments",
+      "source": "modules/Social/templates/components/publishing/segments.html",
+      "dependencies": [
+        "publishing/segments"
+      ],
+      "inputs": [
+        "segment.count",
+        "segment.outbound_url",
+        "segment.segments",
+        "segment.text",
+        "segment.type",
+        "segment.url",
+        "segments"
+      ]
+    },
+    {
+      "name": "search/posts",
+      "source": "modules/Social/templates/components/search/posts.html",
+      "dependencies": [
+        "status/card"
+      ],
+      "inputs": [
+        "items",
+        "post"
+      ]
+    },
+    {
+      "name": "site/archive-actions",
+      "source": "modules/Social/templates/components/site/archive-actions.html",
+      "dependencies": [
+        "site/archive-filter"
+      ],
+      "inputs": [
+        "archive_options",
+        "archive_type",
+        "rss_url"
+      ]
+    },
+    {
+      "name": "site/archive-filter",
+      "source": "modules/Social/templates/components/site/archive-filter.html",
+      "dependencies": [
+        "site/archive-filter-name",
+        "ui/menu-item"
+      ],
+      "inputs": [
+        "archive_options",
+        "archive_type",
+        "option.active",
+        "option.type",
+        "option.url"
+      ]
+    },
+    {
+      "name": "site/archive-filter-name",
+      "source": "modules/Social/templates/components/site/archive-filter-name.html",
+      "dependencies": [],
+      "inputs": [
+        "type"
+      ]
+    },
+    {
+      "name": "site/privacy-section",
+      "source": "modules/Social/templates/components/site/privacy-section.html",
+      "dependencies": [],
+      "inputs": [
+        "siteName"
+      ]
+    },
+    {
       "name": "site/public-page",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/site/public-page.html",
       "dependencies": [
         "site/archive-actions",
         "site/archive-filter",
@@ -2310,93 +2447,147 @@
       ]
     },
     {
-      "name": "site/archive-filter",
-      "source": "modules/Social/assets/components.json",
+      "name": "site/sidebar",
+      "source": "modules/Social/templates/components/site/sidebar.html",
       "dependencies": [
-        "site/archive-filter-name",
+        "ui/avatar",
+        "ui/empty-state"
+      ],
+      "inputs": [
+        "active_tag",
+        "author",
+        "author.posts_count",
+        "author.url",
+        "author.username",
+        "authors",
+        "privacy_url",
+        "tag.name",
+        "tag.posts_count",
+        "tag.url",
+        "tags",
+        "url"
+      ]
+    },
+    {
+      "name": "status/actions",
+      "source": "modules/Social/templates/components/status/actions.html",
+      "dependencies": [
+        "publishing/like",
+        "status/context",
+        "ui/action-label"
+      ],
+      "inputs": [
+        "item",
+        "item.capabilities.interact",
+        "item.comments_count",
+        "item.id",
+        "item.likes_count",
+        "item.login_modal_url",
+        "item.login_url",
+        "item.url",
+        "open_modal",
+        "preview"
+      ]
+    },
+    {
+      "name": "status/body",
+      "source": "modules/Social/templates/components/status/body.html",
+      "dependencies": [
+        "publishing/segments"
+      ],
+      "inputs": [
+        "item.segments",
+        "item.tag_segments",
+        "item.text_segments"
+      ]
+    },
+    {
+      "name": "status/card",
+      "source": "modules/Social/templates/components/status/card.html",
+      "dependencies": [
+        "publishing/link",
+        "status/actions",
+        "status/body",
+        "status/image",
+        "status/manage",
+        "status/time",
+        "ui/avatar"
+      ],
+      "inputs": [
+        "action",
+        "anchor",
+        "item",
+        "item.author",
+        "item.author.url",
+        "item.author.username",
+        "item.id",
+        "item.links",
+        "item.url",
+        "link",
+        "open_modal",
+        "preview"
+      ]
+    },
+    {
+      "name": "status/comment-edit-fields",
+      "source": "modules/Social/templates/components/status/comment-edit-fields.html",
+      "dependencies": [
+        "publishing/editor"
+      ],
+      "inputs": [
+        "comment.editable_body",
+        "constraints.comment.max_length",
+        "dialog_id"
+      ]
+    },
+    {
+      "name": "status/composer-body",
+      "source": "modules/Social/templates/components/status/composer-body.html",
+      "dependencies": [
+        "publishing/editor",
+        "publishing/image-field",
+        "ui/avatar"
+      ],
+      "inputs": [
+        "constraints.body.max_length",
+        "enabled",
+        "image",
+        "submit_icon",
+        "submit_label",
+        "submit_name",
+        "submit_value",
+        "suggest_url",
+        "value",
+        "viewer"
+      ]
+    },
+    {
+      "name": "status/context",
+      "source": "modules/Social/templates/components/status/context.html",
+      "dependencies": [],
+      "inputs": [
+        "item.context.author",
+        "item.context.excerpt",
+        "item.context.id",
+        "item.id",
+        "permalink"
+      ]
+    },
+    {
+      "name": "status/delete",
+      "source": "modules/Social/templates/components/status/delete.html",
+      "dependencies": [
         "ui/menu-item"
       ],
       "inputs": [
-        "archive_options",
-        "archive_type",
-        "option.active",
-        "option.type",
-        "option.url"
-      ]
-    },
-    {
-      "name": "site/archive-actions",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "site/archive-filter"
-      ],
-      "inputs": [
-        "archive_options",
-        "archive_type",
-        "rss_url"
-      ]
-    },
-    {
-      "name": "site/archive-filter-name",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "type"
-      ]
-    },
-    {
-      "name": "bots/account-creation-fields",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/field"
-      ],
-      "inputs": [
-        "dialog_id",
-        "options.username_pattern"
-      ]
-    },
-    {
-      "name": "bots/account-filter-form",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/filter-attributes",
-        "ui/filter-state",
-        "ui/select"
-      ],
-      "inputs": [
-        "filters.q",
-        "filters.status",
-        "pagination.per_page",
-        "statuses"
-      ]
-    },
-    {
-      "name": "bots/source-filter-form",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/filter-attributes",
-        "ui/filter-state",
-        "ui/select"
-      ],
-      "inputs": [
-        "bot_names",
-        "filters.bot",
-        "filters.q",
-        "pagination.per_page"
-      ]
-    },
-    {
-      "name": "status/rss-image",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "alt",
+        "action",
+        "content_id",
         "url"
       ]
     },
     {
       "name": "status/dialog-form",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/status/dialog-form.html",
       "dependencies": [],
       "inputs": [
         "action",
@@ -2407,21 +2598,8 @@
       ]
     },
     {
-      "name": "status/report-fields",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/field",
-        "ui/select"
-      ],
-      "inputs": [
-        "id",
-        "note_max_length",
-        "reasons"
-      ]
-    },
-    {
       "name": "status/edit-fields",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/status/edit-fields.html",
       "dependencies": [
         "status/composer-body"
       ],
@@ -2436,35 +2614,8 @@
       ]
     },
     {
-      "name": "status/comment-edit-fields",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/editor"
-      ],
-      "inputs": [
-        "comment.editable_body",
-        "constraints.comment.max_length",
-        "dialog_id"
-      ]
-    },
-    {
-      "name": "status/thread-dialog",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "status/card",
-        "status/thread"
-      ],
-      "inputs": [
-        "comments",
-        "comments_next_url",
-        "item",
-        "page_path",
-        "viewer"
-      ]
-    },
-    {
       "name": "status/embed-content",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/status/embed-content.html",
       "dependencies": [
         "ui/code-block"
       ],
@@ -2475,7 +2626,7 @@
     },
     {
       "name": "status/feed-empty",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/status/feed-empty.html",
       "dependencies": [
         "ui/empty-state",
         "ui/notice"
@@ -2489,62 +2640,146 @@
       ]
     },
     {
-      "name": "moderation/detail-preview",
-      "source": "modules/Social/assets/components.json",
+      "name": "status/feed-more",
+      "source": "modules/Social/templates/components/status/feed-more.html",
+      "dependencies": [
+        "ui/load-more"
+      ],
+      "inputs": [
+        "label",
+        "target",
+        "url"
+      ]
+    },
+    {
+      "name": "status/image",
+      "source": "modules/Social/templates/components/status/image.html",
+      "dependencies": [
+        "publishing/attached-image",
+        "status/context"
+      ],
+      "inputs": [
+        "item",
+        "item.id",
+        "item.image.url",
+        "item.url",
+        "open_modal"
+      ]
+    },
+    {
+      "name": "status/manage",
+      "source": "modules/Social/templates/components/status/manage.html",
+      "dependencies": [
+        "status/menu"
+      ],
+      "inputs": [
+        "item",
+        "item.capabilities.delete",
+        "item.capabilities.edit",
+        "item.capabilities.report"
+      ]
+    },
+    {
+      "name": "status/menu",
+      "source": "modules/Social/templates/components/status/menu.html",
+      "dependencies": [
+        "status/delete",
+        "ui/menu-item"
+      ],
+      "inputs": [
+        "comment",
+        "content_id",
+        "item.capabilities.delete",
+        "item.capabilities.edit",
+        "item.capabilities.report",
+        "item.id"
+      ]
+    },
+    {
+      "name": "status/report-fields",
+      "source": "modules/Social/templates/components/status/report-fields.html",
+      "dependencies": [
+        "ui/field",
+        "ui/select"
+      ],
+      "inputs": [
+        "id",
+        "note_max_length",
+        "reasons"
+      ]
+    },
+    {
+      "name": "status/rss-image",
+      "source": "modules/Social/templates/components/status/rss-image.html",
+      "dependencies": [],
+      "inputs": [
+        "alt",
+        "url"
+      ]
+    },
+    {
+      "name": "status/thread",
+      "source": "modules/Social/templates/components/status/thread.html",
+      "dependencies": [
+        "publishing/comment",
+        "publishing/comment-form"
+      ],
+      "inputs": [
+        "comment",
+        "comment.constraints",
+        "comment.content_id",
+        "comments",
+        "comments_next_url",
+        "context",
+        "item.constraints",
+        "item.id",
+        "item.login_modal_url",
+        "item.login_url",
+        "preview",
+        "viewer"
+      ]
+    },
+    {
+      "name": "status/thread-dialog",
+      "source": "modules/Social/templates/components/status/thread-dialog.html",
       "dependencies": [
         "status/card",
         "status/thread"
       ],
       "inputs": [
-        "content",
-        "content.status",
-        "preview",
-        "preview.comments",
-        "preview.item"
+        "comments",
+        "comments_next_url",
+        "item",
+        "page_path",
+        "viewer"
       ]
     },
     {
-      "name": "bots/workspace",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "tabs"
-      ]
-    },
-    {
-      "name": "bots/workspace-lists",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "posts_url",
-        "runs_url",
-        "sources_url"
-      ]
-    },
-    {
-      "name": "bots/workspace-form",
-      "source": "modules/Social/assets/components.json",
+      "name": "status/time",
+      "source": "modules/Social/templates/components/status/time.html",
       "dependencies": [
-        "bots/account-fields"
+        "status/context",
+        "ui/action-label"
       ],
       "inputs": [
-        "resource"
+        "item",
+        "item.id",
+        "item.published_at",
+        "item.url",
+        "open_modal"
       ]
     },
     {
-      "name": "users/following-profiles",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "users/following-profile"
-      ],
+      "name": "users/follow-label",
+      "source": "modules/Social/templates/components/users/follow-label.html",
+      "dependencies": [],
       "inputs": [
-        "items",
-        "user"
+        "following"
       ]
     },
     {
       "name": "users/following-dialog",
-      "source": "modules/Social/assets/components.json",
+      "source": "modules/Social/templates/components/users/following-dialog.html",
       "dependencies": [
         "ui/load-more",
         "users/following-profiles"
@@ -2555,261 +2790,26 @@
       ]
     },
     {
-      "name": "users/follow-label",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "following"
-      ]
-    },
-    {
-      "name": "bots/source-preview-state",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": []
-    },
-    {
-      "name": "site/privacy-section",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "siteName"
-      ]
-    },
-    {
-      "name": "search/posts",
-      "source": "modules/Social/assets/components.json",
+      "name": "users/following-profile",
+      "source": "modules/Social/templates/components/users/following-profile.html",
       "dependencies": [
-        "status/card"
+        "ui/avatar"
+      ],
+      "inputs": [
+        "user",
+        "user.url",
+        "user.username"
+      ]
+    },
+    {
+      "name": "users/following-profiles",
+      "source": "modules/Social/templates/components/users/following-profiles.html",
+      "dependencies": [
+        "users/following-profile"
       ],
       "inputs": [
         "items",
-        "post"
-      ]
-    },
-    {
-      "name": "publishing/segments",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/segments"
-      ],
-      "inputs": [
-        "segment.count",
-        "segment.outbound_url",
-        "segment.segments",
-        "segment.text",
-        "segment.type",
-        "segment.url",
-        "segments"
-      ]
-    },
-    {
-      "name": "publishing/link",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/link-image",
-        "publishing/link-summary"
-      ],
-      "inputs": [
-        "link",
-        "link.audio_url",
-        "link.card_icon",
-        "link.card_kind",
-        "link.description",
-        "link.display_url",
-        "link.embed_allowed",
-        "link.embed_autoplay_param",
-        "link.embed_autoplay_value",
-        "link.embed_height",
-        "link.embed_origin",
-        "link.embed_url",
-        "link.embed_width_param",
-        "link.image_url",
-        "link.outbound_url",
-        "link.provider",
-        "link.provider_name",
-        "link.thumbnail_mobile_url",
-        "link.thumbnail_url",
-        "link.title",
-        "link.url"
-      ]
-    },
-    {
-      "name": "publishing/link-summary",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/link-image"
-      ],
-      "inputs": [
-        "link",
-        "link.card_icon",
-        "link.card_kind",
-        "link.description",
-        "link.display_url",
-        "link.image_url",
-        "link.outbound_url",
-        "link.provider",
-        "link.provider_name",
-        "link.title",
-        "link.url"
-      ]
-    },
-    {
-      "name": "publishing/editor",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "comment",
-        "labelledby",
-        "max_bytes",
-        "max_characters",
-        "max_length",
-        "name",
-        "placeholder",
-        "required",
-        "rows",
-        "suggest_url",
-        "value"
-      ]
-    },
-    {
-      "name": "publishing/image-field",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "enabled",
-        "image.alt",
-        "image.author",
-        "image.description",
-        "image.url"
-      ]
-    },
-    {
-      "name": "publishing/attached-image",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "item.image.author",
-        "item.image.description",
-        "item.image.url"
-      ]
-    },
-    {
-      "name": "publishing/comment-form",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/editor",
-        "ui/avatar"
-      ],
-      "inputs": [
-        "api_base",
-        "constraints.comment.max_length",
-        "content_id",
-        "mention",
-        "parent_id",
-        "suggest_url",
-        "viewer"
-      ]
-    },
-    {
-      "name": "publishing/comment",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "publishing/comment",
-        "publishing/comment-form",
-        "publishing/like",
-        "publishing/segments",
-        "status/menu",
-        "ui/avatar"
-      ],
-      "inputs": [
-        "api_base",
-        "constraints",
-        "context",
-        "item",
-        "item.author",
-        "item.author.url",
-        "item.author.username",
-        "item.capabilities.interact",
-        "item.content_id",
-        "item.created_at",
-        "item.has_replies",
-        "item.id",
-        "item.likes_count",
-        "item.parent_id",
-        "item.replies",
-        "item.segments",
-        "preview",
-        "reply",
-        "show_replies",
-        "show_reply_form",
-        "suggest_url",
-        "viewer"
-      ]
-    },
-    {
-      "name": "publishing/like",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "comment",
-        "content_id",
-        "item.author.username",
-        "item.id",
-        "item.liked",
-        "item.likes_count",
-        "url"
-      ]
-    },
-    {
-      "name": "publishing/comment-history",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "revision.at",
-        "revision.label",
-        "revision.rows",
-        "revisions",
-        "row.change",
-        "row.kind",
-        "row.marker",
-        "row.prefix",
-        "row.suffix",
-        "row.tag"
-      ]
-    },
-    {
-      "name": "publishing/comment-replies",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "id"
-      ]
-    },
-    {
-      "name": "publishing/link-image",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "link.image_url"
-      ]
-    },
-    {
-      "name": "moderation/report-reason",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [],
-      "inputs": [
-        "reason"
-      ]
-    },
-    {
-      "name": "bots/source-create-action",
-      "source": "modules/Social/assets/components.json",
-      "dependencies": [
-        "ui/modal-trigger"
-      ],
-      "inputs": [
-        "filter_bot_user_id"
+        "user"
       ]
     }
   ],

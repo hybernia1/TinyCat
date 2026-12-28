@@ -321,7 +321,7 @@ try {
 $database->exec('INSERT INTO bot_sources (id) VALUES (2)');
 $database->exec('CREATE TABLE bot_source_runs (source_name VARCHAR(120), imported_count INT, skipped_count INT, duration_ms BIGINT, error_stage VARCHAR(24), id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, source_id INT UNSIGNED, scheduler_run_id INT UNSIGNED, status VARCHAR(24), started_at DATETIME, items_seen INTEGER, error TEXT)');
 $database->exec("INSERT INTO bot_source_runs (id, source_id, status) VALUES (1, 2, 'running')");
-$database->exec('CREATE TABLE scheduler_runs (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, status VARCHAR(24), finished_at DATETIME, duration_ms INTEGER, summary_json TEXT, error TEXT)');
+$database->exec('CREATE TABLE scheduler_runs (items_count BIGINT UNSIGNED NULL, changed_count BIGINT UNSIGNED NULL, has_more TINYINT UNSIGNED NULL, id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, status VARCHAR(24), finished_at DATETIME, duration_ms INTEGER, summary_json TEXT, error TEXT)');
 $database->exec("INSERT INTO scheduler_runs (id, status) VALUES (1, 'running')");
 $importItems = new \TinyCat\Social\Bots\Importer(new \TinyCat\Social\Bots\FeedStore(), new \TinyCat\Social\Bots\FeedPublication());
 $source = ['id' => 2, 'bot_user_id' => 1, 'feed_url' => 'https://feed.example/rss', 'post_template' => '{{title}}'];

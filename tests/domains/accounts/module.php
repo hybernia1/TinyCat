@@ -18,7 +18,7 @@ if (($argv[1] ?? '') !== '--isolated') {
     try {
         foreach (['App', 'assets'] as $directory) { $copy($directory); }
         // Copy the compiler and its validators, not unrelated release/data tools.
-        foreach (['tools/assets/compile-assets.php', 'tools/quality/modal-contracts.php', 'tools/quality/ui-contracts.php', 'tools/quality/component-syntax.php', 'tools/quality/translation-catalogs.php', 'tools/quality/client-translations.php'] as $file) { $copy($file); }
+        foreach (['tools/assets/compile-assets.php', 'tools/quality/modal-contracts.php', 'tools/quality/ui-contracts.php', 'tools/quality/component-syntax.php', 'tools/support/component-templates.php', 'tools/support/component-expression.php', 'tools/quality/translation-catalogs.php', 'tools/quality/client-translations.php'] as $file) { $copy($file); }
         file_put_contents($workspace . '/App/modules.php', "<?php\nreturn [];\n");
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --isolated ' . escapeshellarg($workspace), $exitCode);
     } finally {

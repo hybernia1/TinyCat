@@ -58,7 +58,7 @@ final class Framework
             'ui' => ['Core\\Ui', ['assets' => 'App/Core/Ui/assets/module.json', 'components' => 'App/Core/Ui/assets/components.json', 'translations' => 'App/Core/Ui/lang', 'templates' => 'App/Core/Ui/templates'], ['contributions' => Platform::class]],
             'admin' => ['Core\\Admin', ['assets' => 'App/Core/Ui/assets/admin/module.json', 'components' => 'App/Core/Ui/assets/admin/components.json'], []],
         ] as $id => [$namespace, $resources, $providers]) {
-            $resources = array_filter($resources, static fn (string $path): bool => file_exists($root . '/' . $path));
+            $resources = array_filter($resources, static fn (string $path): bool => realpath($root . '/' . $path) !== false);
             $providers = array_filter($providers, static fn (string $class): bool => is_file($root . '/App/' . str_replace('\\', '/', substr($class, strlen('TinyCat\\'))) . '.php'));
             $definitions[] = Definition::fromMetadata((object) ['format' => 1, 'coreApi' => 1, 'id' => 'tinycat.' . $id, 'namespace' => 'TinyCat\\' . $namespace . '\\', 'resources' => (object) $resources, 'providers' => (object) $providers], $root);
         }

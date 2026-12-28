@@ -17,7 +17,7 @@ if (($argv[1] ?? '') !== '--isolated') {
     try {
         foreach (['App', 'assets'] as $directory) { $copy($directory); }
         // Copy the compiler and its validators, not unrelated release/data tools.
-        foreach (['tools/assets/compile-assets.php', 'tools/quality/modal-contracts.php', 'tools/quality/ui-contracts.php', 'tools/quality/component-syntax.php', 'tools/quality/translation-catalogs.php', 'tools/quality/client-translations.php'] as $file) { $copy($file); }
+        foreach (['tools/assets/compile-assets.php', 'tools/quality/modal-contracts.php', 'tools/quality/ui-contracts.php', 'tools/quality/component-syntax.php', 'tools/support/component-templates.php', 'tools/support/component-expression.php', 'tools/quality/translation-catalogs.php', 'tools/quality/client-translations.php'] as $file) { $copy($file); }
         file_put_contents($workspace . '/App/modules.php', "<?php\nreturn ['tinycat.social' => 'App/Modules/Social/module.json'];\n");
         passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' --isolated ' . escapeshellarg($workspace), $exitCode);
     } finally {
@@ -61,7 +61,11 @@ $pdo = \tinycat_test_database();
  Connection::set($pdo);
 \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.accounts' => \TinyCat\Core\Identity\ServiceProvider::schemas()['tinycat.accounts']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.security' => \TinyCat\Core\Security\ServiceProvider::schemas()['tinycat.security']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.publishing' => \TinyCat\Social\Module::schemas()['tinycat.publishing']]); \TinyCat\Database\ModuleSchemas::synchronize($pdo, ['tinycat.status' => \TinyCat\Social\Module::schemas()['tinycat.status']]);
 $tables = $pdo->query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN);
-$assert(count($tables) === 14 && in_array('migrations', $tables, true) && in_array('social_posts', $tables, true) && !in_array('content', $tables, true), 'Journaled Social post and discussion schemas exclude following and bot tables');
+$assert($tables === [
+    'ip_action_limits', 'migrations', 'password_reset_tokens', 'social_comment_likes', 'social_comments',
+    'social_links', 'social_post_images', 'social_post_likes', 'social_post_links', 'social_post_tags',
+    'social_posts', 'social_terms', 'users',
+], 'Journaled Social post and discussion schemas exclude redirects, following and bot tables');
 $pdo->exec("INSERT INTO users(id, username, role, status) VALUES (1, 'Writer', 'user', 'active'), (2, 'Disabled', 'user', 'ban'), (3, 'Admin', 'admin', 'active')");
 $writer = Connection::find('users', ['id' => 1]); $admin = Connection::find('users', ['id' => 3]);
 $draft = PostCreation::fromText(" <b>Hello</b> @reader #Mixed_CASE\r\nhttps://example.test/article?utm_source=x ");

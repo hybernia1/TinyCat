@@ -1,0 +1,12 @@
+<div class="stack stack-gap-8">
+  <div class="admin-list-toolbar">
+    <tc:component name="ui/search-form" bind:url="url" bind:target="target" bind:history="history"
+      bind:filters="filters" bind:pagination="pagination"/>
+    <div class="admin-filter-actions">
+      <tc:component name="ui/filter-trigger" bind:id="filter_modal" tc:if="filter_modal"/>
+      <tc:component name="ui/per-page" bind:url="url" bind:target="target" bind:history="history"
+        bind:filters="filters" bind:pagination="pagination"/>
+    </div>
+  </div>
+  <tc:component name="ui/list-summary" bind:target="target" bind:filters="filters"/>
+</div>

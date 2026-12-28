@@ -1,0 +1,20 @@
+<tr bind:class="user.status == 'active' ? null : 'table-row-inactive'">
+  <td><tc:component name="users/identity-row" bind:user="user"/></td>
+  <td>
+    <tc:out value="lookup(user.role, {admin: t('users.roles.admin'), user: t('users.roles.user'),
+        bot: t('users.roles.bot')})"/>
+  </td>
+  <td><time class="table-meta" bind:datetime="user.updated_at"><tc:date value="user.updated_at"/></time></td>
+  <td class="table-actions-cell">
+    <div class="table-actions">
+      <tc:component name="ui/modal-trigger" class="btn sm btn-ghost btn-icon" modal="user-edit-{{ user.id }}"
+        url="/api/users/{{ user.id }}/management?panel=administration"
+        bind:label="t('users.edit_user', {username: user.username})" icon="edit" bind:icon_only="true"/>
+      <tc:component name="ui/activation-action" bind:active="user.status == 'active'"
+        url="/api/users/{{ user.id }}/activation" target="#users-list" tc:unless="user.protected"/>
+      <tc:component name="ui/api-action" url="/api/users/{{ user.id }}" method="DELETE" target="#users-list"
+        bind:confirm="t('users.delete_confirm', {username: user.username})" t:label="common.delete" icon="trash"
+        button_class="btn sm btn-ghost btn-icon text-danger" tc:if="user.can_delete"/>
+    </div>
+  </td>
+</tr>

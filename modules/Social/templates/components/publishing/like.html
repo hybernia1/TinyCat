@@ -1,0 +1,23 @@
+<form method="post" bind:action="url" bind:class="comment ? 'status-comment-like' : null" data-status-form=""
+  bind:data-status-id="content_id">
+  <tc:csrf/>
+  <input type="hidden" name="action" bind:value="comment ? 'comment_like' : 'react'"/>
+  <button type="submit"
+    bind:class="concat(comment ? 'status-comment-like-button' : 'btn btn-ghost sm status-reaction',
+      item.liked ? ' is-active' : '')" bind:data-status-like-button="!comment ? '' : null"
+    bind:data-comment-like-button="comment ? '' : null" bind:data-comment-id="comment ? item.id : null"
+    bind:aria-pressed="item.liked ? 'true' : 'false'"
+    bind:data-like-label="t('account.status_like_for', {context: item.author.username}) or t('account.status_like')"
+    bind:data-unlike-label="t('account.status_unlike_for', {context: item.author.username}) or
+      t('account.status_unlike_for', {context: t('account.status_comments')})"
+    bind:aria-label="item.liked ? t('account.status_unlike_for', {context: item.author.username}) or
+      t('account.status_unlike_for', {context: t('account.status_comments')}) :
+      t('account.status_like_for', {context: item.author.username}) or t('account.status_like')">
+    <tc:icon name="thumb-up" class="icon status-like-icon status-like-icon-outline"/>
+    <tc:icon name="thumb-up-filled" class="icon status-like-icon status-like-icon-filled"/>
+    <span bind:data-status-count="!comment ? 'likes' : null" bind:data-comment-like-count="comment ? '' : null"
+      bind:data-comment-id="comment ? item.id : null" aria-hidden="true">
+      {{ item.likes_count }}
+    </span>
+  </button>
+</form>

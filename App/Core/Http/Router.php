@@ -316,7 +316,9 @@ final class Router
             return [];
         }
 
-        if (!str_contains($routePath, '{')) {
+        // The literal prefix must match before compiling a parameterized route.
+        $prefix = strpos($routePath, '{');
+        if ($prefix === false || strncmp($routePath, $path, $prefix) !== 0) {
             return null;
         }
 

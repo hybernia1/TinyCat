@@ -1,0 +1,6 @@
+<span class="help" role="button" tabindex="0"
+  bind:aria-label="label ? concat(t('common.help'), ': ', label) : t('common.help')" aria-expanded="false"
+  bind:title="text" data-help="" tc:if="text">
+  <tc:icon name="info"/>
+  <span bind:hidden="true" data-help-text="" bind:id="help_id">{{ text }}</span>
+</span>

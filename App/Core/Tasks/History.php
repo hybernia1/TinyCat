@@ -12,6 +12,8 @@ use TinyCat\Support\Dates;
 final class History
 {
     private const MAX_SUMMARY_BYTES = 65535;
+    // Historical summaries are TEXT. A malformed diagnostic must not block recovery or retention.
+    private const HAS_CHECKPOINT = "JSON_EXTRACT(IF(JSON_VALID(summary_json), summary_json, NULL), '$.checkpoint') IS NOT NULL";
 
     /** @param array<string, mixed> $context */
     public static function start(string $task, array $context): int
@@ -25,6 +27,42 @@ final class History
             'status' => 'running', 'started_at' => Dates::dateDb(),
             'options_json' => json_encode((array) ($context['options'] ?? []), JSON_THROW_ON_ERROR),
         ]);
+    }
+
+    /** @param array<mixed> $record
+     * @return array<mixed> */
+    public static function summary(array $record): array
+    {
+        $counters = [];
+        foreach (['items_count' => 'count', 'changed_count' => 'changed', 'has_more' => 'has_more'] as $column => $key) {
+            if (isset($record[$column])) {
+                $counters[$key] = $key === 'has_more' ? (bool) $record[$column] : (int) $record[$column];
+            }
+        }
+        $details = isset($record['summary_json']) ? json_decode((string) $record['summary_json'], true) : [];
+        return $counters + (is_array($details) ? $details : []);
+    }
+
+    /** @param array<mixed> $summary
+     * @return array{array<string, mixed>, bool} */
+    private static function fields(array $summary): array
+    {
+        $fields = [
+            'items_count' => $summary['count'] ?? null,
+            'changed_count' => $summary['changed'] ?? null,
+            'has_more' => isset($summary['has_more']) ? (int) $summary['has_more'] : null,
+        ];
+        unset($summary['count'], $summary['changed'], $summary['has_more']);
+        $json = json_encode($summary, JSON_THROW_ON_ERROR);
+        $truncated = strlen($json) > self::MAX_SUMMARY_BYTES;
+        if ($truncated) {
+            $summary = array_intersect_key($summary, ['checkpoint' => true]) + ['diagnostics_truncated' => true];
+            $json = json_encode($summary, JSON_THROW_ON_ERROR);
+            if (strlen($json) > self::MAX_SUMMARY_BYTES) {
+                throw new \LengthException('Task checkpoint exceeds the storage budget.');
+            }
+        }
+        return [$fields + ['summary_json' => $summary === [] ? null : $json], $truncated];
     }
 
     /** @param array<string, mixed> $result
@@ -41,18 +79,13 @@ final class History
         if (isset($progress['checkpoint'])) {
             $summary['checkpoint'] = $progress['checkpoint'];
         }
-        $json = json_encode($summary, JSON_THROW_ON_ERROR);
-        // Optional diagnostics must not turn committed work into a failed execution.
-        if (strlen($json) > self::MAX_SUMMARY_BYTES) {
-            $summary = array_intersect_key($summary, array_flip(['count', 'changed', 'has_more', 'checkpoint']));
-            $summary['diagnostics_truncated'] = true;
-            $json = json_encode($summary, JSON_THROW_ON_ERROR);
-            $result['summary'] = array_diff_key($summary, ['checkpoint' => true]);
+        [$fields, $truncated] = self::fields($summary);
+        if ($truncated) {
+            $result['summary'] = array_diff_key(self::summary($fields), ['checkpoint' => true]);
         }
-        Connection::update('scheduler_runs', [
+        Connection::update('scheduler_runs', $fields + [
             'status' => (string) $result['status'],
             'finished_at' => Dates::dateDb(), 'duration_ms' => max(0, $duration),
-            'summary_json' => $json,
             'error' => $error !== '' ? Text::plain_text_limit($error, 1000) : null,
         ], ['id' => $id]);
         return $result;
@@ -65,17 +98,11 @@ final class History
         if ($id < 1 || !isset($summary['checkpoint']) || !is_array($summary['checkpoint'])) {
             throw new \LogicException('Task progress requires a scheduler run and owner checkpoint.');
         }
-        $json = json_encode($summary, JSON_THROW_ON_ERROR);
-        // Reserve room for final counters. Never truncate operational state.
-        if (strlen($json) > self::MAX_SUMMARY_BYTES - 256) {
-            $json = json_encode(['checkpoint' => $summary['checkpoint'], 'diagnostics_truncated' => true], JSON_THROW_ON_ERROR);
-            if (strlen($json) > self::MAX_SUMMARY_BYTES - 256) {
-                throw new \LengthException('Task checkpoint exceeds the storage budget.');
-            }
-        }
-        $changed = Connection::update('scheduler_runs', ['summary_json' => $json], ['id' => $id, 'status' => 'running']);
-        // MySQL reports zero for an identical write as well as a missing/non-running row.
-        if ($changed === 0 && Connection::value("SELECT summary_json FROM scheduler_runs WHERE id = ? AND status = 'running'", [$id]) !== $json) {
+        [$fields] = self::fields($summary);
+        $changed = Connection::update('scheduler_runs', $fields, ['id' => $id, 'status' => 'running']);
+        // MySQL reports zero for an identical write and for a missing/non-running row.
+        if ($changed === 0 && !Connection::value("SELECT 1 FROM scheduler_runs WHERE id = ? AND status = 'running'
+            AND items_count <=> ? AND changed_count <=> ? AND has_more <=> ? AND BINARY summary_json = ?", [$id, ...array_values($fields)])) {
             throw new \LogicException('Task checkpoint requires an existing running record.');
         }
     }
@@ -84,12 +111,13 @@ final class History
      * @return array<string, mixed>|null */
     public static function lastCheckpoint(string $task): ?array
     {
-        $json = Connection::value("SELECT summary_json FROM scheduler_runs WHERE task = ? AND JSON_EXTRACT(summary_json, '$.checkpoint') IS NOT NULL ORDER BY id DESC LIMIT 1", [$task]);
-        if ($json === null || $json === false) {
+        $row = Connection::one("SELECT items_count, changed_count, has_more, summary_json FROM scheduler_runs
+            WHERE task = ? AND " . self::HAS_CHECKPOINT . ' ORDER BY id DESC LIMIT 1', [$task]);
+        if ($row === null) {
             return null;
         }
-        $summary = json_decode((string) $json, true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($summary) || !isset($summary['checkpoint']) || !is_array($summary['checkpoint'])) {
+        $summary = self::summary($row);
+        if (!isset($summary['checkpoint']) || !is_array($summary['checkpoint'])) {
             throw new \UnexpectedValueException('Invalid task checkpoint.');
         }
         return $summary;
@@ -131,7 +159,7 @@ final class History
         $task = Retention::task('old_scheduler_runs', 'scheduler_runs', "(started_at < ? OR (status = 'not_due' AND started_at < ?)) AND status <> 'running' AND id NOT IN (
             SELECT id FROM (
                 SELECT MAX(id) AS id FROM scheduler_runs WHERE status IN ('completed', 'has_more') GROUP BY task, status
-                UNION SELECT MAX(id) AS id FROM scheduler_runs WHERE JSON_EXTRACT(summary_json, '$.checkpoint') IS NOT NULL GROUP BY task
+                UNION SELECT MAX(id) AS id FROM scheduler_runs WHERE " . self::HAS_CHECKPOINT . " GROUP BY task
             ) retained_runs
         )", static fn (): array => [Dates::dateDb('-14 days'), Dates::dateDb('-1 day')], 120);
         return new MaintenanceTask($task->id, static function (int $batch, array $checkpoint = []) use ($task): array {

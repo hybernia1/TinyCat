@@ -1,0 +1,66 @@
+<div class="stack stack-gap-14 table-layout" data-bot-posts-view="" bind:data-bot-posts-state="json(state)">
+  <tc:component name="ui/list-toolbar" bind:url="api_url" bind:target="list_target or '#bot-detail-posts-list'"
+    bind:history="history_url" bind:filters="filters" bind:pagination="pagination"
+    bind:filter_modal="filter_modal"/>
+  <tc:component name="ui/empty-state" tc:unless="items"/>
+  <div class="table-wrap" tc:if="items">
+    <table class="table">
+      <tc:component name="ui/table-head">
+        <tc:item into="columns" t:label="bots.detail_post" bind:order="sorting.body"/>
+        <tc:item into="columns" t:label="bots.source_label" bind:order="sorting.source"/>
+        <tc:item into="columns" t:label="bots.detail_publication" bind:order="sorting.published_at"/>
+        <tc:item into="columns" t:label="common.status" attributes.scope="col"/>
+        <tc:item into="columns" t:label="common.actions" attributes.scope="col"/>
+      </tc:component>
+      <tbody>
+        <tr tc:each="post in items">
+          <td>
+            <div class="identity-row identity-row-inset">
+              <span class="avatar sm" aria-hidden="true"><tc:icon name="file-text"/></span>
+              <div class="table-identity-body">
+                <a bind:href="post.url" class="table-primary" bind:title="post.excerpt" tc:if="post.published">
+                  {{ post.excerpt }}
+                </a>
+                <span class="table-primary" bind:title="post.excerpt" tc:unless="post.published">
+                  {{ post.excerpt }}
+                </span>
+              </div>
+            </div>
+          </td>
+          <td><tc:component name="bots/post-source" bind:source="post.source"/></td>
+          <td>
+            <time bind:datetime="post.published_iso" class="table-meta">
+              <tc:date value="post.published_iso"/>
+            </time>
+          </td>
+          <td>
+            <tc:component name="ui/status-badge"
+              bind:label="post.published ? t('bots.post_published') : t('bots.post_scheduled')"
+              bind:tone="post.published ? 'ok' : 'warning'" bind:text="true"/>
+          </td>
+          <td class="table-actions-cell">
+            <div class="table-actions">
+              <button type="button" class="btn sm btn-ghost btn-icon" t:title="common.edit"
+                t:aria-label="common.edit" data-modal-open="bot-post-edit-{{ post.id }}"
+                bind:data-modal-url="post.edit_url">
+                <tc:icon name="edit"/>
+              </button>
+              <form method="post" bind:action="post.action_url" data-status-form=""
+                bind:data-status-id="post.id" t:data-confirm="account.status_delete_confirm"
+                data-confirm-variant="danger">
+                <tc:csrf/>
+                <input type="hidden" name="action" value="delete"/>
+                <button type="submit" class="btn sm btn-ghost btn-icon text-danger" t:title="common.delete"
+                  t:aria-label="common.delete">
+                  <tc:icon name="trash"/>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <tc:component name="ui/pagination" bind:navigation="navigation"
+    bind:target="list_target or '#bot-detail-posts-list'"/>
+</div>

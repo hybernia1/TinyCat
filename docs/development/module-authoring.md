@@ -151,7 +151,7 @@ App/Modules/Notes/
   … other supported languages
 ```
 
-Add `templates/`, `migrations/`, `emails/`, JavaScript, and CSS as needed.
+Add `templates/`, `migrations/`, `emails/`, JavaScript, and CSS as needed. For optional multi-file component sources see the [HTML authoring](../reference/component-catalog.md#html-authoring).
 You do not have to declare empty resource directories. `module.json`:
 
 ```json
@@ -315,20 +315,19 @@ Core supplies the shared public layout; functional modules supply its content.
 
 ## 3. Components, assets, and translations
 
-`assets/components.json` defines the same UI for PHP and JavaScript:
+Create `assets/components.json` containing `{}` and write the shared view in
+`templates/components/notes/intro.html`:
 
-```json
-{
-  "notes/intro": {
-    "tag": "section",
-    "attrs": { "class": "section stack stack-gap-16" },
-    "children": [
-      { "tag": "h1", "children": [{ "get": "title" }] },
-      { "tag": "p", "children": [{ "get": "description" }] }
-    ]
-  }
-}
+```html
+<section class="section stack stack-gap-16">
+  <h1>{{ title }}</h1>
+  <p>{{ description }}</p>
+</section>
 ```
+
+Preparation compiles the template into the module catalog. Only the resulting JSON
+is needed in a package; the [authoring reference](../reference/component-catalog.md)
+covers expressions, forms, and composition.
 
 The server calls `Components::render('notes/intro', $data)`; the client calls
 `TinyCat.components.render('notes/intro', data)`. Values are rendered safely

@@ -1,0 +1,4 @@
+<span bind:class="concat('avatar', size == 'xl' ? ' xl' : size == 'sm' or small ? ' sm' : '')"
+  bind:data-avatar-user-id="user.id">
+  <tc:component name="ui/avatar-content" bind:user="user" bind:alt="alt" bind:fallback_icon="fallback_icon"/>
+</span>

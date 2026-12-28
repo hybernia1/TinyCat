@@ -1,0 +1,21 @@
+<section class="card card-body stack stack-gap-12 min-w-0 table-layout">
+  <h2 class="text-base m-0 cluster gap-2">
+    <tc:icon bind:name="service.icon"/>
+    {{ service.label }}
+    <tc:component name="ui/status-badge" bind:label="service.badge_label" bind:tone="service.tone"
+      bind:text="true"/>
+  </h2>
+  <tc:component name="ui/detail-table" bind:title="service.label" bind:rows="service.rows" tc:if="service.rows"/>
+  <tc:component name="ui/notice" bind:label="service.status" tone="danger" tc:if="service.issue"/>
+  <form method="post" action="/api/site/cache-resets" data-ajax-form=""
+    t:data-confirm="admin.cache.opcache_reset_confirm" t:data-confirm-title="admin.cache.opcache_reset"
+    t:data-confirm-ok="admin.cache.opcache_reset" t:data-confirm-cancel="common.cancel"
+    tc:if="service.resettable">
+    <tc:csrf/>
+    <input type="hidden" name="action" value="reset-opcache"/>
+    <button class="btn btn-secondary sm" type="submit">
+      <tc:icon name="refresh"/>
+      <span>{{ t:admin.cache.opcache_reset }}</span>
+    </button>
+  </form>
+</section>

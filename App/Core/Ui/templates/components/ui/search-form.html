@@ -1,0 +1,8 @@
+<form tc:attrs="use('ui/filter-attributes', {url: url, target: target, history: history, class: 'admin-search-form'})">
+  <tc:each items="filters" as="value">
+    <input type="hidden" bind:name="_key" bind:value="value" tc:unless="_key == 'q'"/>
+  </tc:each>
+  <input type="hidden" name="per_page" bind:value="pagination.per_page"/>
+  <tc:component name="ui/input" attributes.class="input" attributes.type="search" attributes.name="q"
+    bind:attributes.value="filters.q" t:attributes.aria-label="common.search"/>
+</form>

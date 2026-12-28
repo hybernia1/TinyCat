@@ -1,0 +1,16 @@
+<aside class="cookie-consent" data-cookie-consent="" bind:data-google-measurement-id="googleMeasurementId"
+  aria-labelledby="cookie-consent-title" tc:if="show">
+  <div class="cookie-consent-copy">
+    <strong id="cookie-consent-title">{{ t:privacy.cookie_consent_title }}</strong>
+    <span>{{ t:privacy.cookie_consent_text }}</span>
+    <a bind:href="privacyUrl" rel="privacy-policy">{{ t:privacy.title }}</a>
+  </div>
+  <div class="cookie-consent-actions">
+    <button class="btn btn-primary sm" type="button" data-cookie-consent-choice="granted">
+      {{ t:privacy.cookie_consent_accept }}
+    </button>
+    <button class="btn btn-secondary sm" type="button" data-cookie-consent-choice="denied">
+      {{ t:privacy.cookie_consent_necessary }}
+    </button>
+  </div>
+</aside>

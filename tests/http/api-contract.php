@@ -48,7 +48,7 @@ define('TINYCAT', true);
 require_once $root . '/App/Core/Runtime/autoload.php';
 $database->exec('CREATE FULLTEXT INDEX content_body_fulltext ON social_posts(body)');
 $database->exec('CREATE FULLTEXT INDEX links_search_fulltext ON social_links(normalized_url,title,description)');
-$schedulerMigration = require $root . '/App/Core/Tasks/migrations/fresh-v6.php';
+$schedulerMigration = require $root . '/App/Core/Tasks/migrations/fresh-v7.php';
 $schedulerMigration($database);
 $password = password_hash('Example-password-42', PASSWORD_DEFAULT);
 $database->prepare('UPDATE users SET password = ?, locale = ?, email = ? WHERE id = 2')->execute([$password, 'en', 'member@example.test']);
@@ -378,8 +378,9 @@ try {
     $assert($manualParent['mode'] === 'admin' && (int) $manualParent['actor_id'] === 1 && json_decode($manualParent['options_json'], true)['source_id'] === $sourceId, 'Manual imports persist their initiator and selected source.');
     $assert(json_decode($manualParent['options_json'], true)['bot_limit'] === 1, 'Manual imports persist the effective one-source limit.');
     $assert(array_keys($manual['data']['execution']) === array_keys($failed['data']['execution']) && $manual['data']['execution']['count'] === 1 && $manual['data']['execution']['changed'] === 0, 'Manual imports and scheduler failures expose the same normalized execution shape.');
-    $assert(json_decode($manualParent['summary_json'], true) === $manual['data']['execution']['summary'], 'The API execution and stored run expose the same prepared summary.');
     [$status, $manualDetail] = $request('GET', '/api/scheduler/runs/' . $manualParent['id'], null, 'admin');
+    $assert($manualDetail['data']['item']['summary'] === $manual['data']['execution']['summary']
+        && !isset(json_decode($manualParent['summary_json'], true)['count']), 'Stored counters and owner details reconstruct the execution without duplicate JSON counters.');
     $assert($status === 200 && count($manualDetail['data']['item']['details']) >= 1 && !array_key_exists('sources', $manualDetail['data']['item']) && !isset($manualDetail['data']['item']['summary']['sources']) && count($manualDetail['data']['item']['details']) >= 2, 'Manual source diagnostics are available through the standard scheduler detail endpoint.');
     $sourceDatabase->prepare('UPDATE bot_sources SET feed_url = ? WHERE id = ?')->execute([$source['feed_url'], $sourceId]);
 

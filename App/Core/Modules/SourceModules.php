@@ -54,8 +54,12 @@ final class SourceModules
     }
 
     /** Metadata only; invalid inactive modules do not break the running application.
+     * A clean installation snapshot can omit unchanged inactive definitions on request
+     * startup. Any new/changed manifest restores full duplicate and namespace checks.
+     * @param array<string, string> $known Manifest path => digest from a conflict-free inventory.
+     * @param array<string, string> $active Selected module ID => manifest path.
      * @return array{selection: array<string, string>, definitions: array<string, Definition>, errors: array<string, string>} */
-    public static function inventory(string $root): array
+    public static function inventory(string $root, array $known = [], array $active = []): array
     {
         $base = realpath($root . '/App/Modules');
         if ($base === false || !is_dir($base)) {
@@ -65,6 +69,7 @@ final class SourceModules
         $definitions = [];
         $errors = [];
         $duplicates = [];
+        $selected = array_fill_keys($active, true);
         foreach (new \DirectoryIterator($base) as $entry) {
             if ($entry->isDot() || !$entry->isDir()) {
                 continue;
@@ -78,13 +83,22 @@ final class SourceModules
                 if ($entry->isLink() || is_link($file) || $resolved === false || !ModuleAutoload::inside($resolved, $base)) {
                     throw new \InvalidArgumentException('Source manifests must stay inside the modules directory.');
                 }
+                $binding = 'App/Modules/' . $entry->getFilename() . '/module.json';
+                if ($known !== []) {
+                    if (!isset($known[$binding]) || !is_readable($resolved) || hash_file('sha256', $resolved) !== $known[$binding]) {
+                        return self::inventory($root);
+                    }
+                    if (!isset($selected[$binding])) {
+                        continue;
+                    }
+                }
                 $definition = Definition::fromManifest($file);
                 if (isset($selection[$definition->id]) || isset($duplicates[$definition->id])) {
                     unset($selection[$definition->id], $definitions[$definition->id]);
                     $duplicates[$definition->id] = true;
                     throw new \InvalidArgumentException('Duplicate module ID: ' . $definition->id);
                 }
-                $selection[$definition->id] = 'App/Modules/' . $entry->getFilename() . '/module.json';
+                $selection[$definition->id] = $binding;
                 $definitions[$definition->id] = $definition;
             } catch (\InvalidArgumentException $error) {
                 $errors['App/Modules/' . $entry->getFilename()] = $error->getMessage();

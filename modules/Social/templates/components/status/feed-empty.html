@@ -1,0 +1,8 @@
+<div data-status-empty="">
+  <tc:component name="ui/empty-state" icon="file"
+    bind:label="archive_type ? t('public.feed_empty_filtered') : lookup(kind,
+      {tag: t('public.tag_feed_empty'), author: t('public.author_feed_empty')}, feed == 'following' ?
+      t('public.feed_empty_following') : t('public.feed_empty'))" tc:unless="login_required"/>
+  <tc:component name="ui/notice" tone="info" t:label="auth.login_required" tc:if="login_required"/>
+  <a bind:href="clear_filter_url" class="btn btn-secondary sm" tc:if="archive_type">{{ t:public.filter_all }}</a>
+</div>

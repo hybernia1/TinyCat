@@ -1,0 +1,4 @@
+<div class="status-manage status-manage-top"
+  tc:if="item.capabilities.edit or item.capabilities.delete or item.capabilities.report">
+  <tc:component name="status/menu" bind:item="item"/>
+</div>

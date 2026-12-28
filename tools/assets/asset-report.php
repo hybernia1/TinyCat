@@ -18,7 +18,7 @@ use TinyCat\Support\ClientAssets;
 
 $compile = require __DIR__ . '/compile-assets.php';
 $files = $compile();
-$manifest = json_decode($files['assets/build/manifest.json'], true, 512, JSON_THROW_ON_ERROR);
+$clients = \TinyCat\Support\AssetCompiler::inspectClients($files);
 $reachable = array_fill_keys(ClientAssets::standalone(), true);
 // Named capabilities are explicit exports. An active framework can offer one
 // without delivering it until an optional module selects it through `uses`.
@@ -32,7 +32,7 @@ foreach (ClientAssets::manifests() as $file) {
     }
 }
 $report = ['scopes' => [], 'deferred' => [], 'unreachable' => []];
-foreach ($manifest['clients'] as $scope => $client) {
+foreach ($clients as $scope => $client) {
     foreach (AssetGraph::order(ClientAssets::entries($scope, true)) as $source) { $reachable[$source] = true; }
     foreach (ClientAssets::sourceStyles($scope, true) as $source) { $reachable[$source] = true; }
     $largest = ['raw_js' => 0, 'gzip_js' => 0];

@@ -46,7 +46,8 @@ define('TINYCAT', true);
 require_once $root . '/App/Core/Runtime/autoload.php';
 $compile = require __DIR__ . '/../../assets/compile-assets.php'; $files = $compile();
 $manifest = json_decode($files['assets/build/manifest.json'], true, flags: JSON_THROW_ON_ERROR);
-$client = $manifest['clients']['/']; $selected = [];
+$clients = \TinyCat\Support\AssetCompiler::inspectClients($files);
+$client = $clients['/']; $selected = [];
 foreach ($pages as &$page) {
     if (!isset($client['catalogs'][$page['locale']])) { throw new RuntimeException('Unsupported fixture locale.'); }
     $page['scripts'] = [$client['runtime']['min'], $client['components'], $client['catalogs'][$page['locale']], $client['app']['min']];

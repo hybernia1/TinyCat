@@ -1,0 +1,7 @@
+<div class="stack">
+  <div class="following-modal-grid"><tc:component name="users/following-profiles" bind:items="items"/></div>
+  <tc:component name="ui/load-more" attributes.class="load-more"
+    bind:button_attributes="{type: 'button', class: 'btn btn-secondary', data-following-more: '',
+      data-following-url: next_url}" t:label="common.load_more" t:loading_label="notifications.loading"
+    tc:if="next_url"/>
+</div>

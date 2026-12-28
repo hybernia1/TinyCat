@@ -45,6 +45,29 @@ $pdo = \tinycat_test_database($root . '/storage/test.database.json');
 Connection::set($pdo);
 Lifecycle::install($plan);
 $before = Deployment::read($root);
+$requestRoot = \TinyCat\Support\Paths::basePath();
+$startup = static function () use ($requestRoot): Loader {
+    \TinyCat\Core\Modules\DeploymentIdentity::release(true);
+    return Loader::forRequest($requestRoot);
+};
+$initial = $startup();
+$assert($initial->admin !== null && !$initial->catalog->has('tinycat.social'), 'A fresh installed HTTP index does not activate inactive modules.');
+$index = \TinyCat\Core\Modules\StartupIndex::read($requestRoot);
+$assert(isset($index['manifests']['App/Modules/Social/module.json']), 'A clean inactive manifest is fingerprinted.');
+$assert(SourceModules::inventory($root, $index['manifests'], [])['definitions'] === [], 'Inactive providers do not need a second metadata parse.');
+$assert(isset(SourceModules::inventory($root)['definitions']['tinycat.social']), 'Administration retains complete inventory discovery.');
+$indexFile = $root . '/App/Core/Support/compiled/' . \TinyCat\Core\Modules\DeploymentIdentity::release()['assets']['startup_index'];
+$originalIndex = file_get_contents($indexFile);
+file_put_contents($indexFile, $originalIndex . ' ');
+$assert($startup()->admin === null, 'A damaged startup index falls back to canonical validation.');
+file_put_contents($indexFile, $originalIndex);
+$metadata = $root . '/App/Core/Tasks/assets/module.json';
+$source = file_get_contents($metadata);
+file_put_contents($metadata, $source . ' ');
+$assert($startup()->admin === null, 'An edited administration source invalidates the precompiled definitions.');
+file_put_contents($metadata, $source);
+$assert($startup()->admin === $initial->admin, 'Restoring the original metadata restores the same index.');
+
 rename($root . '/App/Modules/Social', $root . '/removed-social');
 $snapshot = Administration::snapshot();
 $assert(!in_array('tinycat.social', array_column($snapshot['items'], 'id'), true), 'A removed never-active module disappears from the manager');
@@ -89,6 +112,20 @@ $assert(\TinyCat\Core\Modules\ModulePackage::validate($historicalPackage)['manif
 $pdo->exec("INSERT INTO local_notes VALUES (1, 'Keep this record')");
 $savedState = file_get_contents($root . '/storage/deployment.json');
 $savedPackages = file_get_contents($root . '/' . PackageRegistry::FILE);
+$hot = $startup();
+$assert($hot->admin !== null && $hot->catalog->has('fixture.dependent'), 'Activation rebuilds the HTTP selection and admin index.');
+$assert(array_keys($hot->catalog->resources('components')) === array_keys(Loader::load($root)->catalog->resources('components')), 'Fast and full selection have the same component owners.');
+file_put_contents($root . '/' . PackageRegistry::FILE, $savedPackages . ' ');
+$assert($startup()->admin === null, 'A new registry digest forces a full package read.');
+file_put_contents($root . '/' . PackageRegistry::FILE, '{}');
+try { $startup(); $assert(false, 'Invalid packages must not reuse a previous runtime index.'); }
+catch (RuntimeException $error) { $assert(str_contains($error->getMessage(), 'module catalog'), 'Malformed package inventory fails closed.'); }
+file_put_contents($root . '/' . PackageRegistry::FILE, $savedPackages);
+$changed = json_decode($savedState, true);
+$changed['active'] = [];
+file_put_contents($root . '/storage/deployment.json', json_encode($changed));
+$assert(!$startup()->catalog->has('fixture.localnotes'), 'A changed activation list cannot use the old selection.');
+file_put_contents($root . '/storage/deployment.json', $savedState);
 $manifest = file_get_contents($directory . '/module.json');
 $selection = Deployment::selection($root, []);
 $incompatible = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
@@ -116,6 +153,8 @@ $build = json_decode(file_get_contents($root . '/assets/build/manifest.json'), t
 }, $root);
 $assert($runtime->catalog->has('fixture.localnotes') && $runtime->catalog->has('fixture.dependent') && file_get_contents($root . '/storage/deployment.json') === $savedState, 'Compatible owners and dependents resume their saved activation');
 rename($directory, $root . '/removed-notes');
+$suspended = $startup();
+$assert($suspended->admin === null && !$suspended->catalog->has('fixture.localnotes') && !$suspended->catalog->has('fixture.dependent'), 'Cached startup still suspends missing owners and dependents.');
 $snapshot = Administration::snapshot();
 $item = array_values(array_filter($snapshot['items'], static fn (array $item): bool => $item['id'] === 'fixture.localnotes'))[0];
 $assert($item['active'] && !$item['available'], 'Missing active sources remain visible as a problem');

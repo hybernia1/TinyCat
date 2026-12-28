@@ -1,0 +1,10 @@
+<div bind:class="concat('alert alert-', lookup(tone, {danger: 'danger', warning: 'warning',
+    success: 'success', critical: 'danger', ok: 'success'}, 'info'))"
+  bind:role="lookup(tone, {critical: 'alert', danger: 'alert'}, 'status')">
+  <div class="stack stack-gap-8 min-w-0">
+    <tc:out value="label" tc:if="label"/>
+    <strong tc:if="title">{{ title }}</strong>
+    <span tc:if="description">{{ description }}</span>
+    <small tc:if="detail">{{ detail }}</small>
+  </div>
+</div>

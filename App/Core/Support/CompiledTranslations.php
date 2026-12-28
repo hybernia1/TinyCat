@@ -17,6 +17,12 @@ final class CompiledTranslations
         return self::manifest()['packages'] ?? null;
     }
 
+    /** @return array<string, string> */
+    public static function suggestion(string $locale): array
+    {
+        return self::manifest()['suggestions'][$locale] ?? [];
+    }
+
     /** @return array<string, string>|null */
     public static function application(string $locale): ?array
     {
@@ -30,16 +36,20 @@ final class CompiledTranslations
     }
 
     /** @return array<mixed> */
-    private static function manifest(?string $locale = null): array
+    private static function manifest(): array
     {
-        $inventory = DeploymentIdentity::inventory($locale);
+        $inventory = DeploymentIdentity::inventory();
         return $inventory['translations'] ?? [];
     }
 
     /** @return array<mixed>|null */
     private static function catalog(string $locale, string $channel): ?array
     {
-        $manifest = self::manifest($locale);
+        // Translations used by a JSON response or an email need no browser files.
+        // A later client request still performs its own full admission.
+        $path = (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+        $serverOnly = $channel === 'emails' || $path === '/api' || str_starts_with($path, '/api/');
+        $manifest = DeploymentIdentity::inventory($locale, $path, $serverOnly)['translations'] ?? [];
         if ($manifest === []) {
             return null;
         }

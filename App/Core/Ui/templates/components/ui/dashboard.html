@@ -1,0 +1,4 @@
+<div class="dashboard-grid" data-dashboard="">
+  <tc:component tc:each="widget in widgets" name="ui/dashboard-widget" bind:widget="widget"/>
+  <tc:component name="ui/empty-state" t:label="admin.widgets.empty" icon="dashboard" tc:unless="widgets"/>
+</div>

@@ -1,0 +1,8 @@
+<div bind:class="content and preview ? 'stack status-post-modal-content' : 'stack'">
+  <p class="badge" tc:if="content.status == 'hidden'">{{ t:moderation.hidden }}</p>
+  <tc:component name="status/card" bind:item="preview.item" bind:anchor="false" bind:open_modal="false"
+    bind:preview="true" tc:if="content and preview"/>
+  <tc:component name="status/thread" bind:item="preview.item" bind:comments="preview.comments"
+    bind:viewer="null" context="moderation" bind:preview="true" tc:if="content and preview"/>
+  <p tc:unless="content">{{ t:moderation.empty_content }}</p>
+</div>

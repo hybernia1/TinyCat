@@ -1,0 +1,28 @@
+<div id="notifications-view">
+  <section class="stack stack-gap-14">
+    <div class="card-header cluster justify-between">
+      <h1 class="notification-heading text-lg m-0 cluster gap-2 min-w-0">
+        <tc:icon name="bell"/>
+        <tc:text value=" "/>
+        {{ t:notifications.title }}
+      </h1>
+      <form method="post" action="/api/notifications" data-api-method="PATCH" data-ajax-form=""
+        data-ajax-target="#notifications-view" bind:hidden="!has_unread">
+        <tc:csrf/>
+        <input type="hidden" name="read" value="1"/>
+        <button class="btn btn-secondary sm" type="submit">
+          <tc:icon name="check"/>
+          <tc:text value=" "/>
+          <span>{{ t:notifications.mark_all_read }}</span>
+        </button>
+      </form>
+    </div>
+    <div id="notifications-list">
+      <tc:component name="notifications/items" bind:items="items" bind:preview="false"/>
+    </div>
+    <tc:component name="ui/load-more" attributes.class="load-more" attributes.data-notification-more=""
+      bind:button_attributes="{class: 'btn btn-secondary', type: 'button', data-ajax: '',
+        data-url: next_url, data-method: 'GET', data-ajax-target: '#notifications-list'}"
+      t:label="common.load_more" t:loading_label="notifications.loading" tc:if="next_url"/>
+  </section>
+</div>

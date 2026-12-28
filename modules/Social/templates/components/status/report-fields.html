@@ -1,0 +1,6 @@
+<input type="hidden" name="id" bind:value="id"/>
+<tc:component name="ui/select" t:label="moderation.report_reason" value="spam" bind:choices="reasons"
+              attributes.class="select" attributes.name="reason"/>
+<tc:component name="ui/field" t:label="common.note" attributes.class="textarea" attributes.name="note"
+              bind:attributes.maxlength="string:note_max_length" bind:textarea="true" value=""/>
+<button type="submit" class="btn btn-primary">{{ t:moderation.report_submit }}</button>

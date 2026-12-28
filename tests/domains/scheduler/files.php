@@ -106,7 +106,7 @@ $assert($backlog['status'] === 'has_more' && $backlog['has_more'] && $backlog['c
 $database->exec('DROP TRIGGER lose_feed_claim');
 $database->exec('DELETE FROM bot_sources WHERE id = 2');
 
-$migration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v6.php';
+$migration = require __DIR__ . '/../../../App/Core/Tasks/migrations/fresh-v7.php';
 $migration($database);
 $lockResult = 1;
 $releases = 0;
@@ -222,6 +222,7 @@ $assert(!isset($detail['summary']['sources']) && $run['source_name'] === 'Fixtur
 $listRow = \TinyCat\Core\Tasks\Repository::listing(['task' => 'feeds'], 1, 1)['runs'][0];
 $listRun = \TinyCat\Core\Tasks\Resource::run($listRow);
 $assert(!array_key_exists('summary_json', $listRow) && !array_key_exists('options_json', $listRow)
+    && !str_contains(\TinyCat\Core\Tasks\Repository::LIST_COLUMNS, 'summary_json')
     && $listRun['summary'] === ['count' => $detail['summary']['count'], 'changed' => $detail['summary']['changed']], 'History lists load only the counters shown on each row.');
 $html = \TinyCat\Core\Ui\Components::render('scheduler/run-detail', ['item' => $detail]);
 $assert(str_contains($html, 'Fixture feed') && str_contains($html, 'Feed import failed.') && !str_contains($html, 'Feed could not be downloaded.'), 'The common run modal renders safe source diagnostics without raw exception details when debug is off.');
@@ -242,7 +243,8 @@ $canonical = \TinyCat\Core\Tasks\Runner::run('feeds', static function (array $co
 }, ['mode' => 'http', 'options' => ['bot_limit' => '999']]);
 $record = $database->query('SELECT * FROM scheduler_runs ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
 $assert($captured['options'] === ['bot_limit' => 100] && json_decode($record['options_json'], true) === $captured['options'], 'The runner normalizes options before both execution and history.');
-$assert(json_decode($record['summary_json'], true) === $canonical['summary'] && $record['error'] === 'Canonical failure', 'History stores the prepared summary and canonical error without interpreting nested results.');
+$assert(\TinyCat\Core\Tasks\History::summary($record) === $canonical['summary']
+    && json_decode($record['summary_json'], true) === ['diagnostic' => 'fixture'] && $record['error'] === 'Canonical failure', 'History stores the prepared summary and canonical error without interpreting nested results.');
 $assert($canonical['changed'] === 1 && $canonical['summary']['changed'] === 1, 'Nested task details cannot replace the canonical change count.');
 $assert($captured['scheduler_run_id'] === (int) $record['id'], 'The normalized context links task diagnostics to their parent run.');
 $cli = \TinyCat\Core\Tasks\Tasks::context('feeds', ['mode' => 'cli', 'options' => ['bot_limit' => 999]]);
@@ -381,7 +383,7 @@ $contradictory = \TinyCat\Core\Tasks\Runner::run('cleanup', static function (): 
     $value['summary'] = ['count' => 999, 'changed' => 998, 'has_more' => false, 'owner' => 'retained'];
     return $value;
 }, []);
-$persisted = json_decode(\TinyCat\Core\Tasks\History::latest('cleanup')['summary_json'], true);
+$persisted = \TinyCat\Core\Tasks\History::summary(\TinyCat\Core\Tasks\History::latest('cleanup'));
 $assert($contradictory['summary'] === $persisted && $persisted === ['count' => 3, 'changed' => 2, 'has_more' => true, 'owner' => 'retained'], 'Conflicting summary counters normalize to the validated top-level result in both API and history.');
 
 // Isolated maintenance owners exercise full traversal without production files or tables.
@@ -449,6 +451,8 @@ $database->exec("DELETE FROM scheduler_runs");
 foreach (['completed', 'completed', 'has_more', 'has_more', 'failed', 'not_due', 'failed', 'failed'] as $i => $status) {
     \TinyCat\Database\Connection::insert('scheduler_runs', ['task' => 'removed.owner', 'mode' => 'cli', 'status' => $status, 'started_at' => '2000-01-01 00:00:00', 'options_json' => '{}', 'summary_json' => json_encode(in_array($i, [4, 6], true) ? ['checkpoint' => ['cursor' => $i]] : [])]);
 }
+$database->exec("UPDATE scheduler_runs SET summary_json = '{broken' WHERE task = 'removed.owner' ORDER BY id DESC LIMIT 1");
+$assert(\TinyCat\Core\Tasks\History::lastCheckpoint('removed.owner')['checkpoint']['cursor'] === 6, 'A malformed historical diagnostic does not hide the latest checkpoint.');
 $cleanupRetention = \TinyCat\Core\Tasks\History::retention();
 $secondConnection = new PDO($testDatabaseConfig['dsn'], $testDatabaseConfig['user'], $testDatabaseConfig['password'] ?? '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $secondLock = \TinyCat\Core\Tasks\Runner::lockName('fixture.other_live');

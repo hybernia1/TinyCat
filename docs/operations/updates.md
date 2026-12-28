@@ -572,7 +572,26 @@ rollback where affected. When retiring a managed file, add its path under the
 removal version in [the deletion manifest](../../tools/release/update-deletions.json).
 Removing individual methods does not require a file deletion entry.
 
-Reviewed for 12.2.2: retain the following paths. Independently installed Social 12.2.0 may still be active after the core update.
+Reviewed for 12.3.0. Upgrade Core first and Social second. Back up files and
+the database before both operations: standard rollback covers only the latest
+operation. Core backfills typed scheduler counters. Social adds source diagnostics
+and retry state and permanently drops old duplicate-post redirect mappings.
+No manual DDL is needed. The direct Core minimum remains completed 10.0.1.
+
+Carry forward for the next review:
+
+- Core/Support: retain inline client catalogs, deferred triggers and the
+  dictionary fallback for language suggestions until supported installations
+  and rollback snapshots all use per-locale indexes and suggestion metadata. Verify both inventories in the installed-delivery tests.
+- Core/Tasks: keep reading old JSON counters when typed metrics are unavailable.
+  The v7 migration preserves old payloads; a protected checkpoint can outlive
+  retention. Remove this fallback only after confirming all supported histories
+  and restored snapshots have complete typed counters.
+
+Keep the following older paths: independently installed Social 12.2.0 can
+still be active after the core update. Also retain the Social/Bots reader for
+embedded source snapshots until no retained or restored historical run depends
+on them; old source rows may already have expired.
 
 | Pending removal | Owner | Remaining consumer and removal condition |
 | --- | --- | --- |

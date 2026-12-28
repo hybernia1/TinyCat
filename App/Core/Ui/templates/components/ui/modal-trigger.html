@@ -1,0 +1,5 @@
+<button bind:class="class" type="button" bind:data-modal-open="modal" bind:data-modal-url="url"
+  bind:aria-label="label" bind:title="label">
+  <tc:icon bind:name="icon"/>
+  <span tc:unless="icon_only">{{ label }}</span>
+</button>

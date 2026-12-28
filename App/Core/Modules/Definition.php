@@ -137,7 +137,9 @@ final readonly class Definition
         $resourceData = property_exists($data, 'resources') ? $data->resources : new stdClass();
         if ($manifest !== null && !property_exists($data, 'resources')) {
             foreach (['translations' => 'lang', 'emails' => 'emails', 'templates' => 'templates', 'migrations' => 'migrations', 'assets' => 'assets/module.json', 'components' => 'assets/components.json', 'componentExtensions' => 'assets/component-extensions.json'] as $kind => $path) {
-                if (file_exists($resolvedRoot . '/' . $path)) {
+                // The resource loop verifies containment, readability and type.
+                // Reuse PHP's realpath cache instead of a separate existence stat.
+                if (realpath($resolvedRoot . '/' . $path) !== false) {
                     $resourceData->$kind = $path;
                 }
             }

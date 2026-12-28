@@ -49,9 +49,12 @@ final class Application
         } else {
             Config::load();
         }
-        $modules ??= Loader::load(Paths::basePath());
+        $modules ??= PHP_SAPI === 'cli' ? Loader::load(Paths::basePath()) : Loader::forRequest(Paths::basePath());
         return Providers::duringStartup($modules->catalog, static function () use ($modules): Api {
             Resources::configure($modules->catalog);
+            if ($modules->admin !== null) {
+                \TinyCat\Core\Ui\Admin\Definitions::prime($modules->admin);
+            }
             if ($modules->catalog->has('tinycat.ui')) {
                 Platform::initialize();
             }
