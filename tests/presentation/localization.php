@@ -41,25 +41,19 @@ $check = static function (bool $value) use (&$checks): void {
 });
 
 // Simulate an incomplete localized email catalog without touching real sources.
-$manifest = new ReflectionProperty(\TinyCat\Core\Modules\DeploymentIdentity::class, 'inventory');
+$generation = \TinyCat\Core\Modules\DeploymentIdentity::inventory()['translations']['generation'];
 $compiled = new ReflectionProperty(\TinyCat\Support\CompiledTranslations::class, 'catalogs');
-$originalManifest = $manifest->getValue();
 $originalCatalogs = $compiled->getValue();
 try {
-    $registry = \TinyCat\Support\Paths::basePath('App/module-packages.json');
-    $manifest->setValue(null, ['translations' => ['generation' => str_repeat('a', 64), 'selection' => \TinyCat\Core\Modules\Resources::fingerprint(), 'server_components_packages' => is_file($registry) ? hash_file('sha256', $registry) : null, 'packages' => ['en' => 'English', 'cs' => 'Česky'], 'catalogs' => []]]);
-    (new ReflectionProperty(\TinyCat\Core\Modules\DeploymentIdentity::class, 'inventoryRevision'))->setValue(null, \TinyCat\Core\Modules\Resources::revision());
-    (new ReflectionProperty(\TinyCat\Core\Modules\DeploymentIdentity::class, 'checked'))->setValue(null, array_fill_keys(array_map(static fn (string $locale): string => '/:' . $locale, Localization::fallbacks('cs-x-fallback-test')), true));
     $compiled->setValue(null, [
-        str_repeat('a', 64) . ':en' => ['emails' => ['signature' => 'Signed', 'templates' => ['welcome' => ['subject' => 'English', 'body' => 'Hello {username}'], 'reset' => ['subject' => 'Reset']]]],
-        str_repeat('a', 64) . ':cs' => ['emails' => ['templates' => ['welcome' => ['subject' => '']]]],
+        $generation . ':en' => ['emails' => ['signature' => 'Signed', 'templates' => ['welcome' => ['subject' => 'English', 'body' => 'Hello {username}'], 'reset' => ['subject' => 'Reset']]]],
+        $generation . ':cs' => ['emails' => ['templates' => ['welcome' => ['subject' => '']]]],
     ]);
     $email = \TinyCat\Core\Mail\Templates::email_catalog('cs-x-fallback-test');
     $check($email['templates']['welcome']['subject'] === '');
     $check($email['templates']['welcome']['body'] === 'Hello {username}');
     $check($email['templates']['reset']['subject'] === 'Reset' && $email['signature'] === 'Signed');
 } finally {
-    $manifest->setValue(null, $originalManifest);
     $compiled->setValue(null, $originalCatalogs);
 }
 Localization::configure(static fn (): string => 'cs_CZ');
