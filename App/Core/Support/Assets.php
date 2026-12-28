@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace TinyCat\Support;
 
+use TinyCat\Core\Modules\DeploymentIdentity;
 use TinyCat\Http\HttpException;
 
 /** Owned source paths are resolved exclusively through the installed build. */
@@ -10,7 +11,7 @@ final class Assets
 {
     public static function asset(string $path): string
     {
-        AssetGraph::validate($path);
+        DeploymentIdentity::validateAssetSource($path);
         $minify = match (pathinfo($path, PATHINFO_EXTENSION)) {
             'css' => CompiledAssets::option('performance.minify_css'),
             'js' => CompiledAssets::option('performance.minify_js'),

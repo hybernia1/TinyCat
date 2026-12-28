@@ -3,16 +3,29 @@ declare(strict_types=1);
 
 namespace TinyCat\Tools\Quality;
 
-use TinyCat\Core\Modules\Loader;
-use TinyCat\Core\Modules\Resources;
-use TinyCat\Core\Modules\SourceModules;
+use TinyCat\Core\Runtime\Framework;
+use TinyCat\Tools\ModuleSources;
 
 require_once __DIR__ . '/component-syntax.php';
+require_once __DIR__ . '/../support/module-sources.php';
 
 /** Deterministic authoring layout; never loaded by the application. */
 final class ComponentFormat
 {
     private const int JSON = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION;
+
+    /** @return list<string> */
+    public static function catalogs(string $root): array
+    {
+        $files = [];
+        foreach ([...Framework::definitions($root), ...ModuleSources::definitions($root)] as $definition) {
+            if (isset($definition->resources['components'])) {
+                $files[] = $definition->resources['components'];
+            }
+        }
+        sort($files, SORT_STRING);
+        return $files;
+    }
 
     public static function format(string $source): string
     {
@@ -128,8 +141,7 @@ if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
         define('TINYCAT', true);
         $root = dirname(__DIR__, 2);
         require_once $root . '/App/Core/Runtime/autoload.php';
-        Resources::configure(Loader::fromSelection($root, SourceModules::selection($root))->catalog);
-        $files = Resources::files('components');
+        $files = ComponentFormat::catalogs($root);
     }
     $changed = 0;
     foreach ($files as $file) {

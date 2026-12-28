@@ -56,6 +56,17 @@ try { \TinyCat\Tools\Quality\ComponentFormat::format('{"ui/example":{"tag":"div"
 catch (RuntimeException $error) { if (!str_contains($error->getMessage(), 'duplicate JSON key')) { throw $error; } }
 $pathPattern = $schema['definitions']['context']['then']['properties']['get']['pattern'];
 if (preg_match('~' . $pathPattern . '~D', 'field.attributes') !== 1 || preg_match('~' . $pathPattern . '~D', 'field..attributes') !== 0) { throw new RuntimeException('Editor schema must accept only dotted context paths.'); }
+$root = dirname(__DIR__, 2);
+$catalogs = \TinyCat\Tools\Quality\ComponentFormat::catalogs($root);
+foreach (\TinyCat\Tools\ModuleSources::definitions($root) as $definition) {
+    $file = $definition->resources['components'] ?? null;
+    if ($file !== null && !in_array($file, $catalogs, true)) { throw new RuntimeException('Formatter missed canonical catalog: ' . $file); }
+}
+foreach ($catalogs as $file) {
+    if (str_starts_with(str_replace('\\', '/', $file), str_replace('\\', '/', $root) . '/App/Modules/')) {
+        throw new RuntimeException('Formatter selected a prepared runtime copy.');
+    }
+}
 $formatOutput = []; $formatExit = 0;
 exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../../tools/quality/component-format.php') . ' --check 2>&1', $formatOutput, $formatExit);
 if ($formatExit !== 0) { throw new RuntimeException(implode("\n", $formatOutput)); }

@@ -82,6 +82,21 @@ switch ($mode) {
         $original = is_file($file) ? file_get_contents($file) : null;
         file_put_contents($file, '{"format":1,"packages":[]}');
         register_shutdown_function(static function () use ($file, $original): void { if ($original === null) { unlink($file); } else { file_put_contents($file, $original); } }); break;
+    case 'source-snapshot':
+        $sprite = 'App/Core/Ui/assets/icons.svg';
+        DeploymentIdentity::withDeploymentSnapshot(static function () use ($root, $sprite, $remove, $assert): void {
+            $url = Assets::asset($sprite);
+            $assert(Assets::asset($sprite) === $url, 'Repeated icon delivery keeps its build URL.');
+            $remove($root . '/' . $sprite);
+            try {
+                DeploymentIdentity::withDeploymentSnapshot(static fn (): string => Assets::asset($sprite));
+                throw new LogicException('Nested request reused source validation.');
+            } catch (RuntimeException $error) { $assert(str_contains($error->getMessage(), 'Missing or invalid asset'), 'Nested request checks its sources.'); }
+            $remove($root . $url);
+            try { Assets::asset($sprite); throw new LogicException('Cached source bypassed missing output.'); }
+            catch (TinyCat\Http\HttpException $error) { $assert($error->status === 503, 'Pinned source still verifies compiled delivery.'); }
+        });
+        echo "PASS snapshot-local asset validation and late output failure\n"; exit;
     case 'nested-snapshot':
         $file = $root . '/App/module-packages.json';
         $original = is_file($file) ? file_get_contents($file) : null;

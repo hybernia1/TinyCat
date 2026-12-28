@@ -4,21 +4,25 @@ import "./i18n.js";
 import "./icons.js";
 (function () {
   "use strict";
-  var T = window.TinyCat, templates = Object.create(null);
-  function truth(value) { return value != null && value !== false && value !== "" && value !== 0 && (!Array.isArray(value) || value.length > 0); }
-  function text(value) {
-    if (value == null || value === false) { return ""; }
-    return value === true ? "1" : typeof value === "object" ? JSON.stringify(value) : String(value);
-  }
+  var T = window.TinyCat, templates = Object.create(null), paths = Object.create(null);
+  function truth(value) { return !!value && (typeof value !== "object" || (Array.isArray(value) ? value.length : Object.keys(value).length) > 0); }
+  var text = T.i18n.scalar;
   function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+  function field(row, key) { return row && typeof row === "object" && own(row, key) ? row[key] : null; }
   function value(expr, data) {
     if (expr === null || typeof expr !== "object") { return expr; }
     if (Array.isArray(expr)) { return expr.map(function (part) { return value(part, data); }); }
-    if (own(expr, "get")) { return expr.get.split(".").reduce(function (result, key) { return result != null && Object.prototype.hasOwnProperty.call(result, key) ? result[key] : null; }, data); }
+    if (own(expr, "get")) {
+      var path = expr.get;
+      return (paths[path] || (paths[path] = path.split("."))).reduce(field, data);
+    }
     if (own(expr, "string")) { return text(value(expr.string, data)); }
     if (own(expr, "json")) { return JSON.stringify(value(expr.json, data)); }
     if (own(expr, "plural")) { return T.i18n.plural(expr.plural, value(expr.count, data), bindings(expr.values || {}, data)); }
-    if (own(expr, "count")) { var entries = Object.values(value(expr.count, data) || {}); return expr.where ? entries.filter(function (entry) { return truth(entry[expr.where]); }).length : entries.length; }
+    if (own(expr, "count")) {
+      var entries = Object.values(value(expr.count, data) || {});
+      return own(expr, "where") ? entries.filter(function (row) { return truth(field(row, expr.where)); }).length : entries.length;
+    }
     if (own(expr, "t")) { return T.i18n.t(expr.t, bindings(expr.values || {}, data)); }
     if (own(expr, "use")) {
       if (!own(templates, expr.use)) { throw new TypeError("Unknown presentation value: " + expr.use); }
@@ -46,7 +50,7 @@ import "./icons.js";
       if (!expressions || typeof expressions !== "object") { throw new TypeError("Component context must be a named object."); }
     }
     var keys = Object.keys(expressions), output = {};
-    if (forwarded && (Array.isArray(expressions) ? expressions.length : keys.length && keys.every(function (key, index) { return key === String(index); }))) { throw new TypeError("Component context must be a named object."); }
+    if (forwarded && keys.length && keys.every(function (key, index) { return key === String(index); })) { throw new TypeError("Component context must be a named object."); }
     keys.forEach(function (key) {
       if (/^(?:__proto__|constructor|prototype)$/.test(key)) { throw new TypeError("Unsupported component key."); }
       output[key] = forwarded ? expressions[key] : value(expressions[key], data);
@@ -69,7 +73,17 @@ import "./icons.js";
     var fragment;
     if (Array.isArray(spec)) { fragment = document.createDocumentFragment(); spec.forEach(function (child) { fragment.appendChild(node(child, data)); }); return fragment; }
     if (own(spec, "when") && !truth(value(spec.when, data))) { return document.createDocumentFragment(); }
-    if (spec.each) { fragment = document.createDocumentFragment(); var items = value(spec.each, data) || {}; Object.keys(items).forEach(function (key) { var scope = Object.assign({}, data, { _key: Array.isArray(items) ? Number(key) : key }); scope[spec.as || "entry"] = items[key]; fragment.appendChild(node(spec.children, scope)); }); return fragment; }
+    if (spec.each) {
+      fragment = document.createDocumentFragment();
+      var items = value(spec.each, data) || {}, alias = spec.as || "entry";
+      var scope = Object.assign(Object.create(null), data);
+      Object.keys(items).forEach(function (key) {
+        scope[alias] = items[key];
+        scope._key = Array.isArray(items) ? Number(key) : key;
+        fragment.appendChild(node(spec.children, scope));
+      });
+      return fragment;
+    }
     if (spec.component) { return T.components.render(spec.component, bindings(spec.data || {}, data, true)); }
     if (spec.icon) { var icon = T.icons.create(value(spec.icon, data)); if (spec.class) { icon.setAttribute("class", spec.class); } return icon; }
     if (spec.csrf) { return T.dom.element("input", { type: "hidden", name: "_csrf", value: T.api.csrfToken() }); }
@@ -86,12 +100,12 @@ import "./icons.js";
     register: function (definitions) {
       if (!definitions || Array.isArray(definitions) || typeof definitions !== "object") { throw new TypeError("Invalid component catalog."); }
       Object.keys(definitions).forEach(function (name) {
-        if (!/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(name) || Object.prototype.hasOwnProperty.call(templates, name)) { throw new TypeError("Invalid or duplicate component: " + name); }
+        if (!/^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/.test(name) || own(templates, name)) { throw new TypeError("Invalid or duplicate component: " + name); }
         templates[name] = definitions[name];
       });
     },
     render: function (name, data) {
-      if (!Object.prototype.hasOwnProperty.call(templates, name)) { throw new TypeError("Unknown component: " + name); }
+      if (!own(templates, name)) { throw new TypeError("Unknown component: " + name); }
       return node(templates[name], data || {});
     }
   };

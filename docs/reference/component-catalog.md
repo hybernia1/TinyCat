@@ -49,14 +49,14 @@ php tools/quality/component-format.php --check
 php tools/quality/component-format.php --write
 ```
 
-Optionally pass specific JSON files after the switch. Short expressions and maps fit on one line up to 120 characters wide; longer structures are expanded. Long indivisible strings are left unchanged. Structural keys follow the order defined by the grammar; the order of children and ordinary data maps is preserved. The formatter removes an element's empty `attrs` and `children` and empty translation `values`; it does not change whitespace in text or the type of empty data objects and lists. Check mode accepts both LF and CRLF and never writes. Duplicate keys are rejected before any file is overwritten. Format checking is part of the UI contracts; production does not need the formatter or development dependencies.
+By default both modes read framework catalogs and canonical module manifests under `modules/`, never the prepared runtime copies. Optionally pass specific JSON files after the switch. Short expressions and maps fit on one line up to 120 characters wide; longer structures are expanded. Long indivisible strings are left unchanged. Structural keys follow the order defined by the grammar; the order of children and ordinary data maps is preserved. The formatter removes an element's empty `attrs` and `children` and empty translation `values`; it does not change whitespace in text or the type of empty data objects and lists. Check mode accepts both LF and CRLF and never writes. Duplicate keys are rejected before any file is overwritten. Format checking is part of the UI contracts; production does not need the formatter or development dependencies.
 
 VS Code uses the versioned association in the [workspace settings](../../.vscode/settings.json). In other editors, attach the schema using a file association; do not add `$schema` as a component at the root of the catalog. The corresponding VS Code setting:
 
 ```json
 {
   "json.schemas": [{
-    "fileMatch": ["/App/**/assets/components.json", "/assets/**/components.json"],
+    "fileMatch": ["/App/**/assets/components.json", "/modules/**/assets/components.json", "/assets/**/components.json"],
     "url": "./docs/reference/component-catalog.schema.json"
   }]
 }
@@ -79,3 +79,16 @@ A completed form from the catalog can be passed to `TinyCat.ui.form(url, method,
 List GET forms share `ui/filter-attributes`: the endpoint, refresh target, history, and optional CSS class. This also applies to search and row-count selection. The relevant list continues to own its specific fields, retained filters, and pagination. Social comments have a single controller; the catalog does not maintain an alternative generic discussion or a switch for its submission method.
 
 The modal build guard checks controllers marked `@component-owned` to prevent the return of ordinary manual DOM builders. This is a targeted convention check, not a security sandbox. Server components, such as the public header, do not have to be client manifest roots; their structure is not sent to the client.
+
+## Measuring rendering and comparing authoring formats
+
+The [render experiment](../../tools/experiments/components/render.php) takes a component ID from the
+[parity fixtures](../../tests/fixtures/components.json). It measures 15 batches of 20 warm PHP renders
+per fixture inside a deployment snapshot, not application startup, database access or browser layout.
+Use the same PHP version and OPcache settings on both revisions.
+
+The [authoring experiment](../../tools/experiments/components/authoring.php) lowers three fixed,
+XML-compatible markup examples to existing catalog nodes and checks exact equality. It covers the author
+link in a card, a table header and a form field. It is not a loader, an input format for deployed modules
+or a general HTML parser. Nested field bindings can be longer than compact JSON; do not migrate catalogs
+based on the two shorter examples alone.

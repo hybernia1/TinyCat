@@ -12,6 +12,32 @@ require_once __DIR__ . '/workspace.php';
 /** Explicit development-only preparation; installed applications never load this tool. */
 final class ModuleSources
 {
+    /** Metadata only: authoring tools must not write into the prepared copies.
+     * @return array<string, Definition> */
+    public static function definitions(string $root): array
+    {
+        $sources = $root . '/modules';
+        if (!is_dir($sources)) {
+            return [];
+        }
+        $definitions = [];
+        foreach (new \DirectoryIterator($sources) as $entry) {
+            if ($entry->isDot() || !$entry->isDir() || !is_file($entry->getPathname() . '/module.json')) {
+                continue;
+            }
+            $name = $entry->getFilename();
+            if ($entry->isLink() || is_link($entry->getPathname() . '/module.json') || preg_match('/^[A-Za-z][A-Za-z0-9]*$/D', $name) !== 1) {
+                throw new \RuntimeException('Invalid canonical module directory: ' . $name);
+            }
+            $definition = Definition::fromManifest($entry->getPathname() . '/module.json');
+            if (isset($definitions[$definition->id])) {
+                throw new \RuntimeException('Duplicate canonical source module ID.');
+            }
+            $definitions[$definition->id] = $definition;
+        }
+        return $definitions;
+    }
+
     /** @return array<string, string> Prepared ID => runtime-relative manifest. */
     public static function prepare(string $root): array
     {
@@ -57,21 +83,11 @@ final class ModuleSources
             $selection = [];
             $copies = [];
             $deletions = [];
-            foreach (new \DirectoryIterator($sources) as $entry) {
-                if ($entry->isDot() || !$entry->isDir() || !is_file($entry->getPathname() . '/module.json')) {
-                    continue;
-                }
-                $name = $entry->getFilename();
-                if ($entry->isLink() || preg_match('/^[A-Za-z][A-Za-z0-9]*$/D', $name) !== 1) {
-                    throw new \RuntimeException('Invalid canonical module directory: ' . $name);
-                }
-                $definition = Definition::fromManifest($entry->getPathname() . '/module.json');
-                if (isset($selection[$definition->id])) {
-                    throw new \RuntimeException('Duplicate canonical source module ID.');
-                }
+            foreach (self::definitions($root) as $definition) {
+                $name = basename($definition->root);
                 $target = $root . '/App/Modules/' . $name;
                 self::assertTarget($root, $name);
-                $files = self::files($entry->getPathname());
+                $files = self::files($definition->root);
                 $old = $previous['modules'][$name] ?? null;
                 if ($old !== null && (!is_array($old) || ($old['id'] ?? null) !== $definition->id || !is_array($old['files'] ?? null))) {
                     throw new \RuntimeException('Development module ownership changed: ' . $name);
@@ -92,7 +108,7 @@ final class ModuleSources
                 }
                 foreach ($files as $path => $hash) {
                     if (($present[$path] ?? null) !== $hash) {
-                        $copies[] = [$entry->getPathname() . '/' . $path, $target . '/' . $path, $hash];
+                        $copies[] = [$definition->root . '/' . $path, $target . '/' . $path, $hash];
                     }
                 }
                 $next[$name] = ['id' => $definition->id, 'files' => $files];

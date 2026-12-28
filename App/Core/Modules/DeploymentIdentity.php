@@ -5,7 +5,7 @@ namespace TinyCat\Core\Modules;
 
 use TinyCat\Core\Runtime\Failure;
 use TinyCat\Http\HttpException;
-use TinyCat\Support\{Paths, Storage, Version};
+use TinyCat\Support\{AssetGraph, Paths, Storage, Version};
 
 /** One installed build identity for assets, components and translations. */
 final class DeploymentIdentity
@@ -20,6 +20,8 @@ final class DeploymentIdentity
     private static ?array $release = null;
     /** @var array<string, true> */
     private static array $checked = [];
+    /** @var array<string, int> Validated source path => resource revision. */
+    private static array $validatedSources = [];
     private static bool $delivered = false;
     private static bool $failed = false;
 
@@ -34,10 +36,12 @@ final class DeploymentIdentity
         $inventory = self::$inventory;
         $revision = self::$inventoryRevision;
         $checked = self::$checked;
+        $sources = self::$validatedSources;
         $delivered = self::$delivered;
         $failed = self::$failed;
         self::$deployment = null;
         self::$snapshot = true;
+        self::$validatedSources = [];
         self::$inventory = null;
         self::$checked = [];
         self::$delivered = false;
@@ -50,6 +54,7 @@ final class DeploymentIdentity
             self::$inventory = $inventory;
             self::$inventoryRevision = $revision;
             self::$checked = $checked;
+            self::$validatedSources = $sources;
             self::$delivered = $delivered;
             self::$failed = $failed;
         }
@@ -173,6 +178,19 @@ final class DeploymentIdentity
         }
         self::$checked[$context] = true;
         return self::$inventory = $candidate;
+    }
+
+    /** Reuse positive source checks only inside the current read snapshot.
+     * CompiledAssets still checks the delivered URL on every lookup. */
+    public static function validateAssetSource(string $path): void
+    {
+        if (self::$snapshot && (self::$validatedSources[$path] ?? null) === Resources::revision()) {
+            return;
+        }
+        AssetGraph::validate($path);
+        if (self::$snapshot) {
+            self::$validatedSources[$path] = Resources::revision();
+        }
     }
 
     public static function delivered(): void

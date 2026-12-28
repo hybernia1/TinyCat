@@ -40,6 +40,8 @@ Choose IDs according to impact from `php tests/run.php --list`; the list can be 
 | Asset reachability and sizes | `php tools/assets/asset-report.php --check` |
 | Generated UI inventory | `python tools/assets/ui-inventory.py` |
 | Generated component schema for the editor | `php tools/quality/component-schema.php` |
+| Warm PHP component rendering (fixture name optional) | `php -d opcache.enable_cli=1 tools/experiments/components/render.php status/card` |
+| Compare three markup examples with their actual JSON nodes | `php tools/experiments/components/authoring.php` |
 | Consistent formatting of component catalogs | `php tools/quality/component-format.php --check` or `--write` |
 
 `tools/assets/compile-assets.php`, `tools/quality/modal-contracts.php`, `tools/quality/ui-contracts.php`, `tools/quality/translation-catalogs.php`, and `tools/quality/client-translations.php` provide loadable build functions; they are not all standalone CLI commands. Use their runner or release builder.
@@ -110,7 +112,7 @@ Build a standalone module with `php tools/release/build-module.php --module=App/
 | `data/` | Demo importer, its libraries, and a compatible seed alias. |
 | `maintenance/` | Data maintenance and SQL attribution of RSS feeds. |
 | `performance/` | General measurement commands and supporting `lib/`. |
-| `experiments/` | AJAX, critical assets, query experiments, and their shared transport. |
+| `experiments/` | Component authoring and rendering, AJAX, critical assets, query experiments, and their shared transport. |
 
 The stable `preflight.php` and this index remain in the root. The ignored local `captcha-test/` remains separate and is not part of the version-controlled development tools.
 

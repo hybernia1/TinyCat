@@ -1,5 +1,7 @@
 {
   "definitions": {
+    "fixture/filtered-count": {"tag": "span", "children": {"count": {"get": "items"}, "where": "enabled"}},
+    "fixture/nested-loop": {"tag": "div", "children": [{"each": {"get": "rows"}, "as": "row", "children": [{"get": "_key"}, {"each": {"get": "row.items"}, "as": "row", "children": [{"get": "row.title"}, {"get": "_key"}]}, {"get": "row.title"}]}, {"get": "row.title"}]},
     "fixture/context-leaf": {"tag": "span", "children": [{"get": "value"}, "|", {"get": "parent_marker"}]},
     "fixture/context-object": {"component": "fixture/context-leaf", "data": {"get": "row"}},
     "fixture/context-value": {"concat": [{"get": "value"}, "|", {"get": "parent_marker"}]},
@@ -18,6 +20,9 @@
     "fixture/numeric-equality": {"tag": "span", "children": [{"if": [{"eq": [{"get": "left"}, {"get": "right"}]}, "equal", "different"]}]}
   },
   "cases": [
+    {"component": "fixture/filtered-count", "data": {"items": [null, 1, {}, {"enabled": true}, {"enabled": false}]}, "text": "1"},
+    {"component": "fixture/nested-loop", "data": {"row": {"title": "Z"}, "rows": [{"title": "A", "items": [{"title": "X"}, {"title": "Y"}]}, {"title": "B", "items": []}]}, "text": "0X0Y1A1BZ"},
+    {"component": "fixture/scalar-truth", "data": {"value": {}}, "text": ""},
     {"component": "fixture/context-object", "data": {"parent_marker": "PRIVATE", "row": {"value": "<unsafe>&", "get": "literal data", "t": "literal data"}}, "text": "<unsafe>&|"},
     {"component": "fixture/context-use", "data": {"parent_marker": "PRIVATE", "row": {"value": "translated", "parent_marker": "selected"}}, "text": "translated|selected"},
     {"component": "fixture/context-tree", "data": {"title": "A", "children": [{"title": "B", "children": [{"title": "C", "children": []}]}]}, "text": "ABC"},

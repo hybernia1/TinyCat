@@ -1,7 +1,7 @@
 {
   "json.schemas": [
     {
-      "fileMatch": ["/App/**/assets/components.json", "/assets/**/components.json"],
+      "fileMatch": ["/App/**/assets/components.json", "/modules/**/assets/components.json", "/assets/**/components.json"],
       "url": "./docs/reference/component-catalog.schema.json"
     }
   ]

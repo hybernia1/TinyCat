@@ -3,9 +3,8 @@
   "use strict";
   var T = window.TinyCat = window.TinyCat || {}, catalog = Object.create(null), locale = null;
   function scalar(value) {
-    if (value === null || value === undefined || value === false) { return ""; }
-    if (value === true) { return "1"; }
-    return typeof value === "object" ? JSON.stringify(value) : String(value);
+    if (value == null || value === false) { return ""; }
+    return value === true ? "1" : typeof value === "object" ? JSON.stringify(value) : String(value);
   }
   function format(text, values) {
     return text.replace(/(?<!\{)\{([A-Za-z_][A-Za-z0-9_]*)\}(?!\})/g, function (token, name) { return Object.prototype.hasOwnProperty.call(values || {}, name) ? scalar(values[name]) : token; });
@@ -17,6 +16,7 @@
   }
   T.i18n = {
     label: uiText,
+    scalar: scalar,
     register: function (language, messages) {
       if (!/^[A-Za-z0-9_-]+$/.test(language) || !messages || Array.isArray(messages) || typeof messages !== "object") { throw new TypeError("Invalid translation catalog."); }
       if (locale !== null && locale !== language) { catalog = Object.create(null); }

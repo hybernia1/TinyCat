@@ -211,8 +211,14 @@ final class Components
             return $value;
         }
         if (array_key_exists('get', $value)) {
+            $path = (string) $value['get'];
+            if (!str_contains($path, '.')) {
+                return $data[$path] ?? null;
+            }
+            // Only literal catalog paths are cached, never values from the render context.
+            static $paths = [];
             $result = $data;
-            foreach (explode('.', (string) $value['get']) as $key) {
+            foreach ($paths[$path] ??= explode('.', $path) as $key) {
                 if (!is_array($result) || !array_key_exists($key, $result)) {
                     return null;
                 }
@@ -357,15 +363,23 @@ final class Components
             return Html::e(Values::string($node));
         }
         if (array_is_list($node)) {
-            return implode('', array_map(static fn (mixed $child): string => self::node($child, $data), $node));
+            $output = '';
+            foreach ($node as $child) {
+                $output .= self::node($child, $data);
+            }
+            return $output;
         }
         if (array_key_exists('when', $node) && !self::truth(self::value($node['when'], $data))) {
             return '';
         }
         if (isset($node['each'])) {
             $output = '';
+            $scope = $data;
+            $alias = (string) ($node['as'] ?? 'entry');
             foreach ((array) self::value($node['each'], $data) as $key => $entry) {
-                $output .= self::node($node['children'], array_replace($data, [(string) ($node['as'] ?? 'entry') => $entry, '_key' => $key]));
+                $scope[$alias] = $entry;
+                $scope['_key'] = $key;
+                $output .= self::node($node['children'], $scope);
             }
             return $output;
         }
